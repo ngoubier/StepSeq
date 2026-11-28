@@ -377,3 +377,31 @@ test('Mixeur : volume et panoramique par musicien, rangés dans la chanson', () 
   P.setMixer(r, 'keys', null);
   assert.equal(r.mixer, undefined, 'tout au mix auto : rien de rangé');
 });
+
+test('Clavier de pads : notes écrites au pas (fixes), Basse une note par pas, Clavier jusqu’à 6', () => {
+  const r = P.fresh();
+  // nettoyage : hors limites retirés, une note par pas à la Basse, 6 au Clavier
+  assert.deepEqual(P.cleanAbs([[0, 2, 36, 0.8], [0, 2, 40, 0.8], [16, 1, 36], [3, 99, 38, 2]], 'bass').abs, [[0, 2, 36, 0.8], [3, 13, 38, 1]]);
+  assert.equal(P.cleanAbs([0, 1, 2, 3, 4, 5, 6, 7].map((k) => [4, 4, 60 + k, 0.7]), 'keys').abs.length, 6);
+  // la partie de départ : les notes que joue le musicien dans la première mesure
+  const start = P.startAbs(r, 'bass', 'verse');
+  assert.ok(start.length > 0 && start.every((x) => x[0] >= 0 && x[0] < P.STEPS));
+  // notes écrites : elles remplacent la partie, répétées à chaque mesure, et ne suivent pas les accords
+  const abs = [[0, 4, 33, 0.95], [8, 2, 45, 0.45]];
+  const r2 = P.fresh();
+  P.setEdit(r2, 'bass', 'verse', { abs });
+  assert.deepEqual(P.startAbs(r2, 'bass', 'verse'), abs);
+  const proj = P.build({ ...r2, scenes: ['verse'] });
+  const t = proj.tracks.find((x) => P.playerOfTrack(x) === 'bass');
+  const sc = proj.scenes[0];
+  const ev = sc.data[t.id].events;
+  assert.equal(ev.length, 2 * sc.bars);
+  assert.deepEqual(ev.filter((e) => e.notes[0] === 33).map((e) => e.step), Array.from({ length: sc.bars }, (_, b) => b * 16));
+  // Clavier : un accord sur un pas = un seul événement à plusieurs notes
+  const r3 = P.fresh();
+  P.setEdit(r3, 'keys', 'verse', { abs: [[0, 8, 60, 0.7], [0, 8, 64, 0.7], [0, 8, 67, 0.7]] });
+  const p3 = P.build({ ...r3, scenes: ['verse'] });
+  const k = p3.tracks.find((x) => P.playerOfTrack(x) === 'keys');
+  assert.deepEqual(p3.scenes[0].data[k.id].events[0].notes, [60, 64, 67]);
+  assert.deepEqual(P.scalePcs({ tonic: 9, mode: 'minor' }), [9, 11, 0, 2, 4, 5, 7]);
+});

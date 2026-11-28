@@ -58,7 +58,15 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   cours — fondamentale, tierce, quinte… —, clavier Accord / Basse ; le pas joué s'éclaire, la boucle reprend avec la
   retouche ; **Effacer**, **Revenir au motif**) et **Jouer** (de grands pads qui sonnent au doigt sur l'accord en cours ;
   **●** fait tourner la scène et pose ce que l'on joue sur le pas le plus proche). Une partie retouchée est marquée ✎ dans
-  le tableau ; la basse retouchée est un motif écrit (« Mes motifs » de basse) qui voyage avec la chanson.
+  le tableau ; la batterie retouchée voyage avec la chanson.
+- **Basse et Clavier : clavier de pads** (à la façon du Novation Circuit Tracks). Dans **Pas**, on choisit un pas en haut
+  puis on touche une note sur deux rangées de 8 pads : deux octaves de la gamme de la chanson, la tonique en violet,
+  l'octave affichée (Do2) avec ‹ › pour monter ou descendre. La Basse joue une note par pas et passe au pas suivant ; le
+  Clavier empile jusqu'à 6 notes sur un pas (toucher à nouveau retire la note). Sous les pas : **Durée** (1 à 16 pas),
+  **Force** (Douce, Normale, Forte) et ⌫ efface le pas. Pendant l'écoute, les pages 1–8 / 9–16 suivent la lecture ;
+  toucher une page arrête le suivi, « ● Suivre » le reprend. Les notes tapées restent celles écrites (elles ne suivent
+  pas les accords) et se répètent à chaque mesure de la scène. **Jouer** a le même clavier : les pads sonnent, et avec
+  **●** ils se posent sur le pas entendu.
 - La chanson est construite par le moteur de l'assistant (plan « Créer de zéro ») et rangée dans « Mes chansons » comme
   toute autre chanson. Les chansons restent dans le navigateur de chaque appareil : pour la finir sur l'ordinateur, il faut
   l'y envoyer en fichier : ⇪ ouvre le partage du téléphone (mail, Drive, Bluetooth…) avec le fichier `.stepseq.json`
