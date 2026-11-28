@@ -26,7 +26,7 @@
   const P = SS.phoneSong;
   const $ = (q) => document.querySelector(q);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const STEPS = ['style', 'tempo', 'musiciens', 'scenes', 'parties'];
+  const STEPS = ['style', 'tempo', 'musiciens', 'scenes', 'parties', 'mix'];
   const SUB = ['partie', 'accords']; // sous-écrans (pas de point d'étape)
   const COVERS = ['var(--c-violet)', 'var(--c-cyan)', 'var(--c-amber)', 'var(--c-green)', 'var(--c-pink)', 'var(--c-orange)', 'var(--c-blue)', 'var(--c-teal)'];
 
@@ -68,7 +68,7 @@
 
   function render() {
     const v = view();
-    if (play && play.id === DRAFT && v !== 'parties' && v !== 'partie' && v !== 'accords') stopPlay(); // écoute de la chanson en cours : on la quitte
+    if (play && play.id === DRAFT && v !== 'parties' && v !== 'mix' && v !== 'partie' && v !== 'accords') stopPlay(); // écoute de la chanson en cours : on la quitte
     if (v !== 'partie') S.rec = false;
     if (v === 'home') renderHome();
     else if (v === 'style') renderStyle();
@@ -76,6 +76,7 @@
     else if (v === 'musiciens') renderMus();
     else if (v === 'scenes') renderScenes();
     else if (v === 'parties') renderParts();
+    else if (v === 'mix') renderMixer();
     else if (v === 'accords') renderChords();
     else renderPart();
     renderFoot();
@@ -609,6 +610,114 @@
     nowRaf = requestAnimationFrame(tick);
   }
 
+  /* ---------- Mixeur : une tranche par musicien ---------- */
+  const panLabel = (v) => (!v ? 'C' : v < 0 ? `G ${-v}` : `D ${v}`);
+  const dbLabel = (db) => (db <= P.DB_MIN ? '−∞' : db > 0 ? `+${db}` : db < 0 ? `−${-db}` : '0');
+  function renderMixer() {
+    const r = S.recipe;
+    top('Mixeur');
+    const auto = document.createElement('button');
+    auto.className = 'ph-mxauto';
+    auto.dataset.act = 'mxauto';
+    auto.textContent = 'Mix auto';
+    auto.disabled = !r.mixer;
+    $('#phTop').insertBefore(auto, $('#phTop .ph-dots'));
+    const strips = P.players(r).map((m) => {
+      const x = P.mixerOf(r, m.id);
+      const ms = (kind, l, aria) => `<button class="ph-ms ${kind}${S.mix[kind].includes(m.id) ? ' on' : ''}" data-act="mxms" data-kind="${kind}" data-id="${m.id}" aria-pressed="${S.mix[kind].includes(m.id)}" aria-label="${aria} : ${m.label}">${l}</button>`;
+      return `<div class="ph-strip${heardOff(m.id) ? ' quiet' : ''}" style="--mc:${m.color}" data-strip="${m.id}">
+        <span class="ic">${m.icon}</span><span class="nm">${esc(m.label)}</span>
+        <span class="ph-knob" style="--a:${x.pan * 1.35}deg"><input type="range" min="-100" max="100" step="5" value="${x.pan}" data-mx="pan" data-id="${m.id}" aria-label="Panoramique : ${m.label}"></span><span class="pv" data-pv="${m.id}">${panLabel(x.pan)}</span>
+        <span class="ph-fd"><span class="ph-vu"><i data-vu="${m.id}"></i></span><input type="range" min="${P.DB_MIN}" max="${P.DB_MAX}" step="1" value="${x.db}" data-mx="db" data-id="${m.id}" aria-label="Volume : ${m.label}"></span>
+        <b class="db" data-db="${m.id}">${dbLabel(x.db)}</b>
+        <span class="ph-msrow">${ms('mute', 'M', 'Couper')}${ms('solo', 'S', 'N’entendre que')}</span></div>`;
+    }).join('');
+    $('#phBody').innerHTML = `<div class="ph-mixer">${strips}</div>`;
+    $('#phTop .ph-title').appendChild(SS.helpTip('Chaque tranche règle un musicien par-dessus le mix automatique : le fader le monte (jusqu’à +6 dB) ou le baisse (tout en bas : coupé), le bouton rond le place à gauche ou à droite. Double toucher : retour au départ. M et S servent à l’écoute seulement.', 'Mixeur'));
+  }
+  /** Ce musicien est-il muet à l'écoute (M, ou S d'un autre) ? */
+  const heardOff = (id) => S.mix.mute.includes(id) || (S.mix.solo.length > 0 && !S.mix.solo.includes(id));
+  let mxTimer = null;
+  /** Un réglage bougé : l'écoute reprend avec lui un peu plus tard (plusieurs gestes d'affilée : un seul calcul). */
+  function mixerChanged() {
+    clearTimeout(mxTimer);
+    if (play && play.id === DRAFT) mxTimer = setTimeout(() => view() === 'mix' && playDraft(null), 700);
+  }
+  function setStrip(id, field, v, { save = false } = {}) {
+    P.setMixer(S.recipe, id, { [field]: v });
+    const x = P.mixerOf(S.recipe, id);
+    const strip = document.querySelector(`[data-strip="${id}"]`);
+    if (strip) {
+      strip.querySelector('.ph-knob').style.setProperty('--a', `${x.pan * 1.35}deg`);
+      strip.querySelector('[data-pv]').textContent = panLabel(x.pan);
+      strip.querySelector('[data-db]').textContent = dbLabel(x.db);
+      strip.querySelector(`[data-mx="${field}"]`).value = x[field];
+    }
+    const auto = $('#phTop .ph-mxauto');
+    if (auto) auto.disabled = !S.recipe.mixer;
+    if (save) mixerChanged();
+  }
+  document.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-mx]');
+    if (el && view() === 'mix') setStrip(el.dataset.id, el.dataset.mx, +el.value);
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-mx]');
+    if (el && view() === 'mix') setStrip(el.dataset.id, el.dataset.mx, +el.value, { save: true });
+  });
+  // double toucher sur un fader ou un bouton rond : retour au départ (0)
+  let lastTap = null;
+  document.addEventListener('pointerdown', (e) => {
+    const el = view() === 'mix' && e.target.closest('[data-mx]');
+    if (!el) return;
+    const now = Date.now();
+    if (lastTap && lastTap.el === el && now - lastTap.t < 320) {
+      lastTap = null;
+      e.preventDefault();
+      setStrip(el.dataset.id, el.dataset.mx, 0, { save: true });
+      return;
+    }
+    lastTap = { el, t: now };
+  });
+
+  /** Vumètres : ce que joue chaque musicien au pas entendu (vélocité × fader), qui retombe doucement. */
+  let vuRaf = 0;
+  function vuLoop() {
+    cancelAnimationFrame(vuRaf);
+    if (view() !== 'mix') return;
+    const lv = {};
+    const tick = () => {
+      if (view() !== 'mix') return;
+      const proj = play && play.id === DRAFT && play.proj;
+      const ps = proj && play.calc == null && !play.live ? player().pos() : null;
+      const now = {};
+      if (ps) {
+        const blk = proj.song[ps.block];
+        const sc = blk && proj.scenes.find((x) => x.id === blk.scene);
+        if (sc) {
+          const i = Math.floor(ps.step) % Math.max(1, sc.bars * P.STEPS);
+          proj.tracks.forEach((t) => {
+            const id = P.playerOfTrack(t);
+            const d = id && sc.data[t.id];
+            if (!d) return;
+            let v = 0;
+            if (Array.isArray(d.steps)) v = +d.steps[i] || 0;
+            else (d.events || []).forEach((ev) => i >= ev.step && i < ev.step + Math.max(1, ev.len) && (v = Math.max(v, (ev.vel ?? 0.8) * (ev.step === i ? 1 : 0.6))));
+            now[id] = Math.max(now[id] || 0, v * P.dbGain(P.mixerOf(S.recipe, id).db)); // vélocité × fader de la tranche
+          });
+        }
+      }
+      document.querySelectorAll('#phBody [data-vu]').forEach((el) => {
+        const id = el.dataset.vu;
+        const target = heardOff(id) ? 0 : Math.min(1, (now[id] || 0) / 1.6);
+        lv[id] = Math.max(target, (lv[id] || 0) * 0.9);
+        el.style.height = `${Math.round(lv[id] * 100)}%`;
+      });
+      vuRaf = requestAnimationFrame(tick);
+    };
+    vuRaf = requestAnimationFrame(tick);
+  }
+
   /* ---------- Bas d'écran ---------- */
   function renderFoot() {
     const v = view();
@@ -620,7 +729,11 @@
       $('#phFoot').innerHTML = S.scSel != null && S.scSel < S.recipe.scenes.length ? sceneBar() : `<button class="ph-next" data-act="next"${S.recipe.scenes.length ? '' : ' disabled'}>Suivant</button>`;
     } else if (v === 'parties') {
       const on = play && play.id === DRAFT;
+      $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button><button class="ph-next" data-act="next">Suivant</button></div>${on ? playerMeta() : ''}`;
+    } else if (v === 'mix') {
+      const on = play && play.id === DRAFT;
       $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button><button class="ph-next" data-act="create">${S.editId ? 'Mettre à jour la chanson' : 'Créer la chanson'}</button></div>${on ? playerMeta() : ''}`;
+      vuLoop();
     } else renderPlayer();
   }
   /** Type de scène écouté en boucle depuis l'écran ouvert (partie d'un musicien, ou Accords). */
@@ -637,7 +750,7 @@
   }
   function renderPlayer() {
     const v = view();
-    if (v === 'parties') return renderFoot();
+    if (v === 'parties' || v === 'mix') return renderFoot();
     if (v === 'partie' || v === 'accords') {
       const on = !!play;
       $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc()).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
@@ -1012,6 +1125,19 @@
       S.rec = true;
       S.recDirty = false;
       return renderPart();
+    }
+    if (act === 'mxms') {
+      const list = S.mix[b.dataset.kind];
+      const i = list.indexOf(b.dataset.id);
+      if (i >= 0) list.splice(i, 1);
+      else list.push(b.dataset.id);
+      renderMixer();
+      return play && play.id === DRAFT ? playDraft(null) : null;
+    }
+    if (act === 'mxauto') {
+      delete r.mixer;
+      renderMixer();
+      return mixerChanged();
     }
     if (act === 'more') {
       S.allOpen = true;

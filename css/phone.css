@@ -229,3 +229,23 @@ button { cursor: pointer; }
 .ph-style .t { font-size: var(--fs-xl); font-weight: 800; }
 .ph-style .m { font-size: var(--fs-sm); color: var(--c-muted); }
 .ph-stchip { align-self: flex-start; border-radius: 999px; padding: 3px 10px; font-size: var(--fs-sm); font-weight: 700; background: color-mix(in srgb, var(--st) 30%, var(--c-panel)); }
+
+/* Mixeur : une tranche par musicien */
+.ph-mxauto { border: 1px dashed var(--c-line-strong); background: none; color: var(--c-text-2); border-radius: 999px; padding: 4px 10px; font-size: var(--fs-sm); margin-right: 8px; }
+.ph-mxauto:disabled { opacity: 0.35; }
+.ph-mixer { display: flex; gap: 5px; flex: 1; min-height: 420px; height: 100%; }
+.ph-strip { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; border-radius: 12px; background: var(--c-panel); border-top: 3px solid var(--mc); }
+.ph-strip.quiet { opacity: 0.45; }
+.ph-strip .ic { font-size: var(--fs-xl); line-height: 1; }
+.ph-strip .nm { font-size: var(--fs-xs); color: var(--c-muted); text-align: center; line-height: 1.1; min-height: 2.2em; }
+.ph-knob { position: relative; width: 34px; height: 34px; border-radius: 50%; background: var(--c-panel-2); border: 1px solid var(--c-line); flex: none; }
+.ph-knob::after { content: ''; position: absolute; left: 50%; top: 3px; width: 2px; height: 12px; background: var(--c-text); transform-origin: 50% 14px; transform: translateX(-50%) rotate(var(--a, 0deg)); pointer-events: none; }
+.ph-knob input { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); margin: 0; opacity: 0; touch-action: none; }
+.ph-strip .pv { font-size: var(--fs-xs); color: var(--c-muted); margin-top: -4px; }
+.ph-fd { flex: 1; display: flex; gap: 2px; align-items: stretch; justify-content: center; width: 100%; }
+.ph-vu { width: 5px; border-radius: 3px; background: var(--c-bg-deep); position: relative; overflow: hidden; }
+.ph-vu i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(to top, var(--c-green) 70%, var(--c-yellow) 88%, var(--c-red)); }
+.ph-fd input { writing-mode: vertical-lr; direction: rtl; width: 30px; margin: 0; accent-color: var(--mc); touch-action: none; }
+.ph-strip .db { font-size: var(--fs-sm); }
+.ph-msrow { display: flex; gap: 3px; }
+.ph-msrow .ph-ms { width: 26px; height: 26px; border-radius: 7px; font-size: var(--fs-sm); padding: 0; }

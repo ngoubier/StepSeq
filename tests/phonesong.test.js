@@ -356,3 +356,24 @@ test('Répétitions : chaque scène jouée ×1 à ×8, durée, blocs ×n, aller-
   P.setRep(r, 1, 1);
   assert.equal(r.reps, undefined);
 });
+
+test('Mixeur : volume et panoramique par musicien, rangés dans la chanson', () => {
+  const r = P.fresh();
+  P.addPlayer(r, 'keys');
+  const base = P.build(r);
+  const vol = (proj, id) => proj.tracks.find((t) => P.playerOfTrack(t) === id).volume;
+  const pan = (proj, id) => proj.tracks.find((t) => P.playerOfTrack(t) === id).mix.pan;
+  P.setMixer(r, 'bass', { db: 6 });
+  P.setMixer(r, 'keys2', { pan: -40 });
+  P.setMixer(r, 'keys', { db: P.DB_MIN });
+  const proj = P.build(r);
+  assert.ok(Math.abs(vol(proj, 'bass') / vol(base, 'bass') - 2) < 0.02, '+6 dB');
+  assert.equal(vol(proj, 'keys'), 0, 'coupé');
+  assert.ok(Math.abs(pan(proj, 'keys2') - (pan(base, 'keys2') - 0.4)) < 0.011);
+  assert.deepEqual(P.clean(JSON.parse(JSON.stringify(r))).mixer, r.mixer);
+  P.removePlayer(r, 'keys2');
+  assert.equal(r.mixer.keys2, undefined);
+  P.setMixer(r, 'bass', null);
+  P.setMixer(r, 'keys', null);
+  assert.equal(r.mixer, undefined, 'tout au mix auto : rien de rangé');
+});
