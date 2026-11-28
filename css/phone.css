@@ -62,7 +62,8 @@ button { cursor: pointer; }
 
 .ph-mus { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; border-radius: 12px; background: var(--c-panel); border-left: 4px solid var(--c-line); }
 .ph-mus.on { border-left-color: var(--mc); }
-.ph-mus > div:first-child { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.ph-ico { width: 30px; height: 30px; flex: none; display: block; fill: none; stroke: var(--c-text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ph-mus > div:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .ph-mus .t { font-weight: 600; }
 .ph-mus select { width: 100%; background: var(--c-panel-2); border: 1px solid var(--c-line); border-radius: 8px; padding: 6px 8px; font-size: var(--fs-md); color: var(--c-text-2); }
 .ph-mus:not(.on) select { opacity: 0.45; }
@@ -115,6 +116,7 @@ button { cursor: pointer; }
 .ph-mx { display: grid; gap: 4px; align-items: stretch; }
 .ph-mxh { font-size: var(--fs-xs); color: var(--c-text-2); text-align: center; font-weight: 600; padding-bottom: 3px; border-bottom: 3px solid var(--sc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ph-mxi { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: var(--fs-xl); line-height: 1.1; }
+.ph-mxi .ph-ico, .ph-strip .ic .ph-ico, .ph-kind .ph-ico { width: 24px; height: 24px; }
 .ph-mxi small { font-size: var(--fs-xs); color: var(--c-text-2); }
 .ph-mxc {
   min-height: 56px; border: 0; border-radius: 8px; padding: 4px 3px; background: var(--c-panel-2); color: var(--c-text-2);

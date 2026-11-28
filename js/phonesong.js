@@ -25,13 +25,14 @@ SS.phoneSong = (() => {
   const TEMPO_MIN = 40;
   const TEMPO_MAX = 240;
 
-  /** Les musiciens du téléphone, dans l'ordre de l'écran ; couleurs adoucies (30 % de la couleur, le reste en gris). */
+  /** Les musiciens du téléphone, dans l'ordre de l'écran ; couleurs adoucies (30 % de la couleur, le reste en gris) ;
+   * vivid : la couleur vive, pour le trait à gauche de l'écran Musiciens. */
   const MUSICIANS = [
-    { id: 'drums', label: 'Batterie', icon: '🥁', color: 'color-mix(in srgb, var(--c-pink) 30%, var(--c-muted))' },
-    { id: 'bass', label: 'Basse', icon: '🎸', color: 'color-mix(in srgb, var(--c-green) 30%, var(--c-muted))' },
-    { id: 'keys', label: 'Clavier', icon: '🎹', color: 'color-mix(in srgb, var(--c-yellow) 30%, var(--c-muted))' },
+    { id: 'drums', label: 'Batterie', icon: '🥁', color: 'color-mix(in srgb, var(--c-pink) 30%, var(--c-muted))', vivid: 'var(--c-pink)' },
+    { id: 'bass', label: 'Basse', icon: '🎸', color: 'color-mix(in srgb, var(--c-green) 30%, var(--c-muted))', vivid: 'var(--c-green)' },
+    { id: 'keys', label: 'Clavier', icon: '🎹', color: 'color-mix(in srgb, var(--c-yellow) 30%, var(--c-muted))', vivid: 'var(--c-yellow)' },
     // téléphone seulement : la nappe (cordes ou pad) du modèle, absente au départ (offAtStart)
-    { id: 'pad', label: 'Nappe', icon: '🎻', color: 'color-mix(in srgb, var(--c-blue) 30%, var(--c-muted))', offAtStart: true },
+    { id: 'pad', label: 'Nappe', icon: '🎻', color: 'color-mix(in srgb, var(--c-blue) 30%, var(--c-muted))', vivid: 'var(--c-blue)', offAtStart: true },
   ];
   /**
    * Musiciens de la chanson (écran Musiciens : liste où l'on ajoute et retire) : une Batterie au plus, deux Basses, deux
