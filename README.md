@@ -52,7 +52,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   l'ordre voulu, avec leurs accords dans la tonalité ; toucher une scène la sélectionne et la barre du bas montre ses actions : **Répéter** − ×2 ＋, de 1 à 8 fois de suite, le « ×n » de son bloc sur l'ordinateur ; **Accords**, une case par mesure, de 1 à 8, à remplir depuis la palette de la tonalité et quelques emprunts, ou depuis les grilles toutes prêtes de l'assistant, la scène tournant en boucle pendant qu'on cherche ; **Dupliquer** ; **Supprimer** ; on change l'ordre en faisant glisser une scène par ⋮⋮ ou en restant appuyé dessus), **Qui joue quoi** (un tableau musiciens × scènes, rempli avec la
   partie du modèle ; toucher une case ouvre la partie du musicien dans cette scène : Ne joue pas, celle du modèle, les
   motifs ★ conseillés pour la scène et tous les motifs de l'assistant ; choisir un motif fait entendre la scène en
-  boucle ; à côté de « Ne joue pas », **M** coupe ce musicien et **S** n'entend que lui, pour l'écoute seulement), puis **Créer la chanson** (▶ à côté écoute la chanson avant de la créer).
+  boucle ; dans la barre de lecture en boucle (Motifs, Pas et Jouer), **M** coupe ce musicien et **S** n'entend que lui, pour l'écoute seulement), puis **Créer la chanson** (▶ à côté écoute la chanson avant de la créer).
 - La partie d'un musicien a trois onglets : **Motifs** (ci-dessus), **Pas** (la partie en une mesure de 16 pas, deux pages
   de 8, qui se répète sur la scène ; elle part du motif choisi : batterie par instrument, basse par note de l'accord en
   cours — fondamentale, tierce, quinte… —, clavier Accord / Basse ; le pas joué s'éclaire, la boucle reprend avec la
