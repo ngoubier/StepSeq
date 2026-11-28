@@ -39,7 +39,7 @@ puis ouvrir <http://localhost:8000>.
 
 Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écouter et créer :
 
-- **Accueil** : un gros bouton **Nouvelle chanson** et **Mes chansons** ; toucher une chanson la sélectionne, et la barre
+- **Accueil** : un gros bouton **Nouvelle chanson** et **Mes chansons** ; toucher une chanson la sélectionne (deux fois vite : on la modifie), et la barre
   du bas agit sur elle : **Écouter** (▶ / ■), **Exporter** (⇪ vers l'ordinateur), **Modifier** (✎ : une chanson faite
   sur le téléphone, ou une chanson de l'assistant que le téléphone sait refaire : seulement batterie, basse et clavier, en
   4/4, une seule tonalité, scènes Intro, Couplet, Refrain, Pont, Fin ; ses sons, ses scènes et ses motifs sont repris, son
@@ -65,8 +65,9 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   Clavier empile jusqu'à 6 notes sur un pas (toucher à nouveau retire la note). Sous les pas : **Durée** (1 à 16 pas),
   **Force** (Douce, Normale, Forte) et ⌫ efface le pas. Pendant l'écoute, les pages 1–8 / 9–16 suivent la lecture ;
   toucher une page arrête le suivi, « ● Suivre » le reprend. Les notes tapées restent celles écrites (elles ne suivent
-  pas les accords) et se répètent à chaque mesure de la scène. **Jouer** a le même clavier : les pads sonnent, et avec
-  **●** ils se posent sur le pas entendu.
+  pas les accords) et se répètent à chaque mesure de la scène. **Jouer** a le même clavier, joué en direct : la note part
+  au toucher et tient tant que le doigt reste posé (plusieurs doigts à la fois) ; avec **●** elle se pose sur le pas
+  entendu, avec la durée tenue.
 - La chanson est construite par le moteur de l'assistant (plan « Créer de zéro ») et rangée dans « Mes chansons » comme
   toute autre chanson. Les chansons restent dans le navigateur de chaque appareil : pour la finir sur l'ordinateur, il faut
   l'y envoyer en fichier : ⇪ ouvre le partage du téléphone (mail, Drive, Bluetooth…) avec le fichier `.stepseq.json`
