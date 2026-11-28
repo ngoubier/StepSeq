@@ -147,7 +147,7 @@
     const rows = list.map((m) => {
       const st = r.mus[m.id];
       const opts = P.sounds(m.id, r).map((s, i) => `<option value="${i}"${i === st.pick ? ' selected' : ''}>${esc(s.label)}</option>`).join('');
-      return `<div class="ph-mus on" style="--mc:${m.color}"><div class="ic">${m.icon}</div><div><div class="t">${m.label}</div><select data-id="${m.id}" aria-label="Son : ${m.label}">${opts}</select></div><button class="ph-x" data-act="mrem" data-id="${m.id}" aria-label="Retirer : ${m.label}"${list.length > 1 ? '' : ' disabled'}>✕</button></div>`;
+      return `<div class="ph-mus on" style="--mc:${m.color}"><div><div class="t">${m.label}</div><select data-id="${m.id}" aria-label="Son : ${m.label}">${opts}</select></div><button class="ph-x" data-act="mrem" data-id="${m.id}" aria-label="Retirer : ${m.label}"${list.length > 1 ? '' : ' disabled'}>✕</button></div>`;
     }).join('');
     const full = list.length >= P.MAX_PLAYERS;
     $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter un musicien</button>`;
@@ -166,7 +166,7 @@
     const tiles = P.MUSICIANS.map((m) => {
       const ok = P.canAdd(r, m.id);
       const why = ok ? '' : m.id === 'drums' && r.mus.drums.on ? 'déjà là' : r.mus[m.id].on && r.mus[m.id + '2'] && r.mus[m.id + '2'].on ? 'déjà deux' : '';
-      return `<button class="ph-kind" style="--mc:${m.color}" data-act="maddk" data-k="${m.id}"${ok ? '' : ' disabled'}><b>${m.icon}</b>${m.label}${why ? `<small>${why}</small>` : ''}</button>`;
+      return `<button class="ph-kind" style="--mc:${m.color}" data-act="maddk" data-k="${m.id}"${ok ? '' : ' disabled'}>${m.label}${why ? `<small>${why}</small>` : ''}</button>`;
     }).join('');
     el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Ajouter un musicien"><h3>Ajouter un musicien</h3><div class="ph-kinds">${tiles}</div><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
     el.addEventListener('click', (e) => e.target === el && closeSheet());
