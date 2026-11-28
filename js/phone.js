@@ -379,16 +379,23 @@
     const r = S.recipe;
     top('Qui joue quoi');
     const types = P.sceneTypes(r);
-    const head = types.map((id) => `<span class="ph-mxh" style="--sc:${P.sceneType(id).color}">${P.sceneType(id).label}</span>`).join('');
-    const rows = musOn().map((m) => `<span class="ph-mxi" aria-label="${m.label}">${icon(m)}${P.isSecond(m.id) ? '<small>2</small>' : ''}</span>` + types.map((sc) => {
-      const p = P.partLabel(r, m.id, sc);
-      const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
-      return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${m.label}, ${P.sceneType(sc).label} : ${esc(p.name)}${ed ? ' retouchée' : ''}">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</button>`;
-    }).join('')).join('');
-    $('#phBody').innerHTML = `<div class="ph-mx" style="grid-template-columns:32px repeat(${types.length},minmax(0,1fr))"><span></span>${head}${rows}</div>`;
+    const mus = musOn();
+    // scènes en lignes (ordre de la chanson), musiciens en colonnes ; toucher le nom d'une scène la joue en boucle
+    const heard = play && play.id === DRAFT && play.sec;
+    const head = mus.map((m) => `<span class="ph-mxh" style="--sc:${m.vivid}">${icon(m)}<span>${esc(m.label)}</span></span>`).join('');
+    const rows = types.map((sc) => {
+      const t = P.sceneType(sc);
+      const on = heard === sc;
+      return `<button class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${t.label}"><span>${t.label}</span><i>${on ? '■' : '▶'}</i></button>` + mus.map((m) => {
+        const p = P.partLabel(r, m.id, sc);
+        const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
+        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${m.label}, ${t.label} : ${esc(p.name)}${ed ? ' retouchée' : ''}">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</button>`;
+      }).join('');
+    }).join('');
+    $('#phBody').innerHTML = `<div class="ph-mx" style="grid-template-columns:64px repeat(${mus.length},minmax(0,1fr))"><span></span>${head}${rows}</div>`;
     const lbl = document.createElement('div');
     lbl.className = 'ph-lbl';
-    lbl.append('Parties', SS.helpTip('Chaque case est la partie d’un musicien dans un type de scène (les deux couplets jouent la même). Touchez une case pour la changer. En clair : la partie du modèle ; en couleur : celle que vous avez choisie.', 'Qui joue quoi'));
+    lbl.append('Parties', SS.helpTip('Chaque case est la partie d’un musicien dans un type de scène (les deux couplets jouent la même). Touchez une case pour la changer, le nom d’une scène pour l’écouter en boucle. En clair : la partie du modèle ; en couleur : celle que vous avez choisie.', 'Qui joue quoi'));
     $('#phBody').prepend(lbl);
   }
 
@@ -1147,7 +1154,8 @@
   async function startPlay(id, built = null, scene = null) {
     stopPlay();
     const s = S.songs.find((x) => x.id === id);
-    const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: 0, scene, calc: 0, ctrl: new AbortController(), live: false });
+    const sec = built && scene ? (built.scenes.find((x) => x.id === scene) || {}).sec : null; // type de la scène en boucle
+    const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: 0, scene, sec, calc: 0, ctrl: new AbortController(), live: false });
     player().resume(); // dans le geste de l'utilisateur (politique autoplay)
     render();
     let proj = built;
@@ -1444,6 +1452,14 @@
       return playDraft(S.cell.sc); // la scène en boucle avec ce motif
     }
     if (act === 'loop') return playDraft(loopSc());
+    if (act === 'mxplay') {
+      // Qui joue quoi : le nom d'une scène la joue en boucle (ou l'arrête)
+      if (play && play.id === DRAFT && play.sec === b.dataset.sc) {
+        stopPlay();
+        return render();
+      }
+      return playDraft(b.dataset.sc);
+    }
     if (act === 'draft') return play && play.id === DRAFT ? stopPlay() : playDraft(null);
     if (act === 'add') {
       P.addScene(r, b.dataset.id);
