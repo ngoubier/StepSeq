@@ -369,6 +369,13 @@
     const abs = m.kind === 'bass' || m.kind === 'keys'; // notes au clavier de pads (Pas, Jouer)
     const body = S.tab === 'pas' ? (abs ? pasAbsHtml(m) : pasHtml(m)) : S.tab === 'jouer' ? (abs ? jouerAbsHtml(m) : jouerHtml(m)) : motifsHtml();
     $('#phBody').innerHTML = `<div class="ph-tabrow"><div class="ph-seg ph-tabs">${tabs}</div><span id="phTip"></span></div>${body}`;
+    if (abs && S.tab !== 'motifs') {
+      const wk = `${mu}|${S.tab}|${kbOf(m.kind).oct}`;
+      if (S.warm !== wk) {
+        S.warm = wk;
+        warmPads(m.kind);
+      }
+    }
     const tip = S.tab === 'pas'
       ? (m.kind === 'bass' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.' : m.kind === 'keys' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.' : 'Une mesure de 16 pas, qui se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.')
       : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● la scène tourne en boucle et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat.' : '';
@@ -453,7 +460,7 @@
     const { mu, sc } = S.cell;
     if (P.partLabel(r, mu, sc).id === 'off') P.setPart(r, mu, sc, null); // retoucher une partie muette : le musicien rejoue
     P.setEdit(r, mu, sc, v);
-    S.padProj = null;
+    if (!P.isAbs(v)) S.padProj = null; // des notes écrites au clavier ne changent pas les sons des pads
     if (!relaunch) return;
     clearTimeout(relTimer);
     relTimer = setTimeout(() => play && play.id === DRAFT && !S.rec && playDraft(S.cell.sc), 900);
@@ -546,9 +553,17 @@
       ${edited ? '<div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button><button class="ph-more" data-act="reset">Revenir au motif</button></div>' : ''}
       <div class="ph-kbwrap" style="--mc:${m.color}">${kbHtml(m.kind, sel.map((x) => x[2]))}</div>`;
   }
+  const noteTrack = () => padTracks().find((x) => x.band && P.playerOfTrack(x) === S.cell.mu && x.type !== 'drum');
+  /** Charge d'avance les échantillons des 16 pads affichés : le premier toucher d'une note n'attend pas son fichier. */
+  function warmPads(kind) {
+    const t = noteTrack();
+    if (!t) return;
+    const { top, bottom } = padsOf(kind);
+    SS.audio.preparePreview(t, [...top, ...bottom].map((p) => p.n)).catch(() => {});
+  }
   /** Joue une note (ou un accord) avec le son du musicien ouvert. */
   function previewNote(n, dur = 0.5) {
-    const t = padTracks().find((x) => x.band && P.playerOfTrack(x) === S.cell.mu && x.type !== 'drum');
+    const t = noteTrack();
     SS.audio.ensureCtx();
     quietLater();
     if (t) SS.audio.preview(t, n, dur);
@@ -594,6 +609,7 @@
     const n = +b.dataset.kn;
     if (S.tab === 'pas') return tapKey(n);
     b.classList.add('hit');
+    keysAwake = Date.now();
     setTimeout(() => b.classList.remove('hit'), 120);
     previewNote(n, 0.45);
     if (!S.rec) return;
@@ -667,10 +683,12 @@
   }
   /** Le moteur complet (pads) se met en veille 4 s après le dernier pad : il ne calcule plus rien pendant l'écoute. */
   let quietTimer = null;
+  let keysAwake = 0; // dernier pad du clavier touché dans Jouer
   function quietLater() {
     clearTimeout(quietTimer);
     quietTimer = setTimeout(() => {
       if (play && play.live) return; // lecture en direct : c'est lui qui joue
+      if (view() === 'partie' && S.tab === 'jouer' && Date.now() - keysAwake < 60000) return quietLater(); // on joue : le moteur reste éveillé (1 min après le dernier pad)
       const c = SS.audio.ensureCtx();
       if (c.state === 'running') c.suspend();
     }, 4000);
@@ -1229,7 +1247,12 @@
     }
     if (act === 'tab') {
       S.tab = b.dataset.tab;
-      if (S.tab === 'jouer') padTracks(); // les sons des pads se chargent tout de suite
+      if (S.tab === 'jouer') {
+        padTracks(); // les sons des pads se chargent tout de suite
+        SS.audio.ensureCtx(); // et le moteur se réveille dans ce geste : le premier pad sonne sans attendre
+        keysAwake = Date.now();
+        quietLater();
+      }
       return renderPart();
     }
     if (act === 'page') {
