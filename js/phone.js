@@ -140,6 +140,15 @@
   }
 
   /* ---------- Musiciens ---------- */
+  /** Icônes des musiciens, dessinées au trait blanc (les emojis ne changent pas de couleur). */
+  const ICONS = {
+    drums: '<ellipse cx="16" cy="12" rx="11" ry="4"/><path d="M5 12v9c0 2.2 4.9 4 11 4s11-1.8 11-4v-9M9 15.5l3 9M23 15.5l-3 9M16 16v9M11 3l5 7M23 2l-5 8"/>',
+    bass: '<path d="M19 13l9-9M26 2l4 4M14.5 12.5c-2-1.5-4.5-1-5.5 1L7.5 16c-2 .2-4.5 1.5-4.5 4.5 0 4 4.5 8.5 8.5 8.5 3 0 4.3-2.5 4.5-4.5l2.5-1.5c2-1 2.5-3.5 1-5.5zM11 21l4-4"/>',
+    keys: '<rect x="3" y="8" width="26" height="17" rx="2"/><path d="M11.7 8v17M20.3 8v17M9.5 8v9h4.4V8M18.1 8v9h4.4V8"/>',
+    pad: '<path d="M3 12c4-5 8-5 13 0s9 5 13 0M3 20c4-5 8-5 13 0s9 5 13 0"/>',
+  };
+  const icon = (m) => `<svg class="ph-ico" viewBox="0 0 32 32" aria-hidden="true">${ICONS[m.kind || m.id] || ''}</svg>`;
+
   function renderMus() {
     const r = S.recipe;
     top('Musiciens');
@@ -147,7 +156,7 @@
     const rows = list.map((m) => {
       const st = r.mus[m.id];
       const opts = P.sounds(m.id, r).map((s, i) => `<option value="${i}"${i === st.pick ? ' selected' : ''}>${esc(s.label)}</option>`).join('');
-      return `<div class="ph-mus on" style="--mc:${m.color}"><div class="ic">${m.icon}</div><div><div class="t">${m.label}</div><select data-id="${m.id}" aria-label="Son : ${m.label}">${opts}</select></div><button class="ph-x" data-act="mrem" data-id="${m.id}" aria-label="Retirer : ${m.label}"${list.length > 1 ? '' : ' disabled'}>✕</button></div>`;
+      return `<div class="ph-mus on" style="--mc:${m.vivid}">${icon(m)}<div><div class="t">${m.label}</div><select data-id="${m.id}" aria-label="Son : ${m.label}">${opts}</select></div><button class="ph-x" data-act="mrem" data-id="${m.id}" aria-label="Retirer : ${m.label}"${list.length > 1 ? '' : ' disabled'}>✕</button></div>`;
     }).join('');
     const full = list.length >= P.MAX_PLAYERS;
     $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter un musicien</button>`;
@@ -166,7 +175,7 @@
     const tiles = P.MUSICIANS.map((m) => {
       const ok = P.canAdd(r, m.id);
       const why = ok ? '' : m.id === 'drums' && r.mus.drums.on ? 'déjà là' : r.mus[m.id].on && r.mus[m.id + '2'] && r.mus[m.id + '2'].on ? 'déjà deux' : '';
-      return `<button class="ph-kind" style="--mc:${m.color}" data-act="maddk" data-k="${m.id}"${ok ? '' : ' disabled'}><b>${m.icon}</b>${m.label}${why ? `<small>${why}</small>` : ''}</button>`;
+      return `<button class="ph-kind" style="--mc:${m.vivid}" data-act="maddk" data-k="${m.id}"${ok ? '' : ' disabled'}>${icon(m)}${m.label}${why ? `<small>${why}</small>` : ''}</button>`;
     }).join('');
     el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Ajouter un musicien"><h3>Ajouter un musicien</h3><div class="ph-kinds">${tiles}</div><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
     el.addEventListener('click', (e) => e.target === el && closeSheet());
@@ -327,7 +336,7 @@
     top('Qui joue quoi');
     const types = P.sceneTypes(r);
     const head = types.map((id) => `<span class="ph-mxh" style="--sc:${P.sceneType(id).color}">${P.sceneType(id).label}</span>`).join('');
-    const rows = musOn().map((m) => `<span class="ph-mxi" aria-label="${m.label}">${m.icon}${P.isSecond(m.id) ? '<small>2</small>' : ''}</span>` + types.map((sc) => {
+    const rows = musOn().map((m) => `<span class="ph-mxi" aria-label="${m.label}">${icon(m)}${P.isSecond(m.id) ? '<small>2</small>' : ''}</span>` + types.map((sc) => {
       const p = P.partLabel(r, m.id, sc);
       const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
       return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${m.label}, ${P.sceneType(sc).label} : ${esc(p.name)}${ed ? ' retouchée' : ''}">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</button>`;
@@ -775,7 +784,7 @@
       const x = P.mixerOf(r, m.id);
       const ms = (kind, l, aria) => `<button class="ph-ms ${kind}${S.mix[kind].includes(m.id) ? ' on' : ''}" data-act="mxms" data-kind="${kind}" data-id="${m.id}" aria-pressed="${S.mix[kind].includes(m.id)}" aria-label="${aria} : ${m.label}">${l}</button>`;
       return `<div class="ph-strip${heardOff(m.id) ? ' quiet' : ''}" style="--mc:${m.color}" data-strip="${m.id}">
-        <span class="ic">${m.icon}</span><span class="nm">${esc(m.label)}</span>
+        <span class="ic">${icon(m)}</span><span class="nm">${esc(m.label)}</span>
         <span class="ph-knob" style="--a:${x.pan * 1.35}deg"><input type="range" min="-100" max="100" step="5" value="${x.pan}" data-mx="pan" data-id="${m.id}" aria-label="Panoramique : ${m.label}"></span><span class="pv" data-pv="${m.id}">${panLabel(x.pan)}</span>
         <span class="ph-fd"><span class="ph-vu"><i data-vu="${m.id}"></i></span><input type="range" min="${P.DB_MIN}" max="${P.DB_MAX}" step="1" value="${x.db}" data-mx="db" data-id="${m.id}" aria-label="Volume : ${m.label}"></span>
         <b class="db" data-db="${m.id}">${dbLabel(x.db)}</b>
