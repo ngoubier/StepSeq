@@ -617,16 +617,41 @@
     e.preventDefault();
     const n = +b.dataset.kn;
     if (S.tab === 'pas') return tapKey(n);
+    // Jouer : la note part tout de suite et tient tant que le doigt reste posé (jeu en direct du moteur)
     b.classList.add('hit');
     keysAwake = Date.now();
-    setTimeout(() => b.classList.remove('hit'), 120);
-    previewNote(n, 0.45);
+    const t = noteTrack();
+    SS.audio.ensureCtx();
+    const held = { b, t, n, h: t ? SS.audio.liveNoteOn(t, n, 0.8) : null, st: null };
+    liveKeys.set(e.pointerId, held);
     if (!S.rec) return;
     const st = heardStep();
     if (st == null) return;
-    saveAbs(putNote(absNow(), Math.round(st) % P.STEPS, n, { toggle: false }), { relaunch: false });
+    held.st = Math.round(st) % P.STEPS;
+    saveAbs(putNote(absNow(), held.st, n, { toggle: false }), { relaunch: false });
     S.recDirty = true;
   });
+  /** Doigt levé : la note s'arrête ; en enregistrement, sa durée devient le temps tenu (en pas). */
+  const liveKeys = new Map(); // doigt (pointerId) → note tenue
+  function liftKey(e) {
+    const held = liveKeys.get(e.pointerId);
+    if (!held) return;
+    liveKeys.delete(e.pointerId);
+    held.b.classList.remove('hit');
+    if (held.t && held.h) SS.audio.liveNoteOff(held.t, held.h);
+    keysAwake = Date.now();
+    if (held.st == null || !S.rec) return;
+    const now = heardStep();
+    if (now == null) return;
+    const len = Math.max(1, Math.min(P.STEPS - held.st, Math.round((((now - held.st) % P.STEPS) + P.STEPS) % P.STEPS)));
+    const list = absNow();
+    const x = list.find((y) => y[0] === held.st && y[2] === held.n);
+    if (!x || x[1] === len) return;
+    x[1] = len;
+    saveAbs(list, { relaunch: false });
+  }
+  document.addEventListener('pointerup', liftKey);
+  document.addEventListener('pointercancel', liftKey);
 
   /* ---------- Jouer : des pads au doigt ---------- */
   const PADS = {
@@ -697,7 +722,7 @@
     clearTimeout(quietTimer);
     quietTimer = setTimeout(() => {
       if (play && play.live) return; // lecture en direct : c'est lui qui joue
-      if (view() === 'partie' && S.tab === 'jouer' && Date.now() - keysAwake < 60000) return quietLater(); // on joue : le moteur reste éveillé (1 min après le dernier pad)
+      if (liveKeys.size || (view() === 'partie' && S.tab === 'jouer' && Date.now() - keysAwake < 60000)) return quietLater(); // on joue : le moteur reste éveillé (1 min après le dernier pad)
       const c = SS.audio.ensureCtx();
       if (c.state === 'running') c.suspend();
     }, 4000);
@@ -733,6 +758,7 @@
     if (!on()) return;
     let last = -1;
     let lastChord = '';
+    let lastChordStep = -2;
     const tick = () => {
       if (!on()) return;
       const st = heardStep();
@@ -757,7 +783,8 @@
         if (i >= 0) document.querySelectorAll(`#phBody [data-col="${i}"]`).forEach((x) => x.classList.add('now'));
         last = i;
       }
-      const ch = $('#phChord');
+      const ch = i !== lastChordStep && $('#phChord'); // l'accord ne change qu'avec le pas : pas de calcul à chaque image
+      lastChordStep = i;
       if (ch) {
         const c = curChord();
         const n = c ? c.name : '';
