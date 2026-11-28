@@ -410,6 +410,7 @@ SS.phoneSong = (() => {
     proj.songLoop = false;
     SS.bandMix.mixTracks(proj.tracks, levelKeys, sty.band);
     SS.bandMix.mixMaster(proj, sty.band, SS.bandMix.driveFor(sty.preset, sty.band));
+    applyAbs(proj, r);
     applyMixer(proj, r);
     proj.groove = { ...(proj.groove || { res: 0, swing: 0.5 }), human: 0.15 };
     proj.phone = JSON.parse(JSON.stringify(r));
@@ -528,7 +529,10 @@ SS.phoneSong = (() => {
         if (v === 'off') return inst(id, { off: true }); // seul ce musicien se tait (pas l'autre du même type)
         const e = ed[id];
         const m = v || (isSecond(id) ? planPart(id, sc, r).id : null);
-        if (kind === 'bass' && e) inst(id, { mode: bassId(e) });
+        if (isAbs(e)) {
+          // notes écrites au clavier : le moteur joue le motif, puis ses notes sont remplacées (applyAbs)
+          if (m || isSecond(id)) inst(id, { mode: m || planPart(id, sc, r).id || (kind === 'bass' ? 'pulse8' : 'sustain') });
+        } else if (kind === 'bass' && e) inst(id, { mode: bassId(e) });
         else if (kind === 'keys' && e) inst(id, { mode: m || planPart(id, sc, r).id || 'sustain', keys: { pat: e } });
         else if (m) inst(id, { mode: m });
         else if (isSecond(id)) inst(id, { off: true });
@@ -557,6 +561,7 @@ SS.phoneSong = (() => {
       DRUM_LANES.forEach(([k]) => (out[k] = typeof v[k] === 'string' && /^[xo.r-]{16}$/.test(v[k]) ? v[k] : '-'.repeat(STEPS)));
       return out;
     }
+    if ((mu === 'bass' || mu === 'keys') && v && typeof v === 'object' && Array.isArray(v.abs)) return cleanAbs(v.abs, mu);
     if (mu === 'bass') return Array.isArray(v) && SS.myBass ? SS.myBass.cleanNotes(v, STEPS, 1) : null;
     if (mu === 'keys') return SS.keyboardist && SS.keyboardist.parsePat(v) ? v.trim().split(/\s+/).join(' ') : null;
     return null;
@@ -570,7 +575,7 @@ SS.phoneSong = (() => {
   }
   /** Motifs de basse écrits d'une recette ({ id, name, meter, notes }), à faire connaître au moteur avant la construction. */
   function bassMotifs(r) {
-    return Object.entries(r.edits || {}).flatMap(([sc, e]) => ['bass', 'bass2'].filter((id) => e[id]).map((id) => ({ id: bassId(e[id]), name: `${sceneType(sc).label}${isSecond(id) ? ' 2' : ''} (téléphone)`, meter: '4/4', notes: e[id] })));
+    return Object.entries(r.edits || {}).flatMap(([sc, e]) => ['bass', 'bass2'].filter((id) => e[id] && !isAbs(e[id])).map((id) => ({ id: bassId(e[id]), name: `${sceneType(sc).label}${isSecond(id) ? ' 2' : ''} (téléphone)`, meter: '4/4', notes: e[id] })));
   }
 
   /** Partie retouchée de ce musicien dans ce type de scène, ou null. */
@@ -839,6 +844,70 @@ SS.phoneSong = (() => {
     return i + 1;
   }
 
+  /* ---------- Notes écrites au clavier de pads (écran Pas de la Basse et du Clavier, façon Circuit Tracks) ----------
+   * edits[scène][musicien] = { abs: [[pas, durée, note MIDI, vélocité], …] } : une mesure de 16 pas, qui se répète sur la
+   * scène. Les notes restent celles tapées (elles ne suivent pas les accords). Basse : une note par pas ; Clavier : 6 au plus. */
+  const isAbs = (e) => !!(e && typeof e === 'object' && Array.isArray(e.abs));
+  const ABS_MAX = { bass: 1, keys: 6 };
+  function cleanAbs(list, kind) {
+    const out = [];
+    (Array.isArray(list) ? list : []).forEach((x) => {
+      if (!Array.isArray(x)) return;
+      const st = Math.round(+x[0]);
+      const n = Math.round(+x[2]);
+      if (!(st >= 0 && st < STEPS) || !(n >= 12 && n <= 108)) return;
+      const same = out.filter((y) => y[0] === st);
+      if (same.length >= ABS_MAX[kind] || same.some((y) => y[2] === n)) return;
+      const len = Math.max(1, Math.min(STEPS - st, Math.round(+x[1]) || 1));
+      out.push([st, len, n, Math.round(Math.max(0.1, Math.min(1, +x[3] || 0.75)) * 100) / 100]);
+    });
+    out.sort((a, b) => a[0] - b[0] || a[2] - b[2]);
+    return { abs: out };
+  }
+  /** Remplace, dans la chanson construite, la partie des musiciens dont les notes ont été écrites au clavier. */
+  function applyAbs(proj, r) {
+    proj.scenes.forEach((sc) => {
+      const row = r.edits && r.edits[sc.sec];
+      if (!row) return;
+      proj.tracks.forEach((t) => {
+        const id = playerOfTrack(t);
+        const e = id && row[id];
+        if (!isAbs(e) || (r.parts && r.parts[sc.sec] && r.parts[sc.sec][id] === 'off')) return;
+        const groups = new Map(); // un événement par pas et par durée (un accord)
+        e.abs.forEach(([st, len, n, vel]) => {
+          const k = `${st}|${len}`;
+          if (!groups.has(k)) groups.set(k, { step: st, len, notes: [], vel });
+          const g = groups.get(k);
+          g.notes.push(n);
+          g.vel = Math.max(g.vel, vel);
+        });
+        const bar = [...groups.values()];
+        const events = [];
+        for (let b = 0; b < (sc.bars || 1); b++) bar.forEach((g) => events.push({ ...g, step: g.step + b * STEPS, notes: [...g.notes] }));
+        sc.data[t.id] = { ...(sc.data[t.id] || {}), events };
+      });
+    });
+    return proj;
+  }
+  /**
+   * Notes de départ de l'écran Pas (Basse, Clavier) : celles déjà écrites, sinon ce que joue la partie choisie (motif,
+   * modèle ou ancienne retouche) dans la première mesure de la scène. [[pas, durée, note, vélocité], …]
+   */
+  function startAbs(r, mu, sc) {
+    const e = editOf(r, mu, sc);
+    if (isAbs(e)) return e.abs.map((x) => [...x]);
+    if (!partLabel(r, mu, sc).plays) return [];
+    const proj = build({ ...r, scenes: [sc], reps: undefined });
+    const scene = proj && proj.scenes[0];
+    const t = proj && proj.tracks.find((x) => playerOfTrack(x) === mu);
+    const evs = (scene && t && scene.data[t.id] && scene.data[t.id].events) || [];
+    const out = [];
+    evs.filter((ev) => ev.step >= 0 && ev.step < STEPS).forEach((ev) => ev.notes.forEach((n) => out.push([ev.step, Math.max(1, Math.min(STEPS - ev.step, Math.round(ev.len))), n, ev.vel ?? 0.75])));
+    return cleanAbs(out, kindOf(mu)).abs;
+  }
+  /** Notes de la gamme de la chanson (classes de hauteur, la tonique d'abord). */
+  const scalePcs = (r) => (r.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map((d) => (r.tonic + d) % 12);
+
   /* ---------- Mixeur : une tranche par musicien, par-dessus le mix automatique ----------
    * recipe.mixer = { [musicien]: { db: -30..+6 (-30 : coupé), pan: -100..100 } } ; absent : 0 dB, panoramique du mix auto.
    * Le panoramique s'ajoute à celui du mix auto (une batterie garde l'écart de ses éléments). */
@@ -875,5 +944,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();
