@@ -69,6 +69,7 @@ SS.phoneSong = (() => {
     if (!r.mus[id]) return;
     r.mus[id] = { on: false, pick: 0 };
     forget(r, id);
+    setMixer(r, id, null);
   }
   function forget(r, id) {
     ['parts', 'edits'].forEach((k) => Object.keys(r[k] || {}).forEach((sc) => {
@@ -230,7 +231,13 @@ SS.phoneSong = (() => {
       const ok = list.filter(validRoman).slice(0, Math.min(CHORDS_MAX, barsOf(sc)));
       if (ok.length) chords[sc] = ok;
     });
-    return { v: VERSION, style, tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(chords).length ? { chords } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}) };
+    const mixer = {};
+    Object.entries((r.mixer && typeof r.mixer === 'object' && r.mixer) || {}).forEach(([id, m]) => {
+      if (!PLAYERS.includes(id) || !m || typeof m !== 'object') return;
+      const c = { db: int(m.db, DB_MIN, DB_MAX, 0), pan: int(m.pan, -100, 100, 0) };
+      if (c.db || c.pan) mixer[id] = c;
+    });
+    return { v: VERSION, style, tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(chords).length ? { chords } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -403,6 +410,7 @@ SS.phoneSong = (() => {
     proj.songLoop = false;
     SS.bandMix.mixTracks(proj.tracks, levelKeys, sty.band);
     SS.bandMix.mixMaster(proj, sty.band, SS.bandMix.driveFor(sty.preset, sty.band));
+    applyMixer(proj, r);
     proj.groove = { ...(proj.groove || { res: 0, swing: 0.5 }), human: 0.15 };
     proj.phone = JSON.parse(JSON.stringify(r));
     if (SS.myBass) mine.forEach((m) => SS.myBass.toProject(proj, m.id)); // ils voyagent avec la chanson (Grille)
@@ -831,11 +839,41 @@ SS.phoneSong = (() => {
     return i + 1;
   }
 
+  /* ---------- Mixeur : une tranche par musicien, par-dessus le mix automatique ----------
+   * recipe.mixer = { [musicien]: { db: -30..+6 (-30 : coupé), pan: -100..100 } } ; absent : 0 dB, panoramique du mix auto.
+   * Le panoramique s'ajoute à celui du mix auto (une batterie garde l'écart de ses éléments). */
+  const DB_MIN = -30;
+  const DB_MAX = 6;
+  const mixerOf = (r, id) => ({ db: 0, pan: 0, ...((r.mixer && r.mixer[id]) || {}) });
+  /** Range le réglage d'une tranche ({ db, pan } ou null : retour au mix auto). */
+  function setMixer(r, id, v) {
+    const m = { ...mixerOf(r, id), ...(v || { db: 0, pan: 0 }) };
+    const c = { db: Math.min(DB_MAX, Math.max(DB_MIN, Math.round(+m.db) || 0)), pan: Math.min(100, Math.max(-100, Math.round(+m.pan) || 0)) };
+    r.mixer = { ...(r.mixer || {}) };
+    if (c.db || c.pan) r.mixer[id] = c;
+    else delete r.mixer[id];
+    if (!Object.keys(r.mixer).length) delete r.mixer;
+  }
+  /** Gain d'un réglage en dB (0 : coupé). */
+  const dbGain = (db) => (db <= DB_MIN ? 0 : Math.pow(10, db / 20));
+  /** Applique les tranches du mixeur aux pistes construites (volume, panoramique). */
+  function applyMixer(proj, r) {
+    proj.tracks.forEach((t) => {
+      const id = playerOfTrack(t);
+      const m = id && r.mixer && r.mixer[id];
+      if (!m) return;
+      t.volume = Math.round(t.volume * dbGain(m.db) * 1000) / 1000;
+      t.mix = t.mix || JSON.parse(JSON.stringify(SS.MIX_DEFAULTS));
+      t.mix.pan = Math.round(Math.min(1, Math.max(-1, (t.mix.pan || 0) + m.pan / 100)) * 100) / 100;
+    });
+    return proj;
+  }
+
   /** Durée de la chanson en secondes. */
   function seconds(r) {
     const bars = r.scenes.reduce((a, id, i) => a + barsOf(id) * repOf(r, i), 0);
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();
