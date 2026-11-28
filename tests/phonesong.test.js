@@ -405,3 +405,30 @@ test('Clavier de pads : notes écrites au pas (fixes), Basse une note par pas, C
   assert.deepEqual(p3.scenes[0].data[k.id].events[0].notes, [60, 64, 67]);
   assert.deepEqual(P.scalePcs({ tonic: 9, mode: 'minor' }), [9, 11, 0, 2, 4, 5, 7]);
 });
+
+test('Mesures par scène et longueur des accords (½, 1, 2, 4 mesures)', () => {
+  const r = P.fresh();
+  assert.equal(P.barsOf('verse', r), 8);
+  P.setBars(r, 'verse', 12);
+  assert.equal(P.barsOf('verse', r), 12);
+  assert.equal(P.build({ ...r, scenes: ['verse'] }).scenes[0].bars, 12);
+  // accords : C sur 2 mesures, G 1, Am et F d'une demi-mesure chacun (dans la même mesure)
+  P.setChords(r, 'verse', ['I', 'V', 'vi', 'IV'], [2, 1, 0.5, 0.5]);
+  assert.deepEqual(P.chordGrid(r, 'verse').map((c) => c.len), [2, 1, 0.5, 0.5]);
+  assert.equal(P.chordsOf(r, 'verse'), 'C · G · Am · F');
+  assert.deepEqual([0, 16, 32, 48, 56, 64].map((st) => P.chordAt(r, 'verse', st).name), ['C', 'C', 'G', 'Am', 'F', 'C']);
+  // une demi-mesure seule en fin de grille devient une mesure ; la grille ne dépasse pas la scène
+  P.setChords(r, 'verse', ['I', 'V'], [1, 0.5]);
+  assert.deepEqual(P.chordGrid(r, 'verse').map((c) => c.len), [1, 1]);
+  P.setBars(r, 'verse', 2);
+  P.setChords(r, 'verse', ['I', 'V', 'vi'], [2, 2, 1]);
+  assert.deepEqual(P.chordGrid(r, 'verse').map((c) => c.tok), ['I']);
+  // aller-retour par clean, retour à la longueur du modèle
+  P.setBars(r, 'verse', 12);
+  P.setChords(r, 'verse', ['I', 'V', 'vi', 'IV'], [2, 1, 0.5, 0.5]);
+  const c = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.deepEqual(c.bars, { verse: 12 });
+  assert.deepEqual(c.chordLen, { verse: [2, 1, 0.5, 0.5] });
+  P.setBars(r, 'verse', 8);
+  assert.equal(r.bars, undefined);
+});
