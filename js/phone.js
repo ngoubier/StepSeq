@@ -213,7 +213,7 @@
       const t = P.sceneType(id);
       const n = P.repOf(r, i);
       const sel = S.scSel === i;
-      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${t.label}</div><div class="m">${P.barsOf(id)} mesures · <span class="ch">${esc(P.chordsOf(r, id))}${P.chordsEdited(r, id) ? ' ✎' : ''}</span></div></div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
+      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${t.label}</div><div class="m">${P.barsOf(id, r)} mesures · <span class="ch">${esc(P.chordsOf(r, id))}${P.chordsEdited(r, id) ? ' ✎' : ''}</span></div></div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
     }).join('');
     const sec = P.seconds(r);
     $('#phBody').innerHTML = `<div class="ph-sclist">${rows || '<div class="ph-empty">Aucune scène</div>'}</div>
@@ -226,7 +226,9 @@
     const i = S.scSel;
     const n = P.repOf(r, i);
     const label = P.sceneType(r.scenes[i]).label;
-    return `<div class="ph-acts ph-scacts"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
+    const bars = P.barsOf(r.scenes[i], r);
+    const bi = P.BARS.indexOf(bars);
+    return `<div class="ph-acts ph-scacts2"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="scbars" data-d="-1" aria-label="${label} : moins de mesures"${bi > 0 ? '' : ' disabled'}>−</button><b aria-label="${label} : ${bars} mesures">${bars}</b><button data-act="scbars" data-d="1" aria-label="${label} : plus de mesures"${bi < P.BARS.length - 1 ? '' : ' disabled'}>＋</button></span>Mesures</div></div><div class="ph-acts ph-scacts3"><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
   }
   const sceneChanged = () => {
     renderScenes();
@@ -298,10 +300,19 @@
     const r = S.recipe;
     const id = S.chSc;
     top(`${P.sceneType(id).label} · Accords`);
-    const list = P.chordList(r, id);
+    const grid = P.chordGrid(r, id);
+    const list = grid.map((c) => c.tok);
+    const lens = grid.map((c) => c.len);
     S.slot = Math.min(S.slot, list.length - 1);
-    const max = Math.min(P.CHORDS_MAX, P.barsOf(id));
-    const slots = list.map((tok, i) => `<button class="ph-slot${i === S.slot ? ' sel' : ''}" data-act="slot" data-i="${i}" data-slot="${i}" aria-pressed="${i === S.slot}"><b>${esc(P.chordName(r, tok))}</b><i>${esc(tok.replace(/^b/, '♭').replace(/^#/, '♯'))}</i></button>`).join('');
+    const scBars = P.barsOf(id, r);
+    const max = Math.min(P.CHORDS_MAX, scBars); // la grille ne dépasse pas la scène (8 mesures au plus)
+    const tot = P.gridBars(lens);
+    // une colonne par demi-mesure : chaque case prend la largeur de son accord
+    const slots = grid.map((c, i) => `<button class="ph-slot${i === S.slot ? ' sel' : ''}" style="grid-column:span ${c.len * 2}" data-act="slot" data-i="${i}" data-slot="${i}" aria-pressed="${i === S.slot}"><b>${esc(P.chordName(r, c.tok))}</b><i>${esc(c.tok.replace(/^b/, '♭').replace(/^#/, '♯'))}</i></button>`).join('');
+    const ruler = Array.from({ length: Math.ceil(tot) }, (_, k) => `<span>${k + 1}</span>`).join('');
+    const curLen = lens[S.slot];
+    const lenOk = (l) => list.length > 1 || l !== 0.5 ? P.gridBars(lensWith(lens, S.slot, l)) <= max : false;
+    const lenRow = P.LENS.map((l) => `<button class="${l === curLen ? 'on' : ''}" data-act="chlen" data-l="${l}"${l === curLen || lenOk(l) ? '' : ' disabled'}>${l === 0.5 ? '½' : l}</button>`).join('');
     const cur = list[S.slot];
     const pal = P.palette(r).map((c) => `<button class="ph-chd${c.tok === cur ? ' on' : ''}${c.borrowed ? ' bor' : ''}" data-act="pick" data-tok="${esc(c.tok)}">${esc(c.name)}<i>${esc(c.numeral)}</i></button>`).join('');
     const grids = P.readyGrids(r);
@@ -309,20 +320,53 @@
     const gridRows = S.gridsOpen
       ? `<div class="ph-lbl">Grilles toutes prêtes</div>${grids.map((g) => `<button class="ph-mo${same(g) ? ' on' : ''}" data-act="grid" data-id="${esc(g.id)}"><span class="ph-sx"><span class="t">${esc(g.names.join(' · '))}</span><span class="m">${esc(g.style)}</span></span></button>`).join('')}`
       : `<button class="ph-more" data-act="grids">Grilles toutes prêtes (${grids.length})</button>`;
-    $('#phBody').innerHTML = `<div class="ph-lbl" id="phChLbl">Grille</div>
-      <div class="ph-slots" style="grid-template-columns:repeat(${Math.min(4, list.length)},minmax(0,1fr))">${slots}</div>
-      <div class="ph-cnt">Accords<button data-act="chn" data-d="-1" aria-label="Un accord de moins"${list.length > 1 ? '' : ' disabled'}>−</button><b>${list.length}</b><button data-act="chn" data-d="1" aria-label="Un accord de plus"${list.length < max ? '' : ' disabled'}>＋</button></div>
+    const cols = `grid-template-columns:repeat(${Math.ceil(tot) * 2},minmax(0,1fr))`;
+    $('#phBody').innerHTML = `<div class="ph-cnt">Accords<button data-act="chn" data-d="-1" aria-label="Un accord de moins"${list.length > 1 ? '' : ' disabled'}>−</button><b>${list.length}</b><button data-act="chn" data-d="1" aria-label="Un accord de plus"${tot + 1 <= max ? '' : ' disabled'}>＋</button></div>
+      <div class="ph-lbl ph-chhead"><span id="phChLbl">Grille</span><span>${tot} mesure${tot > 1 ? 's' : ''}${scBars > tot ? ` · se répète sur ${scBars}` : ''}</span></div>
+      <div class="ph-ruler" style="${cols}">${ruler}</div>
+      <div class="ph-slots" style="${cols}">${slots}</div>
+      <div class="ph-cnt ph-lens">Longueur${lenRow}</div>
       <div class="ph-lbl">${esc(P.keyLabel(r))}</div>
       <div class="ph-pal">${pal}</div>
       ${gridRows}
       ${P.chordsEdited(r, id) ? '<button class="ph-more" data-act="chreset">Revenir aux accords du modèle</button>' : ''}`;
-    $('#phChLbl').appendChild(SS.helpTip('Un accord par mesure ; une scène plus longue répète la grille. Touchez une case, puis un accord. Tous les couplets (ou refrains…) partagent les mêmes accords. En pointillé : des accords empruntés, hors de la tonalité.', 'Accords'));
+    $('#phChLbl').appendChild(SS.helpTip('Touchez une case, puis un accord ; « Longueur » règle sa durée (½, 1, 2 ou 4 mesures ; une demi-mesure partage sa mesure avec la suivante). Une scène plus longue répète la grille. Tous les couplets (ou refrains…) partagent les mêmes accords. En pointillé : des accords empruntés, hors de la tonalité.', 'Accords'));
     nowLoop();
+  }
+  /** Longueurs après avoir donné la longueur l à la case i (les demi-mesures vont par deux). */
+  function lensWith(lens0, i, l) {
+    const lens = [...lens0];
+    if (lens[i] === 0.5) {
+      const j = halfMate(lens, i); // quitter la demi-mesure : la voisine redevient une mesure entière
+      if (j != null) lens[j] = 1;
+    }
+    lens[i] = l;
+    if (l === 0.5 && lens.length > 1) {
+      const j = i + 1 < lens.length ? i + 1 : i - 1; // elle partage sa mesure avec la suivante (la précédente en fin)
+      if (lens[j] === 0.5) {
+        const k = halfMate(lens0, j);
+        if (k != null && k !== i) lens[k] = 1;
+      }
+      lens[j] = 0.5;
+    }
+    return lens;
+  }
+  /** Case qui partage sa mesure avec la demi-mesure i (les demi-mesures vont par paires, dans l'ordre), ou null. */
+  function halfMate(lens, i) {
+    let k = 0;
+    while (k < lens.length) {
+      if (lens[k] === 0.5 && lens[k + 1] === 0.5) {
+        if (k === i) return k + 1;
+        if (k + 1 === i) return k;
+        k += 2;
+      } else k++;
+    }
+    return null;
   }
   /** Range les accords de la scène ouverte ; la boucle reprend avec eux (plusieurs touches d'affilée : un seul calcul). */
   let chTimer = null;
-  function saveChords(list) {
-    P.setChords(S.recipe, S.chSc, list);
+  function saveChords(list, lens) {
+    P.setChords(S.recipe, S.chSc, list, lens);
     S.padProj = null;
     renderChords();
     clearTimeout(chTimer);
@@ -763,8 +807,14 @@
       if (!on()) return;
       const st = heardStep();
       if (view() === 'accords') {
-        const n = P.chordList(S.recipe, S.chSc).length;
-        const k = st == null ? -1 : Math.floor(st / P.STEPS) % n; // accord entendu : une mesure chacun
+        const lens = P.chordGrid(S.recipe, S.chSc).map((c) => c.len);
+        let k = -1;
+        if (st != null) {
+          // accord entendu : la grille se répète, chaque case dure sa longueur
+          const pos = (st / P.STEPS) % P.gridBars(lens);
+          let acc = 0;
+          k = lens.findIndex((l) => (acc += l) > pos);
+        }
         if (k !== last) {
           document.querySelectorAll('#phBody [data-slot].now').forEach((x) => x.classList.remove('now'));
           if (k >= 0) document.querySelectorAll(`#phBody [data-slot="${k}"]`).forEach((x) => x.classList.add('now'));
@@ -1253,8 +1303,10 @@
       Object.assign(S, { chSc: b.dataset.id, slot: 0, gridsOpen: false });
       return go('accords');
     }
-    if (view() === 'accords' && ['slot', 'pick', 'chn', 'grids', 'grid', 'chreset'].includes(act)) {
-      const list = P.chordList(r, S.chSc);
+    if (view() === 'accords' && ['slot', 'pick', 'chn', 'chlen', 'grids', 'grid', 'chreset'].includes(act)) {
+      const grid = P.chordGrid(r, S.chSc);
+      const list = grid.map((c) => c.tok);
+      const lens = grid.map((c) => c.len);
       if (act === 'slot') {
         S.slot = +b.dataset.i;
         return renderChords();
@@ -1266,16 +1318,23 @@
       if (act === 'pick') {
         list[S.slot] = b.dataset.tok;
         if (S.slot < list.length - 1) S.slot++; // la case suivante, pour enchaîner les accords
-        return saveChords(list);
+        return saveChords(list, lens);
       }
       if (act === 'chn') {
-        if (+b.dataset.d > 0) list.push(list[list.length - 1]);
-        else list.pop();
+        if (+b.dataset.d > 0) {
+          list.push(list[list.length - 1]);
+          lens.push(1);
+        } else {
+          list.pop();
+          lens.pop();
+          if (lens[lens.length - 1] === 0.5 && lens[lens.length - 2] !== 0.5) lens[lens.length - 1] = 1; // demi-mesure restée seule
+        }
         S.slot = +b.dataset.d > 0 ? list.length - 1 : Math.min(S.slot, list.length - 1);
-        return saveChords(list);
+        return saveChords(list, lens);
       }
+      if (act === 'chlen') return saveChords(list, lensWith(lens, S.slot, +b.dataset.l));
       if (act === 'grid') {
-        const g = P.readyGrids(r).find((x) => x.id === b.dataset.id);
+        const g = P.readyGrids(r).find((x) => x.id === b.dataset.id); // une mesure par accord
         S.slot = 0;
         return g && saveChords(g.toks);
       }
@@ -1394,6 +1453,10 @@
       const i = +b.dataset.i;
       S.scSel = S.scSel === i ? null : i;
     } else if (act === 'rep') P.setRep(r, S.scSel, P.repOf(r, S.scSel) + +b.dataset.d);
+    else if (act === 'scbars') {
+      const id = r.scenes[S.scSel];
+      P.setBars(r, id, P.BARS[P.BARS.indexOf(P.barsOf(id, r)) + +b.dataset.d]); // tous les Couplets (ou Refrains…) ensemble
+    }
     else if (act === 'scdup') S.scSel = Math.max(S.scSel, P.duplicateScene(r, S.scSel));
     else if (act === 'scdel') {
       P.removeScene(r, S.scSel);

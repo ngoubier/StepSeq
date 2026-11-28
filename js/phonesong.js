@@ -226,19 +226,24 @@ SS.phoneSong = (() => {
         if (v) (edits[sc] = edits[sc] || {})[id] = v;
       });
     });
-    const chords = {};
+    const bars = {};
+    Object.entries((r.bars && typeof r.bars === 'object' && r.bars) || {}).forEach(([sc, n]) => {
+      if (sceneType(sc) && BARS.includes(n) && n !== barsOf(sc)) bars[sc] = n;
+    });
+    const tmp = { bars, chords: {}, chordLen: {} };
     Object.entries((r.chords && typeof r.chords === 'object' && r.chords) || {}).forEach(([sc, list]) => {
       if (!sceneType(sc) || !Array.isArray(list)) return;
-      const ok = list.filter(validRoman).slice(0, Math.min(CHORDS_MAX, barsOf(sc)));
-      if (ok.length) chords[sc] = ok;
+      setChords(tmp, sc, list, r.chordLen && Array.isArray(r.chordLen[sc]) ? r.chordLen[sc] : null);
     });
+    const chords = tmp.chords;
+    const chordLen = tmp.chordLen || {};
     const mixer = {};
     Object.entries((r.mixer && typeof r.mixer === 'object' && r.mixer) || {}).forEach(([id, m]) => {
       if (!PLAYERS.includes(id) || !m || typeof m !== 'object') return;
       const c = { db: int(m.db, DB_MIN, DB_MAX, 0), pan: int(m.pan, -100, 100, 0) };
       if (c.db || c.pan) mixer[id] = c;
     });
-    return { v: VERSION, style, tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(chords).length ? { chords } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
+    return { v: VERSION, style, tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -267,12 +272,27 @@ SS.phoneSong = (() => {
     const ch = st.chords[r.mode] && st.chords[r.mode][id];
     if (ch) sec.chords = ch;
     const own = r.chords && r.chords[id];
-    if (own && own.length) sec.chords = own.join(' | '); // accords choisis à l'écran Accords
+    if (own && own.length) sec.chords = barTokens(own, (r.chordLen && r.chordLen[id]) || []).join(' | '); // accords choisis à l'écran Accords
+    sec.bars = barsOf(id, r);
     return sec;
   }
 
-  /** Longueur d'une scène en mesures. */
-  const barsOf = (id) => (plan().sections[id] || { bars: 4 }).bars;
+  /**
+   * Longueur d'une scène en mesures : celle choisie à l'écran Scènes (recipe.bars, pour toutes les scènes du même
+   * type), sinon celle du modèle.
+   */
+  const BARS = [1, 2, 4, 6, 8, 12, 16];
+  const barsOf = (id, r) => (r && r.bars && r.bars[id]) || (plan().sections[id] || { bars: 4 }).bars;
+  /** Change la longueur d'un type de scène (n absent ou égal au modèle : longueur du modèle). */
+  function setBars(r, id, n) {
+    r.bars = r.bars || {};
+    delete r.bars[id];
+    if (BARS.includes(n) && n !== barsOf(id)) r.bars[id] = n;
+    if (!Object.keys(r.bars).length) delete r.bars;
+    // la grille d'accords ne dépasse pas la scène
+    const g = r.chords && r.chords[id];
+    if (g) setChords(r, id, g, r.chordLen && r.chordLen[id]);
+  }
 
   /** Accords d'une scène par leur nom (« Am | F | C | G »). */
   function chordsOf(r, id) {
@@ -280,8 +300,8 @@ SS.phoneSong = (() => {
     const key = { tonic: SS.TONIC_NAMES[r.mode][r.tonic], mode: r.mode };
     const sec = sp.sections[id];
     if (!sec) return '';
-    const n = String(sec.chords || '').split('|').length; // une mesure par accord écrit : la grille une seule fois
-    return SS.bandSong.spansOf(sec, key, n).map((s) => nameOf(r, s.chord, key)).join(' · ');
+    const toks = chordList(r, id); // une fois chaque case de la grille
+    return SS.bandSong.spansOf({ chords: toks.join(' | ') }, key, toks.length).map((s) => nameOf(r, s.chord, key)).join(' · ');
   }
 
   /* ---------- Accords d'une scène (écran Accords) ---------- */
@@ -332,17 +352,79 @@ SS.phoneSong = (() => {
   }
   /** Accords d'une scène, un par mesure (chiffres romains) : ceux choisis, sinon ceux du plan. */
   function chordList(r, id) {
-    const sec = sceneType(id) && secOf(r, id);
-    return sec ? String(sec.chords).split(/\s+/).filter((t) => t && t !== '|') : [];
+    return chordGrid(r, id).map((c) => c.tok);
   }
+  /**
+   * Grille de la scène, case par case : [{ tok, len }] (len en mesures : 0.5, 1, 2 ou 4). Accords choisis, sinon ceux du
+   * modèle (une mesure chacun ; « A/B » : deux demi-mesures).
+   */
+  function chordGrid(r, id) {
+    const own = r.chords && r.chords[id];
+    if (own && own.length) {
+      const lens = (r.chordLen && r.chordLen[id]) || [];
+      return own.map((tok, i) => ({ tok, len: lens[i] || 1 }));
+    }
+    const sec = sceneType(id) && secOf(r, id);
+    if (!sec) return [];
+    const out = [];
+    String(sec.chords).split(/\s+/).filter((t) => t && t !== '|').forEach((bar) => {
+      const parts = bar.split('/');
+      parts.forEach((tok) => out.push({ tok, len: parts.length === 2 ? 0.5 : 1 / parts.length }));
+    });
+    return out;
+  }
+  const LENS = [0.5, 1, 2, 4];
+  /** Longueurs propres : ½ par paires (deux accords dans une mesure), le total ne dépasse pas max mesures. */
+  function normLens(lens, n, max) {
+    const out = [];
+    let tot = 0;
+    for (let i = 0; i < n; i++) {
+      let l = LENS.includes(lens[i]) ? lens[i] : 1;
+      if (l === 0.5) {
+        if (i + 1 >= n) l = 1; // une demi-mesure seule en fin de grille : une mesure
+        else {
+          if (tot + 1 > max) break;
+          out.push(0.5, 0.5); // elle partage sa mesure avec la suivante
+          tot += 1;
+          i++;
+          continue;
+        }
+      }
+      if (tot + l > max) l = [4, 2, 1].find((x) => tot + x <= max);
+      if (!l) break;
+      out.push(l);
+      tot += l;
+    }
+    return out;
+  }
+  /** Accords mesure par mesure pour le moteur : 2 mesures = deux fois l'accord ; deux demi-mesures = « A/B ». */
+  function barTokens(toks, lens) {
+    const L = normLens(lens, toks.length, Infinity);
+    const bars = [];
+    for (let i = 0; i < L.length; i++) {
+      if (L[i] === 0.5) {
+        bars.push(`${toks[i]}/${toks[i + 1]}`);
+        i++;
+      } else for (let k = 0; k < L[i]; k++) bars.push(toks[i]);
+    }
+    return bars;
+  }
+  /** Mesures occupées par une grille. */
+  const gridBars = (lens) => lens.reduce((a, l) => a + l, 0);
   /** Les accords de la scène ont-ils été changés ? */
   const chordsEdited = (r, id) => !!(r.chords && r.chords[id] && r.chords[id].length);
   /** Range les accords d'une scène (null : ceux du modèle). Au plus une mesure par accord, 8 au plus. */
-  function setChords(r, id, toks) {
+  function setChords(r, id, toks, lens) {
     r.chords = r.chords || {};
-    const list = (toks || []).filter(validRoman).slice(0, Math.min(CHORDS_MAX, barsOf(id)));
+    r.chordLen = r.chordLen || {};
+    const ok = (toks || []).map((t, i) => [t, (lens || [])[i]]).filter(([t]) => validRoman(t));
+    const L = normLens(ok.map((x) => x[1]), ok.length, Math.min(CHORDS_MAX, barsOf(id, r)));
+    const list = ok.slice(0, L.length).map((x) => x[0]);
     if (list.length) r.chords[id] = list;
     else delete r.chords[id];
+    if (list.length && L.some((l) => l !== 1)) r.chordLen[id] = L;
+    else delete r.chordLen[id];
+    if (!Object.keys(r.chordLen).length) delete r.chordLen;
   }
   /** Palette de l'écran Accords : { tok, name, numeral, borrowed }. */
   function palette(r) {
@@ -624,7 +706,7 @@ SS.phoneSong = (() => {
     const sec = spec(r).sections[sc];
     if (!sec) return null;
     const key = { tonic: SS.TONIC_NAMES[r.mode][r.tonic], mode: r.mode };
-    const sp = SS.bandSong.spansOf(sec, key, barsOf(sc));
+    const sp = SS.bandSong.spansOf(sec, key, barsOf(sc, r));
     const s = sp.find((x) => step >= x.step && step < x.step + x.len) || sp[0];
     return s ? { rootPc: s.chord.rootPc, type: s.chord.type, name: nameOf(r, s.chord, key) } : null;
   }
@@ -941,9 +1023,9 @@ SS.phoneSong = (() => {
 
   /** Durée de la chanson en secondes. */
   function seconds(r) {
-    const bars = r.scenes.reduce((a, id, i) => a + barsOf(id) * repOf(r, i), 0);
+    const bars = r.scenes.reduce((a, id, i) => a + barsOf(id, r) * repOf(r, i), 0);
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

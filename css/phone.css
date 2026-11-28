@@ -86,7 +86,8 @@ button { cursor: pointer; }
 .ph-sc.drag { position: relative; z-index: 2; outline-color: var(--c-amber); box-shadow: 0 10px 24px var(--c-bg-deep); }
 .ph-scx { font-weight: 800; color: var(--c-amber); font-size: var(--fs-md); }
 .ph-grip { width: 36px; height: 40px; display: grid; place-items: center; color: var(--c-faint); font-size: var(--fs-lg); letter-spacing: -3px; touch-action: none; }
-.ph-scacts { grid-template-columns: 1.7fr 1fr 1fr 1fr; }
+.ph-acts.ph-scacts2 { grid-template-columns: 1fr 1fr; margin-bottom: 6px; }
+.ph-acts.ph-scacts3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ph-screp { justify-content: center; }
 .ph-repb { display: flex; align-items: center; gap: 2px; }
 .ph-repb button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--c-panel); color: var(--c-text); font-size: var(--fs-md); }
@@ -212,6 +213,13 @@ button { cursor: pointer; }
 .ph-cnt b { color: var(--c-text); font-size: var(--fs-md); min-width: 1.2em; text-align: center; }
 .ph-cnt button { width: 40px; height: 34px; border: 0; border-radius: 8px; background: var(--c-panel-2); color: var(--c-text); font-size: var(--fs-lg); font-weight: 700; }
 .ph-cnt button:disabled { opacity: 0.35; }
+.ph-chhead { display: flex; justify-content: space-between; align-items: center; }
+.ph-chhead > span:first-child { display: flex; align-items: center; gap: 6px; }
+.ph-ruler { display: grid; gap: 6px; font-size: var(--fs-xs); color: var(--c-muted); }
+.ph-ruler span { grid-column: span 2; border-left: 1px solid var(--c-line); padding-left: 4px; }
+.ph-slot { overflow: hidden; white-space: nowrap; }
+.ph-lens button { flex: 1; width: auto; }
+.ph-lens button.on { background: var(--c-amber); color: var(--c-bg-deep); }
 .ph-pal { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .ph-chd { border: 1px solid transparent; border-radius: 9px; background: var(--c-panel-2); color: var(--c-text); padding: 8px 2px; font-size: var(--fs-md); font-weight: 700; }
 .ph-chd i { display: block; font-style: normal; font-weight: 400; font-size: var(--fs-xs); color: var(--c-muted); }
