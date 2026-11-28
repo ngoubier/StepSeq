@@ -1206,9 +1206,15 @@
     }
     if (act === 'sheetno') return closeSheet();
     if (act === 'sel') {
+      // double toucher sur une chanson : on la modifie (comme le bouton Modifier, grisé si elle n'est pas compatible)
+      const twice = S.sel === b.dataset.id && Date.now() - (S.selAt || 0) < 400;
+      S.selAt = twice ? 0 : Date.now();
       S.sel = b.dataset.id;
       renderHome();
-      return renderFoot();
+      renderFoot();
+      const ed = twice && $('#phFoot [data-act="edit"]');
+      if (ed && !ed.disabled) ed.click();
+      return;
     }
     if (act === 'del' && view() === 'home') {
       const s = S.songs.find((x) => x.id === b.dataset.id);

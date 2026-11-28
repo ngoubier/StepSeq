@@ -39,7 +39,7 @@ puis ouvrir <http://localhost:8000>.
 
 Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écouter et créer :
 
-- **Accueil** : un gros bouton **Nouvelle chanson** et **Mes chansons** ; toucher une chanson la sélectionne, et la barre
+- **Accueil** : un gros bouton **Nouvelle chanson** et **Mes chansons** ; toucher une chanson la sélectionne (deux fois vite : on la modifie), et la barre
   du bas agit sur elle : **Écouter** (▶ / ■), **Exporter** (⇪ vers l'ordinateur), **Modifier** (✎ : une chanson faite
   sur le téléphone, ou une chanson de l'assistant que le téléphone sait refaire : seulement batterie, basse et clavier, en
   4/4, une seule tonalité, scènes Intro, Couplet, Refrain, Pont, Fin ; ses sons, ses scènes et ses motifs sont repris, son
