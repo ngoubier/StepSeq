@@ -397,7 +397,7 @@
     const all = P.motifs(mu, r).filter((id) => !stars.includes(id));
     return [
       edited ? `<button class="ph-mo on" data-act="tab" data-tab="pas"><span class="t">✎ Ma version (${esc(P.partLabel(r, mu, sc).name)} retouché)</span></button>` : '',
-      `<div class="ph-moline">${row('off', 'Ne joue pas')}${msBtn('mute', 'M', 'Couper ce musicien à l’écoute')}${msBtn('solo', 'S', 'N’entendre que ce musicien')}</div>`,
+      row('off', 'Ne joue pas'),
       plan.id ? row(null, `Modèle : ${plan.name}`, { svg: plan.id && P.kindOf(mu) !== 'drums' ? motifSvg(mu, plan.id) : '' }) : '',
       stars.length ? '<div class="ph-lbl">★ Pour cette scène</div>' : '',
       ...stars.map((id) => row(id, P.motifName(mu, id, r), { star: true, svg: motifSvg(mu, id) })),
@@ -640,7 +640,7 @@
     if (v === 'parties') return renderFoot();
     if (v === 'partie' || v === 'accords') {
       const on = !!play;
-      $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc()).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : ''}</div>${mixTag()}</div>`;
+      $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc()).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
       return;
     }
     if (STEPS.includes(v)) return;
