@@ -115,10 +115,14 @@ button { cursor: pointer; }
 
 /* Qui joue quoi : musiciens × types de scène */
 .ph-mx { display: grid; gap: 4px; align-items: stretch; }
-.ph-mxh { font-size: var(--fs-xs); color: var(--c-text-2); text-align: center; font-weight: 600; padding-bottom: 3px; border-bottom: 3px solid var(--sc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ph-mxi { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: var(--fs-xl); line-height: 1.1; }
-.ph-mxi .ph-ico, .ph-strip .ic .ph-ico, .ph-kind .ph-ico { width: 24px; height: 24px; }
-.ph-mxi small { font-size: var(--fs-xs); color: var(--c-text-2); }
+.ph-mxh { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--c-text-2); font-weight: 600; padding-bottom: 4px; border-bottom: 3px solid var(--sc); }
+.ph-mxh span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-mxh .ph-ico { width: 24px; height: 24px; }
+.ph-mxs { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; border: 0; border-left: 3px solid var(--sc); border-radius: 0 8px 8px 0; background: none; color: var(--c-text); font-size: var(--fs-sm); font-weight: 700; padding: 0 0 0 7px; text-align: left; }
+.ph-mxs i { font-style: normal; font-size: var(--fs-xs); color: var(--c-muted); }
+.ph-mxs.on { background: var(--c-amber-bg); }
+.ph-mxs.on i { color: var(--c-amber); }
+.ph-strip .ic .ph-ico, .ph-kind .ph-ico { width: 24px; height: 24px; }
 .ph-mxc {
   min-height: 56px; border: 0; border-radius: 8px; padding: 4px 3px; background: var(--c-panel-2); color: var(--c-text-2);
   font-size: var(--fs-xs); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word;
