@@ -455,8 +455,8 @@
       ? (solo ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Choisissez un pas, puis touchez une note : elle tient jusqu’à la suivante. Les notes restent celles que vous tapez.' : m.kind === 'bass' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.'   : m.kind === 'guitar' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Choisissez un pas, puis touchez des notes : une seule pour une ligne ou un solo, plusieurs pour un accord (6 au plus). Les notes restent celles que vous tapez, même là où le motif était un solo.' : m.kind === 'keys' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.' : 'Une mesure de 16 pas, qui se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.')
       : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● la scène tourne en boucle et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat.' : '';
     if (tip) $('#phTip').appendChild(SS.helpTip(tip, S.tab === 'pas' ? 'Pas' : 'Jouer'));
-    if ($('#phBendLbl')) $('#phBendLbl').appendChild(SS.helpTip('La corde poussée pendant que la note sonne : elle monte d’un demi-ton, d’un ton ou d’un ton et demi après l’attaque. « Monte et revient » la fait redescendre sur la fin ; « Vibrato » la fait onduler. La note écrite est celle de départ.', 'Bend'));
-    if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (un ton et demi au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
+    if ($('#phBendLbl')) $('#phBendLbl').appendChild(SS.helpTip('La corde poussée pendant que la note sonne : elle monte d’un demi-ton à trois tons après l’attaque. « Monte et revient » la fait redescendre sur la fin ; « Vibrato » la fait onduler. La note écrite est celle de départ.', 'Bend'));
+    if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (trois tons au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
     if ($('#phBendsLbl')) $('#phBendsLbl').appendChild(SS.helpTip('Dans les solos et les thèmes joués par le moteur, une note longue sur deux est poussée depuis le ton du dessous, et la fin d’une phrase prend un vibrato.', 'Bends dans les solos'));
     nowLoop();
   }
@@ -636,13 +636,13 @@
       ${edited ? '<div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button><button class="ph-more" data-act="reset">Revenir au motif</button></div>' : ''}
       <div class="ph-kbwrap" style="--mc:${m.color}">${kbHtml(m.kind, sel.map((x) => x[2]))}</div>`;
   }
-  /** Bend des notes du pas choisi (guitare électrique) : hauteur (Aucun, ½, 1, 1 ½ ton) et façon (tient, revient, vibrato). */
+  /** Bend des notes du pas choisi (guitare électrique) : hauteur (Aucun, ½, 1, 1 ½, 2 ou 3 tons) et façon (tient, revient, vibrato). */
   const BEND_MARK = { hold: '↗', back: '↗↘', vib: '〰' };
   function bendHtml(sel) {
     const b = (sel.find((x) => x[4]) || [])[4] || null;
-    const amts = [[0, 'Aucun'], [0.5, '½ ton'], [1, '1 ton'], [1.5, '1 ½']].map(([a, l]) => `<button data-act="kpbend" data-a="${a}" class="${(b ? b.amt : 0) === a ? 'on' : ''}">${l}</button>`).join('');
+    const amts = [[0, 'Aucun'], [0.5, '½ ton'], [1, '1 ton'], [1.5, '1 ½'], [2, '2 tons'], [3, '3 tons']].map(([a, l]) => `<button data-act="kpbend" data-a="${a}" class="${(b ? b.amt : 0) === a ? 'on' : ''}">${l}</button>`).join('');
     const kinds = P.BEND_KINDS.map(([k, l]) => `<button data-act="kpbk" data-k="${k}" class="${b && b.kind === k ? 'on' : ''}"${b ? '' : ' disabled'}>${l}</button>`).join('');
-    return `<div class="ph-bend"><div class="ph-lbl" id="phBendLbl">Bend</div><div class="ph-seg ph-seg4">${amts}</div><div class="ph-seg ph-seg3">${kinds}</div></div>`;
+    return `<div class="ph-bend"><div class="ph-lbl" id="phBendLbl">Bend</div><div class="ph-seg ph-seg3">${amts}</div><div class="ph-seg ph-seg3">${kinds}</div></div>`;
   }
   const noteTrack = () => padTracks().find((x) => x.band && P.playerOfTrack(x) === S.cell.mu && x.type !== 'drum');
   /** Charge d'avance les échantillons des 16 pads affichés : le premier toucher d'une note n'attend pas son fichier. */
@@ -741,16 +741,16 @@
     saveAbs(putNote(absNow(), held.st, n, { toggle: false }), { relaunch: false });
     S.recDirty = true;
   });
-  /** Guitare électrique, Jouer : le doigt qui monte sur le pad tenu pousse la corde (48 px = 1 ton, 1 ton ½ au plus). */
+  /** Guitare électrique, Jouer : le doigt qui monte sur le pad tenu pousse la corde (40 px = 1 ton, 3 tons au plus). */
   document.addEventListener('pointermove', (e) => {
     const held = liveKeys.get(e.pointerId);
     if (!held || !held.h || !P.canBend(S.recipe, S.cell.mu)) return;
-    const semis = Math.max(0, Math.min(3, ((held.y0 - e.clientY) / 48) * 2));
+    const semis = Math.max(0, Math.min(6, ((held.y0 - e.clientY) / 40) * 2));
     held.bend = semis;
     held.top = Math.max(held.top, semis);
     SS.audio.liveBend(held.h, semis);
     const g = $('#phBendNow');
-    if (g) g.style.width = `${(semis / 3) * 100}%`;
+    if (g) g.style.width = `${(semis / 6) * 100}%`;
   });
   /** Doigt levé : la note s'arrête ; en enregistrement, sa durée devient le temps tenu (en pas). */
   const liveKeys = new Map(); // doigt (pointerId) → note tenue
@@ -769,9 +769,9 @@
     const list = absNow();
     const x = list.find((y) => y[0] === held.st && y[2] === held.n);
     if (!x) return;
-    // bend joué : arrondi à ½, 1 ou 1 ½ ton ; revenu en bas avant de lever le doigt = « monte et revient »
-    const amt = Math.round(Math.min(3, held.top)) / 2;
-    const bend = amt >= 0.5 && P.canBend(S.recipe, S.cell.mu) ? { amt, kind: held.bend < held.top / 3 ? 'back' : 'hold' } : null;
+    // bend joué : arrondi à la hauteur la plus proche (½ à 3 tons) ; revenu en bas avant de lever le doigt = « monte et revient »
+    const amt = held.top < 0.5 ? 0 : P.BEND_AMTS.reduce((a, v) => (Math.abs(v * 2 - held.top) < Math.abs(a * 2 - held.top) ? v : a));
+    const bend = amt && P.canBend(S.recipe, S.cell.mu) ? { amt, kind: held.bend < held.top / 3 ? 'back' : 'hold' } : null;
     if (x[1] === len && !bend) return;
     x[1] = len;
     if (bend) x[4] = bend;

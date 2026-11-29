@@ -603,7 +603,7 @@ test('Guitariste : bends (notes écrites des électriques, solo du moteur)', () 
   P.setPick(r, 'guitar2', P.sounds('guitar2', r).findIndex((s) => s.tok === 'gm_overdriven_guitar'));
   assert.equal(P.canBend(r, 'guitar'), false, 'la folk ne bende pas');
   assert.equal(P.bendsOn(r, 'guitar2'), true, 'saturée : bends du solo allumés d’office');
-  P.setEdit(r, 'guitar2', 'verse', { abs: [[0, 4, 76, 0.8, { amt: 1, kind: 'back' }], [4, 4, 74, 0.8, { amt: 3 }], [8, 4, 72, 0.8]] });
+  P.setEdit(r, 'guitar2', 'verse', { abs: [[0, 4, 76, 0.8, { amt: 1, kind: 'back' }], [4, 4, 74, 0.8, { amt: 4 }], [8, 4, 72, 0.8]] });
   assert.deepEqual(P.editOf(r, 'guitar2', 'verse').abs.map((x) => x[4] || null), [{ amt: 1, kind: 'back' }, null, null], 'bend inconnu oublié');
   const proj = P.build(r);
   const [gt, lead] = proj.tracks.filter((t) => P.playerOfTrack(t) === 'guitar2');

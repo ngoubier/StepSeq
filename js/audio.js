@@ -1836,12 +1836,12 @@ SS.audio = (() => {
    */
   const BEND_KINDS = ['hold', 'back', 'vib'];
   function bendCurve(b, dur) {
-    const amt = Math.max(0, Math.min(2, +b.amt || 0));
+    const amt = Math.max(0, Math.min(3, +b.amt || 0)); // en tons, 3 au plus
     const kind = BEND_KINDS.includes(b.kind) ? b.kind : 'hold';
     const n = Math.max(8, Math.min(400, Math.round(dur * 120)));
     const c = new Float32Array(n);
     const start = Math.min(dur * 0.25, 0.12); // la note attaque d'abord
-    const rise = Math.min(0.14, Math.max(0.04, dur * 0.3));
+    const rise = Math.min(0.14, Math.max(0.04, dur * 0.3)) * Math.max(1, amt / 1.5); // un grand bend se pousse moins vite
     for (let i = 0; i < n; i++) {
       const x = (i / (n - 1)) * dur;
       if (kind === 'vib') {
@@ -1872,14 +1872,14 @@ SS.audio = (() => {
       }
     });
   }
-  /** Jeu en direct : la note tenue est poussée de semis demi-tons (0 : relâchée, 3 au plus), en un éclair. */
+  /** Jeu en direct : la note tenue est poussée de semis demi-tons (0 : relâchée, 6 au plus, soit 3 tons), en un éclair. */
   function liveBend(h, semis) {
     const v = h && h.voice;
     if (!ctx || !v || !v.alive || !v.detunes) return;
     const now = ctx.currentTime;
     v.detunes.forEach(({ param, offset }) => {
       param.cancelScheduledValues(now);
-      param.setTargetAtTime(offset + Math.max(0, Math.min(3, semis)) * 100, now, 0.015);
+      param.setTargetAtTime(offset + Math.max(0, Math.min(6, semis)) * 100, now, 0.015);
     });
   }
 
