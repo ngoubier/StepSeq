@@ -463,3 +463,22 @@ test('Cuivres : une section (formation du style) ou un soliste, avec leurs jeux 
   assert.equal(back.mus.horns2.on, true);
   assert.deepEqual(P.hornOf('horns2', back), { solo: true, inst: 'tb' });
 });
+
+test('Cuivres soliste : notes écrites au clavier de pads (Pas, Jouer), même là où le modèle se tait', () => {
+  const r = { ...P.fresh(), scenes: ['verse', 'chorus'] };
+  P.addPlayer(r, 'horns');
+  P.setPick(r, 'horns', P.sounds('horns', r).findIndex((s) => s.tok === 's:tp'));
+  assert.equal(P.partLabel(r, 'horns', 'verse').plays, false);
+  P.setEdit(r, 'horns', 'verse', { abs: [[0, 4, 72, 0.8], [0, 2, 76, 0.8], [8, 4, 74, 0.7]] });
+  assert.deepEqual(P.editOf(r, 'horns', 'verse').abs, [[0, 4, 72, 0.8], [8, 4, 74, 0.7]], 'une note à la fois');
+  assert.equal(P.partLabel(r, 'horns', 'verse').plays, true);
+  const proj = P.build(r);
+  const t = proj.tracks.find((x) => P.playerOfTrack(x) === 'horns');
+  const sc = proj.scenes.find((x) => x.sec === 'verse');
+  const ev = sc.data[t.id].events;
+  assert.equal(ev.length, 2 * (sc.bars || 1));
+  assert.deepEqual(ev.slice(0, 2).map((e) => e.notes[0]), [72, 74]);
+  // en section, les notes écrites sont oubliées
+  P.setPick(r, 'horns', 0);
+  assert.equal(P.editOf(r, 'horns', 'verse'), null);
+});
