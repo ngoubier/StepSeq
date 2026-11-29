@@ -1,0 +1,108 @@
+/*
+ * Sons proposés aux musiciens du téléphone (feuille « Son de … » de l'écran Musiciens, js/phone.js), rangés par
+ * familles. Tous viennent de ce que l'ordinateur a déjà : instruments du catalogue (js/catalog.js, js/sounds.js) et kits
+ * de batterie de l'assistant (SS.Band.KITS). Dans chaque famille, les vrais instruments enregistrés (VCSL, VSCO 2,
+ * FreePats, batteries enregistrées) d'abord, General MIDI à la fin. Le Juno-106 reste de côté : trop lourd à calculer
+ * sur un téléphone.
+ *
+ * Les listes de js/phonesong.js (sounds) commencent par les sons du style, dans leur ordre d'origine, puis ajoutent ceux
+ * des familles : une chanson enregistrée avant garde son son.
+ *
+ * Fonctions pures, sans DOM.
+ */
+window.SS = window.SS || {};
+(() => {
+  const w = (s) => s.split(/\s+/).filter(Boolean);
+  /* Familles de chaque musicien : [id, libellé, jetons]. Batterie : identifiants de kits ; autres : instruments. */
+  const FAMS = {
+    drums: [
+      ['live', 'Enregistrées', w('livePop liveRock liveTama liveBallade liveRods liveReggae liveCajon liveSalsa livePacific liveChristmas vcsl orchperc noel')],
+      ['machines', 'Boîtes à rythmes', w('RolandTR808 RolandTR909 RolandTR707 RolandTR606 RolandCompurhythm78 LinnDrum LinnGated LinnLM1 Linn9000 OberheimDMX EmuDrumulator EmuSP12 SimmonsSDS5 KorgMinipops AkaiMPC60 RolandR8 KorgM1 RolandMC303')],
+      ['electro', 'Électro', w('dirt808 dirtclub')],
+      ['gm', 'General MIDI', w('gm')],
+    ],
+    bass: [
+      ['elec', 'Électriques', w('libre_bass_finger gm_electric_bass_finger gm_electric_bass_pick gm_fretless_bass gm_slap_bass_1 gm_slap_bass_2')],
+      ['contre', 'Contrebasse', w('vsco_contrabass_pizz vsco_contrabass gm_acoustic_bass')],
+      ['syn', 'Synthé', w(`syn_sawbass syn_sqbass syn_sub syn_moogbass syn_reese syn_acid syn_acidladder syn_acidsub syn_techsub syn_pwmbass
+        syn_evolbass syn_wobble syn_pwmreese syn_rubber syn_octbass syn_junobass syn_organbass syn_sub808 syn_growl syn_funkbass syn_dubbass
+        syn_blbass syn_bluemonday syn_ifeellove syn_sweetdreams syn_acidtracks syn_dafunk syn_boogie gm_synth_bass_1 gm_synth_bass_2`)],
+      ['dirt', 'Dirt-Samples', w('dirt_jvbass dirt_moog dirt_pluck dirt_bass dirt_bass0 dirt_bass1 dirt_bass2 dirt_bass3 dirt_bassdm dirt_bassfoo dirt_jungbass')],
+    ],
+    keys: [
+      ['piano', 'Pianos', w('vcsl_steinway vcsl_kawai vcsl_piano1 piano vcsl_clavisynth gm_piano')],
+      ['epiano', 'Électriques', w('syn_riders syn_synep vcsl_fmpiano gm_epiano1 gm_epiano2')],
+      ['orgue', 'Orgues', w(`vcsl_organ_full vcsl_organ_8inch vcsl_organ_4inch vcsl_pipeorgan_quiet vcsl_pipeorgan_loud syn_lightmyfire syn_baba
+        syn_synorgan gm_drawbar_organ gm_percussive_organ gm_rock_organ gm_church_organ gm_reed_organ gm_accordion gm_bandoneon`)],
+      ['clavecin', 'Clavecins', w('syn_superstition syn_synclav gm_clavinet syn_goldenbrown syn_synharpsi gm_harpsichord')],
+      ['mallets', 'Mallets', w(`vcsl_vibraphone vcsl_vibraphone_soft vsco_marimba vcsl_marimba vsco_xylophone vsco_glockenspiel libre_celesta
+        vcsl_balafon vcsl_kalimba vcsl_kalimba2 vcsl_kalimba3 vcsl_tubularbells vcsl_handchimes gm_music_box gm_celesta gm_marimba`)],
+      ['harpe', 'Harpes', w('vsco_harp vcsl_harp vcsl_folkharp gm_orchestral_harp')],
+    ],
+    pad: [
+      ['cordes', 'Cordes', w('vsco_violins vsco_violas vsco_cellos vsco_contrabass vsco_violins_trem gm_string_ensemble_1 gm_string_ensemble_2 gm_tremolo_strings')],
+      ['choeur', 'Chœurs', w('libre_choir_pad gm_choir_aahs gm_voice_oohs gm_synth_choir syn_synchoir gm_pad_choir')],
+      ['syn', 'Synthé', w(`syn_softpad syn_warmpad syn_superpad syn_glasspad syn_darkpad syn_sweeppad syn_airpad syn_strings80 syn_pwmpad
+        syn_breathpad syn_drone gm_synth_strings_1 gm_synth_strings_2 dirt_pad dirt_padlong`)],
+      ['star', '★ Célèbres', w('syn_blpad syn_bladerunner syn_oxygene syn_realhero syn_weightless syn_halcyon')],
+      ['gm', 'General MIDI', w('gm_pad_new_age gm_pad_warm gm_pad_poly gm_pad_bowed gm_pad_metallic gm_pad_halo gm_pad_sweep')],
+    ],
+    guitar: [
+      ['acou', 'Acoustiques', w('gm_acoustic_guitar_steel gm_acoustic_guitar_nylon')],
+      ['elec', 'Électriques', w('libre_guitar_jazz gm_electric_guitar_clean gm_electric_guitar_jazz gm_electric_guitar_muted gm_overdriven_guitar gm_distortion_guitar')],
+      ['pince', 'Cordes pincées', w('vsco_harp vcsl_strumstick vcsl_dantranh vcsl_psaltery_pluck gm_banjo gm_sitar gm_koto')],
+    ],
+  };
+  /** Jetons des familles d'un musicien, dans l'ordre des familles, sans doublon. */
+  const allOf = (kind) => [...new Set((FAMS[kind] || []).flatMap((f) => f[2]))];
+
+  /* Fiche d'un instrument du catalogue : { name, detail, src } par jeton (calculée une fois). */
+  let CAT = null;
+  const ROLES = ['bass', 'keys', 'organ', 'guitar', 'strings', 'brass', 'winds', 'voices', 'pads', 'synth', 'mallets', 'perc', 'world'];
+  function catalog() {
+    if (CAT) return CAT;
+    CAT = {};
+    if (!SS.catalog) return CAT;
+    ROLES.forEach((role) => SS.catalog.soundsOf(role).forEach((e) => {
+      if (!e.v.startsWith('i:')) return;
+      const tok = e.v.split(':').slice(2).join(':');
+      if (!CAT[tok]) CAT[tok] = e;
+    }));
+    return CAT;
+  }
+  /** Bibliothèque d'un échantillon d'après son libellé d'origine (« Violons (section, VSCO) »). */
+  function libOf(tok) {
+    try {
+      const { inst } = SS.locateInstrument(null, tok);
+      const l = (inst && inst.label) || '';
+      if (/VSCO/.test(l)) return 'VSCO 2';
+      if (/VCSL/.test(l)) return 'VCSL';
+      if (/FreePats/.test(l)) return 'FreePats';
+    } catch (e) {
+      /* son inconnu */
+    }
+    return '';
+  }
+  /** Libellé, détail et pastille d'un kit de batterie : « Batterie pop · Pearl (enregistrée) » → Batterie pop / Pearl. */
+  function kitInfo(id) {
+    const K = (SS.Band && SS.Band.KITS[id]) || { label: id };
+    const m = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(K.label);
+    const head = m ? m[1] : K.label;
+    const par = m ? m[2].split(',').map((x) => x.trim()).filter((x) => !/^enregistrée?s?$/.test(x)) : [];
+    const [name, ...rest] = head.split(' · ');
+    const rec = /^live/.test(id) || ['vcsl', 'orchperc', 'noel'].includes(id);
+    return { label: name, detail: [...rest, ...par].join(', '), tag: id === 'gm' ? 'gm' : rec ? 'rec' : '' };
+  }
+  /** Libellé, détail (bibliothèque, ★ morceau) et pastille d'un son : tag = 'rec' (enregistré) | 'syn' | 'gm' | ''. */
+  function info(tok, kind) {
+    if (kind === 'drums') return kitInfo(tok);
+    const e = catalog()[tok];
+    if (!e) return { label: tok, detail: '', tag: '' };
+    const lib = e.src === 'gm' ? 'General MIDI' : e.src === 'dirt' ? 'Dirt-Samples' : libOf(tok);
+    const own = e.src === 'gm' ? '' : e.detail || '';
+    const detail = [own, lib].filter(Boolean).join(' · ');
+    return { label: e.name, detail, tag: e.src === 'syn' ? 'syn' : e.src === 'gm' ? 'gm' : e.src === 'smp' ? 'rec' : '' };
+  }
+
+  SS.phoneSounds = { FAMS, allOf, info, kitInfo };
+})();

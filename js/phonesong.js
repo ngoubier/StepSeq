@@ -12,7 +12,8 @@
  *     accords plaqués) ou, pour une électrique, des jeux de solo (« m:solo »…)
  *   horns : Cuivres ; son pick choisit une section (formation de js/horns.js) ou un soliste (hornOf), ses parties sont des jeux
  *     de la section (sig, swell, m21…) ou du soliste (solo, hook, answer, riff, long, rise)
- *   mus[id] = { on, pick, name } : pick = indice du son dans la liste du musicien (sounds), name = nom choisi (Renommer).
+ *   mus[id] = { on, pick, tok, name } : pick = indice du son dans la liste du musicien (sounds), tok = ce son par son nom
+ *     (relu d'abord : la liste peut s'allonger), name = nom choisi (Renommer).
  *     « keys2 » : un second Clavier (PLAYERS)
  *   parts = { [type de scène]: { [musicien]: motif | 'off' } } : la partie jouée par chaque musicien dans chaque type de
  *     scène (« Qui joue quoi ») ; absente, le musicien joue la partie du plan. Les scènes de même type (deux couplets)
@@ -168,7 +169,9 @@ SS.phoneSong = (() => {
   /** Change le son d'un musicien ; pour un Cuivres, les parties que sa nouvelle façon de jouer n'a pas sont oubliées. */
   function setPick(r, id, i) {
     if (!r.mus[id]) return;
-    r.mus[id].pick = Math.max(0, Math.min(sounds(id, r).length - 1, Math.round(+i) || 0));
+    const list = sounds(id, r);
+    r.mus[id].pick = Math.max(0, Math.min(list.length - 1, Math.round(+i) || 0));
+    r.mus[id].tok = list[r.mus[id].pick].tok;
     if (kindOf(id) !== 'horns' && kindOf(id) !== 'guitar') return;
     if (kindOf(id) === 'horns' && !hornOf(id, r).solo) Object.keys(r.edits || {}).forEach((sc) => setEdit(r, id, sc, null)); // une section ne joue pas de notes écrites
     const ok = motifs(id, r);
@@ -187,8 +190,11 @@ SS.phoneSong = (() => {
    * (trompette, sax ténor, trombone : une piste « lead » jouée par le moteur de mélodie, js/melody.js, toujours originale).
    * Sur les pistes : musicien x4 (x5 pour le second Cuivres), comme un musicien ajouté de l'assistant.
    */
-  const SOLO = [['tp', 'Trompette solo'], ['st', 'Sax ténor solo'], ['tb', 'Trombone solo']];
-  const SOLO_SHIFT = { tp: 0, st: -12, tb: -12 }; // le moteur écrit dans le registre de la trompette : une octave plus bas pour ténor et trombone
+  const SOLO = [['tp', 'Trompette solo'], ['st', 'Sax ténor solo'], ['tb', 'Trombone solo'], ['sa', 'Sax alto solo'], ['sb', 'Sax baryton solo'], ['hn', 'Cor solo'], ['bt', 'Trombone basse solo'], ['tu', 'Tuba solo']];
+  // le moteur écrit dans le registre de la trompette : une octave plus bas pour les ténors et barytons, deux pour le tuba
+  const SOLO_SHIFT = { tp: 0, sa: 0, st: -12, tb: -12, sb: -12, hn: -12, bt: -12, tu: -24 };
+  /** Décalage (demi-tons) du registre d'un soliste des Cuivres par rapport à la trompette. */
+  const soloShift = (inst) => SOLO_SHIFT[inst] || 0;
   const SOLO_JEUX = [['solo', 'Solo'], ['hook', 'Thème'], ['answer', 'Réponse'], ['riff', 'Riff'], ['long', 'Tenues longues'], ['rise', 'Montée']];
   const SOLO_STARS = { intro: ['long', 'hook'], verse: ['answer', 'long'], chorus: ['hook', 'answer'], bridge: ['solo', 'riff'], outro: ['hook', 'long'] };
   const SOLO_PLAN = { chorus: 'hook', bridge: 'solo', outro: 'hook' }; // le modèle : le thème au refrain et à la fin, un solo au pont
@@ -210,6 +216,7 @@ SS.phoneSong = (() => {
    * Motifs : ceux du Guitariste de l'assistant (js/guitarist.js) jouables en 4/4 ; solos : mélodie du moteur (js/melody.js,
    * toujours originale), sur une seconde piste « lead » du même musicien. Pistes : musicien x6 (x7 pour le second).
    */
+  // [son, nom, électrique, saturée, arpèges seulement] ; les six premières dans leur ordre d'origine (chansons enregistrées)
   const GUITARS = [
     ['gm_acoustic_guitar_steel', 'Guitare folk', false],
     ['gm_acoustic_guitar_nylon', 'Guitare classique', false],
@@ -217,6 +224,16 @@ SS.phoneSong = (() => {
     ['gm_electric_guitar_jazz', 'Électrique jazz', true],
     ['gm_overdriven_guitar', 'Électrique saturée', true, true],
     ['gm_distortion_guitar', 'Électrique distorsion', true, true],
+    // cordes pincées : jouent comme une acoustique (la harpe, la cithare, le psaltérion, le sitar et le koto en arpèges seulement)
+    ['libre_guitar_jazz', 'Électrique jazz', true],
+    ['gm_electric_guitar_muted', 'Électrique étouffée', true],
+    ['vsco_harp', 'Harpe de concert', false, false, true],
+    ['vcsl_strumstick', 'Strumstick', false],
+    ['vcsl_dantranh', 'Đàn tranh', false, false, true],
+    ['vcsl_psaltery_pluck', 'Psaltérion pincé', false, false, true],
+    ['gm_banjo', 'Banjo', false],
+    ['gm_sitar', 'Sitar', false, false, true],
+    ['gm_koto', 'Koto', false, false, true],
   ];
   /*
    * Bends (électriques) : la corde poussée pendant que la note sonne. Une note écrite porte en 5e valeur
@@ -317,14 +334,16 @@ SS.phoneSong = (() => {
   function guitarSounds(x) {
     const first = styleOf(x).guitar;
     const list = GUITARS.map(([tok, label]) => ({ tok, label }));
-    return [...list.filter((o) => o.tok === first), ...list.filter((o) => o.tok !== first)];
+    const old = list.slice(0, 6);
+    return [...old.filter((o) => o.tok === first), ...old.filter((o) => o.tok !== first), ...list.slice(6)];
   }
-  /** Guitare d'un Guitariste de la recette : { tok, electric }. */
+  /** Guitare d'un Guitariste de la recette : { tok, electric, arpOnly }. */
   function guitarOf(id0, x) {
     const list = guitarSounds(x);
     const st = x && typeof x === 'object' && x.mus && x.mus[id0];
     const tok = (list[(st && st.pick) || 0] || list[0]).tok;
-    return { tok, electric: GUITARS.find((g) => g[0] === tok)[2] };
+    const g = GUITARS.find((y) => y[0] === tok);
+    return { tok, electric: g[2], arpOnly: !!g[4] };
   }
   const G = () => SS.guitarist;
   const gtr44 = (mode) => {
@@ -339,7 +358,9 @@ SS.phoneSong = (() => {
   /** Motifs d'un Guitariste : acoustique = arpèges + grattages ; électrique = accords + riffs + solos. */
   function guitarMotifs(id0, x) {
     if (!G()) return [];
-    if (!guitarOf(id0, x).electric) return [...G().modesOf('arp'), ...G().modesOf('acc').filter((m) => G().familyOf(m) === 'gratte')].filter(gtrOK(x));
+    const g = guitarOf(id0, x);
+    if (g.arpOnly) return G().modesOf('arp').filter(gtrOK(x));
+    if (!g.electric) return [...G().modesOf('arp'), ...G().modesOf('acc').filter((m) => G().familyOf(m) === 'gratte')].filter(gtrOK(x));
     return [...G().modesOf('acc'), ...G().modesOf('riff'), ...GTR_SOLO.map((j) => j[0])].filter(gtrOK(x));
   }
   /** ★ d'un Guitariste : un motif par famille préférée de la scène, ceux du style de la chanson d'abord. */
@@ -456,6 +477,32 @@ SS.phoneSong = (() => {
    */
   function sounds(id0, x) {
     const id = kindOf(id0);
+    const own = styleSounds(id, x);
+    if (!SS.phoneSounds || id === 'horns') return own;
+    // puis les sons des familles (js/phonesounds.js) : la liste s'allonge, les sons du style gardent leur place
+    const seen = new Set(own.map((o) => o.tok));
+    const more = SS.phoneSounds.allOf(id).filter((tok) => !seen.has(tok) && (id === 'guitar' || id === 'drums' || known(tok)));
+    return [...own, ...more.map((tok) => ({ tok, label: soundLabel(tok, catOf(musician(id, x) || {}), id) }))].map((o) => ({ ...o, ...soundMeta(o.tok, id) }));
+  }
+  function known(tok) {
+    try {
+      const { inst } = SS.locateInstrument(null, tok);
+      return !!inst && inst.id === tok;
+    } catch (e) {
+      return false;
+    }
+  }
+  /** Options de piste (SS.newTrack) du son i d'un musicien, pour l'écouter avant de le choisir (feuille « Son de … »). */
+  function soundTrackOpts(r, id, i) {
+    if (!r.mus[id]) return [];
+    const list = sounds(id, r);
+    const pick = Math.max(0, Math.min(list.length - 1, Math.round(+i) || 0));
+    const r2 = { ...r, mus: { ...r.mus, [id]: { ...r.mus[id], on: true, pick } } };
+    const mu = bandMuOf(id, r2);
+    return trackOpts(r2).filter((o) => o.band && o.band.musician === mu);
+  }
+  /** Sons du style (ceux d'avant les familles, dans leur ordre d'origine). */
+  function styleSounds(id, x) {
     if (id === 'horns') return hornSounds(x);
     if (id === 'guitar') return guitarSounds(x);
     const mu = musician(id, x);
@@ -465,11 +512,48 @@ SS.phoneSong = (() => {
       const list = PAD_SOUNDS.map(([tok, label]) => ({ tok, label }));
       return first ? [...list.filter((o) => o.tok === first), ...list.filter((o) => o.tok !== first)] : list;
     }
-    if (mu.kits) return mu.kits.map((k) => ({ tok: k, label: (B().KITS[k] || { label: k }).label }));
-    return mu.pick.filter((tok) => !tok.startsWith('j:')).map((tok) => ({ tok, label: soundLabel(tok, catOf(mu)) }));
+    if (mu.kits) return mu.kits.map((k) => ({ tok: k, label: soundLabel(k, null, 'drums') }));
+    return mu.pick.filter((tok) => !tok.startsWith('j:')).map((tok) => ({ tok, label: soundLabel(tok, catOf(mu), id) }));
   }
+  /** Détail (bibliothèque, ★ morceau) et pastille (rec | syn | gm) d'un son. */
+  function soundMeta(tok, id) {
+    if (id === 'guitar' && !SS.phoneSounds) return {};
+    const i = SS.phoneSounds ? SS.phoneSounds.info(tok, id) : null;
+    return i ? { detail: i.detail, tag: i.tag } : {};
+  }
+  /**
+   * Familles de la feuille « Son de … » : [{ id, label, idx }] (idx : indices dans sounds). En tête, « ★ Style » : les
+   * sons du style (sauf Guitariste et Cuivres, rangés par familles seulement).
+   */
+  function soundFamilies(id0, x) {
+    const id = kindOf(id0);
+    const list = sounds(id0, x);
+    const at = (tok) => list.findIndex((o) => o.tok === tok);
+    if (id === 'horns') {
+      const fam = (lab, pre) => ({ id: pre, label: lab, idx: list.map((o, i) => (o.tok.startsWith(pre + ':') ? i : -1)).filter((i) => i >= 0) });
+      return [fam('Sections', 'f'), fam('Solistes', 's')];
+    }
+    const out = [];
+    if (id !== 'guitar') out.push({ id: 'style', label: '★ Style', idx: styleSounds(id, x).map((o) => at(o.tok)).filter((i) => i >= 0) });
+    ((SS.phoneSounds && SS.phoneSounds.FAMS[id]) || []).forEach(([fid, label, toks]) => {
+      const idx = toks.map(at).filter((i) => i >= 0);
+      if (idx.length) out.push({ id: fid, label, idx });
+    });
+    // un son du style rangé dans aucune famille : dans la famille la plus proche, sinon une famille « Autres »
+    const lost = list.map((_, i) => i).filter((i) => !out.some((f) => f.id !== 'style' && f.idx.includes(i)));
+    if (lost.length && id !== 'guitar') out.push({ id: 'autres', label: 'Autres', idx: lost });
+    return out;
+  }
+  /** Indice du son d'un musicien dont le jeton est tok (-1 s'il n'est pas dans sa liste). */
+  const pickOfTok = (id, x, tok) => sounds(id, x).findIndex((o) => o.tok === tok);
   const catOf = (mu) => mu.cat || B().ROLES[mu.role].cat || 'mono';
-  function soundLabel(tok, cat) {
+  function soundLabel(tok, cat, id) {
+    if (id === 'drums') return SS.phoneSounds ? SS.phoneSounds.kitInfo(tok).label : (B().KITS[tok] || { label: tok }).label;
+    if (id === 'guitar') return (GUITARS.find((g) => g[0] === tok) || [tok, tok])[1];
+    if (SS.phoneSounds) {
+      const i = SS.phoneSounds.info(tok, id);
+      if (i.label !== tok) return i.label;
+    }
     try {
       const { family, inst } = SS.locateInstrument(null, tok);
       return (inst && inst.label) || (family && family.label) || tok;
@@ -514,7 +598,9 @@ SS.phoneSong = (() => {
     PLAYERS.forEach((id) => {
       const x = (r.mus && r.mus[id]) || {};
       const offAtStart = isSecond(id) || MUSICIANS.find((m) => m.id === id).offAtStart;
-      mus[id] = { on: offAtStart ? x.on === true : x.on !== false, pick: int(x.pick, 0, Math.max(0, sounds(id, style).length - 1), 0) };
+      const byTok = typeof x.tok === 'string' ? pickOfTok(id, { style }, x.tok) : -1; // le son par son nom d'abord
+      mus[id] = { on: offAtStart ? x.on === true : x.on !== false, pick: byTok >= 0 ? byTok : int(x.pick, 0, Math.max(0, sounds(id, style).length - 1), 0) };
+      if (byTok >= 0) mus[id].tok = x.tok;
       const name = cleanName(x.name);
       if (name && name !== playerLabel(id)) mus[id].name = name;
       if (kindOf(id) === 'guitar' && typeof x.bends === 'boolean') mus[id].bends = x.bends; // bends dans les solos (sinon : selon la guitare)
@@ -1603,5 +1689,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();
