@@ -53,8 +53,10 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   partie du modèle ; toucher une case ouvre la partie du musicien dans cette scène : Ne joue pas, celle du modèle, les
   motifs ★ conseillés pour la scène et tous les motifs de l'assistant ; choisir un motif fait entendre la scène en
   boucle ; dans la barre de lecture en boucle (Motifs, Pas et Jouer), **M** coupe ce musicien et **S** n'entend que lui, pour l'écoute seulement), **Mixeur** (une tranche par musicien, par-dessus le mix automatique : panoramique, fader de coupé à +6 dB avec son vumètre, M et S ; double toucher pour revenir à 0, « Mix auto » remet tout à zéro ; les réglages sont rangés dans la chanson et deviennent le volume et le panoramique des pistes sur l'ordinateur), puis **Créer la chanson** (▶ à côté écoute la chanson avant de la créer).
-- La partie d'un musicien a trois onglets : **Motifs** (ci-dessus), **Pas** (la partie en une mesure de 16 pas, deux pages
-  de 8, qui se répète sur la scène ; elle part du motif choisi : batterie par instrument, basse par note de l'accord en
+- La partie d'un musicien a trois onglets : **Motifs** (ci-dessus), **Pas** (la partie en mesures de 16 pas, qui se répète sur
+  la scène ; **Longueur** choisit 1 mesure ou plus parmi celles qui tombent juste dans la scène — 8 mesures : 1, 2, 4
+  ou 8 —, rallonger recopie, raccourcir garde les mesures en trop ; un plan d'une case par mesure, en deux moitiés de 8 pas,
+  sert de pages ; la longueur de la scène s'affiche à droite du titre ; elle part du motif choisi : batterie par instrument, basse par note de l'accord en
   cours — fondamentale, tierce, quinte… —, clavier Accord / Basse ; le pas joué s'éclaire, la boucle reprend avec la
   retouche ; **Effacer**, **Revenir au motif**) et **Jouer** (de grands pads qui sonnent au doigt sur l'accord en cours ;
   **●** fait tourner la scène et pose ce que l'on joue sur le pas le plus proche). Une partie retouchée est marquée ✎ dans

@@ -935,8 +935,10 @@ SS.phoneSong = (() => {
         if (kind === 'drums') {
           if (v === 'off') return off.push(mu.role);
           const e = ed[id];
-          if (e) p.drums = { pattern: v || drumList(r)[0].id, style: styleOf(r).drums, edits: { bars: 1, ...e } };
-          else if (v) p.drums = { pattern: v, style: styleOf(r).drums };
+          if (e) {
+            const L = fitLoop(lenOf(e), barsOf(sc, r)); // la piste (1 mesure ou plus) se répète sur la scène
+            p.drums = { pattern: v || drumList(r)[0].id, style: styleOf(r).drums, edits: { bars: L, ...Object.fromEntries(DRUM_LANES.map(([k]) => [k, e[k].slice(0, L * STEPS)])) } };
+          } else if (v) p.drums = { pattern: v, style: styleOf(r).drums };
           return;
         }
         if (v === 'off') return inst(id, { off: true }); // seul ce musicien se tait (pas l'autre du même type)
@@ -966,15 +968,69 @@ SS.phoneSong = (() => {
   /** Jetons de la main gauche du Clavier (les autres sont ceux de la main droite). */
   const isLH = (t) => /^(B|b|O|F|L[1358])$/.test(t);
 
+  /* ---------- Longueur de la piste écrite (Pas, Jouer) : 1 mesure ou plus, un diviseur de la longueur de la scène ----------
+   * edits[scène][musicien].len = mesures jouées en boucle (absent : 1) ; .top (notes) ou la longueur des pistes (batterie) =
+   * mesures écrites, len ou plus : raccourcir garde les mesures en trop, qui reviennent si on rallonge. */
+  const LOOP_MAX = 16;
+  const intIn = (v, lo, hi, d) => (Number.isInteger(v) && v >= lo && v <= hi ? v : d);
+  const lenOf = (e) => intIn(e && e.len, 1, LOOP_MAX, 1);
+  /** Mesures écrites de la partie retouchée (au moins 1). */
+  const topOf = (e) => (!e || typeof e !== 'object' ? 1 : Array.isArray(e.abs) ? Math.max(lenOf(e), intIn(e.top, 1, LOOP_MAX, 1)) : typeof e.K === 'string' ? Math.max(1, Math.floor(e.K.length / STEPS)) : 1);
+  const loopMeta = (v, top) => {
+    const len = Math.min(top, lenOf(v));
+    return { ...(len > 1 ? { len } : {}), ...(Array.isArray(v.abs) && top > len ? { top } : {}) };
+  };
+  /** Longueurs possibles d'une piste dans une scène de `bars` mesures : ses diviseurs (8 → 1, 2, 4, 8). */
+  const loopChoices = (bars) => Array.from({ length: bars }, (_, i) => i + 1).filter((d) => bars % d === 0);
+  /** Longueur jouée : la plus grande qui tombe juste dans la scène, sans dépasser celle choisie. */
+  const fitLoop = (len, bars) => Math.max(...loopChoices(Math.max(1, bars)).filter((d) => d <= len));
+  /** Mesures jouées en boucle par ce musicien dans ce type de scène (1 sans retouche). */
+  const loopOf = (r, mu, sc) => fitLoop(lenOf(editOf(r, mu, sc)), barsOf(sc, r));
+  /**
+   * Change la longueur de la piste (Pas, Jouer). Rallonger recopie les mesures déjà écrites (on entend la même chose) ;
+   * raccourcir garde les mesures en trop pour plus tard.
+   */
+  function setLoop(r, mu, sc, n) {
+    if (!loopChoices(barsOf(sc, r)).includes(n)) return false;
+    const kind = kindOf(mu);
+    const drums = kind === 'drums';
+    const e0 = editOf(r, mu, sc);
+    const e = drums ? startEdit(r, mu, sc) : { abs: startAbs(r, mu, sc) };
+    const top = drums ? topOf(e) : topOf(e0); // mesures déjà écrites
+    if (n > top) {
+      const from = Math.min(top, loopOf(r, mu, sc)); // la boucle qu'on entend, recopiée
+      const W = from * STEPS;
+      if (drums) DRUM_LANES.forEach(([k]) => {
+        const src = e[k].slice(0, W);
+        e[k] = e[k].slice(0, top * STEPS) + Array.from({ length: (n - top) * STEPS }, (_, i) => src[(top * STEPS + i) % W]).join('');
+      });
+      else {
+        const add = [];
+        for (let b = top; b < n; b++) e.abs.filter((x) => x[0] < W && Math.floor(x[0] / STEPS) === b % from).forEach((x) => add.push([x[0] + (b - (b % from)) * STEPS, ...x.slice(1).map((y) => (y && typeof y === 'object' ? { ...y } : y))]));
+        e.abs = [...e.abs.filter((x) => x[0] < top * STEPS), ...add];
+      }
+    }
+    e.len = n;
+    if (!drums) e.top = Math.max(top, n);
+    setEdit(r, mu, sc, e);
+    return true;
+  }
+
   function cleanEdit(mu0, v) {
     const mu = kindOf(mu0);
     if (mu === 'drums') {
       if (!v || typeof v !== 'object') return null;
+      // pistes de 16 pas × top mesures (toutes de la même longueur) ; len : mesures jouées en boucle (1 si absent)
+      const lens = DRUM_LANES.map(([k]) => (typeof v[k] === 'string' && /^[xo.r-]+$/.test(v[k]) && v[k].length % STEPS === 0 ? v[k].length / STEPS : 0));
+      const top = Math.min(LOOP_MAX, Math.max(1, ...lens));
       const out = {};
-      DRUM_LANES.forEach(([k]) => (out[k] = typeof v[k] === 'string' && /^[xo.r-]{16}$/.test(v[k]) ? v[k] : '-'.repeat(STEPS)));
-      return out;
+      DRUM_LANES.forEach(([k], i) => (out[k] = lens[i] ? v[k].slice(0, top * STEPS).padEnd(top * STEPS, '-') : '-'.repeat(top * STEPS)));
+      return { ...out, ...loopMeta(v, top) };
     }
-    if ((mu === 'bass' || mu === 'keys' || mu === 'horns' || mu === 'guitar') && v && typeof v === 'object' && Array.isArray(v.abs)) return cleanAbs(v.abs, mu);
+    if ((mu === 'bass' || mu === 'keys' || mu === 'horns' || mu === 'guitar') && v && typeof v === 'object' && Array.isArray(v.abs)) {
+      const top = Math.max(lenOf(v), intIn(v.top, 1, LOOP_MAX, 1));
+      return { ...cleanAbs(v.abs, mu, top), ...loopMeta(v, top) };
+    }
     if (mu === 'bass') return Array.isArray(v) && SS.myBass ? SS.myBass.cleanNotes(v, STEPS, 1) : null;
     if (mu === 'keys') return SS.keyboardist && SS.keyboardist.parsePat(v) ? v.trim().split(/\s+/).join(' ') : null;
     return null;
@@ -1302,16 +1358,17 @@ SS.phoneSong = (() => {
    * scène. Les notes restent celles tapées (elles ne suivent pas les accords). Basse : une note par pas ; Clavier et Guitariste : 6 au plus. */
   const isAbs = (e) => !!(e && typeof e === 'object' && Array.isArray(e.abs));
   const ABS_MAX = { bass: 1, keys: 6, horns: 1, guitar: 6 }; // Cuivres : le soliste, une note à la fois ; Guitariste : notes seules ou accords (6 cordes)
-  function cleanAbs(list, kind) {
+  function cleanAbs(list, kind, top = 1) {
+    const W = top * STEPS; // pas écrits (une mesure, ou plus pour une piste longue)
     const out = [];
     (Array.isArray(list) ? list : []).forEach((x) => {
       if (!Array.isArray(x)) return;
       const st = Math.round(+x[0]);
       const n = Math.round(+x[2]);
-      if (!(st >= 0 && st < STEPS) || !(n >= 12 && n <= 108)) return;
+      if (!(st >= 0 && st < W) || !(n >= 12 && n <= 108)) return;
       const same = out.filter((y) => y[0] === st);
       if (same.length >= ABS_MAX[kind] || same.some((y) => y[2] === n)) return;
-      const len = Math.max(1, Math.min(STEPS - st, Math.round(+x[1]) || 1));
+      const len = Math.max(1, Math.min(W - st, Math.round(+x[1]) || 1));
       const b = kind === 'guitar' ? cleanBend(x[4]) : null; // bend d'une note de guitare
       out.push([st, len, n, Math.round(Math.max(0.1, Math.min(1, +x[3] || 0.75)) * 100) / 100, ...(b ? [b] : [])]);
     });
@@ -1339,9 +1396,10 @@ SS.phoneSong = (() => {
           g.notes.push(n);
           g.vel = Math.max(g.vel, vel);
         });
-        const bar = [...groups.values()];
+        const L = fitLoop(lenOf(e), sc.bars || 1) * STEPS; // la piste (1 mesure ou plus) se répète sur la scène
+        const bar = [...groups.values()].filter((g) => g.step < L).map((g) => ({ ...g, len: Math.min(g.len, L - g.step) }));
         const events = [];
-        for (let b = 0; b < (sc.bars || 1); b++) bar.forEach((g) => events.push({ ...g, step: g.step + b * STEPS, notes: [...g.notes], ...(g.bend ? { bend: { ...g.bend } } : {}) }));
+        for (let b = 0; b < (sc.bars || 1) * STEPS; b += L) bar.forEach((g) => events.push({ ...g, step: g.step + b, notes: [...g.notes], ...(g.bend ? { bend: { ...g.bend } } : {}) }));
         sc.data[t.id] = { ...(sc.data[t.id] || {}), events };
       });
     });
@@ -1403,5 +1461,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

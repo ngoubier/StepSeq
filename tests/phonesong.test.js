@@ -622,3 +622,51 @@ test('Guitariste : bends (notes écrites des électriques, solo du moteur)', () 
   const out = P.autoBends([{ step: 0, len: 4, notes: [72] }, { step: 4, len: 4, notes: [74] }, { step: 8, len: 6, notes: [76] }]);
   assert.deepEqual(out.map((e) => [e.notes[0], e.bend && e.bend.kind]), [[70, 'hold'], [74, undefined], [76, 'vib']]);
 });
+
+test('Longueur de la piste écrite : un diviseur de la scène, recopiée en rallongeant, gardée en raccourcissant', () => {
+  const r = P.fresh();
+  assert.equal(P.barsOf('verse', r), 8);
+  assert.deepEqual(P.loopChoices(8), [1, 2, 4, 8]);
+  assert.deepEqual(P.loopChoices(12), [1, 2, 3, 4, 6, 12]);
+  assert.equal(P.loopOf(r, 'bass', 'verse'), 1);
+  assert.equal(P.setLoop(r, 'bass', 'verse', 3), false, '3 ne tombe pas juste dans 8 mesures');
+  // Basse : une mesure, puis 4 (recopiée), puis une note changée dans la mesure 3
+  P.setEdit(r, 'bass', 'verse', { abs: [[0, 4, 33, 0.9], [8, 2, 45, 0.5]] });
+  assert.ok(P.setLoop(r, 'bass', 'verse', 4));
+  assert.equal(P.loopOf(r, 'bass', 'verse'), 4);
+  const e = P.editOf(r, 'bass', 'verse');
+  assert.deepEqual(e.abs.map((x) => x[0]), [0, 8, 16, 24, 32, 40, 48, 56]);
+  P.setEdit(r, 'bass', 'verse', { ...e, abs: e.abs.map((x) => (x[0] === 40 ? [40, 2, 47, 0.5] : x)) });
+  const evOf = (rr, sec, mu) => {
+    const p = P.build({ ...rr, scenes: [sec] });
+    const t = p.tracks.find((x) => P.playerOfTrack(x) === mu);
+    return p.scenes[0].data[t.id];
+  };
+  const ev = evOf(r, 'verse', 'bass').events;
+  assert.equal(ev.length, 16, '4 mesures × 2 notes, deux fois sur 8 mesures');
+  assert.deepEqual(ev.filter((x) => x.notes[0] === 47).map((x) => x.step), [40, 104]);
+  // raccourcir à 2 : on n'entend que les 2 premières mesures, les autres restent écrites et reviennent à 4
+  P.setLoop(r, 'bass', 'verse', 2);
+  assert.ok(!evOf(r, 'verse', 'bass').events.some((x) => x.notes[0] === 47));
+  assert.equal(P.clean(JSON.parse(JSON.stringify(r))).edits.verse.bass.top, 4, 'les mesures en trop voyagent avec la chanson');
+  P.setLoop(r, 'bass', 'verse', 4);
+  assert.ok(evOf(r, 'verse', 'bass').events.some((x) => x.notes[0] === 47));
+  // la scène passe à 6 mesures : une piste de 4 joue 3 mesures (la plus grande qui tombe juste)
+  P.setBars(r, 'verse', 6);
+  assert.equal(P.loopOf(r, 'bass', 'verse'), 3);
+  assert.equal(evOf(r, 'verse', 'bass').events.length, 12);
+  // Batterie : 2 mesures, la 2e avec un roulement de caisse claire
+  const r2 = P.fresh();
+  P.setEdit(r2, 'drums', 'verse', { K: 'x---x---x---x---', S: '----x-------x---', H: '-'.repeat(16), O: '-'.repeat(16) });
+  P.setLoop(r2, 'drums', 'verse', 2);
+  const d = P.editOf(r2, 'drums', 'verse');
+  assert.equal(d.K.length, 32);
+  assert.equal(d.len, 2);
+  P.setEdit(r2, 'drums', 'verse', { ...d, S: d.S.slice(0, 28) + 'xxxx' });
+  const p2 = P.build({ ...r2, scenes: ['verse'] });
+  const sd = p2.tracks.find((x) => x.band && x.band.key === 'drums:sd');
+  const st = p2.scenes[0].data[sd.id].steps.map((v) => (v ? 1 : 0)).join('');
+  assert.equal(st.slice(0, 32), '0000100000001000' + '0000100000001111');
+  assert.equal(st.slice(32, 64), st.slice(0, 32), 'la piste de 2 mesures se répète');
+  assert.deepEqual(P.clean(JSON.parse(JSON.stringify(r2))).edits, r2.edits);
+});

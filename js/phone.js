@@ -437,6 +437,9 @@
     const { mu, sc } = S.cell;
     const m = P.playerInfo(mu, S.recipe);
     top(`${m.label} · ${P.sceneType(sc, S.recipe).label}`);
+    const scBars = P.barsOf(sc, S.recipe);
+    $('#phTop .ph-title').insertAdjacentHTML('afterend', `<span class="ph-scbars">${scBars} mesure${scBars > 1 ? 's' : ''}</span>`);
+    S.page = Math.min(S.page, 2 * loopN() - 1);
     const solo = m.kind === 'horns' && P.hornOf(mu, S.recipe).solo; // Cuivres soliste : une note à la fois, au clavier de pads
     const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
     if (motifsOnly) S.tab = 'motifs';
@@ -452,9 +455,10 @@
       }
     }
     const tip = S.tab === 'pas'
-      ? (solo ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Choisissez un pas, puis touchez une note : elle tient jusqu’à la suivante. Les notes restent celles que vous tapez.' : m.kind === 'bass' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.'   : m.kind === 'guitar' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Choisissez un pas, puis touchez des notes : une seule pour une ligne ou un solo, plusieurs pour un accord (6 au plus). Les notes restent celles que vous tapez, même là où le motif était un solo.' : m.kind === 'keys' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.' : 'Une mesure de 16 pas, qui se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.')
+      ? (solo ? 'Chaque mesure a 16 pas ; la piste se répète sur toute la scène. Choisissez un pas, puis touchez une note : elle tient jusqu’à la suivante. Les notes restent celles que vous tapez.' : m.kind === 'bass' ? 'Chaque mesure a 16 pas ; la piste se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.'   : m.kind === 'guitar' ? 'Chaque mesure a 16 pas ; la piste se répète sur toute la scène. Choisissez un pas, puis touchez des notes : une seule pour une ligne ou un solo, plusieurs pour un accord (6 au plus). Les notes restent celles que vous tapez, même là où le motif était un solo.' : m.kind === 'keys' ? 'Chaque mesure a 16 pas ; la piste se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.' : 'Chaque mesure a 16 pas ; la piste se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.')
       : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● la scène tourne en boucle et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat.' : '';
     if (tip) $('#phTip').appendChild(SS.helpTip(tip, S.tab === 'pas' ? 'Pas' : 'Jouer'));
+    if ($('#phLenLbl')) $('#phLenLbl').appendChild(SS.helpTip('Le nombre de mesures de la piste, parmi ceux qui tombent juste dans la scène : la piste se répète jusqu’à la fin de la scène. Rallonger recopie ce qui est écrit ; raccourcir garde les mesures en trop, qui reviennent si on rallonge. En dessous, une case par mesure, en deux moitiés (pas 1–8 et 9–16) : touchez-en une pour l’ouvrir.', 'Longueur'));
     if ($('#phBendLbl')) $('#phBendLbl').appendChild(SS.helpTip('La corde poussée pendant que la note sonne : elle monte d’un demi-ton à trois tons après l’attaque. « Monte et revient » la fait redescendre sur la fin ; « Vibrato » la fait onduler. La note écrite est celle de départ.', 'Bend'));
     if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (trois tons au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
     if ($('#phBendsLbl')) $('#phBendsLbl').appendChild(SS.helpTip('Dans les solos et les thèmes joués par le moteur, une note longue sur deux est poussée depuis le ton du dessous, et la fin d’une phrase prend un vibrato.', 'Bends dans les solos'));
@@ -518,17 +522,56 @@
     const hand = (lh) => (i) => (e[i] ? e[i].split('+').filter((t) => P.isLH(t) === lh).join('+') : '');
     return [['rh', 'Accord', false], ['lh', 'Basse', true]].map(([id, name, lh]) => ({ id, name, cls: (i) => (hand(lh)(i) ? 'on' : ''), txt: hand(lh) }));
   }
+  /** Mesures de la piste du musicien ouvert (1 sans retouche), et ses pas. */
+  const loopN = () => P.loopOf(S.recipe, S.cell.mu, S.cell.sc);
+  const LS = () => loopN() * P.STEPS;
+  /** Longueur et mesures écrites de la partie retouchée, gardées quand on réécrit ses notes. */
+  function loopMeta() {
+    const e = P.editOf(S.recipe, S.cell.mu, S.cell.sc);
+    return e && P.isAbs(e) ? { ...(e.len ? { len: e.len } : {}), ...(e.top ? { top: e.top } : {}) } : {};
+  }
+  /** Ligne Longueur : les longueurs qui tombent juste dans la scène (8 → 1, 2, 4, 8). */
+  function lenHtml() {
+    const bars = P.barsOf(S.cell.sc, S.recipe);
+    const n = loopN();
+    const btns = P.loopChoices(bars).map((k) => `<button data-act="loop" data-n="${k}" class="${k === n ? 'on' : ''}" aria-pressed="${k === n}" aria-label="Piste de ${k} mesure${k > 1 ? 's' : ''}">${k}</button>`).join('');
+    return `<div class="ph-plen"><span id="phLenLbl">Longueur</span><div class="ph-seg">${btns}</div><small>${n > 1 ? 'mesures' : 'mesure'} ×${bars / n}</small></div>`;
+  }
+  /** Plan de la piste : une case par mesure, en deux moitiés de 8 pas (touchées : la page ouverte dans Pas). has(k) : la moitié k a des notes. */
+  function mapHtml(has, { pick = true } = {}) {
+    const n = loopN();
+    const half = (k) => (pick
+      ? `<button data-act="page" data-p="${k}" data-half="${k}" class="${has(k) ? 'has' : ''}${S.page === k ? ' on' : ''}" aria-label="Mesure ${(k >> 1) + 1}, pas ${k % 2 ? '9 à 16' : '1 à 8'}"></button>`
+      : `<i data-half="${k}" class="${has(k) ? 'has' : ''}"></i>`);
+    const bars = Array.from({ length: n }, (_, b) => `<span class="ph-mbar"><b>${b + 1}</b>${half(2 * b)}${half(2 * b + 1)}</span>`).join('');
+    const follow = pick && play && play.id === DRAFT && !S.follow ? '<button class="ph-follow" data-act="follow">● Suivre</button>' : '';
+    return `<div class="ph-maprow"><div class="ph-map" style="--n:${Math.min(n, 8)}">${bars}</div>${follow}</div>`;
+  }
+  /** Moitiés (8 pas) qui ont des notes : notes au clavier, ou pistes de batterie. */
+  const absHas = (list) => (k) => list.some((x) => x[0] >= k * 8 && x[0] < k * 8 + 8);
+  const drumHas = (e) => (k) => P.DRUM_LANES.some(([l]) => /[^-]/.test((e[l] || '').slice(k * 8, k * 8 + 8)));
+  /** Change la longueur de la piste (rallonger recopie, raccourcir garde les mesures en trop). */
+  function setLen(n) {
+    const r = S.recipe;
+    const { mu, sc } = S.cell;
+    if (P.partLabel(r, mu, sc).id === 'off') P.setPart(r, mu, sc, null); // une partie muette : le musicien rejoue
+    if (!P.setLoop(r, mu, sc, n)) return;
+    S.page = Math.min(S.page, 2 * n - 1);
+    S.pst = Math.min(S.pst || 0, n * P.STEPS - 1);
+    clearTimeout(relTimer);
+    relTimer = setTimeout(() => play && play.id === DRAFT && !S.rec && playDraft(S.cell.sc), 600);
+  }
   function pasHtml(m) {
     const e = cellEdit();
     const from = S.page * 8;
     const cols = Array.from({ length: 8 }, (_, k) => from + k);
-    const head = cols.map((i) => `<span class="ph-pash${i % 4 === 0 ? ' beat' : ''}" data-col="${i}">${i % 4 === 0 ? i / 4 + 1 : '·'}</span>`).join('');
+    const head = cols.map((i) => `<span class="ph-pash${i % 4 === 0 ? ' beat' : ''}" data-col="${i}">${i % 4 === 0 ? (i % P.STEPS) / 4 + 1 : '·'}</span>`).join('');
     const rows = pasRows(m.kind, e).map((row) => `<span class="ph-pasl">${esc(row.name)}</span>` + cols.map((i) => {
       const c = row.cls(i);
       return `<button class="ph-pc ${c}${i % 4 === 0 ? ' beat' : ''}" data-act="pas" data-row="${esc(row.id)}" data-i="${i}" data-col="${i}" aria-label="${esc(row.name)}, pas ${i + 1}${c.startsWith('on') ? ' (posé)' : ''}">${esc(row.txt(i))}</button>`;
     }).join('')).join('');
     const edited = !!P.editOf(S.recipe, m.id, S.cell.sc);
-    return `<div class="ph-seg ph-pages"><button data-act="page" data-p="0" class="${S.page ? '' : 'on'}">Pas 1–8</button><button data-act="page" data-p="1" class="${S.page ? 'on' : ''}">Pas 9–16</button></div>
+    return `${lenHtml()}${mapHtml(drumHas(e))}
       <div class="ph-pas" style="--mc:${m.color}"><span></span>${head}${rows}</div>
       <div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button>${edited ? '<button class="ph-more" data-act="reset">Revenir au motif</button>' : ''}</div>`;
   }
@@ -574,7 +617,7 @@
     if (!absCache || absCache.key !== key) absCache = { key, list: P.startAbs(S.recipe, mu, sc) };
     return absCache.list.map((x) => [...x]);
   }
-  const saveAbs = (list, opts) => saveEdit({ abs: list }, opts);
+  const saveAbs = (list, opts) => saveEdit({ abs: list, ...loopMeta() }, opts);
   /** Clavier de pads (mode Gamme) : l'octave de départ dépend du musicien et de la tonalité. */
   function kbOf(kind) {
     S.kb = S.kb || { oct: {} };
@@ -609,8 +652,7 @@
     const list = absNow();
     const from = S.page * 8;
     const cols = Array.from({ length: 8 }, (_, k) => from + k);
-    S.pst = Math.min(P.STEPS - 1, Math.max(0, S.pst || 0));
-    const follow = play && play.id === DRAFT && !S.follow ? '<button class="ph-follow" data-act="follow">● Suivre</button>' : '';
+    S.pst = Math.min(LS() - 1, Math.max(0, S.pst || 0));
     // accords au-dessus des pas (une case par accord)
     const chords = [];
     cols.forEach((i) => {
@@ -622,16 +664,16 @@
     const steps = cols.map((i) => {
       const here = list.filter((x) => x[0] === i).sort((a, b) => b[2] - a[2]);
       const hold = !here.length && list.some((x) => x[0] < i && x[0] + x[1] > i);
-      return `<button class="ph-ast${i % 4 === 0 ? ' beat' : ''}${hold ? ' hold' : ''}${S.pst === i ? ' sel' : ''}" data-act="pst" data-i="${i}" data-col="${i}" aria-label="Pas ${i + 1}${here.length ? ' : ' + here.map((x) => SS.noteNameFr(x[2])).join(', ') : ''}">${i % 4 === 0 ? `<small>${i / 4 + 1}</small>` : ''}${here.map((x) => `<i${x[4] ? ' class="bend"' : ''}>${x[4] ? BEND_MARK[x[4].kind] : ''}${esc(SS.noteNameFr(x[2]))}</i>`).join('')}</button>`;
+      return `<button class="ph-ast${i % 4 === 0 ? ' beat' : ''}${hold ? ' hold' : ''}${S.pst === i ? ' sel' : ''}" data-act="pst" data-i="${i}" data-col="${i}" aria-label="Pas ${i + 1}${here.length ? ' : ' + here.map((x) => SS.noteNameFr(x[2])).join(', ') : ''}">${i % 4 === 0 ? `<small>${(i % P.STEPS) / 4 + 1}</small>` : ''}${here.map((x) => `<i${x[4] ? ' class="bend"' : ''}>${x[4] ? BEND_MARK[x[4].kind] : ''}${esc(SS.noteNameFr(x[2]))}</i>`).join('')}</button>`;
     }).join('');
     const sel = list.filter((x) => x[0] === S.pst);
     const len = sel.length ? Math.max(...sel.map((x) => x[1])) : null;
     const vel = sel.length ? velIdx(Math.max(...sel.map((x) => x[3]))) : null;
     const edited = !!P.editOf(r, S.cell.mu, S.cell.sc);
-    return `<div class="ph-seg ph-pages"><button data-act="page" data-p="0" class="${S.page ? '' : 'on'}">Pas 1–8</button><button data-act="page" data-p="1" class="${S.page ? 'on' : ''}">Pas 9–16</button>${follow}</div>
+    return `${lenHtml()}${mapHtml(absHas(list))}
       <div class="ph-achs">${chords.map((c) => `<b style="grid-column:span ${c.n}">${esc(c.name)}</b>`).join('')}</div>
       <div class="ph-asteps" style="--mc:${m.color}">${steps}</div>
-      <div class="ph-aedit"><div>Durée<button data-act="kplen" data-d="-1"${len > 1 ? '' : ' disabled'} aria-label="Plus courte">−</button><b>${len ? `${len} pas` : '—'}</b><button data-act="kplen" data-d="1"${len && len < P.STEPS - S.pst ? '' : ' disabled'} aria-label="Plus longue">＋</button></div><div>Force<button data-act="kpvel" data-d="-1"${vel > 0 ? '' : ' disabled'} aria-label="Moins fort">−</button><b>${vel == null ? '—' : VELS[vel][1]}</b><button data-act="kpvel" data-d="1"${vel != null && vel < 2 ? '' : ' disabled'} aria-label="Plus fort">＋</button></div></div>
+      <div class="ph-aedit"><div>Durée<button data-act="kplen" data-d="-1"${len > 1 ? '' : ' disabled'} aria-label="Plus courte">−</button><b>${len ? `${len} pas` : '—'}</b><button data-act="kplen" data-d="1"${len && len < LS() - S.pst ? '' : ' disabled'} aria-label="Plus longue">＋</button></div><div>Force<button data-act="kpvel" data-d="-1"${vel > 0 ? '' : ' disabled'} aria-label="Moins fort">−</button><b>${vel == null ? '—' : VELS[vel][1]}</b><button data-act="kpvel" data-d="1"${vel != null && vel < 2 ? '' : ' disabled'} aria-label="Plus fort">＋</button></div></div>
       ${P.canBend(r, S.cell.mu) && sel.length ? bendHtml(sel) : ''}
       ${edited ? '<div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button><button class="ph-more" data-act="reset">Revenir au motif</button></div>' : ''}
       <div class="ph-kbwrap" style="--mc:${m.color}">${kbHtml(m.kind, sel.map((x) => x[2]))}</div>`;
@@ -694,9 +736,9 @@
     if (kind === 'keys' || kind === 'guitar') {
       if (at.some((x) => x[2] === n)) return toggle ? list.filter((x) => !(x[0] === i && x[2] === n)) : list;
       if (at.length >= P.ABS_MAX[kind]) return list;
-      return [...list, [i, Math.min(len0, P.STEPS - i), n, vel0]];
+      return [...list, [i, Math.min(len0, LS() - i), n, vel0]];
     }
-    const next = list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), P.STEPS);
+    const next = list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), LS());
     const out = list.filter((x) => x[0] !== i).map((x) => (x[0] < i && x[0] + x[1] > i ? [x[0], i - x[0], x[2], x[3]] : x));
     return [...out, [i, Math.max(1, Math.min(len0, next - i)), n, vel0]];
   }
@@ -705,7 +747,7 @@
     const kind = P.kindOf(S.cell.mu);
     previewNote(n, 0.45);
     saveAbs(putNote(absNow(), S.pst, n));
-    if ((kind === 'bass' || kind === 'horns') && S.pst < P.STEPS - 1) {
+    if ((kind === 'bass' || kind === 'horns') && S.pst < LS() - 1) {
       S.pst++;
       S.page = Math.floor(S.pst / 8);
       S.follow = false;
@@ -715,7 +757,7 @@
   function jouerAbsHtml(m) {
     const chord = curChord();
     const gauge = P.canBend(S.recipe, S.cell.mu) ? '<div class="ph-bendg"><span id="phBendG">Bend</span><div class="bar"><i id="phBendNow"></i></div></div>' : '';
-    return `<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${gauge}
+    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${gauge}
       <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false })}</div>
       <div class="ph-row"><button class="ph-rec${S.rec ? ' on' : ''}" data-act="rec" aria-label="${S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer'}">●</button><button class="ph-more" data-act="clear">Effacer</button></div>`;
   }
@@ -737,7 +779,7 @@
     if (!S.rec) return;
     const st = heardStep();
     if (st == null) return;
-    held.st = Math.round(st) % P.STEPS;
+    held.st = Math.round(st) % LS();
     saveAbs(putNote(absNow(), held.st, n, { toggle: false }), { relaunch: false });
     S.recDirty = true;
   });
@@ -765,7 +807,8 @@
     if (held.st == null || !S.rec) return;
     const now = heardStep();
     if (now == null) return;
-    const len = Math.max(1, Math.min(P.STEPS - held.st, Math.round((((now - held.st) % P.STEPS) + P.STEPS) % P.STEPS)));
+    const W = LS();
+    const len = Math.max(1, Math.min(W - held.st, Math.round((((now - held.st) % W) + W) % W)));
     const list = absNow();
     const x = list.find((y) => y[0] === held.st && y[2] === held.n);
     if (!x) return;
@@ -789,7 +832,7 @@
   function jouerHtml(m) {
     const chord = curChord();
     const head = m.kind === 'drums' ? '' : `<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>`;
-    return `${head}<div class="ph-pads ${m.kind}" style="--mc:${m.color}">${PADS[m.kind].map(([id, name]) => `<button class="ph-pad" data-pad="${esc(id)}">${esc(name)}</button>`).join('')}</div>
+    return `${m.kind === 'drums' ? lenHtml() + mapHtml(drumHas(cellEdit()), { pick: false }) : ''}${head}<div class="ph-pads ${m.kind}" style="--mc:${m.color}">${PADS[m.kind].map(([id, name]) => `<button class="ph-pad" data-pad="${esc(id)}">${esc(name)}</button>`).join('')}</div>
       <div class="ph-row"><button class="ph-rec${S.rec ? ' on' : ''}" data-act="rec" aria-label="${S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer'}">●</button><button class="ph-more" data-act="clear">Effacer</button></div>`;
   }
   /** Pas de la scène qu'on entend (depuis son début, en boucle), ou null si rien ne joue. */
@@ -862,7 +905,7 @@
     if (!S.rec) return;
     const st = heardStep();
     if (st == null) return;
-    const i = Math.round(st) % P.STEPS;
+    const i = Math.round(st) % (P.kindOf(S.cell.mu) === 'drums' ? LS() : P.STEPS);
     const mu = P.kindOf(S.cell.mu);
     const e = cellEdit();
     if (mu === 'drums') e[id] = e[id].slice(0, i) + 'x' + e[id].slice(i + 1);
@@ -906,14 +949,15 @@
         nowRaf = requestAnimationFrame(tick);
         return;
       }
-      const i = st == null ? -1 : Math.floor(st) % P.STEPS;
+      const i = st == null ? -1 : Math.floor(st) % LS();
       if (i >= 0 && S.follow && S.tab === 'pas' && Math.floor(i / 8) !== S.page) {
-        S.page = Math.floor(i / 8); // l'écran suit la lecture : pas 1–8, puis 9–16
+        S.page = Math.floor(i / 8); // l'écran suit la lecture, de moitié en moitié et de mesure en mesure
         return renderPart();
       }
       if (i !== last) {
-        document.querySelectorAll('#phBody [data-col].now').forEach((x) => x.classList.remove('now'));
+        document.querySelectorAll('#phBody [data-col].now, #phBody [data-half].play').forEach((x) => x.classList.remove('now', 'play'));
         if (i >= 0) document.querySelectorAll(`#phBody [data-col="${i}"]`).forEach((x) => x.classList.add('now'));
+        if (i >= 0) document.querySelectorAll(`#phBody [data-half="${Math.floor(i / 8)}"]`).forEach((x) => x.classList.add('play'));
         last = i;
       }
       const ch = i !== lastChordStep && $('#phChord'); // l'accord ne change qu'avec le pas : pas de calcul à chaque image
@@ -1504,6 +1548,10 @@
       S.follow = false; // une page touchée : l'écran ne suit plus la lecture
       return renderPart();
     }
+    if (act === 'loop') {
+      setLen(+b.dataset.n);
+      return renderPart();
+    }
     if (act === 'follow') {
       S.follow = true;
       return renderPart();
@@ -1540,7 +1588,7 @@
         const i = S.pst;
         if (act === 'kpdel') list = list.filter((x) => x[0] !== i);
         else if (act === 'kplen') {
-          const next = kind === 'bass' || kind === 'horns' ? list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), P.STEPS) : P.STEPS;
+          const next = kind === 'bass' || kind === 'horns' ? list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), LS()) : LS();
           list = list.map((x) => (x[0] === i ? [i, Math.max(1, Math.min(next - i, x[1] + +b.dataset.d)), x[2], x[3], ...x.slice(4)] : x));
         } else {
           const at = list.filter((x) => x[0] === i);
@@ -1558,7 +1606,7 @@
     if (act === 'clear' || act === 'reset') {
       const mu = P.kindOf(S.cell.mu);
       if (act === 'reset') saveEdit(null);
-      else saveEdit(mu === 'drums' ? Object.fromEntries(P.DRUM_LANES.map(([k]) => [k, '-'.repeat(P.STEPS)])) : { abs: [] });
+      else saveEdit(mu === 'drums' ? { ...Object.fromEntries(P.DRUM_LANES.map(([k]) => [k, '-'.repeat(LS())])), len: loopN() } : { abs: [], len: loopN() }); // la longueur reste
       return renderPart();
     }
     if (act === 'rec') {
