@@ -576,3 +576,22 @@ test('Guitariste : acoustique (arpèges, grattages) ou électrique (accords, rif
   assert.equal(back.mus.guitar2.on, true);
   assert.equal(P.guitarOf('guitar2', back).tok, 'gm_acoustic_guitar_nylon');
 });
+
+test('Guitariste : notes écrites au pas (une ligne ou des accords), même à la place du solo', () => {
+  const r = { ...P.fresh(), scenes: ['verse', 'bridge'] };
+  P.addPlayer(r, 'guitar');
+  P.setPick(r, 'guitar', P.sounds('guitar', r).findIndex((s) => s.tok === 'gm_overdriven_guitar'));
+  assert.equal(P.partLabel(r, 'guitar', 'bridge').name, 'Solo');
+  const many = [0, 1, 2, 3, 4, 5, 6].map((k) => [0, 4, 52 + k * 5, 0.8]);
+  P.setEdit(r, 'guitar', 'verse', { abs: many });
+  assert.equal(P.editOf(r, 'guitar', 'verse').abs.length, 6, 'un accord de 6 notes au plus');
+  P.setEdit(r, 'guitar', 'bridge', { abs: [[0, 2, 76, 0.8], [2, 2, 79, 0.8], [4, 4, 81, 0.9]] });
+  const proj = P.build(r);
+  const [gt, lead] = proj.tracks.filter((t) => P.playerOfTrack(t) === 'guitar');
+  const sc = proj.scenes.find((x) => x.sec === 'bridge');
+  assert.deepEqual(sc.data[gt.id].events.slice(0, 3).map((e) => e.notes), [[76], [79], [81]]);
+  assert.equal(((sc.data[lead.id] || {}).events || []).length, 0, 'le solo du moteur se tait');
+  assert.equal(P.startAbs(r, 'guitar', 'bridge').length, 3);
+  const back = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.equal(P.editOf(back, 'guitar', 'bridge').abs.length, 3);
+});

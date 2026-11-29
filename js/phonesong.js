@@ -873,8 +873,9 @@ SS.phoneSong = (() => {
         if (kind === 'guitar') {
           if (!r.mus[id] || !r.mus[id].on) return;
           const m = row[id] === 'off' ? null : row[id] || planPart(id, sc, r).id;
-          const solo = !!m && /^m:/.test(m);
-          inst(id, m && !solo ? { mode: m } : { off: true });
+          const mine = row[id] !== 'off' && isAbs(ed[id]); // notes écrites (Pas, Jouer) : la piste de la guitare les joue (applyAbs), même au solo
+          const solo = !mine && !!m && /^m:/.test(m);
+          inst(id, mine ? { mode: m && !/^m:/.test(m) ? m : 'strum' } : m && !solo ? { mode: m } : { off: true });
           if (guitarOf(id, r).electric) (p.inst = p.inst || {})[instOf(id, r, 'lead')] = solo ? { mode: m.slice(2) } : { off: true }; // solo : la piste lead joue, la guitare se tait
           return;
         }
@@ -923,7 +924,7 @@ SS.phoneSong = (() => {
       DRUM_LANES.forEach(([k]) => (out[k] = typeof v[k] === 'string' && /^[xo.r-]{16}$/.test(v[k]) ? v[k] : '-'.repeat(STEPS)));
       return out;
     }
-    if ((mu === 'bass' || mu === 'keys' || mu === 'horns') && v && typeof v === 'object' && Array.isArray(v.abs)) return cleanAbs(v.abs, mu);
+    if ((mu === 'bass' || mu === 'keys' || mu === 'horns' || mu === 'guitar') && v && typeof v === 'object' && Array.isArray(v.abs)) return cleanAbs(v.abs, mu);
     if (mu === 'bass') return Array.isArray(v) && SS.myBass ? SS.myBass.cleanNotes(v, STEPS, 1) : null;
     if (mu === 'keys') return SS.keyboardist && SS.keyboardist.parsePat(v) ? v.trim().split(/\s+/).join(' ') : null;
     return null;
@@ -1248,9 +1249,9 @@ SS.phoneSong = (() => {
 
   /* ---------- Notes écrites au clavier de pads (écran Pas de la Basse et du Clavier, façon Circuit Tracks) ----------
    * edits[scène][musicien] = { abs: [[pas, durée, note MIDI, vélocité], …] } : une mesure de 16 pas, qui se répète sur la
-   * scène. Les notes restent celles tapées (elles ne suivent pas les accords). Basse : une note par pas ; Clavier : 6 au plus. */
+   * scène. Les notes restent celles tapées (elles ne suivent pas les accords). Basse : une note par pas ; Clavier et Guitariste : 6 au plus. */
   const isAbs = (e) => !!(e && typeof e === 'object' && Array.isArray(e.abs));
-  const ABS_MAX = { bass: 1, keys: 6, horns: 1 }; // Cuivres : le soliste, une note à la fois
+  const ABS_MAX = { bass: 1, keys: 6, horns: 1, guitar: 6 }; // Cuivres : le soliste, une note à la fois ; Guitariste : notes seules ou accords (6 cordes)
   function cleanAbs(list, kind) {
     const out = [];
     (Array.isArray(list) ? list : []).forEach((x) => {
@@ -1275,6 +1276,7 @@ SS.phoneSong = (() => {
         const id = playerOfTrack(t);
         const e = id && row[id];
         if (kindOf(id) === 'horns' && !hornOf(id, r).solo) return; // section de cuivres : jamais de notes écrites
+        if (kindOf(id) === 'guitar' && roleOf(t) === 'lead') return; // Guitariste : ses notes vont sur la piste de la guitare, la piste du solo se tait
         if (!isAbs(e) || (r.parts && r.parts[sc.sec] && r.parts[sc.sec][id] === 'off')) return;
         const groups = new Map(); // un événement par pas et par durée (un accord)
         e.abs.forEach(([st, len, n, vel]) => {
