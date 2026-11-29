@@ -573,7 +573,7 @@
   function lenHtml() {
     const bars = P.barsOf(S.cell.sc, S.recipe);
     const n = loopN();
-    const btns = P.loopChoices(bars).map((k) => `<button data-act="loop" data-n="${k}" class="${k === n ? 'on' : ''}" aria-pressed="${k === n}" aria-label="Piste de ${k} mesure${k > 1 ? 's' : ''}">${k}</button>`).join('');
+    const btns = P.loopChoices(bars).map((k) => `<button data-act="len" data-n="${k}" class="${k === n ? 'on' : ''}" aria-pressed="${k === n}" aria-label="Piste de ${k} mesure${k > 1 ? 's' : ''}">${k}</button>`).join('');
     return `<div class="ph-plen"><span id="phLenLbl">Longueur</span><div class="ph-seg">${btns}</div><small>${n > 1 ? 'mesures' : 'mesure'} ×${bars / n}</small></div>`;
   }
   /** Plan de la piste : une case par mesure, coupée en pages (2, ou 4 en 12/8 ; touchées : la page ouverte dans Pas). has(k) : la page k a des notes. */
@@ -1718,7 +1718,7 @@
       S.follow = false; // une page touchée : l'écran ne suit plus la lecture
       return renderPart();
     }
-    if (act === 'loop') {
+    if (act === 'len') {
       setLen(+b.dataset.n);
       return renderPart();
     }
