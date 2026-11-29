@@ -1289,7 +1289,7 @@ SS.phoneSong = (() => {
 
   /* ---------- Pas : la partie retouchée (une mesure de 16 pas) ---------- */
   /** Pistes de batterie de l'écran Pas : [lettre de la grille de l'assistant, son du kit, nom]. */
-  const DRUM_LANES = [['K', 'bd', 'Kick'], ['S', 'sd', 'Snare'], ['C', 'cp', 'Clap'], ['H', 'hh', 'Hi-hat'], ['O', 'oh', 'Open hi-hat']];
+  const DRUM_LANES = [['K', 'bd', 'Kick'], ['S', 'sd', 'Snare'], ['C', 'cp', 'Clap'], ['H', 'hh', 'Closed hi-hat'], ['O', 'oh', 'Open hi-hat']];
   /** Pistes toujours écrites dans une partie retouchée ; le clap (C) n'y est que s'il a été écrit (sinon il joue le motif). */
   const BASE_LANES = ['K', 'S', 'H', 'O'];
   /**
