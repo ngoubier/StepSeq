@@ -392,6 +392,27 @@ test('Dupliquer : un nouveau type indépendant, sa couleur ; Renommer', () => {
   assert.equal(r.types.chorus, undefined, 'le nom d’origine : rien de rangé');
 });
 
+test('Renommer un musicien : nom partout, pistes, nom vide ou pris refusé', () => {
+  const r = P.fresh();
+  P.addPlayer(r, 'keys'); // keys2 : « Clavier 2 »
+  assert.equal(P.playerInfo('keys2', r).label, 'Clavier 2');
+  assert.equal(P.renamePlayer(r, 'keys2', '  Orgue   Hammond '), true);
+  assert.equal(P.playerInfo('keys2', r).label, 'Orgue Hammond');
+  assert.equal(P.players(r).find((m) => m.id === 'keys2').label, 'Orgue Hammond');
+  assert.equal(P.renamePlayer(r, 'keys', 'orgue hammond'), false, 'déjà pris');
+  assert.equal(P.renamePlayer(r, 'keys', ' '), false, 'vide');
+  assert.equal(P.renamePlayer(r, 'drums', 'Batterie jazz'), true);
+  const proj = P.build(r);
+  const names = proj.tracks.map((t) => t.name);
+  assert.ok(names.includes('Orgue Hammond'), names.join(', '));
+  assert.ok(names.some((n) => /^Batterie jazz · /.test(n)), names.join(', '));
+  assert.equal(P.clean(JSON.parse(JSON.stringify(r))).mus.keys2.name, 'Orgue Hammond');
+  assert.equal(P.renamePlayer(r, 'keys2', 'Clavier 2'), true);
+  assert.equal(r.mus.keys2.name, undefined, 'le nom d’origine : rien de rangé');
+  P.removePlayer(r, 'drums');
+  assert.equal(r.mus.drums.name, undefined, 'retiré : le nom est oublié');
+});
+
 test('Mixeur : volume et panoramique par musicien, rangés dans la chanson', () => {
   const r = P.fresh();
   P.addPlayer(r, 'keys');

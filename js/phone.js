@@ -155,10 +155,14 @@
     const r = S.recipe;
     top('Musiciens');
     const list = P.players(r);
+    if (!list.some((m) => m.id === S.muSel)) S.muSel = null;
     const rows = list.map((m) => {
       const st = r.mus[m.id];
+      const lb = esc(m.label);
+      const sel = S.muSel === m.id;
       const opts = P.sounds(m.id, r).map((s, i) => `<option value="${i}"${i === st.pick ? ' selected' : ''}>${esc(s.label)}</option>`).join('');
-      return `<div class="ph-mus on" style="--mc:${m.vivid}">${icon(m)}<div><div class="t">${m.label}</div><select data-id="${m.id}" aria-label="Son : ${m.label}">${opts}</select></div><button class="ph-x" data-act="mrem" data-id="${m.id}" aria-label="Retirer : ${m.label}"${list.length > 1 ? '' : ' disabled'}>✕</button></div>`;
+      // toucher la ligne sélectionne le musicien (Renommer, Retirer en bas) ; le menu du son, lui, ne sélectionne pas
+      return `<div class="ph-mus on${sel ? ' sel' : ''}" style="--mc:${m.vivid}" data-act="musel" data-id="${m.id}" role="button" aria-pressed="${sel}">${icon(m)}<div><div class="t">${lb}</div><select data-id="${m.id}" aria-label="Son : ${lb}">${opts}</select></div></div>`;
     }).join('');
     const full = list.length >= P.MAX_PLAYERS;
     $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter un musicien</button>`;
@@ -167,6 +171,11 @@
       renderMus();
       renderFoot();
     }));
+  }
+  /** Barre du bas de l'écran Musiciens quand un musicien est sélectionné : Renommer, Retirer. */
+  function musBar() {
+    const n = P.players(S.recipe).length;
+    return `<div class="ph-acts ph-muacts"><button class="ph-act" data-act="muren"><b>✎</b>Renommer</button><button class="ph-act del" data-act="mrem" data-id="${S.muSel}"${n > 1 ? '' : ' disabled'}><b>🗑</b>Retirer</button></div>`;
   }
   /** Feuille « Ajouter un musicien » : les quatre types (une seule Batterie, deux des autres, 6 musiciens au plus). */
   function addMusSheet() {
@@ -186,7 +195,7 @@
   /** Retire un musicien ; avec des parties retouchées (Pas, Jouer), on demande d'abord (pas de Ctrl+Z sur le téléphone). */
   function removeMus(id, sure = false) {
     const r = S.recipe;
-    const m = P.playerInfo(id);
+    const m = P.playerInfo(id, r);
     if (!m || P.players(r).length <= 1) return;
     if (!sure && P.hasEdits(r, id)) {
       closeSheet();
@@ -201,6 +210,7 @@
     }
     closeSheet();
     P.removePlayer(r, id);
+    if (S.muSel === id) S.muSel = null;
     ['mute', 'solo'].forEach((k) => (S.mix[k] = S.mix[k].filter((x) => x !== id)));
     renderMus();
     renderFoot();
@@ -392,7 +402,7 @@
       return `<button class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${lb}"><span>${lb}</span><i>${on ? '■' : '▶'}</i></button>` + mus.map((m) => {
         const p = P.partLabel(r, m.id, sc);
         const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
-        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${m.label}, ${lb} : ${esc(p.name)}${ed ? ' retouchée' : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</span></button>`;
+        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${esc(m.label)}, ${lb} : ${esc(p.name)}${ed ? ' retouchée' : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</span></button>`;
       }).join('');
     }).join('');
     $('#phBody').innerHTML = `<div class="ph-mx" style="grid-template-columns:64px repeat(${mus.length},minmax(0,1fr))"><span></span>${head}${rows}</div>`;
@@ -425,7 +435,7 @@
   }
   function renderPart() {
     const { mu, sc } = S.cell;
-    const m = P.playerInfo(mu);
+    const m = P.playerInfo(mu, S.recipe);
     top(`${m.label} · ${P.sceneType(sc, S.recipe).label}`);
     const solo = m.kind === 'horns' && P.hornOf(mu, S.recipe).solo; // Cuivres soliste : une note à la fois, au clavier de pads
     const motifsOnly = m.kind === 'pad' || m.kind === 'guitar' || (m.kind === 'horns' && !solo); // la Nappe, le Guitariste et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
@@ -454,7 +464,7 @@
   }
   /** Rappel des M et S en cours, dans la barre d'écoute (« Solo : Basse »). */
   function mixTag() {
-    const names = (ids) => ids.map((id) => (P.playerInfo(id) || { label: id }).label).join(', ');
+    const names = (ids) => ids.map((id) => (P.playerInfo(id, S.recipe) || { label: id }).label).join(', ');
     if (S.mix.solo.length) return `<span class="ph-mixtag solo">Solo : ${esc(names(S.mix.solo))}</span>`;
     if (S.mix.mute.length) return `<span class="ph-mixtag mute">Coupé : ${esc(names(S.mix.mute))}</span>`;
     return '';
@@ -874,11 +884,11 @@
     $('#phTop').insertBefore(auto, $('#phTop .ph-dots'));
     const strips = P.players(r).map((m) => {
       const x = P.mixerOf(r, m.id);
-      const ms = (kind, l, aria) => `<button class="ph-ms ${kind}${S.mix[kind].includes(m.id) ? ' on' : ''}" data-act="mxms" data-kind="${kind}" data-id="${m.id}" aria-pressed="${S.mix[kind].includes(m.id)}" aria-label="${aria} : ${m.label}">${l}</button>`;
+      const ms = (kind, l, aria) => `<button class="ph-ms ${kind}${S.mix[kind].includes(m.id) ? ' on' : ''}" data-act="mxms" data-kind="${kind}" data-id="${m.id}" aria-pressed="${S.mix[kind].includes(m.id)}" aria-label="${aria} : ${esc(m.label)}">${l}</button>`;
       return `<div class="ph-strip${heardOff(m.id) ? ' quiet' : ''}" style="--mc:${m.color}" data-strip="${m.id}">
         <span class="ic">${icon(m)}</span><span class="nm">${esc(m.label)}</span>
-        <span class="ph-knob" style="--a:${x.pan * 1.35}deg"><input type="range" min="-100" max="100" step="5" value="${x.pan}" data-mx="pan" data-id="${m.id}" aria-label="Panoramique : ${m.label}"></span><span class="pv" data-pv="${m.id}">${panLabel(x.pan)}</span>
-        <span class="ph-fd"><span class="ph-vu"><i data-vu="${m.id}"></i></span><input type="range" min="${P.DB_MIN}" max="${P.DB_MAX}" step="1" value="${x.db}" data-mx="db" data-id="${m.id}" aria-label="Volume : ${m.label}"></span>
+        <span class="ph-knob" style="--a:${x.pan * 1.35}deg"><input type="range" min="-100" max="100" step="5" value="${x.pan}" data-mx="pan" data-id="${m.id}" aria-label="Panoramique : ${esc(m.label)}"></span><span class="pv" data-pv="${m.id}">${panLabel(x.pan)}</span>
+        <span class="ph-fd"><span class="ph-vu"><i data-vu="${m.id}"></i></span><input type="range" min="${P.DB_MIN}" max="${P.DB_MAX}" step="1" value="${x.db}" data-mx="db" data-id="${m.id}" aria-label="Volume : ${esc(m.label)}"></span>
         <b class="db" data-db="${m.id}">${dbLabel(x.db)}</b>
         <span class="ph-msrow">${ms('mute', 'M', 'Couper')}${ms('solo', 'S', 'N’entendre que')}</span></div>`;
     }).join('');
@@ -972,6 +982,7 @@
   function renderFoot() {
     const v = view();
     if (v === 'style') $('#phFoot').innerHTML = ''; // toucher une tuile passe à l'étape suivante
+    else if (v === 'musiciens' && S.muSel && S.recipe.mus[S.muSel] && S.recipe.mus[S.muSel].on) $('#phFoot').innerHTML = musBar();
     else if (v === 'tempo' || v === 'musiciens') {
       const none = v === 'musiciens' && !P.players(S.recipe).length;
       $('#phFoot').innerHTML = `<button class="ph-next" data-act="next"${none ? ' disabled' : ''}>Suivant</button>`;
@@ -1065,30 +1076,42 @@
     el.addEventListener('click', (e) => e.target === el && closeSheet());
     document.body.appendChild(el);
   }
-  /** Renommer une scène : le nom, quelques idées en un toucher, OK (grisé si le nom est vide ou déjà pris). */
+  /** Idées de noms en un toucher : scènes, puis musiciens par type. */
   const NAME_IDEAS = ['Pré-refrain', 'Solo', 'Break', 'Refrain final', 'Couplet calme', 'Montée'];
-  function renameSheet(id) {
+  const MU_IDEAS = {
+    drums: ['Batterie jazz', 'Percussions', 'Boîte à rythmes'],
+    bass: ['Contrebasse', 'Basse synthé', 'Basse fretless'],
+    keys: ['Piano', 'Orgue', 'Rhodes', 'Synthé'],
+    pad: ['Cordes', 'Nappe chaude', 'Chœurs'],
+    horns: ['Section', 'Trompette', 'Saxophone'],
+    guitar: ['Guitare folk', 'Guitare rythmique', 'Guitare solo'],
+  };
+  /**
+   * Feuille Renommer (scène ou musicien) : le nom, quelques idées en un toucher, OK (grisé si le nom est vide ou déjà
+   * pris). o = { what : « la scène » | « le musicien », cur, ideas, taken(nom), act : action du OK, id }.
+   */
+  function nameSheet(o) {
     closeSheet();
-    const r = S.recipe;
-    const cur = P.sceneType(id, r).label;
     const el = document.createElement('div');
     el.className = 'ph-veil';
-    const ideas = NAME_IDEAS.filter((x) => x !== cur && !P.nameTaken(r, id, x)).slice(0, 5);
-    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Renommer la scène"><h3>Renommer la scène</h3>
-      <input class="ph-name" id="phScName" type="text" maxlength="${P.NAME_MAX}" value="${esc(cur)}" aria-label="Nom de la scène" autocomplete="off" enterkeyhint="done">
-      <div class="ph-ideas">${ideas.map((x) => `<button data-act="scidea" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-      <div class="ph-btns2"><button class="ph-more" data-act="sheetno">Annuler</button><button class="ph-next" data-act="screnok" data-id="${esc(id)}">OK</button></div></div>`;
+    const ideas = o.ideas.filter((x) => x !== o.cur && !o.taken(x)).slice(0, 5);
+    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Renommer ${o.what}"><h3>Renommer ${o.what}</h3>
+      <input class="ph-name" id="phName" type="text" maxlength="${P.NAME_MAX}" value="${esc(o.cur)}" aria-label="Nom" autocomplete="off" enterkeyhint="done">
+      <div class="ph-ideas">${ideas.map((x) => `<button data-act="nameidea" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <div class="ph-btns2"><button class="ph-more" data-act="sheetno">Annuler</button><button class="ph-next" data-act="${o.act}" data-id="${esc(o.id)}">OK</button></div></div>`;
     el.addEventListener('click', (e) => e.target === el && closeSheet());
     document.body.appendChild(el);
-    const inp = el.querySelector('#phScName');
-    const ok = el.querySelector('[data-act="screnok"]');
-    const check = () => (ok.disabled = !P.cleanName(inp.value) || P.nameTaken(r, id, inp.value));
+    const inp = el.querySelector('#phName');
+    const ok = el.querySelector(`[data-act="${o.act}"]`);
+    const check = () => (ok.disabled = !P.cleanName(inp.value) || o.taken(inp.value));
     inp.addEventListener('input', check);
     inp.addEventListener('keydown', (e) => e.key === 'Enter' && !ok.disabled && ok.click());
     check();
     inp.focus();
     inp.select();
   }
+  const renameSheet = (id) => nameSheet({ what: 'la scène', cur: P.sceneType(id, S.recipe).label, ideas: NAME_IDEAS, taken: (x) => P.nameTaken(S.recipe, id, x), act: 'screnok', id });
+  const renameMusSheet = (id) => nameSheet({ what: 'le musicien', cur: P.playerInfo(id, S.recipe).label, ideas: MU_IDEAS[P.kindOf(id)] || [], taken: (x) => P.playerNameTaken(S.recipe, id, x), act: 'murenok', id });
   /** Confirmation avant de supprimer une chanson (et ses versions) de ce téléphone. */
   function delSheet(s) {
     closeSheet();
@@ -1262,6 +1285,11 @@
       S.scSel = null; // toucher ailleurs : plus de sélection
       return sceneChanged();
     }
+    if (!b && view() === 'musiciens' && S.muSel && e.target.closest('#phBody')) {
+      S.muSel = null; // toucher ailleurs : plus de sélection
+      renderMus();
+      return renderFoot();
+    }
     if (!b || e.target.closest('select')) return;
     const act = b.dataset.act;
     const r = S.recipe;
@@ -1295,14 +1323,14 @@
       return go('tempo');
     }
     if (act === 'sheetno') return closeSheet();
-    if (act === 'scidea') {
-      const inp = $('#phScName');
+    if (act === 'nameidea') {
+      const inp = $('#phName');
       if (inp) (inp.value = b.dataset.v), inp.dispatchEvent(new Event('input')), inp.focus();
       return;
     }
-    if (act === 'screnok') {
-      const inp = $('#phScName');
-      if (!inp || !P.renameScene(S.recipe, b.dataset.id, inp.value)) return;
+    if (act === 'screnok' || act === 'murenok') {
+      const inp = $('#phName');
+      if (!inp || !(act === 'screnok' ? P.renameScene : P.renamePlayer)(S.recipe, b.dataset.id, inp.value)) return;
       closeSheet();
       return render();
     }
@@ -1336,6 +1364,12 @@
       return renderTempo();
     }
     if (act === 'madd') return addMusSheet();
+    if (act === 'musel') {
+      S.muSel = S.muSel === b.dataset.id ? null : b.dataset.id;
+      renderMus();
+      return renderFoot();
+    }
+    if (act === 'muren') return S.muSel && renameMusSheet(S.muSel);
     if (act === 'maddk') {
       closeSheet();
       P.addPlayer(r, b.dataset.k);
