@@ -87,7 +87,7 @@ button { cursor: pointer; }
 .ph-scx { font-weight: 800; color: var(--c-amber); font-size: var(--fs-md); }
 .ph-grip { width: 36px; height: 40px; display: grid; place-items: center; color: var(--c-faint); font-size: var(--fs-lg); letter-spacing: -3px; touch-action: none; }
 .ph-acts.ph-scacts2 { grid-template-columns: 1fr 1fr; margin-bottom: 6px; }
-.ph-acts.ph-scacts3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ph-acts.ph-scacts3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ph-screp { justify-content: center; }
 .ph-repb { display: flex; align-items: center; gap: 2px; }
 .ph-repb button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--c-panel); color: var(--c-text); font-size: var(--fs-md); }
@@ -186,6 +186,11 @@ button { cursor: pointer; }
   padding: 18px max(16px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 .ph-sheet h3 { margin: 0; font-size: var(--fs-xl); }
+/* Renommer une scène */
+.ph-name { width: 100%; box-sizing: border-box; background: var(--c-bg-deep); color: var(--c-text); border: 2px solid var(--c-amber); border-radius: 10px; padding: 10px 12px; font-size: var(--fs-xl); }
+.ph-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+.ph-ideas button { border: 1px solid var(--c-line-strong); background: none; color: var(--c-text-2); border-radius: 16px; padding: 6px 11px; font-size: var(--fs-sm); }
+.ph-btns2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ph-keep, .ph-lose { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-md); }
 .ph-keep div::before { content: "✓ "; color: var(--c-green); font-weight: 700; }
 .ph-lose div::before { content: "↺ "; color: var(--c-amber); font-weight: 700; }

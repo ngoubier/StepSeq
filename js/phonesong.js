@@ -20,6 +20,8 @@
  *     retouchée dans l'écran Pas (ou jouée au doigt dans Jouer), une mesure qui se répète sur la scène. Batterie : pistes de
  *     16 caractères (x o . -) de la grille de l'assistant ; basse : notes d'un motif écrit (js/mybass.js, lignes par rapport
  *     à l'accord) ; clavier : motif réécrit du Clavier (16 jetons, js/keyboardist.js). Une partie « Ne joue pas » l'emporte.
+ *   types = { [type de scène]: { name, color } } : nom choisi (Renommer) ; « verse2 », « chorus3 »… sont des scènes
+ *     dupliquées, des types indépendants avec leur couleur (nom de la palette --c-*).
  */
 window.SS = window.SS || {};
 SS.phoneSong = (() => {
@@ -195,8 +197,8 @@ SS.phoneSong = (() => {
     const chip = styleOf(x).gtrStyle[el ? 1 : 0];
     const mine = all.filter((m) => /^m:/.test(m) || G().stylesOf(m).includes(chip));
     const ids = [...mine, ...all.filter((m) => !mine.includes(m))];
-    const prefs = GTR_PREFS[el ? 'electric' : 'acoustic'][sc] || [];
-    const skip = el ? 0 : sc === 'verse' ? 1 : 0; // la folk : au couplet, un autre arpège que celui de l'intro
+    const prefs = GTR_PREFS[el ? 'electric' : 'acoustic'][baseOf(sc) || sc] || [];
+    const skip = el ? 0 : baseOf(sc) === 'verse' ? 1 : 0; // la folk : au couplet, un autre arpège que celui de l'intro
     const out = [];
     for (let i = 0; out.length < 3 && i < 4; i++) prefs.forEach((f) => {
       const fam = ids.filter((m) => gtrFam(m) === f);
@@ -215,7 +217,37 @@ SS.phoneSong = (() => {
     { id: 'bridge', label: 'Pont', color: 'var(--c-green)', minor: 'iv | VI | III | VII' },
     { id: 'outro', label: 'Fin', color: 'var(--c-pink)', minor: 'i | VI | VII | i' },
   ];
-  const sceneType = (id) => SCENES.find((s) => s.id === id) || null;
+  /*
+   * Scène dupliquée : un nouveau type indépendant, « verse2 », « verse3 »… (le type d'origine + un numéro). Il garde le
+   * jeu du type d'origine (le nom commence pareil : les ★ du moteur se lisent d'après le nom) mais ses propres parties,
+   * accords, mesures et notes. recipe.types[id] = { name, color } : nom choisi (Renommer) et couleur d'une scène dupliquée
+   * (nom de la palette --c-*).
+   */
+  const SCENE_ID = /^(intro|verse|chorus|bridge|outro)([2-9]|1\d|2[0-4])?$/;
+  /** Type d'origine d'une scène (« verse » pour « verse2 ») ; null si l'identifiant est inconnu. */
+  const baseOf = (id) => {
+    const m = SCENE_ID.exec(String(id));
+    return m ? m[1] : null;
+  };
+  /** Couleurs des scènes dupliquées : la première que n'a aucune autre scène de la chanson. */
+  const COPY_COLORS = ['blue', 'teal', 'orange', 'yellow', 'red', 'blue-soft', 'teal-soft', 'orange-soft', 'yellow-soft', 'violet-soft', 'cyan-soft', 'green-soft', 'pink-soft', 'amber-soft'];
+  const NAME_MAX = 24;
+  /** Nom propre : espaces resserrés, 24 caractères au plus. */
+  const cleanName = (x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+  /** Nom d'une scène sans nom choisi : « Couplet », « Couplet 2 ». */
+  function defaultLabel(id) {
+    const b = baseOf(id);
+    const t = b && SCENES.find((s) => s.id === b);
+    return t ? `${t.label}${id.length > b.length ? ` ${id.slice(b.length)}` : ''}` : '';
+  }
+  /** Une scène : { id, base, label, color, minor } avec le nom et la couleur de la chanson r ; null si inconnue. */
+  function sceneType(id, r) {
+    const b = baseOf(id);
+    const t = b && SCENES.find((s) => s.id === b);
+    if (!t) return null;
+    const own = (r && r.types && r.types[id]) || {};
+    return { ...t, id, base: b, label: own.name || defaultLabel(id), color: own.color ? `var(--c-${own.color})` : t.color };
+  }
 
   /**
    * Styles d'une nouvelle chanson (écran Style). Chacun s'appuie sur un modèle de l'assistant (band : style de SS.Band.STYLES,
@@ -353,13 +385,22 @@ SS.phoneSong = (() => {
     });
     const chords = tmp.chords;
     const chordLen = tmp.chordLen || {};
+    const types = {};
+    Object.entries((r.types && typeof r.types === 'object' && r.types) || {}).forEach(([sc, t]) => {
+      if (!sceneType(sc) || !t || typeof t !== 'object') return;
+      const o = {};
+      const name = cleanName(t.name);
+      if (name && name !== defaultLabel(sc)) o.name = name;
+      if (sc !== baseOf(sc) && COPY_COLORS.includes(t.color)) o.color = t.color;
+      if (Object.keys(o).length) types[sc] = o;
+    });
     const mixer = {};
     Object.entries((r.mixer && typeof r.mixer === 'object' && r.mixer) || {}).forEach(([id, m]) => {
       if (!PLAYERS.includes(id) || !m || typeof m !== 'object') return;
       const c = { db: int(m.db, DB_MIN, DB_MAX, 0), pan: int(m.pan, -100, 100, 0) };
       if (c.db || c.pan) mixer[id] = c;
     });
-    return { v: VERSION, style, tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
+    return { v: VERSION, style, tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -383,9 +424,10 @@ SS.phoneSong = (() => {
   /** Une scène du plan : longueur de « Créer de zéro », jeux du style, accords du style ou choisis. */
   function secOf(r, id) {
     const st = styleOf(r);
-    const sec = { ...plan().sections[id], ...(st.sec[id] || {}) };
+    const b = baseOf(id) || id; // une scène dupliquée part du jeu de son type d'origine
+    const sec = { ...plan().sections[b], ...(st.sec[b] || {}) };
     Object.keys(sec).forEach((k) => sec[k] === null && delete sec[k]);
-    const ch = st.chords[r.mode] && st.chords[r.mode][id];
+    const ch = st.chords[r.mode] && st.chords[r.mode][b];
     if (ch) sec.chords = ch;
     const own = r.chords && r.chords[id];
     if (own && own.length) sec.chords = barTokens(own, (r.chordLen && r.chordLen[id]) || []).join(' | '); // accords choisis à l'écran Accords
@@ -398,7 +440,7 @@ SS.phoneSong = (() => {
    * type), sinon celle du modèle.
    */
   const BARS = [1, 2, 4, 6, 8, 12, 16];
-  const barsOf = (id, r) => (r && r.bars && r.bars[id]) || (plan().sections[id] || { bars: 4 }).bars;
+  const barsOf = (id, r) => (r && r.bars && r.bars[id]) || (plan().sections[baseOf(id) || id] || { bars: 4 }).bars;
   /** Change la longueur d'un type de scène (n absent ou égal au modèle : longueur du modèle). */
   function setBars(r, id, n) {
     r.bars = r.bars || {};
@@ -643,7 +685,7 @@ SS.phoneSong = (() => {
     const sty = styleOf(r);
     const res = SS.bandSong.build(spec(r), sty.preset, proj.tracks, { sig: '4/4', parts: buildParts(r) });
     proj.scenes = res.scenes.map(({ spans, ...sc }) => sc); // eslint-disable-line no-unused-vars -- comme « Créer la chanson » (js/main.js)
-    proj.scenes.forEach((sc) => sceneType(sc.sec || sc.id) && (sc.name = sceneType(sc.sec || sc.id).label)); // noms de l'écran (« Fin », pas « Outro »)
+    proj.scenes.forEach((sc) => sceneType(sc.sec || sc.id) && (sc.name = sceneType(sc.sec || sc.id, r).label)); // noms de l'écran (« Fin », pas « Outro », « Couplet 2 », nom choisi)
     proj.song = res.song;
     proj.playMode = 'song';
     proj.songLoop = false;
@@ -668,7 +710,10 @@ SS.phoneSong = (() => {
   const DRUM_PLAN = { hats: 'Charleston seul', main: 'Groove', full: 'Groove plein', break: 'Break', light: 'Léger' };
   const drumList = (x) => SS.DRUM_PATTERNS[styleOf(x).drums] || [];
   /** Nuance d'une scène pour la batterie : 1 calme, 2 moyen, 3 intense (comme l'étape Batterie de l'assistant). */
-  const energyOf = (sc) => (sc === 'intro' || sc === 'outro' ? 1 : sc === 'chorus' ? 3 : 2);
+  const energyOf = (sc0) => {
+    const sc = baseOf(sc0) || sc0;
+    return sc === 'intro' || sc === 'outro' ? 1 : sc === 'chorus' ? 3 : 2;
+  };
 
   /** Motif du Clavier jouable en 4/4 (les chansons du téléphone sont en 4/4). */
   const in44 = (id) => !SS.keyboardist.meterOf(id) || SS.keyboardist.meterOf(id) === '4/4';
@@ -700,7 +745,7 @@ SS.phoneSong = (() => {
     if (mu === 'pad') return SS.sceneStars ? SS.sceneStars.sceneStars('chords', sc, styleOf(x).band, { ok: (id) => motifs('pad').includes(id) }) : [];
     if (mu === 'horns') {
       const h = hornOf(mu0, x);
-      return h.solo ? SOLO_STARS[sc] || [] : SS.horns.sceneStars(sc, h.form).slice(0, 4);
+      return h.solo ? SOLO_STARS[baseOf(sc) || sc] || [] : SS.horns.sceneStars(sc, h.form).slice(0, 4);
     }
     if (mu === 'guitar') return guitarStars(mu0, sc, x);
     return [];
@@ -737,7 +782,7 @@ SS.phoneSong = (() => {
     if (mu === 'horns') {
       // chaque Cuivres suit sa façon de jouer : la section le premier ★ de la scène, le soliste le plan du modèle
       const h = hornOf(mu0, x);
-      const id = h.solo ? SOLO_PLAN[sc] : SS.horns.defaultJeu(sc, h.form);
+      const id = h.solo ? SOLO_PLAN[baseOf(sc) || sc] : SS.horns.defaultJeu(sc, h.form);
       return id ? { id, name: motifName(mu0, id, x) } : { id: null, name: 'Ne joue pas' };
     }
     if (mu === 'guitar') {
@@ -872,7 +917,7 @@ SS.phoneSong = (() => {
   }
   /** Motifs de basse écrits d'une recette ({ id, name, meter, notes }), à faire connaître au moteur avant la construction. */
   function bassMotifs(r) {
-    return Object.entries(r.edits || {}).flatMap(([sc, e]) => ['bass', 'bass2'].filter((id) => e[id] && !isAbs(e[id])).map((id) => ({ id: bassId(e[id]), name: `${sceneType(sc).label}${isSecond(id) ? ' 2' : ''} (téléphone)`, meter: '4/4', notes: e[id] })));
+    return Object.entries(r.edits || {}).flatMap(([sc, e]) => ['bass', 'bass2'].filter((id) => e[id] && !isAbs(e[id])).map((id) => ({ id: bassId(e[id]), name: `${sceneType(sc, r).label}${isSecond(id) ? ' 2' : ''} (téléphone)`, meter: '4/4', notes: e[id] })));
   }
 
   /** Partie retouchée de ce musicien dans ce type de scène, ou null. */
@@ -1116,12 +1161,20 @@ SS.phoneSong = (() => {
     r.scenes.push(id);
     storeReps(r, [...list, 1]);
   }
-  /** Retire la scène n° i. */
+  /** Réglages rangés par type de scène. */
+  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'bars', 'types'];
+  /** Retire la scène n° i ; la dernière d'un type dupliqué emporte ses réglages. */
   function removeScene(r, i) {
     const list = repList(r);
-    r.scenes.splice(i, 1);
+    const [id] = r.scenes.splice(i, 1);
     list.splice(i, 1);
     storeReps(r, list);
+    if (id && id !== baseOf(id) && !r.scenes.includes(id))
+      BY_TYPE.forEach((k) => {
+        if (!r[k] || typeof r[k] !== 'object') return;
+        delete r[k][id];
+        if (!Object.keys(r[k]).length && k !== 'parts' && k !== 'edits') delete r[k];
+      });
   }
   /** Déplace la scène n° from à la place to (glisser-déposer), avec ses répétitions. */
   function moveScene(r, from, to) {
@@ -1132,14 +1185,45 @@ SS.phoneSong = (() => {
     list.splice(to, 0, list.splice(from, 1)[0]);
     storeReps(r, list);
   }
-  /** Ajoute la même scène juste après la n° i (même type : même partie, mêmes accords) ; son numéro, ou -1. */
+  /**
+   * Duplique la scène n° i : un nouveau type indépendant (« Couplet 2 »), juste après, avec une copie de ses parties,
+   * notes, accords et mesures, et sa propre couleur. Son numéro dans la liste, ou -1.
+   */
   function duplicateScene(r, i) {
     if (i < 0 || i >= r.scenes.length || r.scenes.length >= 24) return -1;
+    const id = r.scenes[i];
+    const b = baseOf(id);
+    if (!b) return -1;
+    let n = 2;
+    while (n <= 24 && (r.scenes.includes(b + n) || (r.types && r.types[b + n]))) n++;
+    if (n > 24) return -1;
+    const nid = b + n;
+    BY_TYPE.forEach((k) => {
+      if (k !== 'types' && r[k] && r[k][id] != null) r[k][nid] = JSON.parse(JSON.stringify(r[k][id]));
+    });
+    const used = new Set(sceneTypes(r).map((sc) => r.types && r.types[sc] && r.types[sc].color).filter(Boolean));
+    r.types = r.types || {};
+    r.types[nid] = { color: COPY_COLORS.find((c) => !used.has(c)) || COPY_COLORS[(n - 2) % COPY_COLORS.length] };
     const list = repList(r);
-    r.scenes.splice(i + 1, 0, r.scenes[i]);
+    r.scenes.splice(i + 1, 0, nid);
     list.splice(i + 1, 0, list[i]);
     storeReps(r, list);
     return i + 1;
+  }
+  /** Le nom est-il déjà celui d'une autre scène de la chanson (sans tenir compte des majuscules) ? */
+  const nameTaken = (r, id, name) => sceneTypes(r).some((sc) => sc !== id && sceneType(sc, r).label.toLowerCase() === cleanName(name).toLowerCase());
+  /** Renomme un type de scène (toutes ses places dans la liste) ; false si le nom est vide ou déjà pris. */
+  function renameScene(r, id, name) {
+    const s = cleanName(name);
+    if (!sceneType(id) || !s || nameTaken(r, id, s)) return false;
+    r.types = r.types || {};
+    const t = { ...(r.types[id] || {}) };
+    if (s === defaultLabel(id)) delete t.name;
+    else t.name = s;
+    if (Object.keys(t).length) r.types[id] = t;
+    else delete r.types[id];
+    if (!Object.keys(r.types).length) delete r.types;
+    return true;
   }
 
   /* ---------- Notes écrites au clavier de pads (écran Pas de la Basse et du Clavier, façon Circuit Tracks) ----------
@@ -1243,5 +1327,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();
