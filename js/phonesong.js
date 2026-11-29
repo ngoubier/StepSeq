@@ -213,6 +213,37 @@ SS.phoneSong = (() => {
       return e;
     });
   }
+  /* ---------- Tenue : ce que la note fait quand on la lâche (doigt levé dans Jouer, fin de note à la lecture) ----------
+   * r.mus[id].tenue = 'dry' | 'long' | 'vlong' (absent : Normale, le son tel quel). Elle règle le relâchement (release)
+   * du son du musicien : la Batterie n'en a pas, le Juno n'est pas proposé sur le téléphone. */
+  const TENUES = [['dry', 'Sèche'], ['normal', 'Normale'], ['long', 'Longue'], ['vlong', 'Très longue']];
+  const TENUE_SEC = { dry: 0.04, long: 1.2, vlong: 3 };
+  const tenueOf = (r, id) => (r.mus[id] && r.mus[id].tenue) || 'normal';
+  function setTenue(r, id, v) {
+    if (!r.mus[id] || kindOf(id) === 'drums') return;
+    if (v && v !== 'normal' && TENUE_SEC[v]) r.mus[id].tenue = v;
+    else delete r.mus[id].tenue;
+  }
+  /** Relâchement (secondes) d'une tenue pour un son dont le relâchement d'origine est base (null : Normale). */
+  const tenueRelease = (v, base) => (v === 'dry' ? Math.min(base, TENUE_SEC.dry) : TENUE_SEC[v] ? Math.max(base, TENUE_SEC[v]) : null);
+  /** Pose la tenue de chaque musicien sur ses pistes (track.sd.release : réglage du son, gardé dans la Grille). */
+  function applyTenue(proj, r) {
+    proj.tracks.forEach((t) => tenueTrack(t, tenueOf(r, playerOfTrack(t) || '')));
+    return proj;
+  }
+  const REL0 = new WeakMap(); // piste → relâchement réglé avant la tenue (null : celui du son)
+  /** Tenue d'une piste déjà construite (Jouer : la note suivante l'entend tout de suite). */
+  function tenueTrack(t, v) {
+    if (!t || t.type === 'drum' || !SS.soundParams) return;
+    if (!REL0.has(t)) REL0.set(t, t.sd && t.sd.release != null ? t.sd.release : null); // relâchement d'avant la tenue
+    const sd = { ...(t.sd || {}) };
+    if (REL0.get(t) == null) delete sd.release;
+    else sd.release = REL0.get(t);
+    const base = SS.soundParams({ ...t, sd }).release;
+    const rel = tenueRelease(v, base);
+    if (rel != null) sd.release = Math.round(rel * 1000) / 1000;
+    t.sd = sd;
+  }
   function applyBends(proj, r) {
     proj.tracks.forEach((t) => {
       const id = playerOfTrack(t);
@@ -422,6 +453,7 @@ SS.phoneSong = (() => {
       const name = cleanName(x.name);
       if (name && name !== playerLabel(id)) mus[id].name = name;
       if (kindOf(id) === 'guitar' && typeof x.bends === 'boolean') mus[id].bends = x.bends; // bends dans les solos (sinon : selon la guitare)
+      if (TENUES.some(([k]) => k === x.tenue && k !== 'normal') && kindOf(id) !== 'drums') mus[id].tenue = x.tenue; // tenue des notes (sinon : Normale)
     });
     while (PLAYERS.filter((id) => mus[id].on).length > MAX_PLAYERS) mus[[...PLAYERS].reverse().find((id) => mus[id].on)].on = false;
     const pairs = Array.isArray(r.scenes) ? r.scenes.map((s, i) => [s, int(Array.isArray(r.reps) ? r.reps[i] : 1, 1, REPS_MAX, 1)]).filter(([s]) => sceneType(s)).slice(0, 24) : f.scenes.map((s) => [s, 1]);
@@ -764,6 +796,7 @@ SS.phoneSong = (() => {
     applyBends(proj, r);
     applyAbs(proj, r);
     applyMixer(proj, r);
+    applyTenue(proj, r);
     proj.groove = { ...(proj.groove || { res: 0, swing: 0.5 }), human: 0.15 };
     proj.phone = JSON.parse(JSON.stringify(r));
     if (SS.myBass) mine.forEach((m) => SS.myBass.toProject(proj, m.id)); // ils voyagent avec la chanson (Grille)
@@ -1461,5 +1494,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

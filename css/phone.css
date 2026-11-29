@@ -178,6 +178,15 @@ button { cursor: pointer; }
 .ph-pad.hit { background: var(--mc); color: var(--c-bg-deep); }
 .ph-rec { width: 56px; height: 48px; flex: none; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-panel-2); color: var(--c-red); font-size: var(--fs-xl); }
 .ph-rec.on { background: var(--c-red); border-color: var(--c-red); color: var(--c-text); }
+/* Jouer : tenue des notes et pédale */
+.ph-tenue { display: flex; flex-direction: column; gap: 5px; }
+.ph-tenue .ph-lbl { gap: 6px; margin-top: 0; }
+.ph-tenue .ph-seg { display: flex; gap: 3px; background: var(--c-panel); border-radius: 9px; padding: 3px; }
+.ph-tenue .ph-seg button { flex: 1; padding: 7px 0; font-size: var(--fs-sm); border-radius: 7px; white-space: nowrap; }
+.ph-tenue .ph-seg button.on { background: var(--mc, var(--c-amber)); color: var(--c-bg-deep); }
+.ph-pedal { flex: 2; height: 48px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-panel-2); color: var(--c-muted); font-size: var(--fs-md); font-weight: 700; touch-action: none; }
+.ph-pedal.on { background: var(--c-amber); border-color: var(--c-amber); color: var(--c-bg-deep); }
+.ph-row .ph-more.ph-clear { flex: 1; }
 
 /* Avertissement : modifier une chanson faite sur l'ordinateur */
 .ph-veil { position: fixed; inset: 0; background: color-mix(in srgb, var(--c-bg-deep) 70%, transparent); display: flex; align-items: flex-end; z-index: 20; }

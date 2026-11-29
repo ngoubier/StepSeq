@@ -670,3 +670,30 @@ test('Longueur de la piste écrite : un diviseur de la scène, recopiée en rall
   assert.equal(st.slice(32, 64), st.slice(0, 32), 'la piste de 2 mesures se répète');
   assert.deepEqual(P.clean(JSON.parse(JSON.stringify(r2))).edits, r2.edits);
 });
+
+test('Tenue : relâchement du son par musicien, rangé dans la recette et posé sur ses pistes', () => {
+  const r = P.fresh();
+  assert.equal(P.tenueOf(r, 'keys'), 'normal');
+  const base = P.build(r);
+  const keys0 = base.tracks.find((t) => P.playerOfTrack(t) === 'keys' && t.type !== 'drum');
+  const rel0 = SS.soundParams(keys0).release;
+  P.setTenue(r, 'keys', 'vlong');
+  P.setTenue(r, 'bass', 'dry');
+  P.setTenue(r, 'drums', 'long');
+  assert.equal(P.tenueOf(r, 'drums'), 'normal', 'pas de tenue pour la batterie');
+  const back = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.equal(P.tenueOf(back, 'keys'), 'vlong');
+  assert.equal(P.tenueOf(back, 'bass'), 'dry');
+  const proj = P.build(back);
+  const keys = proj.tracks.find((t) => P.playerOfTrack(t) === 'keys' && t.type !== 'drum');
+  const bass = proj.tracks.find((t) => P.playerOfTrack(t) === 'bass' && t.type !== 'drum');
+  assert.equal(SS.soundParams(keys).release, Math.max(rel0, 3));
+  assert.ok(SS.soundParams(bass).release <= 0.04);
+  // changée sur une piste déjà construite : retour à Normale = le son d'origine
+  P.tenueTrack(keys, 'long');
+  assert.equal(SS.soundParams(keys).release, Math.max(rel0, 1.2));
+  P.tenueTrack(keys, 'normal');
+  assert.equal(SS.soundParams(keys).release, rel0);
+  P.setTenue(r, 'keys', 'normal');
+  assert.equal(r.mus.keys.tenue, undefined);
+});
