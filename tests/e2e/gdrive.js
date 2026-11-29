@@ -182,7 +182,7 @@ async function fakeDrive(route) {
   await page.click('#gdOpenGo');
   await page.waitForFunction(() => document.getElementById('title').value === 'Chanson du Drive', null, { timeout: 5000 });
   ok(true, 'la chanson choisie est ouverte');
-  ok(await ev(() => SS.gdrive.status(SS.claudeTools._project().id, Date.now() - 1000) === 'ok'), 'la chanson ouverte depuis Drive a son nuage vert');
+  ok(await page.waitForFunction(() => SS.gdrive.status(SS.claudeTools._project().id, Date.now() - 1000) === 'ok', null, { timeout: 5000 }).then(() => true, () => false), 'la chanson ouverte depuis Drive a son nuage vert');
 
   // outils Claude
   const st = await ev(() => StepSeq.drive());
