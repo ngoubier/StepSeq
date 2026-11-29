@@ -5,15 +5,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js'].forEach((f) => require('../js/' + f));
+['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const P = SS.phoneSong;
 
 test('recette de départ : Do majeur, trois musiciens (la Nappe en option), structure courte', () => {
   const r = P.fresh();
   assert.equal(P.keyLabel(r), 'Do majeur');
-  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad', 'horns']);
-  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === !['pad', 'horns'].includes(m.id) && P.sounds(m.id).length >= 3));
+  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad', 'horns', 'guitar']);
+  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === !['pad', 'horns', 'guitar'].includes(m.id) && P.sounds(m.id).length >= 3));
   assert.ok(P.MUSICIANS.every((m) => P.sounds(m.id).every((s) => !s.tok.startsWith('j:'))), 'pas de synthé Juno sur téléphone');
   assert.equal(P.chordsOf(r, 'verse'), 'C · G · Am · F');
 });
@@ -481,4 +481,42 @@ test('Cuivres soliste : notes écrites au clavier de pads (Pas, Jouer), même l�
   // en section, les notes écrites sont oubliées
   P.setPick(r, 'horns', 0);
   assert.equal(P.editOf(r, 'horns', 'verse'), null);
+});
+
+test('Guitariste : acoustique (arpèges, grattages) ou électrique (accords, riffs, solos)', () => {
+  const r = { ...P.fresh(), scenes: ['intro', 'verse', 'chorus', 'bridge', 'outro'] };
+  assert.equal(P.addPlayer(r, 'guitar'), 'guitar');
+  assert.equal(P.addPlayer(r, 'guitar'), 'guitar2');
+  assert.equal(P.sounds('guitar', r)[0].label, 'Guitare folk', 'Pop rock : la folk d’abord');
+  assert.equal(P.sounds('guitar', 'latin')[0].tok, 'gm_acoustic_guitar_nylon');
+  P.setPick(r, 'guitar2', P.sounds('guitar2', r).findIndex((s) => s.tok === 'gm_overdriven_guitar'));
+  assert.equal(P.guitarOf('guitar', r).electric, false);
+  assert.equal(P.guitarOf('guitar2', r).electric, true);
+  // jeux de chaque guitare, en 4/4
+  const jeux = (id) => new Set(P.motifs(id, r).map((m) => P.motifSub(id, m)));
+  assert.deepEqual([...jeux('guitar')], ['Arpèges', 'Accords']);
+  assert.deepEqual([...jeux('guitar2')], ['Accords', 'Riffs', 'Solos']);
+  ['guitar', 'guitar2'].forEach((id) => P.motifs(id, r).forEach((m) => assert.ok(P.motifName(id, m, r) && P.motifName(id, m, r) !== m && P.motifName(id, m, r) !== 'undefined', m)));
+  assert.ok(!P.motifs('guitar', r).includes('g:folk68') && !P.motifs('guitar', r).includes('g:palm'), 'pas de 6/8 ni d’étouffés en acoustique');
+  // le modèle : la folk arpège à l'intro et gratte au refrain ; l'électrique prend le solo du pont
+  assert.equal(P.motifSub('guitar', P.planPart('guitar', 'intro', r).id), 'Arpèges');
+  assert.equal(P.motifSub('guitar', P.planPart('guitar', 'chorus', r).id), 'Accords');
+  assert.equal(P.partLabel(r, 'guitar2', 'bridge').name, 'Solo');
+  ['intro', 'verse', 'chorus', 'bridge', 'outro'].forEach((sc) => assert.ok(P.stars('guitar2', sc, r).length >= 2, sc));
+  const proj = P.build(r);
+  const of = (id) => proj.tracks.filter((t) => P.playerOfTrack(t) === id);
+  assert.deepEqual(of('guitar').map((t) => t.band.key), ['guitar']);
+  assert.deepEqual(of('guitar2').map((t) => t.band.key), ['guitar', 'lead']);
+  const ev = (sc, t) => (proj.scenes.find((x) => x.sec === sc).data[t.id] || {}).events || [];
+  const [rhy, lead] = of('guitar2');
+  assert.ok(proj.scenes.every((sc) => ev(sc.sec, of('guitar')[0]).length > 0), 'la folk joue partout');
+  assert.ok(ev('verse', rhy).length > 0 && ev('verse', lead).length === 0);
+  assert.ok(ev('bridge', rhy).length === 0 && ev('bridge', lead).length > 4, 'au pont, le solo remplace les accords');
+  // une guitare classique ne garde pas le solo ; la recette se relit
+  P.setPart(r, 'guitar2', 'verse', 'r:penta');
+  P.setPick(r, 'guitar2', P.sounds('guitar2', r).findIndex((s) => s.tok === 'gm_acoustic_guitar_nylon'));
+  assert.equal(P.partLabel(r, 'guitar2', 'verse').id, null);
+  const back = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.equal(back.mus.guitar2.on, true);
+  assert.equal(P.guitarOf('guitar2', back).tok, 'gm_acoustic_guitar_nylon');
 });

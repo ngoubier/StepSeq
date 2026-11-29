@@ -136,6 +136,7 @@ button { cursor: pointer; }
 .ph-mo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; background: var(--c-panel); text-align: left; }
 .ph-mo.on { border-color: var(--c-amber); background: var(--c-amber-bg); }
 .ph-mo .t { flex: 1; font-size: var(--fs-md); font-weight: 600; }
+.ph-mo .t small { display: block; font-size: var(--fs-sm); font-weight: 400; color: var(--c-muted); }
 .ph-mosvg { width: 88px; height: 26px; flex: none; color: var(--c-violet-soft); display: block; }
 .ph-mosvg svg { width: 100%; height: 100%; display: block; }
 .ph-star { color: var(--c-amber); }
