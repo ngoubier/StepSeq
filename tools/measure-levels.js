@@ -22,7 +22,7 @@ const HIT = 0.7; // s par coup de batterie
 const CHUNK = 60;
 
 globalThis.window = globalThis;
-['dirt.js', 'sounds.js', 'band-presets.js', 'horns.js'].forEach((f) => require(path.join(ROOT, 'js', f)));
+['library.js', 'dirt.js', 'sample-tuning.js', 'vsco.js', 'libre.js', 'sounds.js', 'band-presets.js', 'horns.js'].forEach((f) => require(path.join(ROOT, 'js', f)));
 const B = SS.Band;
 const inst = new Map();
 const drums = new Map();
@@ -45,6 +45,22 @@ B.STYLES.forEach((st) =>
 const hornMid = {};
 Object.values(SS.horns.INST).forEach((x) => (hornMid[x.tok] = hornMid[x.tok] || []).push((x.lo + x.hi) / 2));
 Object.entries(hornMid).forEach(([tok, m]) => inst.set(`horns|${tok}|mono`, { role: 'horns', tok, cat: 'mono', mid: Math.round(m.reduce((a, b) => a + b, 0) / m.length) }));
+// sons des musiciens du téléphone (js/phonesounds.js) : leurs clés de mesure telles que js/phonesong.js les donne
+['catalog.js', 'harmony.js', 'arp.js', 'project.js', 'band-songs.js', 'mixref.js', 'horns-motifs.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesounds.js', 'phonesong.js'].forEach((f) => require(path.join(ROOT, 'js', f)));
+SS.phoneSong.STYLES.forEach((st) => {
+  const P = SS.phoneSong;
+  const r = P.fresh(st.id);
+  ['drums', 'bass', 'keys', 'pad', 'guitar', 'solo'].forEach((id) =>
+    P.sounds(id, r).forEach((_, i) =>
+      P.soundTrackOpts(r, id, i).forEach((o) => {
+        if (!o.levelKey) return;
+        const k = o.levelKey.split('|');
+        if (o.type === 'drum') drums.set(o.levelKey, { kit: k[0], piece: k[1] });
+        else if (!k[1].startsWith('j:')) inst.set(o.levelKey, { role: k[0], tok: k[1], cat: k[2] });
+      })
+    )
+  );
+});
 const allJobs = [...[...inst.entries()].map(([k, v]) => ({ key: k, ...v, kind: 'inst' })), ...[...drums.entries()].map(([k, v]) => ({ key: k, ...v, kind: 'drum' }))];
 // MISSING=1 : ne mesure que les sons absents de js/band-levels.js (nouvelles inspirations) et garde les autres mesures
 const OLD = process.env.MISSING ? (require(path.join(ROOT, 'js', 'band-levels.js')), SS.BAND_LEVELS) : null;

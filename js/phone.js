@@ -177,6 +177,8 @@
     pad: '<path d="M3 12c4-5 8-5 13 0s9 5 13 0M3 20c4-5 8-5 13 0s9 5 13 0"/>',
     horns: '<path d="M2 14.5h3M5 13v3M5 14.5h15M5 17.5h15M20 13l9-5v16l-9-5zM9 14.5V10M13 14.5V10M17 14.5V10M8 9.5h2M12 9.5h2M16 9.5h2M8 17.5c0 4.5 9 4.5 9 0"/>',
     guitar: '<path d="M19.5 12.5L25 7M23.5 5.5l3-3 3 3-3 3zM24 2l1 1M27 1l1 1M29 5l1 1M28 8l1 1M13 13c-1.6-1.4-4.2-1-5.3.9L6.6 16c-2.4.2-4.6 2-4.6 4.8C2 25 7 30 11.2 30c2.8 0 4.6-2.2 4.8-4.6l2.1-1.1c1.9-1.1 2.3-3.7.9-5.3zM9 23l-2-2M14.5 17.5l-3 3"/><circle cx="12" cy="20" r="1.6"/>',
+    // flûte traversière : le tube, l'embouchure, les clés
+    solo: '<path d="M3 24L25 6l3 3L6 27zM8.5 20.5l1.5 1.5M12 17.5l1.5 1.5M15.5 14.5l1.5 1.5M19 11.5l1.5 1.5"/><circle cx="22.5" cy="10" r="1.3"/>',
   };
   const icon = (m) => `<svg class="ph-ico" viewBox="0 0 32 32" aria-hidden="true">${ICONS[m.kind || m.id] || ''}</svg>`;
 
@@ -189,17 +191,175 @@
       const st = r.mus[m.id];
       const lb = esc(m.label);
       const sel = S.muSel === m.id;
-      const opts = P.sounds(m.id, r).map((s, i) => `<option value="${i}"${i === st.pick ? ' selected' : ''}>${esc(s.label)}</option>`).join('');
-      // toucher la ligne sélectionne le musicien (Renommer, Retirer en bas) ; le menu du son, lui, ne sélectionne pas
-      return `<div class="ph-mus on${sel ? ' sel' : ''}" style="--mc:${m.vivid}" data-act="musel" data-id="${m.id}" role="button" aria-pressed="${sel}">${icon(m)}<div><div class="t">${lb}</div><select data-id="${m.id}" aria-label="Son : ${lb}">${opts}</select></div></div>`;
+      const snd = P.sounds(m.id, r)[st.pick] || P.sounds(m.id, r)[0];
+      // toucher la ligne sélectionne le musicien (Renommer, Retirer en bas) ; le bouton du son ouvre la feuille des sons
+      return `<div class="ph-mus on${sel ? ' sel' : ''}" style="--mc:${m.vivid}" data-act="musel" data-id="${m.id}" role="button" aria-pressed="${sel}">${icon(m)}<div><div class="t">${lb}</div><button class="ph-snd" data-act="snd" data-id="${m.id}" aria-label="Son : ${lb}, ${esc(snd.label)}"><span>${esc(snd.label)}</span>${tagHtml(snd.tag)}<i>›</i></button></div></div>`;
     }).join('');
     const full = list.length >= P.MAX_PLAYERS;
     $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter un musicien</button>`;
-    $('#phBody').querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {
-      P.setPick(S.recipe, sel.dataset.id, +sel.value); // Cuivres : section ou soliste, les parties qui ne vont plus sont oubliées
-      renderMus();
-      renderFoot();
-    }));
+  }
+  /* ---------- Feuille « Son de … » : les sons d'un musicien par familles, ▶ pour écouter ---------- */
+  const TAGS = { rec: 'enregistré', syn: 'synthé', gm: 'GM' };
+  const tagHtml = (tag) => (TAGS[tag] ? `<em class="ph-tag ${tag}">${TAGS[tag]}</em>` : '');
+  const OF = { drums: 'de la ', bass: 'de la ', keys: 'du ', pad: 'de la ', horns: 'des ', guitar: 'du ', solo: 'du ' };
+  /** Ouvre (ou redessine) la feuille des sons du musicien id, sur la famille fam (sinon celle du son choisi). */
+  function sndSheet(id, fam) {
+    const r = S.recipe;
+    const m = P.playerInfo(id, r);
+    if (!m || !r.mus[id]) return;
+    const list = P.sounds(id, r);
+    const fams = P.soundFamilies(id, r);
+    const cur = r.mus[id].pick;
+    const f = fams.find((x) => x.id === fam) || fams.find((x) => x.idx.includes(cur)) || fams[0];
+    const open = document.querySelector('.ph-sndveil');
+    if (!open) closeSheet();
+    S.snd = { id, fam: f.id };
+    const own = m.label !== P.playerLabel(id);
+    const title = `Son ${own ? 'de ' : OF[P.kindOf(id)] || 'de '}${m.label}`;
+    const chips = fams.map((x) => `<button class="ph-chip${x.id === f.id ? ' on' : ''}" data-act="sndfam" data-f="${x.id}" aria-pressed="${x.id === f.id}">${esc(x.label)}<b>${x.idx.length}</b></button>`).join('');
+    const rows = f.idx.map((i) => {
+      const o = list[i];
+      const on = i === cur;
+      const pl = sndPrev && sndPrev.i === i;
+      return `<div class="ph-sndrow${on ? ' on' : ''}"><button class="ph-sndpl${pl ? ' go' : ''}" data-act="sndplay" data-i="${i}" aria-label="Écouter ${esc(o.label)}">${pl ? '■' : '▶'}</button><button class="ph-sndpk" data-act="sndpick" data-i="${i}" aria-pressed="${on}"><span class="t">${esc(o.label)}</span>${o.detail ? `<small>${esc(o.detail)}</small>` : ''}</button>${tagHtml(o.tag)}${on ? '<b class="ok">✓</b>' : ''}</div>`;
+    }).join('');
+    const html = `<div class="ph-sheet ph-sndsheet" role="dialog" aria-label="${esc(title)}"><div class="ph-sndhd"><h3>${esc(title)}</h3><span class="ph-sndq"></span><button class="ph-sndx" data-act="sndclose" aria-label="Fermer">✕</button></div>
+      <div class="ph-chips">${chips}</div><div class="ph-cnt">${f.idx.length} sur ${list.length} sons</div><div class="ph-snds">${rows}</div></div>`;
+    let el = open;
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'ph-veil ph-sndveil';
+      el.addEventListener('click', (e) => e.target === el && closeSnd());
+      document.body.appendChild(el);
+    }
+    const left = el.querySelector('.ph-chips') ? el.querySelector('.ph-chips').scrollLeft : 0;
+    el.innerHTML = html;
+    el.querySelector('.ph-sndq').appendChild(SS.helpTip('▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré (VCSL, VSCO 2, FreePats, batteries enregistrées) ; « synthé » : le synthé intégré ; « GM » : General MIDI, plus léger. « ★ Style » : les sons du style de la chanson.', 'Sons'));
+    const chipsEl = el.querySelector('.ph-chips');
+    chipsEl.scrollLeft = left;
+    const onChip = chipsEl.querySelector('.on');
+    if (onChip && fam == null) onChip.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    if (fam != null) el.querySelector('.ph-snds').scrollTop = 0;
+  }
+  function closeSnd() {
+    stopSndPreview();
+    S.snd = null;
+    closeSheet();
+  }
+  /** Choisit le son i du musicien de la feuille : la feuille se ferme. */
+  function pickSnd(i) {
+    const id = S.snd && S.snd.id;
+    if (!id) return;
+    closeSnd();
+    P.setPick(S.recipe, id, i); // Cuivres, Guitariste : les parties qui ne vont plus sont oubliées
+    renderMus();
+    renderFoot();
+  }
+  /*
+   * Écoute d'un son de la feuille, sans calculer la chanson : une mesure au tempo de la chanson, dans sa tonalité.
+   * Batterie : un groove ; Basse : quelques notes ; Clavier, Nappe : des accords ; Guitariste : un arpège puis un accord ;
+   * Cuivres : deux coups de la section, ou une phrase du soliste. Les pistes d'écoute n'ont pas de tranche (sortie directe).
+   */
+  let sndPrev = null; // { i, timers }
+  function stopSndPreview() {
+    if (!sndPrev) return;
+    sndPrev.timers.forEach(clearTimeout);
+    sndPrev = null;
+    document.querySelectorAll('.ph-sndpl.go, .ph-sndpl.wait').forEach((b) => {
+      b.classList.remove('go', 'wait');
+      b.textContent = '▶';
+    });
+  }
+  async function sndPreview(i) {
+    const id = S.snd && S.snd.id;
+    const again = sndPrev && sndPrev.i === i;
+    stopSndPreview();
+    if (!id || again) return;
+    const r = S.recipe;
+    const kind = P.kindOf(id);
+    const tracks = P.soundTrackOpts(r, id, i).map((o) => {
+      const t = SS.newTrack(o, { timeSig: [4, 4], bars: 1 });
+      delete t.id; // pas de tranche de console pour une écoute
+      return t;
+    });
+    if (!tracks.length) return;
+    const me = { i, timers: [] };
+    sndPrev = me;
+    const btn = () => document.querySelector(`.ph-sndpl[data-i="${i}"]`);
+    if (btn()) {
+      btn().classList.add('wait');
+      btn().textContent = '…';
+    }
+    SS.audio.ensureCtx();
+    const plan = sndPlan(kind, r, tracks, P.sounds(id, r)[i].tok);
+    try {
+      await Promise.all(tracks.map((t) => SS.audio.preparePreview(t, t.type === 'drum' ? undefined : plan.notesOf(t)).catch(() => {})));
+    } catch (e) {
+      /* un son qui ne se charge pas : on joue ce qui est prêt */
+    }
+    if (sndPrev !== me) return;
+    if (btn()) {
+      btn().classList.remove('wait');
+      btn().classList.add('go');
+      btn().textContent = '■';
+    }
+    const step = 60 / (r.tempo * 4); // un pas : une double croche
+    plan.hits.forEach(([t, at, notes, len]) => me.timers.push(setTimeout(() => SS.audio.preview(t, notes, len * step).catch(() => {}), at * step * 1000)));
+    me.timers.push(setTimeout(() => sndPrev === me && stopSndPreview(), (plan.steps * step + 0.6) * 1000));
+    quietLater();
+  }
+  /** Ce que joue l'écoute : { hits: [[piste, pas, notes, durée en pas]], steps, notesOf(piste) }. */
+  function sndPlan(kind, r, tracks, tok) {
+    const t = r.tonic;
+    const third = r.mode === 'minor' ? 3 : 4;
+    const triad = (root) => [root, root + third, root + 7];
+    const hits = [];
+    const add = (tr, at, notes, len) => tr && hits.push([tr, at, notes, len]);
+    if (kind === 'drums') {
+      const by = (k) => tracks.find((x) => x.band && x.band.key === 'drums:' + k);
+      const bd = by('bd') || tracks[0];
+      const sd = by('sd') || by('cp') || tracks[1];
+      const hh = by('hh') || by('rim') || tracks[2];
+      [0, 8, 10].forEach((s) => add(bd, s, undefined, 1));
+      [4, 12].forEach((s) => add(sd, s, undefined, 1));
+      for (let s = 0; s < 16; s += 2) add(hh, s, undefined, 1);
+      return { hits, steps: 16, notesOf: () => undefined };
+    }
+    if (kind === 'bass') {
+      const root = 12 * ((t >= 9 ? 1 : 2) + 1) + t;
+      [[0, root, 3], [4, root, 2], [6, root + 12, 2], [8, root + 7, 3], [12, root, 4]].forEach(([s, n, l]) => add(tracks[0], s, [n], l));
+      return { hits, steps: 16, notesOf: () => [root, root + 7, root + 12] };
+    }
+    const mid = 60 + t - (t >= 7 ? 12 : 0);
+    if (kind === 'guitar') {
+      const g = tracks[0];
+      const ch = triad(mid - 12);
+      [ch[0], ch[1], ch[2], ch[0] + 12, ch[2], ch[1]].forEach((n, k) => add(g, k * 2, [n], 3));
+      add(g, 12, [...ch, ch[0] + 12], 6);
+      return { hits, steps: 18, notesOf: () => [...ch, ch[0] + 12] };
+    }
+    if (kind === 'horns' || kind === 'solo') {
+      if (kind === 'solo' || tok.startsWith('s:')) {
+        const root = mid + (kind === 'solo' ? SS.phoneSounds.soloReg(tok) : P.soloShift(tok.slice(2)));
+        const ph = [[0, root + 7, 2], [2, root + 12, 2], [4, root + third + 12, 4], [10, root + 7, 2], [12, root + 12, 6]];
+        ph.forEach(([s, n, l]) => add(tracks[0], s, [n], l));
+        return { hits, steps: 18, notesOf: () => ph.map((x) => x[1]) };
+      }
+      // section : le premier musicien en haut, les suivants en dessous, accord du ton
+      const ch = triad(mid);
+      const noteOf = (k) => [ch[2], ch[1], ch[0], ch[2] - 12, ch[0] - 12, ch[0] - 24][k % 6];
+      tracks.forEach((tr, k) => [0, 6].forEach((s) => add(tr, s, [noteOf(k)], s ? 8 : 3)));
+      const map = new Map(tracks.map((tr, k) => [tr, [noteOf(k)]]));
+      return { hits, steps: 16, notesOf: (tr) => map.get(tr) };
+    }
+    const ch = triad(mid);
+    if (kind === 'pad') {
+      add(tracks[0], 0, ch, 14);
+      return { hits, steps: 16, notesOf: () => ch };
+    }
+    add(tracks[0], 0, ch, 6);
+    add(tracks[0], 8, [ch[1], ch[2], ch[0] + 12], 6);
+    return { hits, steps: 16, notesOf: () => [...ch, ch[0] + 12] };
   }
   /** Barre du bas de l'écran Musiciens quand un musicien est sélectionné : Renommer, Retirer. */
   function musBar() {
@@ -457,7 +617,7 @@
       if (mu === 'drums') return drumSvg(id);
       if (mu === 'bass') return SS.bassMotifs.svg(id, P.STEPS);
       if (mu === 'pad') return SS.padMotifs.svg(id);
-      if (mu === 'horns' || mu === 'guitar') return '';
+      if (mu === 'horns' || mu === 'guitar' || mu === 'solo') return '';
       return SS.keyboardist.svg(id);
     } catch (e) {
       return '';
@@ -472,7 +632,7 @@
     const scBars = P.barsOf(sc, S.recipe);
     $('#phTop .ph-title').insertAdjacentHTML('afterend', `<span class="ph-scbars">${scBars} mesure${scBars > 1 ? 's' : ''}</span>`);
     S.page = Math.min(S.page, PPB() * loopN() - 1);
-    const solo = m.kind === 'horns' && P.hornOf(mu, S.recipe).solo; // Cuivres soliste : une note à la fois, au clavier de pads
+    const solo = m.kind === 'solo' || (m.kind === 'horns' && P.hornOf(mu, S.recipe).solo); // Soliste, Cuivres soliste : une note à la fois, au clavier de pads
     const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
     if (motifsOnly) S.tab = 'motifs';
     const tabs = [['motifs', 'Motifs'], ['pas', 'Pas'], ['jouer', 'Jouer']].map(([id, l]) => `<button data-act="tab" data-tab="${id}" class="${S.tab === id ? 'on' : ''}"${motifsOnly && id !== 'motifs' ? ' disabled' : ''}>${l}</button>`).join('');
@@ -663,12 +823,13 @@
   /** Clavier de pads (mode Gamme) : l'octave de départ dépend du musicien et de la tonalité. */
   function kbOf(kind) {
     S.kb = S.kb || { oct: {} };
-    // Cuivres soliste : l'octave de son instrument (trompette autour du Do4, sax ténor et trombone une octave plus bas)
     const inst = kind === 'horns' ? P.hornOf(S.cell.mu, S.recipe).inst : null;
-    const key = inst ? 'horns:' + inst : kind;
+    const lead = kind === 'solo' || !!inst;
+    const key = inst ? 'horns:' + inst : kind === 'solo' ? `solo:${S.cell.mu}:${P.leadShift(S.cell.mu, S.recipe)}` : kind;
     if (S.kb.oct[key] == null) {
       const t = S.recipe.tonic;
-      S.kb.oct[key] = kind === 'bass' ? (t >= 9 ? 1 : 2) : (inst && inst !== 'tp') || kind === 'guitar' ? (t >= 7 ? 2 : 3) : t >= 7 ? 3 : 4; // guitare : autour du Do3, comme ténor et trombone
+      // guitare : autour du Do3 ; soliste des Cuivres : l'octave de la trompette décalée du registre de son instrument
+      S.kb.oct[key] = kind === 'bass' ? (t >= 9 ? 1 : 2) : kind === 'guitar' ? (t >= 7 ? 2 : 3) : (t >= 7 ? 3 : 4) + (lead ? Math.round(P.leadShift(S.cell.mu, S.recipe) / 12) : 0);
     }
     return { oct: S.kb.oct[key], key };
   }
@@ -773,7 +934,7 @@
   function putNote(list, i, n, { toggle = true } = {}) {
     const kind = P.kindOf(S.cell.mu);
     const at = list.filter((x) => x[0] === i);
-    const len0 = at.length ? at[0][1] : kind === 'bass' || kind === 'horns' ? 2 : 4;
+    const len0 = at.length ? at[0][1] : kind === 'bass' || kind === 'horns' || kind === 'solo' ? 2 : 4;
     const vel0 = at.length ? at[0][3] : 0.75;
     if (kind === 'keys' || kind === 'guitar') {
       if (at.some((x) => x[2] === n)) return toggle ? list.filter((x) => !(x[0] === i && x[2] === n)) : list;
@@ -789,7 +950,7 @@
     const kind = P.kindOf(S.cell.mu);
     previewNote(n, 0.45);
     saveAbs(putNote(absNow(), S.pst, n));
-    if ((kind === 'bass' || kind === 'horns') && S.pst < LS() - 1) {
+    if ((kind === 'bass' || kind === 'horns' || kind === 'solo') && S.pst < LS() - 1) {
       S.pst++;
       S.page = Math.floor(S.pst / PG());
       S.follow = false;
@@ -1812,6 +1973,11 @@
     if (act === 'meter') return setMeter(b.dataset.m);
     if (act === 'meterok') return setMeter(b.dataset.m, true);
     if (act === 'madd') return addMusSheet();
+    if (act === 'snd') return sndSheet(b.dataset.id);
+    if (act === 'sndfam') return S.snd && sndSheet(S.snd.id, b.dataset.f);
+    if (act === 'sndplay') return sndPreview(+b.dataset.i);
+    if (act === 'sndpick') return pickSnd(+b.dataset.i);
+    if (act === 'sndclose') return closeSnd();
     if (act === 'musel') {
       S.muSel = S.muSel === b.dataset.id ? null : b.dataset.id;
       renderMus();
@@ -1949,7 +2115,7 @@
         const i = S.pst;
         if (act === 'kpdel') list = list.filter((x) => x[0] !== i);
         else if (act === 'kplen') {
-          const next = kind === 'bass' || kind === 'horns' ? list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), LS()) : LS();
+          const next = kind === 'bass' || kind === 'horns' || kind === 'solo' ? list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), LS()) : LS();
           list = list.map((x) => (x[0] === i ? [i, Math.max(1, Math.min(next - i, x[1] + +b.dataset.d)), x[2], x[3], ...x.slice(4)] : x));
         } else {
           const at = list.filter((x) => x[0] === i);
