@@ -189,6 +189,9 @@ dialog.options-dialog { width: min(520px, calc(100vw - 32px)); }
 .opt-label { font-weight: 600; }
 .opt-help { grid-column: 1 / -1; color: var(--muted); font-size: var(--fs-sm); }
 .opt-row + .opt-row { margin-top: 14px; }
+.opt-rate .segmented { grid-column: 1 / -1; justify-self: start; flex-wrap: wrap; }
+.opt-rate .segmented button { padding: 5px 11px; }
+.opt-rate-state { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: var(--fs-sm); }
 .opt-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent-2); }
 /* Nouvelle, Tonalité, Song, Mix : regroupés */
 .topbar-group.studio {

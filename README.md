@@ -1664,6 +1664,11 @@ déclenchent aucun allègement. La surveillance suit la chanson qui joue réelle
 l'assistant « Nouvelle chanson ». Les réglages de la chanson ne sont jamais modifiés : les
 allègements tiennent jusqu'à « Rétablir » ou au rechargement de la page (`SS.audio.setRelief` / `clearRelief`).
 
+**Échantillonnage de lecture** : Options ▸ Son ▸ Échantillonnage de lecture (Auto | 22 | 24 | 32 | 44,1 | 48 kHz,
+`ss.playRate`, `SS.audio.rate()` / `setRate`). Auto = la fréquence de la carte son sur ordinateur, 24 kHz sur
+téléphone ou tablette (moitié moins de calcul, aigus jusqu'à 12 kHz). Il s'applique au rechargement de la page
+(« Recharger maintenant ») ; l'export audio garde sa propre fréquence. Claude : `echantillonnage({ regler })`.
+
 **Journal de débogage** : fenêtre Système › Mode Diagnostic › « Copier le journal de débogage » (ou « Enregistrer
 (.txt) »). Le texte, entre `### STEPSEQ-DEBUG v1 ###` et `### FIN STEPSEQ-DEBUG ###`, contient le navigateur, la
 latence, les mesures disponibles, chaque piste avec ses effets, les retours et le Master, le poids estimé, les
