@@ -1025,6 +1025,7 @@
         const handle = SS.files.current();
         if (handle) await SS.autosave.linkFile(handle);
         SS.ui.toast(handle ? `Projet enregistré : ${name} — mis à jour automatiquement ensuite.` : `Projet enregistré : ${name}`);
+        SS.drivePanel.afterSave(); // réglage « Aussi sur Drive à chaque Ctrl+S »
       }
     } catch (e) {
       console.error(e);
@@ -1220,6 +1221,7 @@
   SS.midiPanel.init({ project: () => project, loadSong: (p, opts) => loadSong(p, { changed: true, ...(opts || {}) }), flush: () => SS.autosave.saveNow() });
   SS.scorePanel.init();
   SS.audioExport.init({ project: () => project, stop });
+  SS.drivePanel.init({ project: () => project, loadSong, flush: () => SS.autosave.saveNow(), stop });
   initHeader();
   initKeys();
   {
