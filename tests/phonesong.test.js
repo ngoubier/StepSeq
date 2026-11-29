@@ -764,3 +764,13 @@ test('changer de mesure efface les parties écrites et les motifs qui n’y vont
   assert.deepEqual([0, 2, 6].map((i) => P.stepMark({ meter: '6/8' }, i)), [{ lab: '1', beat: true }, { lab: '2', beat: false }, { lab: '4', beat: true }]);
   assert.deepEqual([0, 4].map((i) => P.stepMark({ meter: '3/4' }, i).lab), ['1', '2']);
 });
+
+test('Pencher le téléphone : courbe du Filtre (coupure, résonance, aigus)', () => {
+  require('../js/phonetilt.js');
+  const T = SS.phoneTilt;
+  assert.deepEqual(T.tone(0), { freq: 20000, q: 0.7, shelf: 0 }, 'à plat : le son tel quel');
+  const shut = T.tone(-1);
+  assert.ok(Math.abs(shut.freq - 150) < 1e-6 && Math.abs(shut.q - 5) < 1e-9, 'vers soi : fermé à 150 Hz, résonance Q 5');
+  assert.ok(T.tone(-0.5).freq < 2000, 'à mi-course, déjà bien fermé');
+  assert.equal(T.tone(1).shelf, 15);
+});

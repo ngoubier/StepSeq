@@ -1932,7 +1932,7 @@ SS.audio = (() => {
       lp.Q.value = 0.7;
       const hs = ctx.createBiquadFilter();
       hs.type = 'highshelf';
-      hs.frequency.value = 2500;
+      hs.frequency.value = 2000;
       hs.gain.value = 0;
       lp.connect(hs);
       b.tilt = { in: lp, out: hs };
@@ -1940,9 +1940,10 @@ SS.audio = (() => {
     }
     const v = Math.max(-1, Math.min(1, +x || 0));
     const now = ctx.currentTime;
-    b.tilt.in.frequency.setTargetAtTime(v < 0 ? 20000 * Math.pow(350 / 20000, -v) : 20000, now, 0.03);
-    b.tilt.in.Q.setTargetAtTime(v < 0 ? 0.7 - 3 * v : 0.7, now, 0.03);
-    b.tilt.out.gain.setTargetAtTime(v > 0 ? 10 * v : 0, now, 0.03);
+    const f = SS.phoneTilt.tone(v); // courbe du Filtre (js/phonetilt.js)
+    b.tilt.in.frequency.setTargetAtTime(f.freq, now, 0.03);
+    b.tilt.in.Q.setTargetAtTime(f.q, now, 0.03);
+    b.tilt.out.gain.setTargetAtTime(f.shelf, now, 0.03);
   }
 
   /** Prépare une note : renvoie { from } (hauteur de départ) ou { legato: voix } si la voix précédente continue. */

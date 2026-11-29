@@ -151,7 +151,7 @@ SS.phonePlayer = (() => {
       lp.Q.value = 0.7;
       const hs = ctx.createBiquadFilter();
       hs.type = 'highshelf';
-      hs.frequency.value = 2500;
+      hs.frequency.value = 2000;
       hs.gain.value = 0;
       lp.connect(hs).connect(p.gain);
       const osc = ctx.createOscillator();
@@ -181,9 +181,10 @@ SS.phonePlayer = (() => {
         tone(x) {
           const v = Math.max(-1, Math.min(1, +x || 0));
           const now = ctx.currentTime;
-          lp.frequency.setTargetAtTime(v < 0 ? 20000 * Math.pow(350 / 20000, -v) : 20000, now, 0.03);
-          lp.Q.setTargetAtTime(v < 0 ? 0.7 - 3 * v : 0.7, now, 0.03);
-          hs.gain.setTargetAtTime(v > 0 ? 10 * v : 0, now, 0.03);
+          const f = SS.phoneTilt.tone(v); // courbe du Filtre (js/phonetilt.js)
+          lp.frequency.setTargetAtTime(f.freq, now, 0.03);
+          lp.Q.setTargetAtTime(f.q, now, 0.03);
+          hs.gain.setTargetAtTime(f.shelf, now, 0.03);
         },
         vib(a) {
           depth.gain.setTargetAtTime(Math.max(0, Math.min(1, a || 0)) * 45, ctx.currentTime, 0.05);

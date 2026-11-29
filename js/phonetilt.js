@@ -25,6 +25,19 @@
   /** Valeurs fb et lr d'un relevé { beta, gamma } par rapport au zéro (beta diminue quand le haut part au loin). */
   const read = (o, zero) => ({ fb: amount(zero.beta, o.beta), lr: amount(o.gamma, zero.gamma) });
 
+  /**
+   * Réglage du Filtre pour une inclinaison x de -1 à 1 (moteur des pads : SS.audio.liveTone ; boucle : SS.phonePlayer).
+   * Vers soi (x < 0) : passe-bas qui se ferme, de 20 kHz à 150 Hz, vite au début (courbe en x^0,6), avec une résonance
+   * qui monte (Q 0,7 à 5 : le « miaou » du filtre). Au loin (x > 0) : aigus relevés (jusqu'à +15 dB au-dessus de 2 kHz).
+   * Renvoie { freq, q, shelf } (Hz, facteur Q, dB).
+   */
+  function tone(x) {
+    const v = Math.max(-1, Math.min(1, +x || 0));
+    if (v >= 0) return { freq: 20000, q: 0.7, shelf: 15 * v };
+    const a = Math.pow(-v, 0.6);
+    return { freq: 20000 * Math.pow(150 / 20000, a), q: 0.7 + 4.3 * -v, shelf: 0 };
+  }
+
   const st = { on: false, zero: null, cb: null, seen: false };
   function onEvent(e) {
     if (!st.on || e.beta == null || e.gamma == null) return;
@@ -59,5 +72,5 @@
     st.cb = null;
     st.zero = null;
   }
-  SS.phoneTilt = { DEAD, FULL, amount, read, supported, start, stop, seen: () => st.seen, isOn: () => st.on };
+  SS.phoneTilt = { DEAD, FULL, amount, read, tone, supported, start, stop, seen: () => st.seen, isOn: () => st.on };
 })();
