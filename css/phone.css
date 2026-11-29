@@ -400,3 +400,6 @@ button { cursor: pointer; }
 .ph-tilt .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--c-panel-2); position: relative; overflow: hidden; }
 .ph-tilt .bar::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--c-line-strong); }
 .ph-tilt .bar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--c-blue); }
+/* Nappe : Flanger par scène */
+.ph-flsw .ph-tg.on { background: var(--c-green); }
+.ph-flseg button.on { background: var(--c-green); color: var(--c-bg-deep); }

@@ -774,3 +774,29 @@ test('Pencher le téléphone : courbe du Filtre (coupure, résonance, aigus)', (
   assert.ok(T.tone(-0.5).freq < 2000, 'à mi-course, déjà bien fermé');
   assert.equal(T.tone(1).shelf, 15);
 });
+
+test('Flanger de la Nappe par scène : une piste « · Flanger » qui joue dans ces scènes, l’autre s’y tait', () => {
+  const r = P.fresh();
+  r.mus.pad.on = true;
+  P.setFlanger(r, 'pad', 'chorus', 'strong');
+  P.setFlanger(r, 'keys', 'chorus', 'strong');
+  assert.equal(P.flangerOf(r, 'keys', 'chorus'), null, 'la Nappe seulement');
+  const back = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.equal(P.flangerOf(back, 'pad', 'chorus'), 'strong');
+  const proj = P.build(back);
+  const pads = proj.tracks.filter((t) => P.playerOfTrack(t) === 'pad');
+  assert.equal(pads.length, 2);
+  const [main, fl] = pads;
+  assert.ok(fl.fx.flanger > 0 && !(main.fx && main.fx.flanger > 0));
+  proj.scenes.forEach((sc) => {
+    const n = (t) => ((sc.data[t.id] || {}).events || []).length;
+    if (sc.sec === 'chorus') assert.ok(n(fl) > 0 && n(main) === 0, 'refrain : la piste Flanger joue');
+    else assert.ok(n(fl) === 0 && n(main) > 0, sc.sec + ' : la Nappe normale');
+  });
+  // Couplet 2 dupliqué : il garde le flanger de son modèle
+  const i = back.scenes.indexOf('chorus');
+  const j = P.duplicateScene(back, i);
+  assert.equal(P.flangerOf(back, 'pad', back.scenes[j]), 'strong');
+  P.setFlanger(r, 'pad', 'chorus', null);
+  assert.equal(r.flanger, undefined);
+});

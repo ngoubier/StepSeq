@@ -319,6 +319,51 @@ SS.phoneSong = (() => {
     if (v === 'vib') r.mus[id].tilt = v;
     else delete r.mus[id].tilt;
   }
+  /* ---------- Flanger de la Nappe, scène par scène ----------
+   * r.flanger[scène][id] = 'light' | 'mid' | 'strong' (absent : éteint). Le moteur n'a de flanger que par piste : la
+   * Nappe joue sur une seconde piste « · Flanger » (une par profondeur utilisée) dans les scènes où il est allumé, et
+   * se tait sur la sienne ; le son, le volume et le mixage sont les mêmes. Le Flanger est celui de la fenêtre Effets. */
+  const FLANGERS = {
+    light: { label: 'Léger', fx: { flanger: 0.35, flangerRate: 0.2, flangerSync: 0, flangerDepth: 0.4, flangerDelay: 2.5, flangerFb: 0.2 } },
+    mid: { label: 'Moyen', fx: { flanger: 0.45, flangerSync: 2, flangerDepth: 0.7, flangerDelay: 3, flangerFb: 0.5 } },
+    strong: { label: 'Fort', fx: { flanger: 0.55, flangerSync: 2, flangerDepth: 0.9, flangerDelay: 3.5, flangerFb: 0.7 } },
+  };
+  const FLANGER_LEVELS = Object.keys(FLANGERS).map((k) => [k, FLANGERS[k].label]);
+  const flangerOf = (r, id, sc) => (r.flanger && r.flanger[sc] && FLANGERS[r.flanger[sc][id]] ? r.flanger[sc][id] : null);
+  function setFlanger(r, id, sc, v) {
+    if (kindOf(id) !== 'pad' || !sceneType(sc)) return;
+    r.flanger = r.flanger || {};
+    if (FLANGERS[v]) (r.flanger[sc] = r.flanger[sc] || {})[id] = v;
+    else if (r.flanger[sc]) {
+      delete r.flanger[sc][id];
+      if (!Object.keys(r.flanger[sc]).length) delete r.flanger[sc];
+    }
+    if (!Object.keys(r.flanger).length) delete r.flanger;
+  }
+  function applyFlanger(proj, r) {
+    if (!r.flanger) return proj;
+    const out = [];
+    proj.tracks.forEach((t) => {
+      out.push(t);
+      const id = playerOfTrack(t);
+      if (!id || kindOf(id) !== 'pad' || t.type === 'drum') return;
+      Object.keys(FLANGERS).forEach((lvl, i) => {
+        const scs = proj.scenes.filter((sc) => flangerOf(r, id, sc.sec) === lvl && sc.data[t.id]);
+        if (!scs.length) return;
+        const c = JSON.parse(JSON.stringify(t));
+        c.id = `${t.id}fl${i}`;
+        c.name = `${t.name} · Flanger`;
+        c.fx = { ...(t.fx || {}), ...FLANGERS[lvl].fx };
+        scs.forEach((sc) => {
+          sc.data[c.id] = sc.data[t.id];
+          sc.data[t.id] = { ...sc.data[t.id], events: [] };
+        });
+        out.push(c);
+      });
+    });
+    proj.tracks = out;
+    return proj;
+  }
   function applyBends(proj, r) {
     proj.tracks.forEach((t) => {
       const id = playerOfTrack(t);
@@ -653,13 +698,20 @@ SS.phoneSong = (() => {
       if (sc !== baseOf(sc) && COPY_COLORS.includes(t.color)) o.color = t.color;
       if (Object.keys(o).length) types[sc] = o;
     });
+    const flanger = {};
+    Object.entries((r.flanger && typeof r.flanger === 'object' && r.flanger) || {}).forEach(([sc, row]) => {
+      if (!sceneType(sc) || !row || typeof row !== 'object') return;
+      PLAYERS.forEach((id) => {
+        if (kindOf(id) === 'pad' && FLANGERS[row[id]]) (flanger[sc] = flanger[sc] || {})[id] = row[id];
+      });
+    });
     const mixer = {};
     Object.entries((r.mixer && typeof r.mixer === 'object' && r.mixer) || {}).forEach(([id, m]) => {
       if (!PLAYERS.includes(id) || !m || typeof m !== 'object') return;
       const c = { db: int(m.db, DB_MIN, DB_MAX, 0), pan: int(m.pan, -100, 100, 0) };
       if (c.db || c.pan) mixer[id] = c;
     });
-    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
+    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -969,6 +1021,7 @@ SS.phoneSong = (() => {
     applyAbs(proj, r);
     applyMixer(proj, r);
     applyTenue(proj, r);
+    applyFlanger(proj, r);
     proj.groove = { ...(proj.groove || { res: 0, swing: 0.5 }), human: 0.15 };
     proj.phone = JSON.parse(JSON.stringify(r));
     if (SS.myBass) mine.forEach((m) => SS.myBass.toProject(proj, m.id)); // ils voyagent avec la chanson (Grille)
@@ -1549,7 +1602,7 @@ SS.phoneSong = (() => {
     storeReps(r, [...list, 1]);
   }
   /** Réglages rangés par type de scène. */
-  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'bars', 'types'];
+  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'bars', 'types', 'flanger'];
   /** Retire la scène n° i ; la dernière d'un type dupliqué emporte ses réglages. */
   function removeScene(r, i) {
     const list = repList(r);
@@ -1721,5 +1774,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();
