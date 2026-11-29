@@ -32,6 +32,49 @@ SS.phoneSong = (() => {
   const TEMPO_MIN = 40;
   const TEMPO_MAX = 240;
 
+  /* ---------- Mesure de la chanson : 4/4, 3/4, 6/8 ou 12/8 (recipe.meter, absent = 4/4) ----------
+   * Toute la chanson la suit, comme dans l'assistant (js/bandsong.js setMeter) : motifs proposés, pas par mesure de
+   * l'écran Pas (16, 12 ou 24 doubles-croches), longueur des pistes. Le tempo reste compté à la noire. */
+  const METERS = ['4/4', '3/4', '6/8', '12/8'];
+  const SPB_OF = { '4/4': 16, '3/4': 12, '6/8': 12, '12/8': 24 };
+  /** Mesure d'une recette (ou de tout objet { meter }) ; '4/4' pour un style seul ou une recette sans mesure. */
+  const meterOf = (x) => (x && typeof x === 'object' && METERS.includes(x.meter) ? x.meter : '4/4');
+  /** Pas (doubles-croches) par mesure. */
+  const spbOf = (x) => SPB_OF[meterOf(x)];
+  /** Pas d'une page de l'écran Pas : 8 en 4/4 (deux temps), 6 ailleurs (un temps de 6/8 ou de 12/8, un temps et demi de 3/4). */
+  const pageOf = (x) => (meterOf(x) === '4/4' ? 8 : 6);
+  /** Le pas `i` de la mesure : son repère au-dessus de la grille (temps en x/4, croche en x/8) et s'il ouvre un temps. */
+  function stepMark(x, i) {
+    const m = meterOf(x);
+    const j = i % SPB_OF[m];
+    if (m === '6/8' || m === '12/8') return { lab: j % 2 ? '' : String(j / 2 + 1), beat: j % 6 === 0 };
+    return { lab: j % 4 ? '' : String(j / 4 + 1), beat: j % 4 === 0 };
+  }
+  /** Règle le téléphone et le moteur sur la mesure de cette recette (à appeler quand la chanson en cours change). */
+  let CUR = '4/4'; // mesure de la chanson en cours
+  let STEPS = 16; // ses pas par mesure : 16 en 4/4, 12 en 3/4 et 6/8, 24 en 12/8
+  function useMeter(x) {
+    CUR = meterOf(x);
+    STEPS = spbOf(x);
+    if (SS.bandSong && SS.bandSong.setMeter) SS.bandSong.setMeter(meterOf(x));
+  }
+  /**
+   * Change la mesure de la chanson. Les parties écrites (Pas, Jouer) ne tombent plus juste : elles sont effacées ; un motif
+   * choisi qui n'existe pas dans la nouvelle mesure revient au plan (★ de la scène). Rend false si rien ne change.
+   */
+  function setMeter(r, m) {
+    if (!METERS.includes(m) || m === meterOf(r)) return false;
+    if (m === '4/4') delete r.meter;
+    else r.meter = m;
+    useMeter(r);
+    r.edits = {};
+    Object.entries(r.parts || {}).forEach(([sc, row]) => Object.entries(row).forEach(([mu, v]) => v !== 'off' && !motifs(mu, r).includes(v) && delete row[mu]));
+    Object.keys(r.parts || {}).forEach((sc) => !Object.keys(r.parts[sc]).length && delete r.parts[sc]);
+    return true;
+  }
+  /** Nombre de parties écrites (Pas, Jouer) de la recette, que changer de mesure effacerait. */
+  const editCount = (r) => Object.values(r.edits || {}).reduce((n, row) => n + Object.keys(row || {}).length, 0);
+
   /** Les musiciens du téléphone, dans l'ordre de l'écran ; couleurs adoucies (30 % de la couleur, le reste en gris) ;
    * vivid : la couleur vive, pour le trait à gauche de l'écran Musiciens. */
   const MUSICIANS = [
@@ -288,14 +331,16 @@ SS.phoneSong = (() => {
     const m = /^g:/.test(mode) && SS.GuitarArp ? SS.GuitarArp.MOTIFS.find((y) => y.id === mode.slice(2)) : null;
     return !m || !m.meter || m.meter === '4/4';
   };
+  /** Motif du Guitariste jouable dans la mesure de la chanson (hors 4/4 : arpèges et grattages écrits pour elle, sans riffs). */
+  const gtrOK = (x) => (meterOf(x) === '4/4' ? gtr44 : (mode) => /^m:/.test(mode) || SS.bandSong.meterOK('chords', mode, meterOf(x)));
   /** Jeu d'un motif du Guitariste : arp | acc | riff | solo. */
   const gtrJeu = (id) => (/^m:/.test(id) ? 'solo' : G() ? G().jeuOf(id) : 'acc');
   const gtrFam = (id) => (/^m:/.test(id) ? id : G() ? G().familyOf(id) : 'plaque');
   /** Motifs d'un Guitariste : acoustique = arpèges + grattages ; électrique = accords + riffs + solos. */
   function guitarMotifs(id0, x) {
     if (!G()) return [];
-    if (!guitarOf(id0, x).electric) return [...G().modesOf('arp'), ...G().modesOf('acc').filter((m) => G().familyOf(m) === 'gratte')].filter(gtr44);
-    return [...G().modesOf('acc').filter(gtr44), ...G().modesOf('riff'), ...GTR_SOLO.map((j) => j[0])];
+    if (!guitarOf(id0, x).electric) return [...G().modesOf('arp'), ...G().modesOf('acc').filter((m) => G().familyOf(m) === 'gratte')].filter(gtrOK(x));
+    return [...G().modesOf('acc'), ...G().modesOf('riff'), ...GTR_SOLO.map((j) => j[0])].filter(gtrOK(x));
   }
   /** ★ d'un Guitariste : un motif par famille préférée de la scène, ceux du style de la chanson d'abord. */
   function guitarStars(id0, sc, x) {
@@ -452,7 +497,17 @@ SS.phoneSong = (() => {
   /** Recette lue (projet enregistré, fichier) : valeurs bornées, champs manquants remplacés ; null si inutilisable. */
   function clean(r) {
     if (!r || typeof r !== 'object' || r.v !== VERSION) return null;
+    const was = CUR;
+    useMeter(r); // les parties écrites se lisent dans la mesure de la chanson
+    try {
+      return cleanIn(r);
+    } finally {
+      useMeter({ meter: was });
+    }
+  }
+  function cleanIn(r) {
     const style = styleOf(r).id;
+    const meter = meterOf(r);
     const f = fresh(style);
     const int = (x, lo, hi, d) => (Number.isFinite(x) ? Math.min(hi, Math.max(lo, Math.round(x))) : d);
     const mus = {};
@@ -475,7 +530,7 @@ SS.phoneSong = (() => {
       if (!sceneType(sc) || !row || typeof row !== 'object') return;
       PLAYERS.forEach((id) => {
         const v = row[id];
-        if (v === 'off' || (typeof v === 'string' && motifs(id, { style, mus }).includes(v))) (parts[sc] = parts[sc] || {})[id] = v;
+        if (v === 'off' || (typeof v === 'string' && motifs(id, { style, mus, meter }).includes(v))) (parts[sc] = parts[sc] || {})[id] = v;
       });
     });
     const edits = {};
@@ -512,7 +567,7 @@ SS.phoneSong = (() => {
       const c = { db: int(m.db, DB_MIN, DB_MAX, 0), pan: int(m.pan, -100, 100, 0) };
       if (c.db || c.pan) mixer[id] = c;
     });
-    return { v: VERSION, style, tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
+    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -783,8 +838,9 @@ SS.phoneSong = (() => {
       proj.id = base.id;
       proj.title = base.title;
     }
+    useMeter(r);
     proj.tempo = r.tempo;
-    proj.timeSig = [4, 4];
+    proj.timeSig = meterOf(r).split('/').map(Number);
     const levelKeys = new Map();
     proj.tracks = opts.map((o) => {
       const t = SS.newTrack(o, proj);
@@ -795,7 +851,7 @@ SS.phoneSong = (() => {
     const mine = bassMotifs(r);
     if (mine.length && SS.myBass) SS.myBass.register(mine); // basse retouchée : le moteur la joue comme un motif écrit
     const sty = styleOf(r);
-    const res = SS.bandSong.build(spec(r), sty.preset, proj.tracks, { sig: '4/4', parts: buildParts(r) });
+    const res = SS.bandSong.build(spec(r), sty.preset, proj.tracks, { sig: meterOf(r), parts: buildParts(r) });
     proj.scenes = res.scenes.map(({ spans, ...sc }) => sc); // eslint-disable-line no-unused-vars -- comme « Créer la chanson » (js/main.js)
     proj.scenes.forEach((sc) => sceneType(sc.sec || sc.id) && (sc.name = sceneType(sc.sec || sc.id, r).label)); // noms de l'écran (« Fin », pas « Outro », « Couplet 2 », nom choisi)
     proj.song = res.song;
@@ -822,25 +878,50 @@ SS.phoneSong = (() => {
    * (js/keyboardist.js, Accords puis Arpèges, ★ du fichier de motifs). */
   /** Jeu de batterie du plan « Créer de zéro » (sec.drums) : son nom à l'écran. */
   const DRUM_PLAN = { hats: 'Charleston seul', main: 'Groove', full: 'Groove plein', break: 'Break', light: 'Léger' };
-  const drumList = (x) => SS.DRUM_PATTERNS[styleOf(x).drums] || [];
+  /** Style des motifs de batterie : celui du style de la chanson en 4/4, sinon la mesure (motifs de l'assistant, '6/8'…). */
+  const drumStyle = (x) => (meterOf(x) === '4/4' ? styleOf(x).drums : meterOf(x));
+  const drumList = (x) => (meterOf(x) === '4/4' ? SS.DRUM_PATTERNS[styleOf(x).drums] : (SS.DRUM_PATTERNS_METER || {})[meterOf(x)]) || [];
   /** Nuance d'une scène pour la batterie : 1 calme, 2 moyen, 3 intense (comme l'étape Batterie de l'assistant). */
   const energyOf = (sc0) => {
     const sc = baseOf(sc0) || sc0;
     return sc === 'intro' || sc === 'outro' ? 1 : sc === 'chorus' ? 3 : 2;
   };
 
-  /** Motif du Clavier jouable en 4/4 (les chansons du téléphone sont en 4/4). */
+  /** Motif du Clavier jouable en 4/4. */
   const in44 = (id) => !SS.keyboardist.meterOf(id) || SS.keyboardist.meterOf(id) === '4/4';
+  /** Motif du Clavier jouable dans la mesure de la chanson. */
+  const keysOK = (x) => (meterOf(x) === '4/4' ? in44 : (id) => SS.bandSong.meterOK('keys', id, meterOf(x)));
+  /** Motif de basse jouable dans la mesure de la chanson (hors 4/4 : ceux de la mesure et ceux qui vont partout). */
+  const bassOK = (x) => (meterOf(x) === '4/4' ? (id) => SS.bassMotifs.fits(id, 16) : (id) => SS.bandSong.meterOK('bass', id, meterOf(x)));
+  /** Motif de nappe jouable dans la mesure de la chanson. */
+  const padOK = (x) => (meterOf(x) === '4/4' ? (id) => !SS.padMotifs.meterOf(id) || SS.padMotifs.meterOf(id) === '4/4' : (id) => SS.bandSong.meterOK('chords', id, meterOf(x)));
+  /**
+   * Jeu de la section de Cuivres qui sonne dans la mesure de la chanson : hors 4/4, certains motifs du fichier (écrits en
+   * noires de 4/4) n'ont plus de note ; on ne les propose pas. Essai d'écriture sur quatre mesures, gardé en mémoire.
+   */
+  const hornsMemo = {};
+  const hornsOK = (form, x) => {
+    const m = meterOf(x);
+    if (m === '4/4') return () => true;
+    const key = `${form}|${m}`;
+    if (!hornsMemo[key]) {
+      const spb = SPB_OF[m];
+      const beat = m === '6/8' || m === '12/8' ? 6 : 4;
+      const spans = [{ step: 0, len: 4 * spb, rootPc: 0, pcs: [0, 4, 7] }];
+      hornsMemo[key] = new Set(SS.horns.jeux(form).map((j) => j.id).filter((jeu) => Object.values(SS.horns.write({ form, jeu, spans, bars: 4, spb, beat }).lines).some((l) => l.events.length)));
+    }
+    return (id) => hornsMemo[key].has(id);
+  };
   /** Tous les motifs d'un musicien, dans l'ordre du catalogue. */
   function motifs(mu0, x) {
     const mu = kindOf(mu0);
     if (mu === 'drums') return drumList(x).map((p) => p.id);
-    if (mu === 'bass') return SS.bassMotifs ? SS.bassMotifs.inGroup(SS.bassMotifs.groupOfStyle(styleOf(x).band)).filter((id) => !SS.bassMotifs.isMine(id) && SS.bassMotifs.fits(id, 16)) : [];
-    if (mu === 'keys') return SS.keyboardist ? [...SS.keyboardist.modesOf('acc'), ...SS.keyboardist.modesOf('arp')].filter(in44) : [];
-    if (mu === 'pad') return SS.padMotifs ? SS.padMotifs.all().filter((id) => !SS.padMotifs.meterOf(id) || SS.padMotifs.meterOf(id) === '4/4') : [];
+    if (mu === 'bass') return SS.bassMotifs ? (meterOf(x) === '4/4' ? SS.bassMotifs.inGroup(SS.bassMotifs.groupOfStyle(styleOf(x).band)) : SS.bassMotifs.all()).filter((id) => !SS.bassMotifs.isMine(id) && bassOK(x)(id)) : [];
+    if (mu === 'keys') return SS.keyboardist ? [...SS.keyboardist.modesOf('acc'), ...SS.keyboardist.modesOf('arp')].filter(keysOK(x)) : [];
+    if (mu === 'pad') return SS.padMotifs ? SS.padMotifs.all().filter(padOK(x)) : [];
     if (mu === 'horns') {
       const h = hornOf(mu0, x);
-      return h.solo ? SOLO_JEUX.map((j) => j[0]) : SS.horns.jeux(h.form).map((j) => j.id);
+      return h.solo ? SOLO_JEUX.map((j) => j[0]) : SS.horns.jeux(h.form).map((j) => j.id).filter(hornsOK(h.form, x));
     }
     if (mu === 'guitar') return guitarMotifs(mu0, x);
     return [];
@@ -849,17 +930,17 @@ SS.phoneSong = (() => {
   function stars(mu0, sc, x) {
     const mu = kindOf(mu0);
     if (mu === 'drums') return drumList(x).filter((p) => p.energy === energyOf(sc)).slice(0, 4).map((p) => p.id);
-    if (mu === 'bass') return SS.sceneStars && SS.bassMotifs ? SS.sceneStars.sceneStars('bass', sc, styleOf(x).band, { ok: (id) => SS.bassMotifs.fits(id, 16) }) : [];
+    if (mu === 'bass') return SS.sceneStars && SS.bassMotifs ? SS.sceneStars.sceneStars('bass', sc, styleOf(x).band, { ok: bassOK(x), spb: spbOf(x) }) : [];
     if (mu === 'keys') {
       if (!SS.keyboardist) return [];
-      const kst = (style) => [...SS.keyboardist.stars(sc, 'acc', style, in44), ...SS.keyboardist.stars(sc, 'arp', style, in44)];
+      const kst = (style) => [...SS.keyboardist.stars(sc, 'acc', style, keysOK(x)), ...SS.keyboardist.stars(sc, 'arp', style, keysOK(x))];
       const own = styleOf(x).id === 'pop' ? [] : kst(styleOf(x).band); // les motifs du style d'abord (salsa, house…)
       return [...new Set([...own, ...kst('all')])].slice(0, 4);
     }
     if (mu === 'pad') return SS.sceneStars ? SS.sceneStars.sceneStars('chords', sc, styleOf(x).band, { ok: (id) => motifs('pad').includes(id) }) : [];
     if (mu === 'horns') {
       const h = hornOf(mu0, x);
-      return h.solo ? SOLO_STARS[baseOf(sc) || sc] || [] : SS.horns.sceneStars(sc, h.form).slice(0, 4);
+      return h.solo ? SOLO_STARS[baseOf(sc) || sc] || [] : SS.horns.sceneStars(sc, h.form).filter(hornsOK(h.form, x)).slice(0, 4);
     }
     if (mu === 'guitar') return guitarStars(mu0, sc, x);
     return [];
@@ -896,7 +977,8 @@ SS.phoneSong = (() => {
     if (mu === 'horns') {
       // chaque Cuivres suit sa façon de jouer : la section le premier ★ de la scène, le soliste le plan du modèle
       const h = hornOf(mu0, x);
-      const id = h.solo ? SOLO_PLAN[baseOf(sc) || sc] : SS.horns.defaultJeu(sc, h.form);
+      const d = h.solo ? null : SS.horns.defaultJeu(sc, h.form);
+      const id = h.solo ? SOLO_PLAN[baseOf(sc) || sc] : d && !hornsOK(h.form, x)(d) ? stars(mu0, sc, x)[0] || null : d;
       return id ? { id, name: motifName(mu0, id, x) } : { id: null, name: 'Ne joue pas' };
     }
     if (mu === 'guitar') {
@@ -916,6 +998,11 @@ SS.phoneSong = (() => {
     const sec = sceneType(sc) ? secOf(typeof x === 'object' && x ? x : { style: styleOf(x).id, mode: 'major', scenes: [] }, sc) : {};
     const m = mu === 'drums' ? sec.drums : mu === 'bass' ? sec.bass : mu === 'pad' ? sec.pad : sec.keys;
     if (!m) return { id: null, name: 'Ne joue pas' };
+    if (mu !== 'drums' && meterOf(x) !== '4/4') {
+      // hors 4/4 : le mode du plan ramené à la mesure, comme le fait le moteur (js/bandsong.js fitMode)
+      const f = SS.bandSong.fitMode(mu === 'pad' ? 'chords' : mu, m);
+      return { id: f, name: motifName(mu, f, x) };
+    }
     return { id: m, name: mu === 'drums' ? DRUM_PLAN[m] || m : motifName(mu, m, x) };
   }
   /** Partie choisie : un motif, 'off', ou null (celle du plan). */
@@ -981,8 +1068,8 @@ SS.phoneSong = (() => {
           const e = ed[id];
           if (e) {
             const L = fitLoop(lenOf(e), barsOf(sc, r)); // la piste (1 mesure ou plus) se répète sur la scène
-            p.drums = { pattern: v || drumList(r)[0].id, style: styleOf(r).drums, edits: { bars: L, ...Object.fromEntries(DRUM_LANES.map(([k]) => [k, e[k].slice(0, L * STEPS)])) } };
-          } else if (v) p.drums = { pattern: v, style: styleOf(r).drums };
+            p.drums = { pattern: v || drumList(r)[0].id, style: drumStyle(r), edits: { bars: L, ...Object.fromEntries(DRUM_LANES.map(([k]) => [k, e[k].slice(0, L * STEPS)])) } };
+          } else if (v) p.drums = { pattern: v, style: drumStyle(r) };
           return;
         }
         if (v === 'off') return inst(id, { off: true }); // seul ce musicien se tait (pas l'autre du même type)
@@ -1003,7 +1090,6 @@ SS.phoneSong = (() => {
   }
 
   /* ---------- Pas : la partie retouchée (une mesure de 16 pas) ---------- */
-  const STEPS = 16;
   /** Pistes de batterie de l'écran Pas : [lettre de la grille de l'assistant, son du kit, nom]. */
   const DRUM_LANES = [['K', 'bd', 'Grosse caisse'], ['S', 'sd', 'Caisse claire'], ['H', 'hh', 'Charleston'], ['O', 'oh', 'Charleston ouvert']];
   /** Lignes de la basse dans l'écran Pas (de l'aigu au grave), par rapport à l'accord en cours (noms de js/mybass.js). */
@@ -1088,7 +1174,7 @@ SS.phoneSong = (() => {
   }
   /** Motifs de basse écrits d'une recette ({ id, name, meter, notes }), à faire connaître au moteur avant la construction. */
   function bassMotifs(r) {
-    return Object.entries(r.edits || {}).flatMap(([sc, e]) => ['bass', 'bass2'].filter((id) => e[id] && !isAbs(e[id])).map((id) => ({ id: bassId(e[id]), name: `${sceneType(sc, r).label}${isSecond(id) ? ' 2' : ''} (téléphone)`, meter: '4/4', notes: e[id] })));
+    return Object.entries(r.edits || {}).flatMap(([sc, e]) => ['bass', 'bass2'].filter((id) => e[id] && !isAbs(e[id])).map((id) => ({ id: bassId(e[id]), name: `${sceneType(sc, r).label}${isSecond(id) ? ' 2' : ''} (téléphone)`, meter: meterOf(r), notes: e[id] })));
   }
 
   /** Partie retouchée de ce musicien dans ce type de scène, ou null. */
@@ -1117,7 +1203,7 @@ SS.phoneSong = (() => {
     if (mu === 'bass') return p.plays && SS.myBass ? SS.myBass.fromMotif(partOf(r, mu0, sc) || planPart(mu0, sc, r).id).filter((n) => n[0] < STEPS).map((n) => [n[0], Math.min(n[1], STEPS - n[0]), n[2], n[3]]) : [];
     const empty = Object.fromEntries(DRUM_LANES.map(([k]) => [k, '-'.repeat(STEPS)]));
     if (!p.plays) return empty;
-    const pat = partOf(r, mu0, sc) && SS.drumPattern(styleOf(r).drums, partOf(r, mu0, sc));
+    const pat = partOf(r, mu0, sc) && SS.drumPattern(drumStyle(r), partOf(r, mu0, sc));
     if (pat) return Object.fromEntries(DRUM_LANES.map(([k]) => [k, (pat.lanes[k] || '').padEnd(STEPS, '-').slice(0, STEPS).replace(/[^xo.r-]/g, '-')]));
     // jeu du modèle (généré, sans motif écrit) : la première mesure de la scène construite
     const proj = build({ ...r, mus: { ...r.mus, drums: { ...r.mus.drums, on: true } }, scenes: [sc] });
@@ -1234,8 +1320,18 @@ SS.phoneSong = (() => {
     if (!d || typeof d !== 'object') return null;
     const own = clean(d.phone);
     if (own) return { recipe: own, phone: true };
-    const ts = d.timeSig || [4, 4];
-    if (ts[0] !== 4 || ts[1] !== 4 || !Array.isArray(d.tracks) || !d.tracks.length || !Array.isArray(d.scenes) || !Array.isArray(d.song) || !d.song.length) return null;
+    const ts = Array.isArray(d.timeSig) ? d.timeSig : [4, 4];
+    const meter = ts.join('/');
+    if (!METERS.includes(meter)) return null;
+    const was = CUR;
+    try {
+      return fromProjectIn(d, meter);
+    } finally {
+      useMeter({ meter: was });
+    }
+  }
+  function fromProjectIn(d, meter) {
+    if (!Array.isArray(d.tracks) || !d.tracks.length || !Array.isArray(d.scenes) || !Array.isArray(d.song) || !d.song.length) return null;
     const byMu = {};
     const bandMu = {}; // identifiant du musicien sur ses pistes (x5 pour un musicien ajouté de l'assistant)
     for (const t of d.tracks) {
@@ -1265,6 +1361,8 @@ SS.phoneSong = (() => {
     const tb = d.tracks.find((t) => t.band && t.band.style) || {};
     const st = STYLES.find((x) => tb.band && x.band === tb.band.style && x.preset === tb.band.preset) || STYLES[0];
     const r = fresh(st.id);
+    if (meter !== '4/4') r.meter = meter;
+    useMeter(r);
     r.tempo = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, Math.round(+d.tempo || r.tempo)));
     r.tonic = tonic;
     r.mode = key.mode;
@@ -1505,5 +1603,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

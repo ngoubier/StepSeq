@@ -153,7 +153,8 @@ test('Modifier une chanson existante : compatible ou non', () => {
   assert.equal(P.partLabel(y, 'keys', 'chorus').id, 'off');
   // incompatibles
   const no = (patch, msg) => assert.equal(P.fromProject({ ...d, ...patch }), null, msg);
-  no({ timeSig: [3, 4] }, '3/4');
+  no({ timeSig: [5, 4] }, '5/4');
+  assert.equal(P.fromProject({ ...d, timeSig: [6, 8] }).recipe.meter, '6/8', 'une chanson en 6/8 se modifie aussi');
   no({ tracks: [...d.tracks, { type: 'instrument', name: 'Ajoutée', family: 'keys', instrument: 'piano' }] }, 'piste de la Grille');
   no({ tracks: [...d.tracks, { ...d.tracks[5], band: { ...d.tracks[5].band, key: 'lead' } }] }, 'autre musicien');
   no({ scenes: d.scenes.map((s, i) => (i ? s : { ...s, key: { tonic: 'E', mode: 'minor' } })) }, 'changement de tonalité');
@@ -723,4 +724,43 @@ test('Pencher le téléphone : angle → valeur de -1 à 1, zone morte et pleine
   const v = T.read({ beta: 15, gamma: 40 }, { beta: 45, gamma: 0 });
   assert.equal(v.fb, 1);
   assert.equal(v.lr, 1);
+});
+
+test('mesure de la chanson : 4/4 par défaut, 3/4, 6/8, 12/8 (pas par mesure, motifs, chanson construite)', () => {
+  const r = P.fresh();
+  assert.equal(P.meterOf(r), '4/4');
+  assert.equal(r.meter, undefined, '4/4 : rien dans la recette');
+  const spb = { '4/4': 16, '3/4': 12, '6/8': 12, '12/8': 24 };
+  for (const m of ['3/4', '6/8', '12/8', '4/4']) {
+    assert.ok(P.setMeter(r, m) || m === '4/4');
+    assert.equal(P.STEPS, spb[m]);
+    const proj = P.build(r);
+    assert.deepEqual(proj.timeSig, m.split('/').map(Number));
+    assert.ok(P.motifs('drums', r).every((id) => P.motifs('drums', r).length && (m === '4/4' || SS.drumPattern(m, id))), 'batterie : motifs de la mesure');
+    ['drums', 'bass', 'keys', 'guitar'].forEach((mu) => assert.ok(P.stars(mu, 'verse', { ...r, mus: { ...r.mus, guitar: { on: true, pick: 0 } } }).length, `${m} : ★ ${mu}`));
+    if (m !== '4/4') assert.ok(P.motifs('bass', r).every((id) => SS.bandSong.meterOK('bass', id, m)), 'basse dans la mesure');
+  }
+  assert.equal(P.setMeter(r, '4/4'), false, 'déjà en 4/4');
+  assert.equal(P.setMeter(r, '5/4'), false, 'mesure inconnue');
+});
+
+test('changer de mesure efface les parties écrites et les motifs qui n’y vont pas ; la recette garde sa mesure', () => {
+  const r = P.fresh();
+  P.setPart(r, 'drums', 'verse', P.motifs('drums', r)[0]);
+  P.setPart(r, 'keys', 'chorus', 'off');
+  P.setEdit(r, 'bass', 'verse', { abs: [[0, 4, 40, 0.8]] });
+  assert.equal(P.editCount(r), 1);
+  P.setMeter(r, '6/8');
+  assert.equal(P.editCount(r), 0);
+  assert.equal(P.partLabel(r, 'drums', 'verse').id, null, 'motif de 4/4 oublié');
+  assert.equal(P.partLabel(r, 'keys', 'chorus').id, 'off', '« Ne joue pas » gardé');
+  P.setEdit(r, 'drums', 'verse', { K: 'x-----x-----', S: '-'.repeat(12), H: 'x-x-x-x-x-x-', O: '-'.repeat(12) });
+  const c = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.equal(c.meter, '6/8');
+  assert.equal(c.edits.verse.drums.K, 'x-----x-----', 'batterie de 12 pas lue en 6/8');
+  assert.equal(P.STEPS, 12, 'lire une recette ne change pas la mesure en cours');
+  P.useMeter(P.fresh());
+  assert.equal(P.STEPS, 16);
+  assert.deepEqual([0, 2, 6].map((i) => P.stepMark({ meter: '6/8' }, i)), [{ lab: '1', beat: true }, { lab: '2', beat: false }, { lab: '4', beat: true }]);
+  assert.deepEqual([0, 4].map((i) => P.stepMark({ meter: '3/4' }, i).lab), ['1', '2']);
 });
