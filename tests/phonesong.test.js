@@ -95,7 +95,7 @@ test('Qui joue quoi : les parties choisies changent la chanson, et seulement leu
 
 test('Batterie Dance : snare ajoutée au clap, l’écran Pas et les pads les montrent', () => {
   const r = P.fresh('dance');
-  assert.deepEqual(P.drumLanes(r).map(([k, , n]) => k + n), ['KGrosse caisse', 'SSnare', 'CClap', 'HCharleston', 'OCharleston ouvert']);
+  assert.deepEqual(P.drumLanes(r).map(([k, , n]) => k + n), ['KKick', 'SSnare', 'CClap', 'HHi-hat', 'OOpen hi-hat']);
   const sd = (rr, sc) => {
     const p = P.build({ ...rr, scenes: [sc] });
     const t = p.tracks.find((x) => x.band && x.band.key === 'drums:sd');
