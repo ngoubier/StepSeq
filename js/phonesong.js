@@ -172,9 +172,57 @@ SS.phoneSong = (() => {
     ['gm_acoustic_guitar_nylon', 'Guitare classique', false],
     ['gm_electric_guitar_clean', 'Électrique claire', true],
     ['gm_electric_guitar_jazz', 'Électrique jazz', true],
-    ['gm_overdriven_guitar', 'Électrique saturée', true],
-    ['gm_distortion_guitar', 'Électrique distorsion', true],
+    ['gm_overdriven_guitar', 'Électrique saturée', true, true],
+    ['gm_distortion_guitar', 'Électrique distorsion', true, true],
   ];
+  /*
+   * Bends (électriques) : la corde poussée pendant que la note sonne. Une note écrite porte en 5e valeur
+   * { amt: 0.5 | 1 | 1.5 ton, kind: 'hold' (monte et tient) | 'back' (monte et revient) | 'vib' (vibrato) } ;
+   * le moteur audio la joue (ev.bend, js/audio.js bendVoice). Le solo du moteur en prend tout seul (autoBends) si
+   * l'interrupteur du musicien est allumé (mus[id].bends ; d'office pour les guitares saturées).
+   */
+  const BEND_AMTS = [0.5, 1, 1.5];
+  const BEND_KINDS = [['hold', 'Monte et tient'], ['back', 'Monte et revient'], ['vib', 'Vibrato']];
+  function cleanBend(b) {
+    if (!b || typeof b !== 'object' || !BEND_AMTS.includes(+b.amt)) return null;
+    return { amt: +b.amt, kind: BEND_KINDS.some((k) => k[0] === b.kind) ? b.kind : 'hold' };
+  }
+  /** Ce Guitariste peut-il bender (une électrique) ? */
+  const canBend = (r, id) => kindOf(id) === 'guitar' && !!r.mus[id] && guitarOf(id, r).electric;
+  /** Bends automatiques dans le solo du moteur : l'interrupteur du musicien, sinon allumé pour les guitares saturées. */
+  function bendsOn(r, id) {
+    if (!canBend(r, id)) return false;
+    const v = r.mus[id].bends;
+    return typeof v === 'boolean' ? v : !!(GUITARS.find((g) => g[0] === guitarOf(id, r).tok) || [])[3];
+  }
+  function setBends(r, id, on) {
+    if (canBend(r, id)) r.mus[id].bends = !!on;
+  }
+  /**
+   * Bends du solo du moteur : une note longue sur deux est attaquée un ton plus bas et poussée jusqu'à elle ; la note
+   * qui finit une phrase (suivie d'un silence) prend un vibrato. Les autres restent droites.
+   */
+  function autoBends(events) {
+    let long = 0;
+    return events.map((e, i) => {
+      if (!e || !e.notes || e.notes.length !== 1 || e.bend) return e;
+      const nx = events[i + 1];
+      const end = !nx || nx.step >= e.step + e.len + 2;
+      if (e.len >= 6 && end) return { ...e, bend: { amt: 0.5, kind: 'vib' } };
+      if (e.len >= 3 && long++ % 2 === 0) return { ...e, notes: [e.notes[0] - 2], bend: { amt: 1, kind: e.len >= 8 ? 'back' : 'hold' } };
+      return e;
+    });
+  }
+  function applyBends(proj, r) {
+    proj.tracks.forEach((t) => {
+      const id = playerOfTrack(t);
+      if (!id || kindOf(id) !== 'guitar' || roleOf(t) !== 'lead' || !bendsOn(r, id)) return;
+      proj.scenes.forEach((sc) => {
+        const d = sc.data[t.id];
+        if (d && Array.isArray(d.events) && d.events.length) d.events = autoBends(d.events);
+      });
+    });
+  }
   const GTR_SOLO = [['m:solo', 'Solo'], ['m:hook', 'Thème'], ['m:answer', 'Réponse'], ['m:long', 'Tenues longues']];
   /** Familles conseillées par type de scène (★ et modèle), solos compris pour l'électrique. */
   const GTR_PREFS = {
@@ -373,6 +421,7 @@ SS.phoneSong = (() => {
       mus[id] = { on: offAtStart ? x.on === true : x.on !== false, pick: int(x.pick, 0, Math.max(0, sounds(id, style).length - 1), 0) };
       const name = cleanName(x.name);
       if (name && name !== playerLabel(id)) mus[id].name = name;
+      if (kindOf(id) === 'guitar' && typeof x.bends === 'boolean') mus[id].bends = x.bends; // bends dans les solos (sinon : selon la guitare)
     });
     while (PLAYERS.filter((id) => mus[id].on).length > MAX_PLAYERS) mus[[...PLAYERS].reverse().find((id) => mus[id].on)].on = false;
     const pairs = Array.isArray(r.scenes) ? r.scenes.map((s, i) => [s, int(Array.isArray(r.reps) ? r.reps[i] : 1, 1, REPS_MAX, 1)]).filter(([s]) => sceneType(s)).slice(0, 24) : f.scenes.map((s) => [s, 1]);
@@ -712,6 +761,7 @@ SS.phoneSong = (() => {
     SS.bandMix.mixTracks(proj.tracks, levelKeys, sty.band);
     SS.bandMix.mixMaster(proj, sty.band, SS.bandMix.driveFor(sty.preset, sty.band));
     shiftSolo(proj, r);
+    applyBends(proj, r);
     applyAbs(proj, r);
     applyMixer(proj, r);
     proj.groove = { ...(proj.groove || { res: 0, swing: 0.5 }), human: 0.15 };
@@ -1262,7 +1312,8 @@ SS.phoneSong = (() => {
       const same = out.filter((y) => y[0] === st);
       if (same.length >= ABS_MAX[kind] || same.some((y) => y[2] === n)) return;
       const len = Math.max(1, Math.min(STEPS - st, Math.round(+x[1]) || 1));
-      out.push([st, len, n, Math.round(Math.max(0.1, Math.min(1, +x[3] || 0.75)) * 100) / 100]);
+      const b = kind === 'guitar' ? cleanBend(x[4]) : null; // bend d'une note de guitare
+      out.push([st, len, n, Math.round(Math.max(0.1, Math.min(1, +x[3] || 0.75)) * 100) / 100, ...(b ? [b] : [])]);
     });
     out.sort((a, b) => a[0] - b[0] || a[2] - b[2]);
     return { abs: out };
@@ -1279,16 +1330,18 @@ SS.phoneSong = (() => {
         if (kindOf(id) === 'guitar' && roleOf(t) === 'lead') return; // Guitariste : ses notes vont sur la piste de la guitare, la piste du solo se tait
         if (!isAbs(e) || (r.parts && r.parts[sc.sec] && r.parts[sc.sec][id] === 'off')) return;
         const groups = new Map(); // un événement par pas et par durée (un accord)
-        e.abs.forEach(([st, len, n, vel]) => {
-          const k = `${st}|${len}`;
-          if (!groups.has(k)) groups.set(k, { step: st, len, notes: [], vel });
+        const bendOk = canBend(r, id);
+        e.abs.forEach(([st, len, n, vel, bd]) => {
+          const bend = bendOk && bd ? bd : null; // une électrique seulement
+          const k = `${st}|${len}|${bend ? bend.amt + bend.kind : ''}`;
+          if (!groups.has(k)) groups.set(k, { step: st, len, notes: [], vel, ...(bend ? { bend: { ...bend } } : {}) });
           const g = groups.get(k);
           g.notes.push(n);
           g.vel = Math.max(g.vel, vel);
         });
         const bar = [...groups.values()];
         const events = [];
-        for (let b = 0; b < (sc.bars || 1); b++) bar.forEach((g) => events.push({ ...g, step: g.step + b * STEPS, notes: [...g.notes] }));
+        for (let b = 0; b < (sc.bars || 1); b++) bar.forEach((g) => events.push({ ...g, step: g.step + b * STEPS, notes: [...g.notes], ...(g.bend ? { bend: { ...g.bend } } : {}) }));
         sc.data[t.id] = { ...(sc.data[t.id] || {}), events };
       });
     });
@@ -1304,10 +1357,11 @@ SS.phoneSong = (() => {
     if (!partLabel(r, mu, sc).plays) return [];
     const proj = build({ ...r, scenes: [sc], reps: undefined });
     const scene = proj && proj.scenes[0];
-    const t = proj && proj.tracks.find((x) => playerOfTrack(x) === mu);
-    const evs = (scene && t && scene.data[t.id] && scene.data[t.id].events) || [];
+    const evOf = (x) => (scene && x && scene.data[x.id] && scene.data[x.id].events) || [];
+    const mine = proj ? proj.tracks.filter((x) => playerOfTrack(x) === mu) : [];
+    const evs = evOf(mine.find((x) => evOf(x).length) || mine[0]); // Guitariste : la piste du solo quand c'est elle qui joue
     const out = [];
-    evs.filter((ev) => ev.step >= 0 && ev.step < STEPS).forEach((ev) => ev.notes.forEach((n) => out.push([ev.step, Math.max(1, Math.min(STEPS - ev.step, Math.round(ev.len))), n, ev.vel ?? 0.75])));
+    evs.filter((ev) => ev.step >= 0 && ev.step < STEPS).forEach((ev) => ev.notes.forEach((n) => out.push([ev.step, Math.max(1, Math.min(STEPS - ev.step, Math.round(ev.len))), n, ev.vel ?? 0.75, ...(ev.bend ? [ev.bend] : [])])));
     return cleanAbs(out, kindOf(mu)).abs;
   }
   /** Notes de la gamme de la chanson (classes de hauteur, la tonique d'abord). */
@@ -1349,5 +1403,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

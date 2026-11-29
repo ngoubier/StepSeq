@@ -1829,6 +1829,60 @@ SS.audio = (() => {
     });
   }
 
+  /*
+   * Bend de guitare (ev.bend = { amt: tons 0.5 | 1 | 1.5, kind: 'hold' | 'back' | 'vib' }) : la corde poussée
+   * pendant que la note sonne. La hauteur passe par le même paramètre detune que le glide. hold : monte après
+   * l'attaque et tient ; back : monte, tient, puis redescend sur la fin ; vib : vibrato de plus en plus large.
+   */
+  const BEND_KINDS = ['hold', 'back', 'vib'];
+  function bendCurve(b, dur) {
+    const amt = Math.max(0, Math.min(2, +b.amt || 0));
+    const kind = BEND_KINDS.includes(b.kind) ? b.kind : 'hold';
+    const n = Math.max(8, Math.min(400, Math.round(dur * 120)));
+    const c = new Float32Array(n);
+    const start = Math.min(dur * 0.25, 0.12); // la note attaque d'abord
+    const rise = Math.min(0.14, Math.max(0.04, dur * 0.3));
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * dur;
+      if (kind === 'vib') {
+        const depth = (amt > 0 ? Math.min(50, amt * 50) : 30) * Math.min(1, Math.max(0, (x - start) / Math.max(0.05, dur * 0.6)));
+        c[i] = depth * Math.sin(2 * Math.PI * 5.5 * Math.max(0, x - start));
+        continue;
+      }
+      const up = Math.min(1, Math.max(0, (x - start) / rise));
+      const sm = up * up * (3 - 2 * up); // monte doucement, comme la main qui pousse
+      let v = sm;
+      if (kind === 'back') {
+        const back0 = Math.max(start + rise, dur * 0.7);
+        const dn = Math.min(1, Math.max(0, (x - back0) / Math.max(0.04, dur - back0 - 0.01)));
+        v = sm * (1 - dn * dn * (3 - 2 * dn));
+      }
+      c[i] = v * amt * 200; // un ton = 200 cents
+    }
+    return c;
+  }
+  function bendVoice(voice, t, dur, b) {
+    const curve = bendCurve(b, dur);
+    voice.detunes.forEach(({ param, offset }) => {
+      try {
+        param.cancelScheduledValues(t);
+        param.setValueCurveAtTime(curve.map((x) => x + offset), t, dur);
+      } catch (e) {
+        /* paramètre déjà automatisé (glide en cours) : la note reste droite */
+      }
+    });
+  }
+  /** Jeu en direct : la note tenue est poussée de semis demi-tons (0 : relâchée, 3 au plus), en un éclair. */
+  function liveBend(h, semis) {
+    const v = h && h.voice;
+    if (!ctx || !v || !v.alive || !v.detunes) return;
+    const now = ctx.currentTime;
+    v.detunes.forEach(({ param, offset }) => {
+      param.cancelScheduledValues(now);
+      param.setTargetAtTime(offset + Math.max(0, Math.min(3, semis)) * 100, now, 0.015);
+    });
+  }
+
   /** Prépare une note : renvoie { from } (hauteur de départ) ou { legato: voix } si la voix précédente continue. */
   function glidePlan(track, p, midi, t, idx, count) {
     // sans glide, la mémoire n'est tenue que pour les pistes qui ont déjà joué une note glissée (ev.slide)
@@ -2175,6 +2229,7 @@ SS.audio = (() => {
       ? sampleVoice(p, src.buffer, src.rate, time, dur, vel, out, src.loop, midi)
       : synthVoice(p, midi, time, dur, vel, out);
     glideStart(plan, p, voice, idx, midi, t);
+    if (mod && mod.bend && voice) bendVoice(voice, t, Math.max(dur, 0.05), mod.bend);
     return voice; // jeu en direct : la voix est prolongée tant que la touche est tenue
   }
 
@@ -2619,7 +2674,7 @@ SS.audio = (() => {
           // automation du son (track.auto, réglages « voice ») : valeur au pas de la note
           const locks = SS.voiceLocks(track, tick % alen, alen);
           const bauto = baVoice(nst, tt);
-          const nmod = locks || ev.acc || ex || bauto || ev.slide || ev.slideFrom ? { locks, acc: !!ev.acc, accAmt: ev.accAmt, expr: ex || null, bauto, slide: !!ev.slide, slideFrom: !!ev.slideFrom } : null;
+          const nmod = locks || ev.acc || ex || bauto || ev.slide || ev.slideFrom || ev.bend ? { locks, acc: !!ev.acc, accAmt: ev.accAmt, expr: ex || null, bauto, slide: !!ev.slide, slideFrom: !!ev.slideFrom, bend: ev.bend || null } : null;
           for (let j = 0; j < r; j++) {
             const d = j < r - 1 ? sub * 0.9 : Math.max(sub * 0.9, dur - j * sub);
             const v = vv * (ev.notes.length > 1 ? 0.8 : 1) * (j ? 0.85 : 1);
@@ -3447,6 +3502,8 @@ SS.audio = (() => {
     _startTime: () => seq.t0, // pistes jouées depuis leur enregistrement (tests)
     /** Notes tenues (clavier de la façade du Juno, clavier de l'ordinateur, plus tard MIDI) : voir liveNoteOn. */
     liveNoteOn,
+    liveBend,
+    bendCurve,
     liveNoteOff,
     stepAt,
     heardTime,

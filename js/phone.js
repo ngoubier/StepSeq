@@ -455,6 +455,9 @@
       ? (solo ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Choisissez un pas, puis touchez une note : elle tient jusqu’à la suivante. Les notes restent celles que vous tapez.' : m.kind === 'bass' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.'   : m.kind === 'guitar' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Choisissez un pas, puis touchez des notes : une seule pour une ligne ou un solo, plusieurs pour un accord (6 au plus). Les notes restent celles que vous tapez, même là où le motif était un solo.' : m.kind === 'keys' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.' : 'Une mesure de 16 pas, qui se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.')
       : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● la scène tourne en boucle et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat.' : '';
     if (tip) $('#phTip').appendChild(SS.helpTip(tip, S.tab === 'pas' ? 'Pas' : 'Jouer'));
+    if ($('#phBendLbl')) $('#phBendLbl').appendChild(SS.helpTip('La corde poussée pendant que la note sonne : elle monte d’un demi-ton, d’un ton ou d’un ton et demi après l’attaque. « Monte et revient » la fait redescendre sur la fin ; « Vibrato » la fait onduler. La note écrite est celle de départ.', 'Bend'));
+    if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (un ton et demi au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
+    if ($('#phBendsLbl')) $('#phBendsLbl').appendChild(SS.helpTip('Dans les solos et les thèmes joués par le moteur, une note longue sur deux est poussée depuis le ton du dessous, et la fin d’une phrase prend un vibrato.', 'Bends dans les solos'));
     nowLoop();
   }
   /** Bouton M ou S du musicien ouvert. */
@@ -487,6 +490,7 @@
       ...stars.map((id) => row(id, P.motifName(mu, id, r), { star: true, svg: motifSvg(mu, id) })),
       S.allOpen ? `<div class="ph-lbl">Tous les motifs (${all.length})</div>` : `<button class="ph-more" data-act="more">Tous les motifs (${all.length})</button>`,
       ...(S.allOpen ? all.map((id) => row(id, P.motifName(mu, id, r), { svg: motifSvg(mu, id) })) : []),
+      P.canBend(r, mu) ? `<button class="ph-mo ph-bendsw" data-act="bends" aria-pressed="${P.bendsOn(r, mu)}"><span class="t" id="phBendsLbl">Bends dans les solos</span><span class="ph-tg${P.bendsOn(r, mu) ? ' on' : ''}"></span></button>` : '',
     ].join('');
   }
 
@@ -618,7 +622,7 @@
     const steps = cols.map((i) => {
       const here = list.filter((x) => x[0] === i).sort((a, b) => b[2] - a[2]);
       const hold = !here.length && list.some((x) => x[0] < i && x[0] + x[1] > i);
-      return `<button class="ph-ast${i % 4 === 0 ? ' beat' : ''}${hold ? ' hold' : ''}${S.pst === i ? ' sel' : ''}" data-act="pst" data-i="${i}" data-col="${i}" aria-label="Pas ${i + 1}${here.length ? ' : ' + here.map((x) => SS.noteNameFr(x[2])).join(', ') : ''}">${i % 4 === 0 ? `<small>${i / 4 + 1}</small>` : ''}${here.map((x) => `<i>${esc(SS.noteNameFr(x[2]))}</i>`).join('')}</button>`;
+      return `<button class="ph-ast${i % 4 === 0 ? ' beat' : ''}${hold ? ' hold' : ''}${S.pst === i ? ' sel' : ''}" data-act="pst" data-i="${i}" data-col="${i}" aria-label="Pas ${i + 1}${here.length ? ' : ' + here.map((x) => SS.noteNameFr(x[2])).join(', ') : ''}">${i % 4 === 0 ? `<small>${i / 4 + 1}</small>` : ''}${here.map((x) => `<i${x[4] ? ' class="bend"' : ''}>${x[4] ? BEND_MARK[x[4].kind] : ''}${esc(SS.noteNameFr(x[2]))}</i>`).join('')}</button>`;
     }).join('');
     const sel = list.filter((x) => x[0] === S.pst);
     const len = sel.length ? Math.max(...sel.map((x) => x[1])) : null;
@@ -628,8 +632,17 @@
       <div class="ph-achs">${chords.map((c) => `<b style="grid-column:span ${c.n}">${esc(c.name)}</b>`).join('')}</div>
       <div class="ph-asteps" style="--mc:${m.color}">${steps}</div>
       <div class="ph-aedit"><div>Durée<button data-act="kplen" data-d="-1"${len > 1 ? '' : ' disabled'} aria-label="Plus courte">−</button><b>${len ? `${len} pas` : '—'}</b><button data-act="kplen" data-d="1"${len && len < P.STEPS - S.pst ? '' : ' disabled'} aria-label="Plus longue">＋</button></div><div>Force<button data-act="kpvel" data-d="-1"${vel > 0 ? '' : ' disabled'} aria-label="Moins fort">−</button><b>${vel == null ? '—' : VELS[vel][1]}</b><button data-act="kpvel" data-d="1"${vel != null && vel < 2 ? '' : ' disabled'} aria-label="Plus fort">＋</button></div></div>
+      ${P.canBend(r, S.cell.mu) && sel.length ? bendHtml(sel) : ''}
       ${edited ? '<div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button><button class="ph-more" data-act="reset">Revenir au motif</button></div>' : ''}
       <div class="ph-kbwrap" style="--mc:${m.color}">${kbHtml(m.kind, sel.map((x) => x[2]))}</div>`;
+  }
+  /** Bend des notes du pas choisi (guitare électrique) : hauteur (Aucun, ½, 1, 1 ½ ton) et façon (tient, revient, vibrato). */
+  const BEND_MARK = { hold: '↗', back: '↗↘', vib: '〰' };
+  function bendHtml(sel) {
+    const b = (sel.find((x) => x[4]) || [])[4] || null;
+    const amts = [[0, 'Aucun'], [0.5, '½ ton'], [1, '1 ton'], [1.5, '1 ½']].map(([a, l]) => `<button data-act="kpbend" data-a="${a}" class="${(b ? b.amt : 0) === a ? 'on' : ''}">${l}</button>`).join('');
+    const kinds = P.BEND_KINDS.map(([k, l]) => `<button data-act="kpbk" data-k="${k}" class="${b && b.kind === k ? 'on' : ''}"${b ? '' : ' disabled'}>${l}</button>`).join('');
+    return `<div class="ph-bend"><div class="ph-lbl" id="phBendLbl">Bend</div><div class="ph-seg ph-seg4">${amts}</div><div class="ph-seg ph-seg3">${kinds}</div></div>`;
   }
   const noteTrack = () => padTracks().find((x) => x.band && P.playerOfTrack(x) === S.cell.mu && x.type !== 'drum');
   /** Charge d'avance les échantillons des 16 pads affichés : le premier toucher d'une note n'attend pas son fichier. */
@@ -638,6 +651,32 @@
     if (!t) return;
     const { top, bottom } = padsOf(kind);
     SS.audio.preparePreview(t, [...top, ...bottom].map((p) => p.n)).catch(() => {});
+  }
+  /** Fait entendre les notes d'un pas avec leur bend (au moins une demi-seconde). */
+  function previewBend(notes) {
+    const t = noteTrack();
+    if (!t || !notes.length) return;
+    SS.audio.ensureCtx();
+    quietLater();
+    const dur = Math.max(0.6, (notes[0][1] * 60) / (S.recipe.tempo * 4));
+    notes.forEach((x) => {
+      const h = SS.audio.liveNoteOn(t, x[2], x[3]);
+      if (!h) return;
+      const bend = x[4];
+      const t0 = performance.now();
+      const tick = () => {
+        const s = (performance.now() - t0) / 1000;
+        if (s >= dur) return SS.audio.liveNoteOff(t, h);
+        if (bend) SS.audio.liveBend(h, bendAt(bend, s, dur));
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  /** Hauteur du bend (demi-tons) au temps s d'une note de durée dur : la courbe du moteur audio. */
+  function bendAt(bend, s, dur) {
+    const c = SS.audio.bendCurve(bend, dur);
+    return c[Math.min(c.length - 1, Math.round((s / dur) * (c.length - 1)))] / 100;
   }
   /** Joue une note (ou un accord) avec le son du musicien ouvert. */
   function previewNote(n, dur = 0.5) {
@@ -675,7 +714,8 @@
   }
   function jouerAbsHtml(m) {
     const chord = curChord();
-    return `<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>
+    const gauge = P.canBend(S.recipe, S.cell.mu) ? '<div class="ph-bendg"><span id="phBendG">Bend</span><div class="bar"><i id="phBendNow"></i></div></div>' : '';
+    return `<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${gauge}
       <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false })}</div>
       <div class="ph-row"><button class="ph-rec${S.rec ? ' on' : ''}" data-act="rec" aria-label="${S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer'}">●</button><button class="ph-more" data-act="clear">Effacer</button></div>`;
   }
@@ -691,7 +731,8 @@
     keysAwake = Date.now();
     const t = noteTrack();
     SS.audio.ensureCtx();
-    const held = { b, t, n, h: t ? SS.audio.liveNoteOn(t, n, 0.8) : null, st: null };
+    const held = { b, t, n, h: t ? SS.audio.liveNoteOn(t, n, 0.8) : null, st: null, y0: e.clientY, bend: 0, top: 0 };
+    if (P.canBend(S.recipe, S.cell.mu)) b.setPointerCapture && b.setPointerCapture(e.pointerId); // guitare électrique : le doigt qui monte pousse la corde
     liveKeys.set(e.pointerId, held);
     if (!S.rec) return;
     const st = heardStep();
@@ -700,6 +741,17 @@
     saveAbs(putNote(absNow(), held.st, n, { toggle: false }), { relaunch: false });
     S.recDirty = true;
   });
+  /** Guitare électrique, Jouer : le doigt qui monte sur le pad tenu pousse la corde (48 px = 1 ton, 1 ton ½ au plus). */
+  document.addEventListener('pointermove', (e) => {
+    const held = liveKeys.get(e.pointerId);
+    if (!held || !held.h || !P.canBend(S.recipe, S.cell.mu)) return;
+    const semis = Math.max(0, Math.min(3, ((held.y0 - e.clientY) / 48) * 2));
+    held.bend = semis;
+    held.top = Math.max(held.top, semis);
+    SS.audio.liveBend(held.h, semis);
+    const g = $('#phBendNow');
+    if (g) g.style.width = `${(semis / 3) * 100}%`;
+  });
   /** Doigt levé : la note s'arrête ; en enregistrement, sa durée devient le temps tenu (en pas). */
   const liveKeys = new Map(); // doigt (pointerId) → note tenue
   function liftKey(e) {
@@ -707,6 +759,7 @@
     if (!held) return;
     liveKeys.delete(e.pointerId);
     held.b.classList.remove('hit');
+    if ($('#phBendNow')) $('#phBendNow').style.width = '0';
     if (held.t && held.h) SS.audio.liveNoteOff(held.t, held.h);
     keysAwake = Date.now();
     if (held.st == null || !S.rec) return;
@@ -715,8 +768,13 @@
     const len = Math.max(1, Math.min(P.STEPS - held.st, Math.round((((now - held.st) % P.STEPS) + P.STEPS) % P.STEPS)));
     const list = absNow();
     const x = list.find((y) => y[0] === held.st && y[2] === held.n);
-    if (!x || x[1] === len) return;
+    if (!x) return;
+    // bend joué : arrondi à ½, 1 ou 1 ½ ton ; revenu en bas avant de lever le doigt = « monte et revient »
+    const amt = Math.round(Math.min(3, held.top)) / 2;
+    const bend = amt >= 0.5 && P.canBend(S.recipe, S.cell.mu) ? { amt, kind: held.bend < held.top / 3 ? 'back' : 'hold' } : null;
+    if (x[1] === len && !bend) return;
     x[1] = len;
+    if (bend) x[4] = bend;
     saveAbs(list, { relaunch: false });
   }
   document.addEventListener('pointerup', liftKey);
@@ -1456,6 +1514,22 @@
       if (at.length) previewNote(at, 0.45);
       return renderPart();
     }
+    if (act === 'bends') {
+      P.setBends(S.recipe, S.cell.mu, !P.bendsOn(S.recipe, S.cell.mu));
+      renderPart();
+      return playDraft(S.cell.sc); // la scène en boucle, avec ou sans bends
+    }
+    if (act === 'kpbend' || act === 'kpbk') {
+      // bend des notes du pas choisi (toutes celles du pas)
+      const list = absNow();
+      const cur = (list.find((x) => x[0] === S.pst && x[4]) || [])[4] || null;
+      const a = act === 'kpbend' ? +b.dataset.a : cur ? cur.amt : 1;
+      const bend = a ? { amt: a, kind: act === 'kpbk' ? b.dataset.k : cur ? cur.kind : 'hold' } : null;
+      const out = list.map((x) => (x[0] === S.pst ? [x[0], x[1], x[2], x[3], ...(bend ? [bend] : [])] : x));
+      saveAbs(out);
+      previewBend(out.filter((x) => x[0] === S.pst));
+      return renderPart();
+    }
     if (['kpoct', 'kpdel', 'kplen', 'kpvel'].includes(act)) {
       const kind = P.kindOf(S.cell.mu);
       if (act === 'kpoct') {
@@ -1467,11 +1541,11 @@
         if (act === 'kpdel') list = list.filter((x) => x[0] !== i);
         else if (act === 'kplen') {
           const next = kind === 'bass' || kind === 'horns' ? list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), P.STEPS) : P.STEPS;
-          list = list.map((x) => (x[0] === i ? [i, Math.max(1, Math.min(next - i, x[1] + +b.dataset.d)), x[2], x[3]] : x));
+          list = list.map((x) => (x[0] === i ? [i, Math.max(1, Math.min(next - i, x[1] + +b.dataset.d)), x[2], x[3], ...x.slice(4)] : x));
         } else {
           const at = list.filter((x) => x[0] === i);
           const v = VELS[Math.max(0, Math.min(2, velIdx(Math.max(...at.map((x) => x[3]))) + +b.dataset.d))][0];
-          list = list.map((x) => (x[0] === i ? [x[0], x[1], x[2], v] : x));
+          list = list.map((x) => (x[0] === i ? [x[0], x[1], x[2], v, ...x.slice(4)] : x));
         }
         saveAbs(list);
       }

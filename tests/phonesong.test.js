@@ -595,3 +595,30 @@ test('Guitariste : notes écrites au pas (une ligne ou des accords), même à la
   const back = P.clean(JSON.parse(JSON.stringify(r)));
   assert.equal(P.editOf(back, 'guitar', 'bridge').abs.length, 3);
 });
+
+test('Guitariste : bends (notes écrites des électriques, solo du moteur)', () => {
+  const r = { ...P.fresh(), scenes: ['verse', 'bridge'] };
+  P.addPlayer(r, 'guitar');
+  P.addPlayer(r, 'guitar');
+  P.setPick(r, 'guitar2', P.sounds('guitar2', r).findIndex((s) => s.tok === 'gm_overdriven_guitar'));
+  assert.equal(P.canBend(r, 'guitar'), false, 'la folk ne bende pas');
+  assert.equal(P.bendsOn(r, 'guitar2'), true, 'saturée : bends du solo allumés d’office');
+  P.setEdit(r, 'guitar2', 'verse', { abs: [[0, 4, 76, 0.8, { amt: 1, kind: 'back' }], [4, 4, 74, 0.8, { amt: 3 }], [8, 4, 72, 0.8]] });
+  assert.deepEqual(P.editOf(r, 'guitar2', 'verse').abs.map((x) => x[4] || null), [{ amt: 1, kind: 'back' }, null, null], 'bend inconnu oublié');
+  const proj = P.build(r);
+  const [gt, lead] = proj.tracks.filter((t) => P.playerOfTrack(t) === 'guitar2');
+  const ev = (sc, t) => (proj.scenes.find((x) => x.sec === sc).data[t.id] || {}).events || [];
+  assert.deepEqual(ev('verse', gt)[0].bend, { amt: 1, kind: 'back' });
+  assert.equal(ev('verse', gt)[1].bend, undefined);
+  const solo = ev('bridge', lead);
+  assert.ok(solo.some((e) => e.bend && e.bend.amt === 1), 'le solo du moteur pousse des notes');
+  // interrupteur éteint : le solo reste droit
+  P.setBends(r, 'guitar2', false);
+  const p2 = P.build(r);
+  const lead2 = p2.tracks.filter((t) => P.playerOfTrack(t) === 'guitar2')[1];
+  assert.ok(p2.scenes.find((x) => x.sec === 'bridge').data[lead2.id].events.every((e) => !e.bend));
+  assert.equal(P.clean(JSON.parse(JSON.stringify(r))).mus.guitar2.bends, false);
+  // autoBends : une note longue sur deux part un ton plus bas, la fin de phrase vibre
+  const out = P.autoBends([{ step: 0, len: 4, notes: [72] }, { step: 4, len: 4, notes: [74] }, { step: 8, len: 6, notes: [76] }]);
+  assert.deepEqual(out.map((e) => [e.notes[0], e.bend && e.bend.kind]), [[70, 'hold'], [74, undefined], [76, 'vib']]);
+});
