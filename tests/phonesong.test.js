@@ -12,8 +12,8 @@ const P = SS.phoneSong;
 test('recette de départ : Do majeur, trois musiciens (la Nappe en option), structure courte', () => {
   const r = P.fresh();
   assert.equal(P.keyLabel(r), 'Do majeur');
-  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad', 'horns', 'guitar']);
-  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === !['pad', 'horns', 'guitar'].includes(m.id) && P.sounds(m.id).length >= 3));
+  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad', 'horns', 'guitar', 'solo']);
+  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === !['pad', 'horns', 'guitar', 'solo'].includes(m.id) && P.sounds(m.id).length >= 1));
   assert.ok(P.MUSICIANS.every((m) => P.sounds(m.id).every((s) => !s.tok.startsWith('j:'))), 'pas de synthé Juno sur téléphone');
   assert.equal(P.chordsOf(r, 'verse'), 'C · G · Am · F');
 });

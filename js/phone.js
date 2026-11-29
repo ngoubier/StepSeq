@@ -177,6 +177,8 @@
     pad: '<path d="M3 12c4-5 8-5 13 0s9 5 13 0M3 20c4-5 8-5 13 0s9 5 13 0"/>',
     horns: '<path d="M2 14.5h3M5 13v3M5 14.5h15M5 17.5h15M20 13l9-5v16l-9-5zM9 14.5V10M13 14.5V10M17 14.5V10M8 9.5h2M12 9.5h2M16 9.5h2M8 17.5c0 4.5 9 4.5 9 0"/>',
     guitar: '<path d="M19.5 12.5L25 7M23.5 5.5l3-3 3 3-3 3zM24 2l1 1M27 1l1 1M29 5l1 1M28 8l1 1M13 13c-1.6-1.4-4.2-1-5.3.9L6.6 16c-2.4.2-4.6 2-4.6 4.8C2 25 7 30 11.2 30c2.8 0 4.6-2.2 4.8-4.6l2.1-1.1c1.9-1.1 2.3-3.7.9-5.3zM9 23l-2-2M14.5 17.5l-3 3"/><circle cx="12" cy="20" r="1.6"/>',
+    // flûte traversière : le tube, l'embouchure, les clés
+    solo: '<path d="M3 24L25 6l3 3L6 27zM8.5 20.5l1.5 1.5M12 17.5l1.5 1.5M15.5 14.5l1.5 1.5M19 11.5l1.5 1.5"/><circle cx="22.5" cy="10" r="1.3"/>',
   };
   const icon = (m) => `<svg class="ph-ico" viewBox="0 0 32 32" aria-hidden="true">${ICONS[m.kind || m.id] || ''}</svg>`;
 
@@ -199,7 +201,7 @@
   /* ---------- Feuille « Son de … » : les sons d'un musicien par familles, ▶ pour écouter ---------- */
   const TAGS = { rec: 'enregistré', syn: 'synthé', gm: 'GM' };
   const tagHtml = (tag) => (TAGS[tag] ? `<em class="ph-tag ${tag}">${TAGS[tag]}</em>` : '');
-  const OF = { drums: 'de la ', bass: 'de la ', keys: 'du ', pad: 'de la ', horns: 'des ', guitar: 'du ' };
+  const OF = { drums: 'de la ', bass: 'de la ', keys: 'du ', pad: 'de la ', horns: 'des ', guitar: 'du ', solo: 'du ' };
   /** Ouvre (ou redessine) la feuille des sons du musicien id, sur la famille fam (sinon celle du son choisi). */
   function sndSheet(id, fam) {
     const r = S.recipe;
@@ -289,7 +291,7 @@
       btn().textContent = '…';
     }
     SS.audio.ensureCtx();
-    const plan = sndPlan(kind, r, tracks, id);
+    const plan = sndPlan(kind, r, tracks, P.sounds(id, r)[i].tok);
     try {
       await Promise.all(tracks.map((t) => SS.audio.preparePreview(t, t.type === 'drum' ? undefined : plan.notesOf(t)).catch(() => {})));
     } catch (e) {
@@ -307,7 +309,7 @@
     quietLater();
   }
   /** Ce que joue l'écoute : { hits: [[piste, pas, notes, durée en pas]], steps, notesOf(piste) }. */
-  function sndPlan(kind, r, tracks, id) {
+  function sndPlan(kind, r, tracks, tok) {
     const t = r.tonic;
     const third = r.mode === 'minor' ? 3 : 4;
     const triad = (root) => [root, root + third, root + 7];
@@ -336,10 +338,9 @@
       add(g, 12, [...ch, ch[0] + 12], 6);
       return { hits, steps: 18, notesOf: () => [...ch, ch[0] + 12] };
     }
-    if (kind === 'horns') {
-      const h = P.hornOf(id, r);
-      if (h.solo) {
-        const root = mid + P.soloShift(h.inst);
+    if (kind === 'horns' || kind === 'solo') {
+      if (kind === 'solo' || tok.startsWith('s:')) {
+        const root = mid + (kind === 'solo' ? SS.phoneSounds.soloReg(tok) : P.soloShift(tok.slice(2)));
         const ph = [[0, root + 7, 2], [2, root + 12, 2], [4, root + third + 12, 4], [10, root + 7, 2], [12, root + 12, 6]];
         ph.forEach(([s, n, l]) => add(tracks[0], s, [n], l));
         return { hits, steps: 18, notesOf: () => ph.map((x) => x[1]) };
@@ -616,7 +617,7 @@
       if (mu === 'drums') return drumSvg(id);
       if (mu === 'bass') return SS.bassMotifs.svg(id, P.STEPS);
       if (mu === 'pad') return SS.padMotifs.svg(id);
-      if (mu === 'horns' || mu === 'guitar') return '';
+      if (mu === 'horns' || mu === 'guitar' || mu === 'solo') return '';
       return SS.keyboardist.svg(id);
     } catch (e) {
       return '';
@@ -631,7 +632,7 @@
     const scBars = P.barsOf(sc, S.recipe);
     $('#phTop .ph-title').insertAdjacentHTML('afterend', `<span class="ph-scbars">${scBars} mesure${scBars > 1 ? 's' : ''}</span>`);
     S.page = Math.min(S.page, PPB() * loopN() - 1);
-    const solo = m.kind === 'horns' && P.hornOf(mu, S.recipe).solo; // Cuivres soliste : une note à la fois, au clavier de pads
+    const solo = m.kind === 'solo' || (m.kind === 'horns' && P.hornOf(mu, S.recipe).solo); // Soliste, Cuivres soliste : une note à la fois, au clavier de pads
     const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
     if (motifsOnly) S.tab = 'motifs';
     const tabs = [['motifs', 'Motifs'], ['pas', 'Pas'], ['jouer', 'Jouer']].map(([id, l]) => `<button data-act="tab" data-tab="${id}" class="${S.tab === id ? 'on' : ''}"${motifsOnly && id !== 'motifs' ? ' disabled' : ''}>${l}</button>`).join('');
@@ -823,11 +824,12 @@
   function kbOf(kind) {
     S.kb = S.kb || { oct: {} };
     const inst = kind === 'horns' ? P.hornOf(S.cell.mu, S.recipe).inst : null;
-    const key = inst ? 'horns:' + inst : kind;
+    const lead = kind === 'solo' || !!inst;
+    const key = inst ? 'horns:' + inst : kind === 'solo' ? `solo:${S.cell.mu}:${P.leadShift(S.cell.mu, S.recipe)}` : kind;
     if (S.kb.oct[key] == null) {
       const t = S.recipe.tonic;
       // guitare : autour du Do3 ; soliste des Cuivres : l'octave de la trompette décalée du registre de son instrument
-      S.kb.oct[key] = kind === 'bass' ? (t >= 9 ? 1 : 2) : kind === 'guitar' ? (t >= 7 ? 2 : 3) : (t >= 7 ? 3 : 4) + (inst ? Math.round(P.soloShift(inst) / 12) : 0);
+      S.kb.oct[key] = kind === 'bass' ? (t >= 9 ? 1 : 2) : kind === 'guitar' ? (t >= 7 ? 2 : 3) : (t >= 7 ? 3 : 4) + (lead ? Math.round(P.leadShift(S.cell.mu, S.recipe) / 12) : 0);
     }
     return { oct: S.kb.oct[key], key };
   }
@@ -932,7 +934,7 @@
   function putNote(list, i, n, { toggle = true } = {}) {
     const kind = P.kindOf(S.cell.mu);
     const at = list.filter((x) => x[0] === i);
-    const len0 = at.length ? at[0][1] : kind === 'bass' || kind === 'horns' ? 2 : 4;
+    const len0 = at.length ? at[0][1] : kind === 'bass' || kind === 'horns' || kind === 'solo' ? 2 : 4;
     const vel0 = at.length ? at[0][3] : 0.75;
     if (kind === 'keys' || kind === 'guitar') {
       if (at.some((x) => x[2] === n)) return toggle ? list.filter((x) => !(x[0] === i && x[2] === n)) : list;
@@ -948,7 +950,7 @@
     const kind = P.kindOf(S.cell.mu);
     previewNote(n, 0.45);
     saveAbs(putNote(absNow(), S.pst, n));
-    if ((kind === 'bass' || kind === 'horns') && S.pst < LS() - 1) {
+    if ((kind === 'bass' || kind === 'horns' || kind === 'solo') && S.pst < LS() - 1) {
       S.pst++;
       S.page = Math.floor(S.pst / PG());
       S.follow = false;
@@ -2113,7 +2115,7 @@
         const i = S.pst;
         if (act === 'kpdel') list = list.filter((x) => x[0] !== i);
         else if (act === 'kplen') {
-          const next = kind === 'bass' || kind === 'horns' ? list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), LS()) : LS();
+          const next = kind === 'bass' || kind === 'horns' || kind === 'solo' ? list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), LS()) : LS();
           list = list.map((x) => (x[0] === i ? [i, Math.max(1, Math.min(next - i, x[1] + +b.dataset.d)), x[2], x[3], ...x.slice(4)] : x));
         } else {
           const at = list.filter((x) => x[0] === i);

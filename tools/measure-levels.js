@@ -50,7 +50,7 @@ Object.entries(hornMid).forEach(([tok, m]) => inst.set(`horns|${tok}|mono`, { ro
 SS.phoneSong.STYLES.forEach((st) => {
   const P = SS.phoneSong;
   const r = P.fresh(st.id);
-  ['drums', 'bass', 'keys', 'pad', 'guitar'].forEach((id) =>
+  ['drums', 'bass', 'keys', 'pad', 'guitar', 'solo'].forEach((id) =>
     P.sounds(id, r).forEach((_, i) =>
       P.soundTrackOpts(r, id, i).forEach((o) => {
         if (!o.levelKey) return;

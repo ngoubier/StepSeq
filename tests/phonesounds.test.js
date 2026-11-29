@@ -9,7 +9,7 @@ globalThis.window = globalThis;
 ['library.js', 'dirt.js', 'sample-tuning.js', 'vsco.js', 'libre.js', 'sounds.js', 'catalog.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesounds.js', 'phonesong.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const P = SS.phoneSong;
-const KINDS = ['drums', 'bass', 'keys', 'pad', 'horns', 'guitar'];
+const KINDS = ['drums', 'bass', 'keys', 'pad', 'horns', 'guitar', 'solo'];
 
 test('chaque son des familles existe (kit de batterie ou instrument du catalogue), sans Juno', () => {
   Object.entries(SS.phoneSounds.FAMS).forEach(([kind, fams]) => fams.forEach(([, , toks]) => toks.forEach((tok) => {
@@ -29,7 +29,7 @@ test('beaucoup plus de sons, ceux du style d’abord et à leur place d’avant'
   }));
   const r = P.fresh('pop');
   const n = Object.fromEntries(KINDS.map((k) => [k, P.sounds(k, r).length]));
-  assert.ok(n.drums >= 30 && n.bass >= 40 && n.keys >= 45 && n.pad >= 35 && n.guitar >= 15 && n.horns >= 18, JSON.stringify(n));
+  assert.ok(n.drums >= 30 && n.bass >= 40 && n.keys >= 45 && n.pad >= 35 && n.guitar >= 15 && n.horns >= 18 && n.solo >= 40, JSON.stringify(n));
   // les Cuivres gardent leurs trois premiers solistes à la même place
   assert.deepEqual(P.sounds('horns', r).filter((s) => s.tok.startsWith('s:')).map((s) => s.tok).slice(0, 3), ['s:tp', 's:st', 's:tb']);
 });
@@ -40,7 +40,7 @@ test('familles de la feuille : ★ Style en tête, chaque son dans une famille, 
     KINDS.forEach((k) => {
       const list = P.sounds(k, r);
       const fams = P.soundFamilies(k, r);
-      if (!['horns', 'guitar'].includes(k)) assert.equal(fams[0].id, 'style', k);
+      if (!['horns', 'guitar', 'solo'].includes(k)) assert.equal(fams[0].id, 'style', k);
       const seen = new Set(fams.filter((f) => f.id !== 'style').flatMap((f) => f.idx));
       assert.equal(seen.size, list.length, `${st.id} ${k} : un son sans famille`);
       assert.ok(fams.every((f) => f.idx.every((i) => list[i])));
@@ -108,9 +108,41 @@ test('chaque son proposé a son niveau mesuré (mixage automatique)', () => {
   const miss = [];
   P.STYLES.forEach((st) => {
     const r = P.fresh(st.id);
-    ['drums', 'bass', 'keys', 'pad', 'guitar'].forEach((id) => P.sounds(id, r).forEach((_, i) => P.soundTrackOpts(r, id, i).forEach((o) => {
+    ['drums', 'bass', 'keys', 'pad', 'guitar', 'solo'].forEach((id) => P.sounds(id, r).forEach((_, i) => P.soundTrackOpts(r, id, i).forEach((o) => {
       if (!(o.type === 'drum' ? L.drum : L.inst)[o.levelKey]) miss.push(o.levelKey);
     })));
   });
   assert.deepEqual([...new Set(miss)], []);
+});
+
+test('Soliste : 7e musicien, mélodie du moteur jouée par l’instrument choisi, dans son registre', () => {
+  const r = P.fresh('latin');
+  assert.equal(P.addPlayer(r, 'solo'), 'solo');
+  assert.equal(P.sounds('solo', r)[0].tok, 'vsco_flute', 'la flûte d’abord en Latino');
+  assert.equal(P.sounds('solo', P.fresh('dance'))[0].tok, 'syn_swlead');
+  assert.deepEqual(P.motifs('solo', r), ['solo', 'hook', 'answer', 'riff', 'long', 'rise']);
+  assert.equal(P.planPart('solo', 'bridge', r).id, 'solo');
+  assert.equal(P.planPart('solo', 'verse', r).id, null);
+  const p = P.build(r);
+  const t = p.tracks.find((x) => x.band && x.band.musician === 'x8');
+  assert.equal(t.instrument, 'vsco_flute');
+  assert.equal(P.playerOfTrack(t), 'solo');
+  const notes = (tr, pr) => pr.scenes.flatMap((sc) => ((sc.data[tr.id] && sc.data[tr.id].events) || []).flatMap((e) => e.notes));
+  const flute = notes(t, p);
+  assert.ok(flute.length > 10, 'il joue');
+  // basson : la même mélodie une octave plus bas
+  P.setPick(r, 'solo', P.sounds('solo', r).findIndex((s) => s.tok === 'vsco_bassoon'));
+  assert.equal(P.leadShift('solo', r), -12);
+  const p2 = P.build(r);
+  const t2 = p2.tracks.find((x) => x.band && x.band.musician === 'x8');
+  assert.equal(t2.instrument, 'vsco_bassoon');
+  assert.deepEqual(notes(t2, p2), flute.map((n) => n - 12));
+  // un second Soliste, et des notes écrites au doigt
+  assert.equal(P.addPlayer(r, 'solo'), 'solo2');
+  P.setEdit(r, 'solo2', 'verse', { abs: [[0, 4, 72, 0.8], [0, 4, 76, 0.8], [8, 4, 74, 0.8]] });
+  assert.deepEqual(P.editOf(r, 'solo2', 'verse').abs.map((x) => x[2]), [72, 74], 'une note à la fois');
+  const p3 = P.build(r);
+  const t3 = p3.tracks.find((x) => x.band && x.band.musician === 'x9');
+  const v = p3.scenes.find((sc) => sc.sec === 'verse');
+  assert.deepEqual(v.data[t3.id].events.slice(0, 2).map((e) => e.notes), [[72], [74]]);
 });

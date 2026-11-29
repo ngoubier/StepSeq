@@ -52,7 +52,24 @@ window.SS = window.SS || {};
       ['elec', 'Électriques', w('libre_guitar_jazz gm_electric_guitar_clean gm_electric_guitar_jazz gm_electric_guitar_muted gm_overdriven_guitar gm_distortion_guitar')],
       ['pince', 'Cordes pincées', w('vsco_harp vcsl_strumstick vcsl_dantranh vcsl_psaltery_pluck gm_banjo gm_sitar gm_koto')],
     ],
+    // Soliste : la mélodie du moteur (js/melody.js), une note à la fois
+    solo: [
+      ['bois', 'Bois', w(`vsco_flute vsco_piccolo vsco_oboe vsco_clarinet vsco_bassoon vcsl_recorder_soprano_sus vcsl_recorder_alto_sus
+        vcsl_recorder_alto_vib vcsl_recorder_tenor_sus vcsl_ocarina vcsl_ocarina_vib gm_pan_flute gm_shakuhachi gm_english_horn gm_whistle`)],
+      ['sax', 'Saxos', w('libre_sax_alto libre_sax_tenor libre_sax_bari vcsl_sax_vib vcsl_saxello_vib gm_soprano_sax')],
+      ['cordes', 'Cordes', w('vsco_violin_solo gm_violin gm_cello gm_fiddle')],
+      ['harmonica', 'Harmonica', w('vcsl_harmonica vcsl_harmonica_vib vcsl_super64 vcsl_super64_vib gm_accordion')],
+      ['syn', 'Synthé', w(`syn_swlead syn_sqlead syn_monolead syn_trancelead syn_whistle syn_acidlead syn_screamer syn_sine syn_triangle
+        syn_bllead syn_axelf syn_luckyman syn_popcorn syn_oxygene4 syn_sandstorm syn_chariotslead gm_lead_1_square gm_lead_2_sawtooth
+        gm_lead_3_calliope gm_lead_6_voice`)],
+    ],
   };
+  /*
+   * Registre d'un instrument du Soliste (demi-tons ajoutés à la mélodie, écrite dans le registre de la trompette) :
+   * une octave plus haut pour le piccolo, plus bas pour les graves (basson, sax ténor et baryton, violoncelle).
+   */
+  const SOLO_REG = { vsco_piccolo: 12, vsco_bassoon: -12, libre_sax_tenor: -12, libre_sax_bari: -12, gm_cello: -12 };
+  const soloReg = (tok) => SOLO_REG[tok] || 0;
   /** Jetons des familles d'un musicien, dans l'ordre des familles, sans doublon. */
   const allOf = (kind) => [...new Set((FAMS[kind] || []).flatMap((f) => f[2]))];
 
@@ -104,5 +121,5 @@ window.SS = window.SS || {};
     return { label: e.name, detail, tag: e.src === 'syn' ? 'syn' : e.src === 'gm' ? 'gm' : e.src === 'smp' ? 'rec' : '' };
   }
 
-  SS.phoneSounds = { FAMS, allOf, info, kitInfo };
+  SS.phoneSounds = { FAMS, allOf, info, kitInfo, soloReg };
 })();
