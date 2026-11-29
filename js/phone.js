@@ -809,7 +809,7 @@
    * Pencher le téléphone (Jouer) : un effet par musicien (P.tiltOf), Filtre en penchant vers soi ou au loin, Vibrato
    * à gauche ou à droite (js/phonetilt.js). Le geste s'entend pendant qu'on joue, il n'est pas enregistré.
    */
-  const tilt = { on: false, mu: null, x: 0, none: false, tracks: new Map(), timer: null };
+  const tilt = { on: false, mu: null, x: 0, none: false, tracks: new Map(), timer: null, loop: null };
   const TILT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(-18 12 12)"/><path d="M3 18c1.5 1.8 3.5 3 6 3.3M21 6c-1.5-1.8-3.5-3-6-3.3"/></svg>';
   function tiltBtnHtml() {
     if (tilt.none || !SS.phoneTilt || !SS.phoneTilt.supported()) return '';
@@ -829,6 +829,11 @@
     tilt.tracks.clear();
     liveKeys.forEach((held) => SS.audio.liveVibrato(held.h, 0));
     pedal.notes.forEach((held) => SS.audio.liveVibrato(held.h, 0));
+    const ctl = tilt.loop && tilt.loop.ctl;
+    if (ctl) {
+      ctl.tone(0);
+      ctl.vib(0);
+    }
     tilt.x = 0;
     tiltGauge();
   }
@@ -845,12 +850,54 @@
     g.style.left = `${tilt.x < 0 ? 50 + 50 * tilt.x : 50}%`;
     g.style.width = `${50 * Math.abs(tilt.x)}%`;
   }
-  /** Relevé de l'inclinaison : le son du musicien suit. */
+  /**
+   * La scène en boucle est un seul son déjà mixé (js/prelisten.js) : pour que le geste agisse aussi sur ce que le
+   * musicien y joue (ses notes du Pas, son motif), on calcule à part le reste du groupe et le musicien seul, puis la
+   * boucle passe sur ces deux sons, sans s'arrêter (SS.phonePlayer : layers). Renvoie le réglage, ou null en attendant.
+   */
+  function tiltLoop() {
+    const pp = play;
+    const mu = S.cell.mu;
+    if (!pp || pp.id !== DRAFT || pp.live || !pp.scene || pp.calc != null || !pp.sec) return null;
+    if (tilt.loop && tilt.loop.play === pp && tilt.loop.mu === mu) return tilt.loop.ctl && tilt.loop.ctl.alive() ? tilt.loop.ctl : null;
+    const { mute, solo } = S.mix;
+    if (mute.includes(mu) || (solo.length && !solo.includes(mu))) return null; // le musicien ne s'entend pas
+    const me = (tilt.loop = { play: pp, mu, ctl: null });
+    const others = solo.filter((x) => x !== mu);
+    const backMix = solo.length && !others.length ? { mute: [...P.PLAYERS], solo: [] } : { mute: [...mute, mu], solo: others };
+    const part = (mix) => {
+      const proj = P.listenMix(P.build(S.recipe, { id: 'telephone', title: 'Écoute' }), mix);
+      const sc = proj && proj.scenes.find((x) => x.sec === pp.sec);
+      if (!sc) return Promise.resolve(null);
+      proj.playMode = 'song';
+      SS.loadScene(proj, sc.id, { commit: false });
+      return SS.preListen.render(proj, 'scene', 0, { signal: pp.ctrl.signal, ctx: player().ctx, fed: () => {}, sampleRate: RATE });
+    };
+    const alive = () => play === pp && tilt.loop === me && !pp.ctrl.signal.aborted;
+    part(backMix)
+      .then((back) => (alive() ? part({ mute: [], solo: [mu] }).then((stem) => [back, stem]) : null))
+      .then((r) => {
+        if (!r || !alive()) return;
+        me.ctl = player().layers(r[0], r[1]);
+        if (me.ctl && tilt.on) onTilt.last && onTilt(onTilt.last);
+      })
+      .catch((e) => {
+        if (!pp.ctrl.signal.aborted) console.warn('pencher : boucle à part', e);
+      });
+    return null;
+  }
+  /** Relevé de l'inclinaison : le son du musicien suit (pads, notes tenues et scène en boucle). */
   function onTilt({ fb, lr }) {
+    onTilt.last = { fb, lr };
     if (!tilt.on || view() !== 'partie' || S.tab !== 'jouer' || S.cell.mu !== tilt.mu) return;
     const vib = P.tiltOf(S.recipe, S.cell.mu) === 'vib';
     tilt.x = vib ? lr : fb;
     tiltGauge();
+    const ctl = tiltLoop();
+    if (ctl) {
+      ctl.tone(vib ? 0 : tilt.x);
+      ctl.vib(vib ? Math.abs(tilt.x) : 0);
+    }
     if (vib) {
       const a = Math.abs(tilt.x);
       liveKeys.forEach((held) => SS.audio.liveVibrato(held.h, a));

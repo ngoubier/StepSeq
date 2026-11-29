@@ -76,7 +76,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   permission au premier toucher) fait bouger le son quand on penche le téléphone, à partir de la position du moment :
   **Filtre** (penché au loin, le son s'ouvre ; vers soi, il se ferme) ou **Vibrato** (penché à gauche ou à droite, la
   note tenue ondule), un effet par musicien rangé dans la chanson (`mus[id].tilt`, js/phonetilt.js ; moteur :
-  `liveTone`, `liveVibrato`). Le geste s'entend mais ne s'enregistre pas ; Pencher s'éteint quand on quitte Jouer.
+  `liveTone`, `liveVibrato`). Le geste agit aussi sur la scène en boucle (ce que le musicien y joue, notes du Pas comprises : le reste du groupe et le musicien sont alors calculés à part, `layers` de js/phoneplayer.js). Il s'entend mais ne s'enregistre pas ; Pencher s'éteint quand on quitte Jouer.
 - La chanson est construite par le moteur de l'assistant (plan « Créer de zéro ») et rangée dans « Mes chansons » comme
   toute autre chanson. Les chansons restent dans le navigateur de chaque appareil : pour la finir sur l'ordinateur, il faut
   l'y envoyer en fichier : ⇪ ouvre le partage du téléphone (mail, Drive, Bluetooth…) avec le fichier `.stepseq.json`

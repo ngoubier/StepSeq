@@ -8,6 +8,7 @@
  *   pl.play(backing, { blocks, onBlock, onEnd }) // backing : SS.preListen.render ; blocks : nombre de blocs (chanson)
  *   pl.fed()                                     // un nouveau morceau du rendu est arrivé
  *   pl.pos()                                     // { sec, block, step } entendus, ou null ; pl.stop()
+ *   pl.layers(back, stem)                        // scène en boucle, téléphone penché : le musicien à part (tone, vib)
  *
  * Un morceau qui arrive en retard ne fait pas sauter la musique : la lecture l'attend (petit silence) puis reprend là où
  * elle en était.
@@ -121,8 +122,78 @@ SS.phonePlayer = (() => {
       }, 100);
     }
 
+    /**
+     * Scène en boucle, téléphone penché (js/phone.js) : la boucle passe sur deux sons calculés en entier, le reste du
+     * groupe (back) et le musicien seul (stem), lancés ensemble là où en est la lecture ; le musicien passe par un
+     * filtre et un vibrato que l'on règle avec tone(x) (-1 sourd … 1 brillant) et vib(a) (0 … 1). null si rien ne
+     * boucle. Renvoie { tone, vib, alive() } ; arrêté avec la lecture.
+     */
+    function layers(back, stem) {
+      const p = cur;
+      if (!p || !p.b.loop || !back || !stem || !back.buffer || !stem.buffer) return null;
+      const L = p.b.loop;
+      const t = ctx.currentTime + 0.12;
+      let sec = p.offset + (t - p.when);
+      if (sec >= L.end) sec = L.start + ((sec - L.start) % (L.end - L.start));
+      if (sec < 0) return null;
+      p.next = Infinity; // plus aucun morceau du premier calcul
+      p.looped = true;
+      p.srcs.forEach((x) => {
+        try {
+          x.stop(t);
+        } catch (e) {
+          /* déjà arrêté */
+        }
+      });
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 20000;
+      lp.Q.value = 0.7;
+      const hs = ctx.createBiquadFilter();
+      hs.type = 'highshelf';
+      hs.frequency.value = 2500;
+      hs.gain.value = 0;
+      lp.connect(hs).connect(p.gain);
+      const osc = ctx.createOscillator();
+      const depth = ctx.createGain();
+      osc.frequency.value = 5.5;
+      depth.gain.value = 0;
+      osc.connect(depth);
+      const mk = (buf, dest) => {
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.loop = true;
+        src.loopStart = L.start;
+        src.loopEnd = L.end;
+        src.connect(dest);
+        src.start(t, sec);
+        p.srcs.push(src);
+        return src;
+      };
+      mk(back.buffer, p.gain);
+      const st = mk(stem.buffer, lp);
+      if (st.detune) depth.connect(st.detune);
+      osc.start(t);
+      p.srcs.push(osc);
+      p.layers = true;
+      return {
+        alive: () => cur === p,
+        tone(x) {
+          const v = Math.max(-1, Math.min(1, +x || 0));
+          const now = ctx.currentTime;
+          lp.frequency.setTargetAtTime(v < 0 ? 20000 * Math.pow(350 / 20000, -v) : 20000, now, 0.03);
+          lp.Q.setTargetAtTime(v < 0 ? 0.7 - 3 * v : 0.7, now, 0.03);
+          hs.gain.setTargetAtTime(v > 0 ? 10 * v : 0, now, 0.03);
+        },
+        vib(a) {
+          depth.gain.setTargetAtTime(Math.max(0, Math.min(1, a || 0)) * 45, ctx.currentTime, 0.05);
+        },
+      };
+    }
+
     return {
       ctx,
+      layers,
       play,
       stop,
       pos,
