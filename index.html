@@ -37,8 +37,10 @@
           <button id="songsBtn" type="button" role="menuitem"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="am-lab">Mes chansons…</span></button>
           <hr class="app-menu-sep" role="separator">
           <button id="openProject" type="button" role="menuitem" title="Un projet StepSeq (.json), un fichier MIDI (.mid), ou une partition (image, PDF, MusicXML)"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="am-lab">Ouvrir un fichier…</span><kbd>Ctrl+O</kbd></button>
+          <button id="driveOpen" type="button" role="menuitem"><svg class="gd-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gdLogo"/></svg><span class="am-lab">Ouvrir depuis Drive…</span></button>
           <button id="scoreBtn" type="button" role="menuitem" title="Image, PDF ou MusicXML → pistes MIDI"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><circle cx="9" cy="16" r="2.2"/><path d="M11.2 16V5l5 2"/></svg><span class="am-lab">Lire une partition…</span></button>
           <button id="saveProject" type="button" role="menuitem" title="Maj+clic : enregistrer sous"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span class="am-lab">Enregistrer</span><kbd>Ctrl+S</kbd></button>
+          <button id="driveSave" type="button" role="menuitem"><svg class="gd-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gdLogo"/></svg><span class="am-lab">Enregistrer sur Drive</span></button>
           <button id="exportBtn" type="button" role="menuitem" title="Audio (WAV) ou MIDI"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span class="am-lab">Exporter…</span><kbd>Ctrl+E</kbd></button>
           <button id="closeProject" type="button" role="menuitem" title="Fermer la chanson en cours (elle reste dans « Mes chansons »)"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="am-lab">Fermer</span></button>
           <hr class="app-menu-sep" role="separator">
@@ -426,6 +428,60 @@
     </form>
   </dialog>
 
+  <!-- Google Drive (js/drivepanel.js) : logo, connexion, envoi (audio en option), ouvrir une chanson du dossier StepSeq -->
+  <svg width="0" height="0" class="gd-defs" aria-hidden="true"><defs>
+    <symbol id="gdLogo" viewBox="0 0 87.3 78"><path class="gd-c1" d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z"/><path class="gd-c2" d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z"/><path class="gd-c3" d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z"/><path class="gd-c2" d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z"/><path class="gd-c1" d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z"/><path class="gd-c4" d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z"/></symbol>
+  </defs></svg>
+  <dialog id="gdConnectDialog" class="gd-dialog gd-connect" aria-labelledby="gdConnectTitle">
+    <form method="dialog">
+      <header class="gd-head">
+        <svg class="gd-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gdLogo"/></svg>
+        <h2 id="gdConnectTitle">Google Drive</h2>
+        <small data-helpify>StepSeq range tes chansons dans un dossier « StepSeq » de ton Drive. Il ne voit que les fichiers qu’il a créés lui-même : rien d’autre de ton Drive. La fenêtre Google demande ton compte et ton accord, une seule fois.</small>
+        <span class="spacer"></span>
+        <button type="submit" value="cancel" class="btn btn-icon" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="gd-center">
+        <svg class="gd-big" viewBox="0 0 87.3 78" aria-hidden="true"><use href="#gdLogo"/></svg>
+        <button type="button" class="btn btn-accent gd-signin" id="gdSignIn">Se connecter avec Google</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="gdSendDialog" class="gd-dialog" aria-labelledby="gdSendTitle">
+    <form method="dialog">
+      <h2 id="gdSendTitle">Enregistrer sur Drive</h2>
+      <div class="opt-row">
+        <label class="opt-label" for="gdSendAudio">Avec l’audio (.wav)</label>
+        <input type="checkbox" id="gdSendAudio">
+        <small class="opt-help" data-helpify>L’audio de toute la chanson, calculé puis rangé à côté du fichier StepSeq. Environ 10 Mo par minute de musique. Le choix par défaut se règle dans Options ▸ Google Drive.</small>
+      </div>
+      <div class="dlg-footer">
+        <span class="spacer"></span>
+        <button type="submit" value="cancel" class="btn">Annuler</button>
+        <button type="submit" value="send" class="btn btn-accent" autofocus>Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="gdOpenDialog" class="gd-dialog gd-open" aria-labelledby="gdOpenTitle">
+    <div class="gd-shell">
+      <header class="gd-head">
+        <svg class="gd-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gdLogo"/></svg>
+        <h2 id="gdOpenTitle">Ouvrir depuis Drive</h2>
+        <span class="spacer"></span>
+        <span class="gd-account" id="gdOpenAccount"></span>
+        <button type="button" class="btn btn-icon" id="gdOpenClose" title="Fermer" aria-label="Fermer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="gd-path"><span>Mon Drive › StepSeq</span><span class="spacer"></span><a id="gdOpenFolder" class="gd-link" target="_blank" rel="noopener">Ouvrir dans Drive ↗</a></div>
+      <input id="gdOpenFilter" class="br-search" type="search" placeholder="🔍 Chercher une chanson…" autocomplete="off" aria-label="Chercher une chanson">
+      <div class="gd-list" id="gdOpenList" role="listbox" aria-label="Chansons sur Drive"></div>
+      <div class="dlg-footer">
+        <span class="spacer"></span>
+        <button type="button" class="btn" id="gdOpenCancel">Annuler</button>
+        <button type="button" class="btn btn-accent" id="gdOpenGo" disabled>Ouvrir</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="songsDialog" class="songs-dialog" aria-labelledby="songsTitle">
     <div class="songs-shell">
       <header class="songs-head">
@@ -774,6 +830,7 @@
       <div class="opt-tabs" role="tablist" aria-label="Familles d'options">
         <button type="button" class="opt-tab" role="tab" id="optTabDisplay" data-tab="display" aria-controls="optPanelDisplay" aria-selected="true">Affichage</button>
         <button type="button" class="opt-tab" role="tab" id="optTabSound" data-tab="sound" aria-controls="optPanelSound" aria-selected="false">Son</button>
+        <button type="button" class="opt-tab" role="tab" id="optTabDrive" data-tab="drive" aria-controls="optPanelDrive" aria-selected="false">Google Drive</button>
       </div>
       <section class="opt-panel" role="tabpanel" id="optPanelDisplay" data-panel="display" aria-labelledby="optTabDisplay">
         <div class="opt-row">
@@ -801,6 +858,30 @@
           <input type="checkbox" id="optPrerender">
           <small class="opt-help" data-helpify>Pour un appareil trop lent (téléphone) : l’écoute de « Nouvelle chanson » est calculée avant de jouer, puis jouée sans aucune coupure. Il faut attendre quelques secondes avant le son. S’active tout seul la première fois que le son décroche pendant une écoute.</small>
         </div>
+      </section>
+      <section class="opt-panel" role="tabpanel" id="optPanelDrive" data-panel="drive" aria-labelledby="optTabDrive" hidden>
+        <div class="opt-row">
+          <span class="opt-label">Compte</span>
+          <span class="gd-account" id="gdAccount"></span>
+        </div>
+        <div class="opt-row" id="gdFolderRow">
+          <span class="opt-label">Dossier</span>
+          <span class="gd-folder">Mon Drive › StepSeq <a id="gdFolderLink" class="gd-link" target="_blank" rel="noopener">Voir ↗</a></span>
+        </div>
+        <div class="opt-row">
+          <span class="opt-label help-anchor" id="gdAudioLabel">Audio avec la chanson</span>
+          <div class="segmented" id="gdAudio" role="radiogroup" aria-labelledby="gdAudioLabel">
+            <button type="button" role="radio" data-v="never">Jamais</button>
+            <button type="button" role="radio" data-v="ask">Demander</button>
+            <button type="button" role="radio" data-v="always">Toujours</button>
+          </div>
+          <small class="opt-help" data-helpify>Le fichier audio (.wav) de toute la chanson, rangé à côté du fichier StepSeq. Environ 10 Mo par minute de musique.</small>
+        </div>
+        <div class="opt-row">
+          <label class="opt-label" for="gdWithSave">Aussi sur Drive à chaque Ctrl+S</label>
+          <input type="checkbox" id="gdWithSave">
+        </div>
+      </section>
       <div class="dlg-footer">
         <span class="spacer"></span>
         <button type="submit" class="btn btn-accent">Fermer</button>
@@ -1249,6 +1330,8 @@
   <script src="js/freeze.js"></script>
   <script src="js/calcul.js"></script>
   <script src="js/audioexport.js"></script>
+  <script src="js/gdrive.js"></script>
+  <script src="js/drivepanel.js"></script>
   <script src="js/beatautoui.js"></script>
   <script src="js/liveconsole.js"></script>
   <script src="js/liveconsolepanel.js"></script>

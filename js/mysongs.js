@@ -56,6 +56,16 @@ SS.mySongs = (() => {
   /** Chanson vide (ni piste ni travail de l'assistant) ; chanson qui n'existe que dans l'assistant. */
   const isEmpty = (s) => !s.tracks && !s.wiz;
   const wizOnly = (s) => !s.tracks && !!s.wiz;
+  /** Nuage Google Drive (js/gdrive.js) : vert à jour sur Drive, orange modifiée depuis l'envoi ; rien si jamais envoyée. */
+  const CLOUD = '<svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.3 4.4 4.4 0 0 0 7 18z"/><path class="ok" d="m9.5 13.5 2 2 3.5-4"/><circle class="chg" cx="12" cy="13.5" r="1.6"/></svg>';
+  function cloud(s) {
+    const st = SS.gdrive && SS.gdrive.status(s.id, s.updated);
+    if (!st) return null;
+    const label = st === 'ok' ? 'À jour sur Google Drive' : 'Modifiée depuis le dernier envoi sur Google Drive';
+    const e = h('span', { class: `song-cloud ${st}`, title: label, 'aria-label': label, role: 'img' });
+    e.innerHTML = CLOUD;
+    return e;
+  }
   const TRASH = '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
 
   function render() {
@@ -108,6 +118,7 @@ SS.mySongs = (() => {
               s.file ? h('span', { class: 'song-file', title: 'Fichier mis à jour automatiquement' }, ` · 📄 ${s.file}`) : null
             )
           ),
+          cloud(s),
           h('div', { class: 'song-actions' },
             h('button', { type: 'button', class: 'btn btn-small' + (wiz && !isCur ? ' btn-resume' : ''), disabled: isCur, title: wiz ? 'Rouvrir dans l’assistant, à l’étape où tu l’as laissée' : null, onclick: () => openSong(s.id) }, wiz ? 'Reprendre' : 'Ouvrir'),
             h('button', { type: 'button', class: 'btn btn-small' + (openVersions === s.id ? ' active' : ''), 'aria-expanded': openVersions === s.id ? 'true' : 'false', onclick: () => toggleVersions(s.id) }, 'Versions'),

@@ -6561,3 +6561,45 @@ dialog.bbe-dlg { width: min(1040px, 96vw); max-height: 94vh; overflow: auto; pad
 .bbe-n.sp { background: var(--c-violet-soft); }
 .bbe-nn { position: absolute; font-size: var(--fs-xs); color: var(--c-faint); white-space: nowrap; pointer-events: none; }
 .mot-acts { display: inline-flex; gap: 6px; align-items: center; }
+
+/* Google Drive (js/drivepanel.js) : logo aux couleurs de la palette, fenêtres Se connecter / Enregistrer / Ouvrir */
+.gd-defs { position: absolute; width: 0; height: 0; }
+.gd-c1 { fill: var(--c-blue); }
+.gd-c2 { fill: var(--c-green); }
+.gd-c3 { fill: var(--c-red); }
+.gd-c4 { fill: var(--c-yellow); }
+.gd-icon { width: 16px; height: 16px; flex: none; }
+dialog.gd-dialog { width: min(440px, calc(100vw - 32px)); }
+dialog.gd-open { width: min(560px, calc(100vw - 32px)); height: min(560px, calc(100vh - 32px)); }
+.gd-head { display: flex; align-items: center; gap: 8px; }
+.gd-head h2 { margin: 0; }
+.gd-center { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px 8px 12px; }
+.gd-big { width: 56px; height: 50px; }
+.gd-signin { font-size: var(--fs-lg); padding: 8px 18px; }
+.gd-shell { display: flex; flex-direction: column; gap: 10px; height: 100%; }
+.gd-path { display: flex; align-items: center; gap: 8px; color: var(--c-muted); font-size: var(--fs-sm); }
+.gd-link { color: var(--c-blue-soft); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; cursor: pointer; }
+.gd-link:hover { text-decoration: underline; }
+.gd-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.gd-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.gd-row:hover { background: var(--c-panel-2); }
+.gd-row.selected { background: var(--c-blue-deep); }
+.gd-row.selected .song-meta { color: var(--c-blue-soft); }
+.gd-row:focus-visible { outline: 2px solid var(--c-blue); outline-offset: -2px; }
+.gd-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gd-title { font-weight: 600; }
+.gd-tag { font-size: var(--fs-xs); padding: 2px 8px; border-radius: 99px; background: var(--c-panel-3); color: var(--c-text-2); }
+.gd-empty { padding: 16px 4px; }
+.gd-account { display: inline-flex; align-items: center; gap: 8px; }
+.gd-chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 3px; border-radius: 99px; background: var(--c-panel-2); color: var(--c-text-2); font-size: var(--fs-sm); }
+.gd-av { width: 20px; height: 20px; border-radius: 50%; background: var(--c-violet); color: var(--c-text); display: grid; place-items: center; font-size: var(--fs-xs); font-weight: 700; object-fit: cover; }
+.gd-off { color: var(--c-muted); font-size: var(--fs-sm); }
+.gd-folder { color: var(--c-text-2); }
+#gdFolderRow[hidden] { display: none; }
+/* nuage de « Mes chansons » */
+.song-cloud { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; }
+.song-cloud svg { width: 20px; height: 20px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.song-cloud.ok svg { stroke: var(--c-green); }
+.song-cloud.changed svg { stroke: var(--c-amber); }
+.song-cloud.ok .chg, .song-cloud.changed .ok { display: none; }
+.song-cloud.changed .chg { fill: var(--c-amber); stroke: none; }
