@@ -12,8 +12,8 @@ const P = SS.phoneSong;
 test('recette de départ : Do majeur, trois musiciens (la Nappe en option), structure courte', () => {
   const r = P.fresh();
   assert.equal(P.keyLabel(r), 'Do majeur');
-  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad']);
-  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === (m.id !== 'pad') && P.sounds(m.id).length >= 3));
+  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad', 'horns']);
+  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === !['pad', 'horns'].includes(m.id) && P.sounds(m.id).length >= 3));
   assert.ok(P.MUSICIANS.every((m) => P.sounds(m.id).every((s) => !s.tok.startsWith('j:'))), 'pas de synthé Juno sur téléphone');
   assert.equal(P.chordsOf(r, 'verse'), 'C · G · Am · F');
 });
@@ -431,4 +431,54 @@ test('Mesures par scène et longueur des accords (½, 1, 2, 4 mesures)', () => {
   assert.deepEqual(c.chordLen, { verse: [2, 1, 0.5, 0.5] });
   P.setBars(r, 'verse', 8);
   assert.equal(r.bars, undefined);
+});
+
+test('Cuivres : une section (formation du style) ou un soliste, avec leurs jeux par scène', () => {
+  const r = { ...P.fresh(), scenes: ['intro', 'verse', 'chorus', 'bridge', 'outro'] };
+  assert.equal(P.addPlayer(r, 'horns'), 'horns');
+  assert.equal(P.addPlayer(r, 'horns'), 'horns2');
+  assert.equal(P.sounds('horns', r)[0].label, 'Section Rock à cuivres', 'Pop rock : la formation rock d’abord');
+  assert.equal(P.sounds('horns', 'latin')[0].tok, 'f:salsa');
+  P.setPart(r, 'horns', 'verse', 'antic');
+  P.setPick(r, 'horns2', P.sounds('horns2', r).findIndex((s) => s.tok === 's:tb'));
+  assert.deepEqual(P.hornOf('horns2', r), { solo: true, inst: 'tb' });
+  // le soliste : le thème au refrain, un solo au pont, rien au couplet
+  assert.equal(P.partLabel(r, 'horns2', 'chorus').name, 'Thème');
+  assert.equal(P.partLabel(r, 'horns2', 'bridge').name, 'Solo');
+  assert.equal(P.partLabel(r, 'horns2', 'verse').plays, false);
+  const proj = P.build(r);
+  const sec = proj.tracks.filter((t) => P.playerOfTrack(t) === 'horns');
+  const solo = proj.tracks.filter((t) => P.playerOfTrack(t) === 'horns2');
+  assert.deepEqual(sec.map((t) => t.band.key), ['horns:rock-tp', 'horns:rock-ts', 'horns:rock-tb']);
+  assert.equal(solo.length, 1);
+  const ev = (sc, t) => (proj.scenes.find((x) => x.sec === sc).data[t.id] || {}).events || [];
+  assert.ok(proj.scenes.every((sc) => sec.every((t) => ev(sc.sec, t).length > 0)), 'la section joue dans toutes les scènes');
+  assert.equal(ev('verse', solo[0]).length, 0);
+  const notes = ev('bridge', solo[0]).flatMap((e) => e.notes);
+  assert.ok(notes.length > 8 && notes.every((n) => n >= 40 && n <= 72), 'le solo de trombone reste dans sa tessiture');
+  // un autre son : les jeux de section ne valent plus pour un soliste
+  P.setPick(r, 'horns', P.sounds('horns', r).findIndex((s) => s.tok === 's:tp'));
+  assert.equal(P.partLabel(r, 'horns', 'verse').name, 'Ne joue pas');
+  const back = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.equal(back.mus.horns2.on, true);
+  assert.deepEqual(P.hornOf('horns2', back), { solo: true, inst: 'tb' });
+});
+
+test('Cuivres soliste : notes écrites au clavier de pads (Pas, Jouer), même là où le modèle se tait', () => {
+  const r = { ...P.fresh(), scenes: ['verse', 'chorus'] };
+  P.addPlayer(r, 'horns');
+  P.setPick(r, 'horns', P.sounds('horns', r).findIndex((s) => s.tok === 's:tp'));
+  assert.equal(P.partLabel(r, 'horns', 'verse').plays, false);
+  P.setEdit(r, 'horns', 'verse', { abs: [[0, 4, 72, 0.8], [0, 2, 76, 0.8], [8, 4, 74, 0.7]] });
+  assert.deepEqual(P.editOf(r, 'horns', 'verse').abs, [[0, 4, 72, 0.8], [8, 4, 74, 0.7]], 'une note à la fois');
+  assert.equal(P.partLabel(r, 'horns', 'verse').plays, true);
+  const proj = P.build(r);
+  const t = proj.tracks.find((x) => P.playerOfTrack(x) === 'horns');
+  const sc = proj.scenes.find((x) => x.sec === 'verse');
+  const ev = sc.data[t.id].events;
+  assert.equal(ev.length, 2 * (sc.bars || 1));
+  assert.deepEqual(ev.slice(0, 2).map((e) => e.notes[0]), [72, 74]);
+  // en section, les notes écrites sont oubliées
+  P.setPick(r, 'horns', 0);
+  assert.equal(P.editOf(r, 'horns', 'verse'), null);
 });
