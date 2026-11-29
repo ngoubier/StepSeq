@@ -2,9 +2,10 @@
  * StepSeq sur téléphone (telephone.html) : l'écran.
  *
  *   Accueil     « Nouvelle chanson » et « Mes chansons » : toucher une chanson la sélectionne ; la barre du bas agit sur
- *               elle : Écouter (▶ / ■), Exporter (⇪ vers l'ordinateur : partage du téléphone, sinon téléchargement du
- *               fichier .stepseq.json), Modifier (✎ : une chanson du téléphone, ou de l'assistant que le téléphone sait
- *               refaire, après un avertissement : son mix est refait), Supprimer (après confirmation)
+ *               elle : Écouter (▶ / ■), Modifier (✎ : une chanson du téléphone, ou de l'assistant que le téléphone sait
+ *               refaire, après un avertissement : son mix est refait), Renommer, Exporter (⇪ : audio .wav, MIDI ou
+ *               fichier .stepseq.json pour l'ordinateur ; partage du téléphone, sinon téléchargement), Supprimer
+ *               (après confirmation)
  *   #tempo      tempo (− / ＋, curseur, « Taper ») et tonalité (12 notes, Majeur | Mineur)
  *   #musiciens  Batterie, Basse, Clavier : présents ou non, et leur son
  *   #scenes     les scènes dans l'ordre (ajouter, monter, retirer)
@@ -1299,13 +1300,13 @@
     const frise = proj ? proj.song.map((b, i) => `<i style="flex:${(proj.scenes.find((x) => x.id === b.scene) || { bars: 1 }).bars * b.repeat}" class="${i === play.block ? 'on' : i < play.block ? 'done' : ''}"></i>`).join('') : '';
     return `<div class="ph-player ph-now"><div><div class="t">${esc(play.title)}</div><div class="m">${esc(meta)}</div><div class="ph-frise">${frise}</div></div></div>`;
   }
-  /** Barre du bas de l'accueil : les quatre actions sur la chanson sélectionnée. */
+  /** Barre du bas de l'accueil : les cinq actions sur la chanson sélectionnée. */
   function actionBar() {
     const s = S.songs.find((x) => x.id === S.sel);
     if (!s) return '';
     const on = play && play.id === s.id;
     const b = (act, ic, label, { cls = '', off = false } = {}) => `<button class="ph-act ${cls}" data-act="${act}" data-id="${esc(s.id)}"${off ? ' disabled' : ''}><b>${ic}</b>${label}</button>`;
-    return `<div class="ph-acts">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${b('send', '⇪', 'Exporter')}${b('edit', '✎', 'Modifier', { off: !s.edit })}${b('del', '🗑', 'Supprimer', { cls: 'del' })}</div>`;
+    return `<div class="ph-acts ph-songacts">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${b('edit', '✎', 'Modifier', { off: !s.edit })}${b('songren', 'Aa', 'Renommer')}${b('send', '⇪', 'Exporter')}${b('del', '🗑', 'Supprimer', { cls: 'del' })}</div>`;
   }
 
   /* ---------- Mes chansons ---------- */
@@ -1407,6 +1408,8 @@
     renderFoot();
   }
   function closeSheet() {
+    if (S.exp) S.exp.abort(); // un calcul d'audio en cours s'arrête avec sa feuille
+    S.exp = null;
     document.querySelectorAll('.ph-veil').forEach((x) => x.remove());
   }
 
@@ -1434,33 +1437,145 @@
   }
 
   /**
-   * Envoie une chanson vers l'ordinateur : le fichier du projet (.stepseq.json), que l'ordinateur ouvre par « Ouvrir un
-   * fichier… ». Le téléphone propose ses moyens habituels (mail, Drive, Bluetooth…) ; sans partage de fichier, il est téléchargé.
+   * Partage un fichier par les moyens habituels du téléphone (mail, Drive, Bluetooth…) ; sans partage de fichier, il est
+   * téléchargé (comme « Enregistrer » sur l'ordinateur, js/project.js).
    */
-  async function send(id) {
-    const s = S.songs.find((x) => x.id === id);
-    let text = null;
+  async function shareFile(blob, name, title) {
+    const file = new File([blob], name, { type: blob.type });
     try {
-      text = await SS.store.get(id);
-    } catch (e) {
-      console.warn('envoi', e);
-    }
-    if (!s || !text) return;
-    const name = SS.fileName({ title: s.title });
-    const file = new File([text], name, { type: 'application/json' });
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: s.title });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title });
     } catch (e) {
       if (e.name === 'AbortError') return; // partage annulé
       console.warn('partage indisponible, téléchargement', e);
     }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); // comme « Enregistrer » sur l'ordinateur (js/project.js)
+    a.href = URL.createObjectURL(blob);
     a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  /** Formats d'export d'une chanson : audio (WAV), MIDI, ou le fichier du projet que l'ordinateur ouvre. */
+  const FORMATS = [
+    { id: 'wav', ic: '🎧', label: 'Audio', ext: '.wav', tip: 'Toute la chanson mixée, en WAV 16 bits 44,1 kHz : à écouter partout, ou à envoyer. Calculée sur le téléphone, quelques secondes à une minute.' },
+    { id: 'mid', ic: '🎹', label: 'MIDI', ext: '.mid', tip: 'Les notes de chaque musicien, une piste par musicien, pour un autre logiciel de musique.' },
+    { id: 'ss', ic: '💻', label: 'Fichier StepSeq', ext: SS.FILE_EXT, tip: 'La chanson complète, à ouvrir sur l’ordinateur par « Ouvrir un fichier… ».' },
+  ];
+  const FMT_KEY = 'stepseq.phone.exportFormat';
+  function lastFormat() {
+    try {
+      const f = localStorage.getItem(FMT_KEY);
+      return FORMATS.some((x) => x.id === f) ? f : 'wav';
+    } catch (e) {
+      return 'wav';
+    }
+  }
+  /** Feuille Exporter : le format (le dernier choisi est retenu), puis Exporter. */
+  function exportSheet(s) {
+    closeSheet();
+    S.fmt = lastFormat();
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Exporter"><h3>Exporter « ${esc(s.title)} »</h3>
+      <div class="ph-fmts">${FORMATS.map((f) => `<div class="ph-fmt${f.id === S.fmt ? ' on' : ''}" data-f="${f.id}"><button data-act="fmt" data-f="${f.id}" aria-pressed="${f.id === S.fmt}"><span class="ic">${f.ic}</span><span><b>${f.label}</b><i>${esc(f.ext)}</i></span></button></div>`).join('')}</div>
+      <div class="ph-expwait" hidden><div class="ph-meta" id="phExpMsg"></div><div class="ph-prog"><i id="phExpBar"></i></div></div>
+      <button class="ph-next" data-act="expok" data-id="${esc(s.id)}">Exporter</button><button class="ph-more" data-act="expno">Annuler</button></div>`;
+    el.querySelectorAll('.ph-fmt').forEach((row) => row.appendChild(SS.helpTip(FORMATS.find((f) => f.id === row.dataset.f).tip, row.dataset.f)));
+    el.addEventListener('click', (e) => e.target === el && !S.exp && closeSheet());
+    document.body.appendChild(el);
+  }
+  function pickFormat(f) {
+    S.fmt = f;
+    try {
+      localStorage.setItem(FMT_KEY, f);
+    } catch (e) {}
+    document.querySelectorAll('.ph-fmt').forEach((row) => {
+      row.classList.toggle('on', row.dataset.f === f);
+      row.querySelector('button').setAttribute('aria-pressed', row.dataset.f === f);
+    });
+  }
+  /** Exporte la chanson au format choisi, puis la partage. L'audio se calcule d'abord (barre, Annuler). */
+  async function exportSong(id) {
+    const s = S.songs.find((x) => x.id === id);
+    let text = null;
+    try {
+      text = await SS.store.get(id);
+    } catch (e) {
+      console.warn('export', e);
+    }
+    if (!s || !text) return closeSheet();
+    const fmt = S.fmt || 'wav';
+    if (fmt === 'ss') {
+      closeSheet();
+      return shareFile(new Blob([text], { type: 'application/json' }), SS.fileName({ title: s.title }), s.title);
+    }
+    const proj = SS.normalizeProject(JSON.parse(text));
+    if (fmt === 'mid') {
+      closeSheet();
+      const res = SS.midi.exportProject(proj, { range: 'song' });
+      return shareFile(new Blob([res.bytes], { type: 'audio/midi' }), SS.midiFileName(proj), s.title);
+    }
+    // audio : la lecture s'arrête (un seul calcul à la fois), barre de progression, Annuler arrête le calcul
+    if (play) stopPlay();
+    const wait = $('.ph-expwait');
+    const msg = $('#phExpMsg');
+    const bar = $('#phExpBar');
+    const show = (p) => {
+      if (msg) msg.textContent = `Calcul de l’audio… ${Math.round(p * 100)} %`;
+      if (bar) bar.style.width = `${Math.round(p * 100)}%`;
+    };
+    if (wait) wait.hidden = false;
+    document.querySelectorAll('.ph-fmts, [data-act="expok"]').forEach((x) => (x.hidden = true));
+    show(0);
+    const ctrl = (S.exp = new AbortController());
+    let res;
+    try {
+      res = await SS.render.exportAudio(proj, { range: 'song', bits: 16, sampleRate: 44100 }, { onProgress: show, signal: ctrl.signal });
+    } catch (e) {
+      if (e.name !== 'AbortError') console.warn('export audio', e);
+      if (S.exp === ctrl) S.exp = null;
+      if (e.name !== 'AbortError' && msg) msg.textContent = 'L’audio n’a pas pu être calculé.';
+      return;
+    }
+    if (S.exp !== ctrl) return;
+    S.exp = null;
+    closeSheet();
+    const f = res.files[0];
+    return shareFile(new Blob([f.data], { type: 'audio/wav' }), `${f.name.replace(/ - master\.wav$/, '')}.wav`, s.title);
+  }
+
+  /** Feuille Renommer pour une chanson : seul le titre change, la chanson garde sa place dans la liste. */
+  function renameSongSheet(s) {
+    const taken = (x) => S.songs.some((o) => o.id !== s.id && o.title.toLowerCase() === P.cleanName(x).toLowerCase());
+    const others = S.songs.map((o) => o.title);
+    const ideas = [];
+    for (let k = 0; k < 12 && ideas.length < 3; k++) {
+      const n = SS.songName.invent(others.concat(ideas));
+      if (n.length <= P.NAME_MAX && !ideas.includes(n)) ideas.push(n);
+    }
+    nameSheet({ what: 'la chanson', cur: s.title, ideas, taken, act: 'songrenok', id: s.id });
+  }
+  async function renameSong(id, name) {
+    const s = S.songs.find((x) => x.id === id);
+    const title = P.cleanName(name);
+    if (!s || !title) return;
+    closeSheet();
+    if (title === s.title) return;
+    try {
+      const data = JSON.parse(await SS.store.get(id));
+      data.title = title;
+      const json = JSON.stringify(data, null, 1); // même forme que SS.serialize
+      await SS.store.keepVersion(id);
+      await SS.store.put(data, json, { touch: false }); // la chanson garde sa place dans la liste
+    } catch (e) {
+      console.warn('renommer', e);
+      return;
+    }
+    if (play && play.id === id) play.title = title;
+    await loadSongs();
+    renderFoot();
   }
 
   /* ---------- Écoute ---------- */
@@ -1622,7 +1737,21 @@
     if (act === 'delok') return void remove(b.dataset.id);
     if (act === 'play') return play && play.id === b.dataset.id ? stopPlay() : startPlay(b.dataset.id);
     if (act === 'stop') return stopPlay();
-    if (act === 'send') return void send(b.dataset.id);
+    if (act === 'send') {
+      const s = S.songs.find((x) => x.id === b.dataset.id);
+      return s && exportSheet(s);
+    }
+    if (act === 'fmt') return pickFormat(b.dataset.f);
+    if (act === 'expok') return void exportSong(b.dataset.id);
+    if (act === 'expno') return closeSheet();
+    if (act === 'songren') {
+      const s = S.songs.find((x) => x.id === b.dataset.id);
+      return s && renameSongSheet(s);
+    }
+    if (act === 'songrenok') {
+      const inp = $('#phName');
+      return void (inp && renameSong(b.dataset.id, inp.value));
+    }
     if (act === 'tempo') return setTempo(r.tempo + +b.dataset.d);
     if (act === 'tap') return tap();
     if (act === 'tonic') {
