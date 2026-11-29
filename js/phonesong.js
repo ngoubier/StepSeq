@@ -18,7 +18,7 @@
  *   parts = { [type de scène]: { [musicien]: motif | 'off' } } : la partie jouée par chaque musicien dans chaque type de
  *     scène (« Qui joue quoi ») ; absente, le musicien joue la partie du plan. Les scènes de même type (deux couplets)
  *     jouent la même partie, comme dans l'assistant.
- *   edits = { [type de scène]: { drums: { K, S, H, O }, bass: [[pas, durée, ligne, vélocité]], keys: 'motif' } } : la partie
+ *   edits = { [type de scène]: { drums: { K, S, C?, H, O }, bass: [[pas, durée, ligne, vélocité]], keys: 'motif' } } : la partie
  *     retouchée dans l'écran Pas (ou jouée au doigt dans Jouer), une mesure qui se répète sur la scène. Batterie : pistes de
  *     16 caractères (x o . -) de la grille de l'assistant ; basse : notes d'un motif écrit (js/mybass.js, lignes par rapport
  *     à l'accord) ; clavier : motif réécrit du Clavier (16 jetons, js/keyboardist.js). Une partie « Ne joue pas » l'emporte.
@@ -924,9 +924,10 @@ SS.phoneSong = (() => {
       const tag = (sound) => ({ style: sty.band, preset: p.id, musician: bandMuOf(id, r), key: mu.role + (sound ? ':' + sound : '') });
       const tok = (sounds(id, r)[st.pick] || sounds(id, r)[0]).tok;
       if (mu.kits) {
-        mu.pieces.forEach((pc) => {
+        drumPieces(mu).forEach((pc) => {
           const info = B().pieceOpts(tok, pc);
-          out.push({ ...info.opts, name: ownName(r, id) ? `${ownName(r, id)} · ${info.label}` : info.label, color, band: tag(info.opts.sound), levelKey: `${tok}|${pc}` });
+          const band = { ...tag(info.opts.sound), ...(mu.pieces.includes(pc) ? {} : { added: true }) }; // snare ajoutée (voir quietAdded)
+          out.push({ ...info.opts, name: ownName(r, id) ? `${ownName(r, id)} · ${info.label}` : info.label, color, band, levelKey: `${tok}|${pc}` });
         });
       } else {
         const cat = catOf(mu);
@@ -934,6 +935,30 @@ SS.phoneSong = (() => {
       }
     });
     return out;
+  }
+
+  /**
+   * La snare ajoutée à un kit qui n'en a pas ne joue que ce qu'on lui donne (motif choisi, partie écrite dans Pas ou Jouer) :
+   * le jeu du modèle, écrit sans elle, reste celui d'origine.
+   */
+  function quietAdded(proj, parts) {
+    proj.tracks.filter((t) => t.band && t.band.added).forEach((t) => proj.scenes.forEach((sc) => {
+      const dp = parts[sc.sec || sc.id] && parts[sc.sec || sc.id].drums;
+      const d = sc.data[t.id];
+      if (d && Array.isArray(d.steps) && !(dp && (dp.pattern || dp.edits))) {
+        d.steps = d.steps.map(() => 0);
+        delete d.rat;
+        delete d.cond;
+      }
+    }));
+  }
+  /** Pièces du kit d'un batteur : celles du modèle, plus une snare s'il n'en a pas (Dance : le clap seul ne suffit pas). */
+  function drumPieces(mu) {
+    const snd = (pc) => pc.split('@')[0];
+    if (mu.pieces.some((pc) => snd(pc) === 'sd')) return mu.pieces;
+    const i = mu.pieces.findIndex((pc) => snd(pc) === 'cp');
+    const at = i >= 0 ? i : Math.min(1, mu.pieces.length);
+    return [...mu.pieces.slice(0, at), 'sd', ...mu.pieces.slice(at)];
   }
 
   /** Pistes d'un Cuivres : une par musicien de la section, ou celle du soliste (rôle lead). */
@@ -1008,8 +1033,10 @@ SS.phoneSong = (() => {
     const mine = bassMotifs(r);
     if (mine.length && SS.myBass) SS.myBass.register(mine); // basse retouchée : le moteur la joue comme un motif écrit
     const sty = styleOf(r);
-    const res = SS.bandSong.build(spec(r), sty.preset, proj.tracks, { sig: meterOf(r), parts: buildParts(r) });
+    const parts = buildParts(r);
+    const res = SS.bandSong.build(spec(r), sty.preset, proj.tracks, { sig: meterOf(r), parts });
     proj.scenes = res.scenes.map(({ spans, ...sc }) => sc); // eslint-disable-line no-unused-vars -- comme « Créer la chanson » (js/main.js)
+    quietAdded(proj, parts);
     proj.scenes.forEach((sc) => sceneType(sc.sec || sc.id) && (sc.name = sceneType(sc.sec || sc.id, r).label)); // noms de l'écran (« Fin », pas « Outro », « Couplet 2 », nom choisi)
     proj.song = res.song;
     proj.playMode = 'song';
@@ -1239,7 +1266,7 @@ SS.phoneSong = (() => {
           const e = ed[id];
           if (e) {
             const L = fitLoop(lenOf(e), barsOf(sc, r)); // la piste (1 mesure ou plus) se répète sur la scène
-            p.drums = { pattern: v || drumList(r)[0].id, style: drumStyle(r), edits: { bars: L, ...Object.fromEntries(DRUM_LANES.map(([k]) => [k, e[k].slice(0, L * STEPS)])) } };
+            p.drums = { pattern: v || drumList(r)[0].id, style: drumStyle(r), edits: { bars: L, ...Object.fromEntries(DRUM_LANES.filter(([k]) => typeof e[k] === 'string').map(([k]) => [k, e[k].slice(0, L * STEPS)])) } };
           } else if (v) p.drums = { pattern: v, style: drumStyle(r) };
           return;
         }
@@ -1262,7 +1289,28 @@ SS.phoneSong = (() => {
 
   /* ---------- Pas : la partie retouchée (une mesure de 16 pas) ---------- */
   /** Pistes de batterie de l'écran Pas : [lettre de la grille de l'assistant, son du kit, nom]. */
-  const DRUM_LANES = [['K', 'bd', 'Grosse caisse'], ['S', 'sd', 'Caisse claire'], ['H', 'hh', 'Charleston'], ['O', 'oh', 'Charleston ouvert']];
+  const DRUM_LANES = [['K', 'bd', 'Kick'], ['S', 'sd', 'Snare'], ['C', 'cp', 'Clap'], ['H', 'hh', 'Closed hi-hat'], ['O', 'oh', 'Open hi-hat']];
+  /** Pistes toujours écrites dans une partie retouchée ; le clap (C) n'y est que s'il a été écrit (sinon il joue le motif). */
+  const BASE_LANES = ['K', 'S', 'H', 'O'];
+  /**
+   * Pistes de l'écran Pas et des pads de Jouer : celles des pièces du kit de ce musicien (Dance : snare et clap).
+   * Un kit inconnu garde les quatre pistes d'origine.
+   */
+  function drumLanes(r, mu0 = 'drums') {
+    const m = musician('drums', r);
+    const st = r && r.mus && r.mus[mu0];
+    const pieces = m && m.pieces ? drumPieces(m) : [];
+    const list = st ? sounds(mu0, r) : [];
+    const tok = (list[st && st.pick] || list[0] || {}).tok;
+    const have = new Set();
+    pieces.forEach((pc) => {
+      try {
+        have.add(B().pieceOpts(tok, pc).opts.sound);
+      } catch (e) {}
+    });
+    const out = DRUM_LANES.filter(([, snd]) => have.has(snd));
+    return out.length ? out : DRUM_LANES.filter(([k]) => BASE_LANES.includes(k));
+  }
   /** Lignes de la basse dans l'écran Pas (de l'aigu au grave), par rapport à l'accord en cours (noms de js/mybass.js). */
   const BASS_ROWS = [12, 's', 7, 5, 't', 0, -5];
   const rowName = (v) => ((SS.myBass && SS.myBass.ROWS.find((x) => x[0] === v)) || [v, String(v)])[1];
@@ -1325,7 +1373,10 @@ SS.phoneSong = (() => {
       const lens = DRUM_LANES.map(([k]) => (typeof v[k] === 'string' && /^[xo.r-]+$/.test(v[k]) && v[k].length % STEPS === 0 ? v[k].length / STEPS : 0));
       const top = Math.min(LOOP_MAX, Math.max(1, ...lens));
       const out = {};
-      DRUM_LANES.forEach(([k], i) => (out[k] = lens[i] ? v[k].slice(0, top * STEPS).padEnd(top * STEPS, '-') : '-'.repeat(top * STEPS)));
+      DRUM_LANES.forEach(([k], i) => {
+        if (lens[i]) out[k] = v[k].slice(0, top * STEPS).padEnd(top * STEPS, '-');
+        else if (BASE_LANES.includes(k)) out[k] = '-'.repeat(top * STEPS); // clap non écrit : il garde le jeu du motif
+      });
       return { ...out, ...loopMeta(v, top) };
     }
     if ((mu === 'bass' || mu === 'keys' || mu === 'horns' || mu === 'guitar' || mu === 'solo') && v && typeof v === 'object' && Array.isArray(v.abs)) {
@@ -1362,20 +1413,32 @@ SS.phoneSong = (() => {
   }
 
   /**
-   * Point de départ de l'écran Pas : ce que joue la partie choisie (motif ou modèle), en une mesure. Batterie : { K, S, H, O } ;
+   * Point de départ de l'écran Pas : ce que joue la partie choisie (motif ou modèle), en une mesure. Batterie : { K, S, C, H, O } ;
    * basse : notes ; clavier : 16 pas (textes, '' = rien). La partie déjà retouchée l'emporte.
    */
   function startEdit(r, mu0, sc) {
     const mu = kindOf(mu0);
     const e = editOf(r, mu0, sc);
     if (mu === 'keys') return e ? SS.keyboardist.stepsOf(null, e) : SS.keyboardist.startSteps(partLabel(r, mu0, sc).plays ? partOf(r, mu0, sc) || planPart(mu0, sc, r).id : null);
+    if (e && mu === 'drums' && typeof e.C !== 'string') {
+      // partie écrite avant la piste Clap : le clap y jouait la caisse claire écrite (voir patternLane de js/bandsong.js)
+      return { ...JSON.parse(JSON.stringify(e)), C: e.S };
+    }
     if (e) return JSON.parse(JSON.stringify(e));
+    if (mu === 'drums') return drumStart(r, mu0, sc);
     const p = partLabel(r, mu0, sc);
     if (mu === 'bass') return p.plays && SS.myBass ? SS.myBass.fromMotif(partOf(r, mu0, sc) || planPart(mu0, sc, r).id).filter((n) => n[0] < STEPS).map((n) => [n[0], Math.min(n[1], STEPS - n[0]), n[2], n[3]]) : [];
+    return [];
+  }
+  /** Batterie : ce que joue la partie choisie (motif ou modèle), une mesure de chaque piste. */
+  function drumStart(r, mu0, sc) {
+    const p = partLabel(r, mu0, sc);
     const empty = Object.fromEntries(DRUM_LANES.map(([k]) => [k, '-'.repeat(STEPS)]));
     if (!p.plays) return empty;
     const pat = partOf(r, mu0, sc) && SS.drumPattern(drumStyle(r), partOf(r, mu0, sc));
-    if (pat) return Object.fromEntries(DRUM_LANES.map(([k]) => [k, (pat.lanes[k] || '').padEnd(STEPS, '-').slice(0, STEPS).replace(/[^xo.r-]/g, '-')]));
+    // un motif sans clap fait jouer au clap sa caisse claire (patternLane de js/bandsong.js)
+    const laneOf = (k) => (k === 'C' && !/[xo.r]/.test(pat.lanes.C || '') ? pat.lanes.S : pat.lanes[k]) || '';
+    if (pat) return Object.fromEntries(DRUM_LANES.map(([k]) => [k, laneOf(k).padEnd(STEPS, '-').slice(0, STEPS).replace(/[^xo.r-]/g, '-')]));
     // jeu du modèle (généré, sans motif écrit) : la première mesure de la scène construite
     const proj = build({ ...r, mus: { ...r.mus, drums: { ...r.mus.drums, on: true } }, scenes: [sc] });
     const scene = proj && proj.scenes[0];
@@ -1774,5 +1837,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

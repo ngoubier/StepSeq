@@ -93,6 +93,33 @@ test('Qui joue quoi : les parties choisies changent la chanson, et seulement leu
   assert.deepEqual(P.clean({ ...r, parts: { verse: { bass: 'inconnu', keys: 'off' }, nope: { bass: 'off' } } }).parts, { verse: { keys: 'off' } });
 });
 
+test('Batterie Dance : snare ajoutée au clap, l’écran Pas et les pads les montrent', () => {
+  const r = P.fresh('dance');
+  assert.deepEqual(P.drumLanes(r).map(([k, , n]) => k + n), ['KKick', 'SSnare', 'CClap', 'HClosed hi-hat', 'OOpen hi-hat']);
+  const sd = (rr, sc) => {
+    const p = P.build({ ...rr, scenes: [sc] });
+    const t = p.tracks.find((x) => x.band && x.band.key === 'drums:sd');
+    return p.scenes[0].data[t.id].steps.slice(0, 16).map((v) => (v ? 1 : 0)).join('');
+  };
+  assert.equal(sd(r, 'chorus'), '0'.repeat(16), 'la snare ajoutée ne change pas le modèle');
+  assert.deepEqual(P.drumLanes(P.fresh('pop')).map(([k]) => k), ['K', 'S', 'H', 'O']);
+  const steps = (rr, sc) => {
+    const p = P.build({ ...rr, scenes: [sc] });
+    const t = p.tracks.find((x) => x.band && x.band.key === 'drums:cp');
+    return p.scenes[0].data[t.id].steps.slice(0, 16).map((v) => (v ? 1 : 0)).join('');
+  };
+  const e = P.startEdit(r, 'drums', 'chorus');
+  assert.ok(e.C.includes('x'), 'départ : le clap du motif');
+  P.setEdit(r, 'drums', 'chorus', { ...e, C: 'x-x-x-x-x-x-x-x-' });
+  assert.equal(steps(r, 'chorus'), '1010101010101010', 'le clap écrit est joué');
+  // partie écrite avant la piste Clap : le clap jouait la caisse claire écrite, il la garde
+  P.setEdit(r, 'drums', 'verse', { K: 'x---------------', S: '--x-------------', H: '-'.repeat(16), O: '-'.repeat(16) });
+  assert.equal(P.editOf(r, 'drums', 'verse').C, undefined);
+  assert.equal(steps(r, 'verse'), '0010000000000000');
+  assert.equal(P.startEdit(r, 'drums', 'verse').C, '--x-------------');
+  assert.equal(sd(r, 'verse'), '0010000000000000', 'la snare écrite est jouée');
+});
+
 test('Pas : la partie retouchée remplace le motif dans sa scène, et voyage avec la chanson', () => {
   const r = P.fresh();
   const base = P.build(r);
@@ -102,7 +129,7 @@ test('Pas : la partie retouchée remplace le motif dans sa scène, et voyage ave
     return d.steps || d.events;
   };
   const drums = P.startEdit(r, 'drums', 'verse');
-  assert.deepEqual(Object.keys(drums), ['K', 'S', 'H', 'O']);
+  assert.deepEqual(Object.keys(drums), ['K', 'S', 'C', 'H', 'O']);
   assert.ok(drums.K.includes('x'), 'départ : le groove du modèle');
   P.setEdit(r, 'drums', 'verse', { ...drums, K: 'x---x---x---x---' });
   assert.equal(P.toggleBass([], 4, 7).length, 1);
