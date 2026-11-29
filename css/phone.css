@@ -208,6 +208,18 @@ button { cursor: pointer; }
 /* Accueil : les quatre actions sur la chanson sélectionnée, en bas */
 .ph-now { margin-bottom: 8px; }
 .ph-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ph-acts.ph-songacts { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.ph-songacts .ph-act { font-size: var(--fs-xs); }
+/* Exporter : le format (Audio, MIDI, Fichier StepSeq), puis le calcul de l'audio */
+.ph-fmts { display: flex; flex-direction: column; gap: 8px; }
+.ph-fmt { display: flex; align-items: center; gap: 8px; background: var(--c-panel-2); border-radius: 12px; padding-right: 10px; }
+.ph-fmt.on { outline: 2px solid var(--c-amber); }
+.ph-fmt button { flex: 1; display: flex; align-items: center; gap: 12px; border: 0; background: none; color: var(--c-text); padding: 11px 12px; text-align: left; font: inherit; }
+.ph-fmt .ic { font-size: var(--fs-xl); width: 28px; text-align: center; }
+.ph-fmt b { display: block; font-size: var(--fs-md); }
+.ph-fmt i { font-style: normal; font-size: var(--fs-sm); color: var(--c-text-2); }
+.ph-prog { height: 8px; border-radius: 4px; background: var(--c-panel-2); overflow: hidden; margin-top: 6px; }
+.ph-prog i { display: block; height: 100%; width: 0; background: var(--c-amber); transition: width .2s; }
 .ph-act { border: 0; border-radius: 12px; background: var(--c-panel-2); color: var(--c-text-2); font-size: var(--fs-sm); padding: 7px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .ph-act b { font-size: var(--fs-xl); font-weight: 400; color: var(--c-text); line-height: 1.3; }
 .ph-act.play { background: var(--c-amber); color: var(--c-bg-deep); font-weight: 700; }

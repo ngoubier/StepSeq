@@ -78,13 +78,13 @@ SS.store = (() => {
     return list.sort((a, b) => b.at - a.at);
   }
 
-  /** Enregistre la chanson. `json` = SS.serialize(project). */
-  async function put(project, json) {
+  /** Enregistre la chanson. `json` = SS.serialize(project). touch: false garde sa date (et sa place dans la liste). */
+  async function put(project, json, { touch = true } = {}) {
     const d = await db();
     const now = Date.now();
     const old = await req(d.transaction('songs').objectStore('songs').get(project.id));
     if (old && old.data === json) return old;
-    const song = { ...summary(project, json), created: old ? old.created : now, updated: now, data: json };
+    const song = { ...summary(project, json), created: old ? old.created : now, updated: touch || !old ? now : old.updated, data: json };
     const versions = await versionsOf(d, project.id);
     const tx = d.transaction(['songs', 'versions'], 'readwrite');
     tx.objectStore('songs').put(song);
