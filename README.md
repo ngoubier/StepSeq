@@ -39,11 +39,11 @@ puis ouvrir <http://localhost:8000>.
 
 Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écouter et créer :
 
-- **Accueil** : un gros bouton **Nouvelle chanson** et **Mes chansons** ; toucher une chanson la sélectionne (deux fois vite : on la modifie), et la barre
+- **Accueil** : un gros bouton **Nouvelle chanson**, **Ouvrir depuis Drive** (une chanson du dossier StepSeq de Google Drive rejoint « Mes chansons » ; un nuage vert ou orange dit si une chanson est à jour sur Drive) et **Mes chansons** ; toucher une chanson la sélectionne (deux fois vite : on la modifie), et la barre
   du bas agit sur elle : **Écouter** (▶ / ■), **Modifier** (✎ : une chanson faite
   sur le téléphone, ou une chanson de l'assistant que le téléphone sait refaire : seulement batterie, basse et clavier, en
   4/4, une seule tonalité, scènes Intro, Couplet, Refrain, Pont, Fin ; ses sons, ses scènes et ses motifs sont repris, son
-  mix est refait après un avertissement, l'ancienne version reste dans les versions ; grisé sinon), **Renommer** (la chanson garde sa place dans la liste), **Exporter** (⇪ : **Audio** .wav 16 bits 44,1 kHz calculé sur le téléphone, **MIDI** .mid, ou **Fichier StepSeq** pour l'ordinateur ; le dernier format est retenu ; partage du téléphone, sinon téléchargement), **Supprimer** (après
+  mix est refait après un avertissement, l'ancienne version reste dans les versions ; grisé sinon), **Renommer** (la chanson garde sa place dans la liste), **Exporter** (⇪ : **Audio** .wav 16 bits 44,1 kHz calculé sur le téléphone, **MIDI** .mid, ou **Fichier StepSeq** pour l'ordinateur ; le dernier format est retenu ; **Où : Téléphone | ☁ Drive** : partage du téléphone, sinon téléchargement, ou envoi dans le dossier StepSeq de Google Drive, avec le fichier StepSeq, connexion à Google au premier envoi), **Supprimer** (après
   confirmation, de ce téléphone seulement, avec ses versions). L'écoute est toujours calculée à l'avance : elle ne décroche pas.
   Sur téléphone elle est calculée à 24 kHz (moitié moins de calcul) et jouée par un lecteur léger (`js/phoneplayer.js`) :
   le moteur complet ne tourne que pour les pads, et se met en veille ensuite ; un morceau en retard est attendu, pas sauté.
@@ -1435,6 +1435,7 @@ premier enregistrement ; les autres navigateurs téléchargent le fichier.
   (éteint au départ). Dans « Mes chansons », un nuage vert = à jour sur Drive, orange = modifiée depuis l'envoi.
   ID client OAuth Google : constante `CLIENT_ID` de `js/gdrive.js` (origine autorisée `https://ngoubier.github.io`) ;
   pour un essai ailleurs, `localStorage['stepseq.driveClientId']`. Claude : `drive()`, `driveEnregistrer`, `driveOuvrir`.
+  Sur le téléphone : Exporter ▸ Où : Drive, et « Ouvrir depuis Drive » sur l'accueil (voir plus haut).
 
 ### Import / export MIDI (`js/midi-file.js`, `js/midi.js`, `js/midipanel.js`)
 

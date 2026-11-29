@@ -4,10 +4,11 @@
  * Connexion : Google Identity Services (un jeton OAuth obtenu dans le navigateur, sans serveur), droit « drive.file » :
  * StepSeq ne voit et ne modifie que les fichiers qu'il a créés lui-même, rien d'autre du Drive.
  * Fichiers : l'API Drive v3 appelée en fetch. Chaque chanson = un fichier StepSeq (.stepseq.json) et, si on le
- * demande, son audio (.wav), reconnus par leurs propriétés stepseqId (project.id) et kind (song | audio).
+ * demande, son audio (.wav) ou son MIDI (.mid, téléphone), reconnus par leurs propriétés stepseqId (project.id) et kind
+ * (song | audio | midi).
  *
  * Les fonctions pures (requêtes, liste du dossier, nuage de « Mes chansons ») sont en tête et testées sous Node ;
- * le réseau suit. L'interface (menu, fenêtres, onglet Options) est dans js/drivepanel.js.
+ * le réseau suit. L'interface est dans js/drivepanel.js (ordinateur) et js/phone.js (téléphone).
  */
 window.SS = window.SS || {};
 
@@ -279,14 +280,15 @@ SS.gdrive = (() => {
   }
 
   /**
-   * Enregistre la chanson (et son audio, octets d'un .wav) dans le dossier StepSeq.
-   * Renvoie { file, audio, folderLink }.
+   * Enregistre la chanson (et son audio, octets d'un .wav, ou son MIDI, octets d'un .mid) dans le dossier StepSeq.
+   * Renvoie { file, audio, midi, folderLink }.
    */
-  async function saveSong(project, { json, wav } = {}) {
+  async function saveSong(project, { json, wav, mid } = {}) {
     const file = await put(project.id, 'song', SS.fileName(project), json || SS.serialize(project), 'application/json');
     const audio = wav ? await put(project.id, 'audio', audioName(project.title), wav, 'audio/wav') : null;
+    const midi = mid ? await put(project.id, 'midi', audioName(project.title).replace(/\.wav$/, '.mid'), mid, 'audio/midi') : null;
     markSent(project.id, file.id);
-    return { file, audio, folderLink: folderLink() };
+    return { file, audio, midi, folderLink: folderLink() };
   }
 
   /** Les chansons du dossier StepSeq. */
