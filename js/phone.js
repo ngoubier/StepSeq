@@ -707,7 +707,7 @@
   /** Lignes de l'écran Pas : { id, name, on(pas) → '' | 'on' | 'hold' | 'soft', txt(pas) }. */
   function pasRows(mu, e) {
     if (mu === 'drums') {
-      return P.DRUM_LANES.map(([k, , name]) => ({ id: k, name, cls: (i) => (e[k][i] === '-' ? '' : e[k][i] === 'x' ? 'on' : 'on soft'), txt: () => '' }));
+      return P.drumLanes(S.recipe, S.cell.mu).map(([k, , name]) => ({ id: k, name, cls: (i) => (e[k][i] === '-' ? '' : e[k][i] === 'x' ? 'on' : 'on soft'), txt: () => '' }));
     }
     if (mu === 'bass') {
       const rows = [...P.BASS_ROWS];
@@ -760,7 +760,7 @@
   }
   /** Pages qui ont des notes : notes au clavier, ou pistes de batterie. */
   const absHas = (list) => (k) => list.some((x) => x[0] >= k * PG() && x[0] < (k + 1) * PG());
-  const drumHas = (e) => (k) => P.DRUM_LANES.some(([l]) => /[^-]/.test((e[l] || '').slice(k * PG(), (k + 1) * PG())));
+  const drumHas = (e) => (k) => P.drumLanes(S.recipe, S.cell.mu).some(([l]) => /[^-]/.test((e[l] || '').slice(k * PG(), (k + 1) * PG())));
   /** Change la longueur de la piste (rallonger recopie, raccourcir garde les mesures en trop). */
   function setLen(n) {
     const r = S.recipe;
@@ -1211,14 +1211,13 @@
 
   /* ---------- Jouer : des pads au doigt ---------- */
   const PADS = {
-    drums: P.DRUM_LANES.map(([k, , name]) => [k, name]),
     bass: P.BASS_ROWS.map((v) => [String(v), P.rowName(v)]),
     keys: [['C', 'Accord'], ['c', 'Accord court'], ['B', 'Basse'], ['O', 'Octave']],
   };
   function jouerHtml(m) {
     const chord = curChord();
     const head = m.kind === 'drums' ? '' : `<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>`;
-    return `${m.kind === 'drums' ? lenHtml() + mapHtml(drumHas(cellEdit()), { pick: false }) : ''}${head}<div class="ph-pads ${m.kind}" style="--mc:${m.color}">${PADS[m.kind].map(([id, name]) => `<button class="ph-pad" data-pad="${esc(id)}">${esc(name)}</button>`).join('')}</div>
+    return `${m.kind === 'drums' ? lenHtml() + mapHtml(drumHas(cellEdit()), { pick: false }) : ''}${head}<div class="ph-pads ${m.kind}" style="--mc:${m.color}">${(m.kind === 'drums' ? P.drumLanes(S.recipe, S.cell.mu).map(([k, , name]) => [k, name]) : PADS[m.kind]).map(([id, name]) => `<button class="ph-pad" data-pad="${esc(id)}">${esc(name)}</button>`).join('')}</div>
       <div class="ph-row"><button class="ph-rec${S.rec ? ' on' : ''}" data-act="rec" aria-label="${S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer'}">●</button><button class="ph-more" data-act="clear">Effacer</button></div>`;
   }
   /** Pas de la scène qu'on entend (depuis son début, en boucle), ou null si rien ne joue. */
