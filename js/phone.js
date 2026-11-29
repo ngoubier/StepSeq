@@ -146,6 +146,7 @@
     bass: '<path d="M19 13l9-9M26 2l4 4M14.5 12.5c-2-1.5-4.5-1-5.5 1L7.5 16c-2 .2-4.5 1.5-4.5 4.5 0 4 4.5 8.5 8.5 8.5 3 0 4.3-2.5 4.5-4.5l2.5-1.5c2-1 2.5-3.5 1-5.5zM11 21l4-4"/>',
     keys: '<rect x="3" y="8" width="26" height="17" rx="2"/><path d="M11.7 8v17M20.3 8v17M9.5 8v9h4.4V8M18.1 8v9h4.4V8"/>',
     pad: '<path d="M3 12c4-5 8-5 13 0s9 5 13 0M3 20c4-5 8-5 13 0s9 5 13 0"/>',
+    horns: '<path d="M2 14.5h3M5 13v3M5 14.5h15M5 17.5h15M20 13l9-5v16l-9-5zM9 14.5V10M13 14.5V10M17 14.5V10M8 9.5h2M12 9.5h2M16 9.5h2M8 17.5c0 4.5 9 4.5 9 0"/>',
   };
   const icon = (m) => `<svg class="ph-ico" viewBox="0 0 32 32" aria-hidden="true">${ICONS[m.kind || m.id] || ''}</svg>`;
 
@@ -161,7 +162,7 @@
     const full = list.length >= P.MAX_PLAYERS;
     $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter un musicien</button>`;
     $('#phBody').querySelectorAll('select').forEach((sel) => sel.addEventListener('change', () => {
-      S.recipe.mus[sel.dataset.id].pick = +sel.value;
+      P.setPick(S.recipe, sel.dataset.id, +sel.value); // Cuivres : section ou soliste, les parties qui ne vont plus sont oubliées
       renderMus();
       renderFoot();
     }));
@@ -389,7 +390,7 @@
       return `<button class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${t.label}"><span>${t.label}</span><i>${on ? '■' : '▶'}</i></button>` + mus.map((m) => {
         const p = P.partLabel(r, m.id, sc);
         const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
-        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${m.label}, ${t.label} : ${esc(p.name)}${ed ? ' retouchée' : ''}">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</button>`;
+        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${m.label}, ${t.label} : ${esc(p.name)}${ed ? ' retouchée' : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</span></button>`;
       }).join('');
     }).join('');
     $('#phBody').innerHTML = `<div class="ph-mx" style="grid-template-columns:64px repeat(${mus.length},minmax(0,1fr))"><span></span>${head}${rows}</div>`;
@@ -414,6 +415,7 @@
       if (mu === 'drums') return drumSvg(id);
       if (mu === 'bass') return SS.bassMotifs.svg(id, 16);
       if (mu === 'pad') return SS.padMotifs.svg(id);
+      if (mu === 'horns') return '';
       return SS.keyboardist.svg(id);
     } catch (e) {
       return '';
@@ -423,7 +425,7 @@
     const { mu, sc } = S.cell;
     const m = P.playerInfo(mu);
     top(`${m.label} · ${P.sceneType(sc).label}`);
-    const motifsOnly = m.kind === 'pad'; // la Nappe : ses motifs seulement (pas de Pas ni de Jouer)
+    const motifsOnly = m.kind === 'pad' || m.kind === 'horns'; // la Nappe et les Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
     if (motifsOnly) S.tab = 'motifs';
     const tabs = [['motifs', 'Motifs'], ['pas', 'Pas'], ['jouer', 'Jouer']].map(([id, l]) => `<button data-act="tab" data-tab="${id}" class="${S.tab === id ? 'on' : ''}"${motifsOnly && id !== 'motifs' ? ' disabled' : ''}>${l}</button>`).join('');
     const abs = m.kind === 'bass' || m.kind === 'keys'; // notes au clavier de pads (Pas, Jouer)

@@ -125,8 +125,10 @@ button { cursor: pointer; }
 .ph-strip .ic .ph-ico, .ph-kind .ph-ico { width: 24px; height: 24px; }
 .ph-mxc {
   min-height: 56px; border: 0; border-radius: 8px; padding: 4px 3px; background: var(--c-panel-2); color: var(--c-text-2);
-  font-size: var(--fs-xs); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; word-break: break-word;
+  font-size: var(--fs-xs); line-height: 1.2; overflow: hidden; display: grid; place-items: center; word-break: break-word;
 }
+/* nom de la partie : 3 lignes au plus (les motifs des Cuivres ont de longs noms) */
+.ph-mxt { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .ph-mxc.own { background: color-mix(in srgb, var(--mc) 35%, var(--c-panel-2)); color: var(--c-text); font-weight: 600; }
 .ph-mxc.off { color: var(--c-faint); }
 
