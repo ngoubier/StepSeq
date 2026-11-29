@@ -93,9 +93,15 @@ test('Qui joue quoi : les parties choisies changent la chanson, et seulement leu
   assert.deepEqual(P.clean({ ...r, parts: { verse: { bass: 'inconnu', keys: 'off' }, nope: { bass: 'off' } } }).parts, { verse: { keys: 'off' } });
 });
 
-test('Batterie Dance : le kit a un clap et pas de caisse claire, l’écran Pas et les pads le montrent', () => {
+test('Batterie Dance : snare ajoutée au clap, l’écran Pas et les pads les montrent', () => {
   const r = P.fresh('dance');
-  assert.deepEqual(P.drumLanes(r).map(([k]) => k), ['K', 'C', 'H', 'O']);
+  assert.deepEqual(P.drumLanes(r).map(([k, , n]) => k + n), ['KGrosse caisse', 'SSnare', 'CClap', 'HCharleston', 'OCharleston ouvert']);
+  const sd = (rr, sc) => {
+    const p = P.build({ ...rr, scenes: [sc] });
+    const t = p.tracks.find((x) => x.band && x.band.key === 'drums:sd');
+    return p.scenes[0].data[t.id].steps.slice(0, 16).map((v) => (v ? 1 : 0)).join('');
+  };
+  assert.equal(sd(r, 'chorus'), '0'.repeat(16), 'la snare ajoutée ne change pas le modèle');
   assert.deepEqual(P.drumLanes(P.fresh('pop')).map(([k]) => k), ['K', 'S', 'H', 'O']);
   const steps = (rr, sc) => {
     const p = P.build({ ...rr, scenes: [sc] });
@@ -111,6 +117,7 @@ test('Batterie Dance : le kit a un clap et pas de caisse claire, l’écran Pas 
   assert.equal(P.editOf(r, 'drums', 'verse').C, undefined);
   assert.equal(steps(r, 'verse'), '0010000000000000');
   assert.equal(P.startEdit(r, 'drums', 'verse').C, '--x-------------');
+  assert.equal(sd(r, 'verse'), '0010000000000000', 'la snare écrite est jouée');
 });
 
 test('Pas : la partie retouchée remplace le motif dans sa scène, et voyage avec la chanson', () => {

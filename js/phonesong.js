@@ -924,9 +924,10 @@ SS.phoneSong = (() => {
       const tag = (sound) => ({ style: sty.band, preset: p.id, musician: bandMuOf(id, r), key: mu.role + (sound ? ':' + sound : '') });
       const tok = (sounds(id, r)[st.pick] || sounds(id, r)[0]).tok;
       if (mu.kits) {
-        mu.pieces.forEach((pc) => {
+        drumPieces(mu).forEach((pc) => {
           const info = B().pieceOpts(tok, pc);
-          out.push({ ...info.opts, name: ownName(r, id) ? `${ownName(r, id)} · ${info.label}` : info.label, color, band: tag(info.opts.sound), levelKey: `${tok}|${pc}` });
+          const band = { ...tag(info.opts.sound), ...(mu.pieces.includes(pc) ? {} : { added: true }) }; // snare ajoutée (voir quietAdded)
+          out.push({ ...info.opts, name: ownName(r, id) ? `${ownName(r, id)} · ${info.label}` : info.label, color, band, levelKey: `${tok}|${pc}` });
         });
       } else {
         const cat = catOf(mu);
@@ -934,6 +935,30 @@ SS.phoneSong = (() => {
       }
     });
     return out;
+  }
+
+  /**
+   * La snare ajoutée à un kit qui n'en a pas ne joue que ce qu'on lui donne (motif choisi, partie écrite dans Pas ou Jouer) :
+   * le jeu du modèle, écrit sans elle, reste celui d'origine.
+   */
+  function quietAdded(proj, parts) {
+    proj.tracks.filter((t) => t.band && t.band.added).forEach((t) => proj.scenes.forEach((sc) => {
+      const dp = parts[sc.sec || sc.id] && parts[sc.sec || sc.id].drums;
+      const d = sc.data[t.id];
+      if (d && Array.isArray(d.steps) && !(dp && (dp.pattern || dp.edits))) {
+        d.steps = d.steps.map(() => 0);
+        delete d.rat;
+        delete d.cond;
+      }
+    }));
+  }
+  /** Pièces du kit d'un batteur : celles du modèle, plus une snare s'il n'en a pas (Dance : le clap seul ne suffit pas). */
+  function drumPieces(mu) {
+    const snd = (pc) => pc.split('@')[0];
+    if (mu.pieces.some((pc) => snd(pc) === 'sd')) return mu.pieces;
+    const i = mu.pieces.findIndex((pc) => snd(pc) === 'cp');
+    const at = i >= 0 ? i : Math.min(1, mu.pieces.length);
+    return [...mu.pieces.slice(0, at), 'sd', ...mu.pieces.slice(at)];
   }
 
   /** Pistes d'un Cuivres : une par musicien de la section, ou celle du soliste (rôle lead). */
@@ -1008,8 +1033,10 @@ SS.phoneSong = (() => {
     const mine = bassMotifs(r);
     if (mine.length && SS.myBass) SS.myBass.register(mine); // basse retouchée : le moteur la joue comme un motif écrit
     const sty = styleOf(r);
-    const res = SS.bandSong.build(spec(r), sty.preset, proj.tracks, { sig: meterOf(r), parts: buildParts(r) });
+    const parts = buildParts(r);
+    const res = SS.bandSong.build(spec(r), sty.preset, proj.tracks, { sig: meterOf(r), parts });
     proj.scenes = res.scenes.map(({ spans, ...sc }) => sc); // eslint-disable-line no-unused-vars -- comme « Créer la chanson » (js/main.js)
+    quietAdded(proj, parts);
     proj.scenes.forEach((sc) => sceneType(sc.sec || sc.id) && (sc.name = sceneType(sc.sec || sc.id, r).label)); // noms de l'écran (« Fin », pas « Outro », « Couplet 2 », nom choisi)
     proj.song = res.song;
     proj.playMode = 'song';
@@ -1262,20 +1289,21 @@ SS.phoneSong = (() => {
 
   /* ---------- Pas : la partie retouchée (une mesure de 16 pas) ---------- */
   /** Pistes de batterie de l'écran Pas : [lettre de la grille de l'assistant, son du kit, nom]. */
-  const DRUM_LANES = [['K', 'bd', 'Grosse caisse'], ['S', 'sd', 'Caisse claire'], ['C', 'cp', 'Clap'], ['H', 'hh', 'Charleston'], ['O', 'oh', 'Charleston ouvert']];
+  const DRUM_LANES = [['K', 'bd', 'Grosse caisse'], ['S', 'sd', 'Snare'], ['C', 'cp', 'Clap'], ['H', 'hh', 'Charleston'], ['O', 'oh', 'Charleston ouvert']];
   /** Pistes toujours écrites dans une partie retouchée ; le clap (C) n'y est que s'il a été écrit (sinon il joue le motif). */
   const BASE_LANES = ['K', 'S', 'H', 'O'];
   /**
-   * Pistes de l'écran Pas et des pads de Jouer : celles des pièces du kit de ce musicien (Dance : clap, pas de caisse claire).
+   * Pistes de l'écran Pas et des pads de Jouer : celles des pièces du kit de ce musicien (Dance : snare et clap).
    * Un kit inconnu garde les quatre pistes d'origine.
    */
   function drumLanes(r, mu0 = 'drums') {
     const m = musician('drums', r);
     const st = r && r.mus && r.mus[mu0];
+    const pieces = m && m.pieces ? drumPieces(m) : [];
     const list = st ? sounds(mu0, r) : [];
     const tok = (list[st && st.pick] || list[0] || {}).tok;
     const have = new Set();
-    ((m && m.pieces) || []).forEach((pc) => {
+    pieces.forEach((pc) => {
       try {
         have.add(B().pieceOpts(tok, pc).opts.sound);
       } catch (e) {}
