@@ -591,7 +591,7 @@
       return `<button class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${lb}"><span>${lb}</span><i>${on ? '■' : '▶'}</i></button>` + mus.map((m) => {
         const p = P.partLabel(r, m.id, sc);
         const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
-        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${esc(m.label)}, ${lb} : ${esc(p.name)}${ed ? ' retouchée' : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</span></button>`;
+        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${esc(m.label)}, ${lb} : ${esc(p.name)}${ed ? ' retouchée' : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') + (P.flangerOf(r, m.id, sc) ? ' ∿' : '') : '—'}</span></button>`;
       }).join('');
     }).join('');
     $('#phBody').innerHTML = `<div class="ph-mx" style="grid-template-columns:64px repeat(${mus.length},minmax(0,1fr))"><span></span>${head}${rows}</div>`;
@@ -655,6 +655,7 @@
     if ($('#phTenueLbl')) $('#phTenueLbl').appendChild(SS.helpTip('Ce que fait la note quand on lève le doigt : Sèche la coupe net, Normale garde le son tel quel, Longue et Très longue la laissent s’éteindre doucement (environ 1 s et 3 s). Retenue pour ce musicien dans la chanson, elle s’entend aussi à la lecture. Pédale : tant que le pouce reste dessus, tout continue de sonner ; un toucher rapide l’accroche, un autre la lâche.', 'Tenue'));
     if ($('#phTiltTip')) $('#phTiltTip').appendChild(SS.helpTip('Allumé, le téléphone penché fait bouger le son pendant que vous jouez ; la position du moment sert de départ. Filtre : penché au loin, le son s’ouvre (plus brillant) ; vers vous, il se ferme (plus sourd). Vibrato : penché à gauche ou à droite, la note tenue ondule, d’autant plus qu’on penche. Un effet par musicien, retenu dans la chanson. Le geste s’entend mais n’est pas enregistré avec ●.', 'Pencher'));
     if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (trois tons au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
+    if ($('#phFlangerLbl')) $('#phFlangerLbl').appendChild(SS.helpTip('Le son de la Nappe tourne et chuinte, comme un avion qui passe. Léger : un mouvement discret ; Fort : bien audible. Réglé pour cette scène ; on le retrouve sur l’ordinateur, sur une piste « Flanger » de la Nappe.', 'Flanger'));
     if ($('#phBendsLbl')) $('#phBendsLbl').appendChild(SS.helpTip('Dans les solos et les thèmes joués par le moteur, une note longue sur deux est poussée depuis le ton du dessous, et la fin d’une phrase prend un vibrato.', 'Bends dans les solos'));
     nowLoop();
   }
@@ -688,8 +689,16 @@
       ...stars.map((id) => row(id, P.motifName(mu, id, r), { star: true, svg: motifSvg(mu, id) })),
       S.allOpen ? `<div class="ph-lbl">Tous les motifs (${all.length})</div>` : `<button class="ph-more" data-act="more">Tous les motifs (${all.length})</button>`,
       ...(S.allOpen ? all.map((id) => row(id, P.motifName(mu, id, r), { svg: motifSvg(mu, id) })) : []),
+      P.kindOf(mu) === 'pad' ? flangerHtml(r, mu, sc) : '',
       P.canBend(r, mu) ? `<button class="ph-mo ph-bendsw" data-act="bends" aria-pressed="${P.bendsOn(r, mu)}"><span class="t" id="phBendsLbl">Bends dans les solos</span><span class="ph-tg${P.bendsOn(r, mu) ? ' on' : ''}"></span></button>` : '',
     ].join('');
+  }
+
+  /** Nappe : interrupteur Flanger de la scène et sa profondeur (Léger, Moyen, Fort). */
+  function flangerHtml(r, mu, sc) {
+    const lvl = P.flangerOf(r, mu, sc);
+    const seg = lvl ? `<div class="ph-seg ph-seg3 ph-flseg">${P.FLANGER_LEVELS.map(([k, l]) => `<button data-act="flangerk" data-k="${k}" class="${lvl === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : '';
+    return `<button class="ph-mo ph-bendsw ph-flsw" data-act="flanger" aria-pressed="${!!lvl}"><span class="t" id="phFlangerLbl">Flanger</span><span class="ph-tg${lvl ? ' on' : ''}"></span></button>${seg}`;
   }
 
   /* ---------- Pas : la partie en 16 pas ---------- */
@@ -2088,6 +2097,12 @@
       clearTimeout(relTimer);
       if (play && play.id === DRAFT && !play.live) relTimer = setTimeout(() => view() === 'partie' && !S.rec && playDraft(S.cell.sc), 900);
       return renderPart();
+    }
+    if (act === 'flanger' || act === 'flangerk') {
+      const { mu, sc } = S.cell;
+      P.setFlanger(S.recipe, mu, sc, act === 'flangerk' ? b.dataset.k : P.flangerOf(S.recipe, mu, sc) ? null : 'mid');
+      renderPart();
+      return playDraft(sc); // la scène en boucle, avec ou sans flanger
     }
     if (act === 'bends') {
       P.setBends(S.recipe, S.cell.mu, !P.bendsOn(S.recipe, S.cell.mu));
