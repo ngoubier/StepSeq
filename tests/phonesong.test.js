@@ -697,3 +697,30 @@ test('Tenue : relâchement du son par musicien, rangé dans la recette et posé 
   P.setTenue(r, 'keys', 'normal');
   assert.equal(r.mus.keys.tenue, undefined);
 });
+
+test('Pencher le téléphone : un effet par musicien (Filtre ou Vibrato), gardé dans la recette', () => {
+  const r = P.fresh();
+  assert.equal(P.tiltOf(r, 'keys'), 'filter');
+  P.setTilt(r, 'keys', 'vib');
+  P.setTilt(r, 'drums', 'vib');
+  assert.equal(P.tiltOf(r, 'drums'), 'filter', 'pas d’effet penché pour la batterie');
+  const back = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.equal(P.tiltOf(back, 'keys'), 'vib');
+  assert.equal(P.tiltOf(back, 'bass'), 'filter');
+  P.setTilt(r, 'keys', 'filter');
+  assert.equal(r.mus.keys.tilt, undefined);
+});
+
+test('Pencher le téléphone : angle → valeur de -1 à 1, zone morte et pleine course à 30°', () => {
+  require('../js/phonetilt.js');
+  const T = SS.phoneTilt;
+  assert.equal(T.amount(52, 50), 0, 'zone morte');
+  assert.equal(T.amount(90, 50), 1);
+  assert.equal(T.amount(10, 50), -1);
+  assert.ok(Math.abs(T.amount(67, 50) - 0.5) < 1e-9);
+  assert.ok(Math.abs(T.amount(-173, 170) - T.amount(187, 170)) < 1e-9, 'passage par ±180°');
+  // haut du téléphone au loin (beta diminue) : fb positif ; penché à droite (gamma augmente) : lr positif
+  const v = T.read({ beta: 15, gamma: 40 }, { beta: 45, gamma: 0 });
+  assert.equal(v.fb, 1);
+  assert.equal(v.lr, 1);
+});

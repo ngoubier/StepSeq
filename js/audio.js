@@ -1235,6 +1235,7 @@ SS.audio = (() => {
       if (b.chorus) b.chorus.lfo.stop();
       disposeMod(b.phaser);
       disposeMod(b.flanger);
+      if (b.tilt) [b.tilt.in, b.tilt.out].forEach((n) => n.disconnect());
       b.pan.disconnect();
       if (b.delay) b.delay.tone.disconnect(); // coupe la boucle de feedback
       if (b.reverb) b.reverb.out.disconnect();
@@ -1327,11 +1328,11 @@ SS.audio = (() => {
     }
     [m.in, m.out, m.fb, m.lfo].forEach((n) => n.disconnect());
   }
-  /** panoramique -> [phaser] -> [flanger] -> fader */
+  /** panoramique -> [filtre du téléphone penché] -> [phaser] -> [flanger] -> fader */
   function wireMod(b) {
     b.pan.disconnect();
     let prev = b.pan;
-    for (const m of [b.phaser, b.flanger]) {
+    for (const m of [b.tilt, b.phaser, b.flanger]) {
       if (!m) continue;
       m.out.disconnect();
       prev.connect(m.in);
@@ -1883,6 +1884,67 @@ SS.audio = (() => {
     });
   }
 
+  /**
+   * Jeu en direct (téléphone penché, js/phonetilt.js) : vibrato de la note tenue, amt de 0 (droite) à 1 (large, environ
+   * un quart de ton de chaque côté). Une oscillation lente (5,5 Hz) branchée sur la hauteur de la voix, arrêtée avec elle.
+   */
+  function liveVibrato(h, amt) {
+    const v = h && h.voice;
+    if (!ctx || !v || !v.alive || !v.detunes || !v.detunes.length) return;
+    const a = Math.max(0, Math.min(1, amt || 0));
+    if (!v.vib) {
+      if (!a) return;
+      const osc = ctx.createOscillator();
+      const depth = ctx.createGain();
+      osc.frequency.value = 5.5;
+      depth.gain.value = 0;
+      osc.connect(depth);
+      v.detunes.forEach(({ param }) => depth.connect(param));
+      osc.onended = () => depth.disconnect();
+      osc.start();
+      v.vib = { osc, depth };
+    }
+    v.vib.depth.gain.setTargetAtTime(a * 45, ctx.currentTime, 0.05);
+  }
+  /**
+   * Jeu en direct (téléphone penché) : couleur du son d'une piste, x de -1 (sourd : passe-bas qui se ferme) à 1
+   * (brillant : aigus relevés), 0 le son tel quel. null débranche le filtre (module éteint = débranché).
+   * Il se place entre le panoramique et le fader, avant le phaser et le flanger (wireMod).
+   */
+  function liveTone(track, x) {
+    if (!ctx || !track || !track.id || track.type === 'drum') return;
+    if (x == null) {
+      const b = buses.get(track.id);
+      if (!b || !b.tilt) return;
+      const t = b.tilt;
+      b.tilt = null;
+      wireMod(b);
+      t.out.disconnect();
+      t.in.disconnect();
+      return;
+    }
+    bus(track);
+    const b = buses.get(track.id);
+    if (!b.tilt) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 20000;
+      lp.Q.value = 0.7;
+      const hs = ctx.createBiquadFilter();
+      hs.type = 'highshelf';
+      hs.frequency.value = 2500;
+      hs.gain.value = 0;
+      lp.connect(hs);
+      b.tilt = { in: lp, out: hs };
+      wireMod(b);
+    }
+    const v = Math.max(-1, Math.min(1, +x || 0));
+    const now = ctx.currentTime;
+    b.tilt.in.frequency.setTargetAtTime(v < 0 ? 20000 * Math.pow(350 / 20000, -v) : 20000, now, 0.03);
+    b.tilt.in.Q.setTargetAtTime(v < 0 ? 0.7 - 3 * v : 0.7, now, 0.03);
+    b.tilt.out.gain.setTargetAtTime(v > 0 ? 10 * v : 0, now, 0.03);
+  }
+
   /** Prépare une note : renvoie { from } (hauteur de départ) ou { legato: voix } si la voix précédente continue. */
   function glidePlan(track, p, midi, t, idx, count) {
     // sans glide, la mémoire n'est tenue que pour les pistes qui ont déjà joué une note glissée (ev.slide)
@@ -2262,6 +2324,7 @@ SS.audio = (() => {
     if (!v || !v.alive || [...liveHeld].some((o) => o.voice === v)) return;
     const end = v.chain.extend(Math.max(ctx.currentTime, v.chain.t + 0.005));
     v.sources.forEach((src) => src.stop(end));
+    if (v.vib) v.vib.osc.stop(end); // vibrato du téléphone penché : s'arrête avec la note
   }
   /** Note tenue : renvoie un identifiant à passer à liveNoteOff (null pour la batterie ou un son pas encore chargé). */
   function liveNoteOn(track, midi, vel = 0.8) {
@@ -3503,6 +3566,8 @@ SS.audio = (() => {
     /** Notes tenues (clavier de la façade du Juno, clavier de l'ordinateur, plus tard MIDI) : voir liveNoteOn. */
     liveNoteOn,
     liveBend,
+    liveVibrato,
+    liveTone,
     bendCurve,
     liveNoteOff,
     stepAt,
