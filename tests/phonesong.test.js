@@ -339,8 +339,9 @@ test('Répétitions : chaque scène jouée ×1 à ×8, durée, blocs ×n, aller-
   P.moveScene(r, 2, 1);
   assert.deepEqual([r.scenes[1], P.repOf(r, 1), P.repOf(r, 2)], ['chorus', 8, 2]);
   assert.equal(P.duplicateScene(r, 1), 2);
-  assert.deepEqual([r.scenes[2], P.repOf(r, 2)], ['chorus', 8]);
+  assert.deepEqual([r.scenes[2], P.repOf(r, 2)], ['chorus2', 8]);
   P.removeScene(r, 2);
+  assert.equal(r.types, undefined, 'la dernière scène dupliquée retirée emporte ses réglages');
   P.addScene(r, 'bridge');
   assert.equal(P.repOf(r, r.scenes.length - 1), 1);
   P.removeScene(r, 0);
@@ -355,6 +356,40 @@ test('Répétitions : chaque scène jouée ×1 à ×8, durée, blocs ×n, aller-
   P.setRep(r, 0, 1);
   P.setRep(r, 1, 1);
   assert.equal(r.reps, undefined);
+});
+
+test('Dupliquer : un nouveau type indépendant, sa couleur ; Renommer', () => {
+  const r = P.fresh();
+  P.setBars(r, 'verse', 12);
+  P.setPart(r, 'bass', 'verse', P.motifs('bass', r)[0]);
+  const i = P.duplicateScene(r, 1); // le premier Couplet
+  assert.equal(i, 2);
+  assert.equal(r.scenes[2], 'verse2');
+  const t = P.sceneType('verse2', r);
+  assert.deepEqual([t.label, t.base], ['Couplet 2', 'verse']);
+  assert.notEqual(t.color, P.sceneType('verse', r).color, 'une couleur à elle');
+  assert.deepEqual([P.barsOf('verse2', r), r.parts.verse2.bass], [12, r.parts.verse.bass], 'copie des réglages');
+  // indépendante : changer la copie ne touche pas l'original
+  P.setBars(r, 'verse2', 4);
+  P.setPart(r, 'bass', 'verse2', 'off');
+  assert.deepEqual([P.barsOf('verse', r), r.parts.verse.bass !== 'off'], [12, true]);
+  assert.equal(P.planPart('drums', 'verse2', r).id, P.planPart('drums', 'verse', r).id, 'le jeu du type d’origine');
+  // une deuxième copie : numéro et couleur suivants
+  P.duplicateScene(r, 2);
+  assert.equal(r.scenes[3], 'verse3');
+  assert.notEqual(P.sceneType('verse3', r).color, t.color);
+  // Renommer : partout où la scène revient ; nom vide ou pris refusé
+  assert.equal(P.renameScene(r, 'verse2', '  Couplet   calme '), true);
+  assert.equal(P.sceneType('verse2', r).label, 'Couplet calme');
+  assert.equal(P.renameScene(r, 'verse3', 'couplet CALME'), false);
+  assert.equal(P.renameScene(r, 'verse3', '   '), false);
+  assert.equal(P.renameScene(r, 'chorus', 'Refrain final'), true);
+  const proj = P.build(r);
+  assert.deepEqual(proj.song.map((b) => proj.scenes.find((s) => s.id === b.scene).name).slice(0, 5), ['Intro', 'Couplet', 'Couplet calme', 'Couplet 3', 'Refrain final']);
+  const c = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.deepEqual([c.scenes, c.types, c.bars], [r.scenes, r.types, r.bars]);
+  assert.equal(P.renameScene(r, 'chorus', 'Refrain'), true);
+  assert.equal(r.types.chorus, undefined, 'le nom d’origine : rien de rangé');
 });
 
 test('Mixeur : volume et panoramique par musicien, rangés dans la chanson', () => {

@@ -212,25 +212,25 @@
     top('Scènes');
     if (S.scSel != null && S.scSel >= r.scenes.length) S.scSel = null;
     const rows = r.scenes.map((id, i) => {
-      const t = P.sceneType(id);
+      const t = P.sceneType(id, r);
       const n = P.repOf(r, i);
       const sel = S.scSel === i;
-      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${t.label}</div><div class="m">${P.barsOf(id, r)} mesures · <span class="ch">${esc(P.chordsOf(r, id))}${P.chordsEdited(r, id) ? ' ✎' : ''}</span></div></div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
+      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesures · <span class="ch">${esc(P.chordsOf(r, id))}${P.chordsEdited(r, id) ? ' ✎' : ''}</span></div></div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
     }).join('');
     const sec = P.seconds(r);
     $('#phBody').innerHTML = `<div class="ph-sclist">${rows || '<div class="ph-empty">Aucune scène</div>'}</div>
-      <div class="ph-adds">${P.SCENES.map((s) => `<button data-act="add" data-id="${s.id}">＋ ${s.label}</button>`).join('')}</div>
+      <div class="ph-adds">${[...P.SCENES.map((s) => s.id), ...P.sceneTypes(r).filter((id) => id !== P.baseOf(id))].map((id) => `<button data-act="add" data-id="${id}">＋ ${esc(P.sceneType(id, r).label)}</button>`).join('')}</div>
       ${r.scenes.length ? `<div class="ph-sum">${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, '0')}</div>` : ''}`;
   }
-  /** Barre du bas de l'écran Scènes quand une scène est sélectionnée : Répéter, Accords, Dupliquer, Supprimer. */
+  /** Barre du bas de l'écran Scènes quand une scène est sélectionnée : Répéter, Mesures, Accords, Dupliquer, Renommer, Supprimer. */
   function sceneBar() {
     const r = S.recipe;
     const i = S.scSel;
     const n = P.repOf(r, i);
-    const label = P.sceneType(r.scenes[i]).label;
+    const label = esc(P.sceneType(r.scenes[i], r).label);
     const bars = P.barsOf(r.scenes[i], r);
     const bi = P.BARS.indexOf(bars);
-    return `<div class="ph-acts ph-scacts2"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="scbars" data-d="-1" aria-label="${label} : moins de mesures"${bi > 0 ? '' : ' disabled'}>−</button><b aria-label="${label} : ${bars} mesures">${bars}</b><button data-act="scbars" data-d="1" aria-label="${label} : plus de mesures"${bi < P.BARS.length - 1 ? '' : ' disabled'}>＋</button></span>Mesures</div></div><div class="ph-acts ph-scacts3"><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
+    return `<div class="ph-acts ph-scacts2"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="scbars" data-d="-1" aria-label="${label} : moins de mesures"${bi > 0 ? '' : ' disabled'}>−</button><b aria-label="${label} : ${bars} mesures">${bars}</b><button data-act="scbars" data-d="1" aria-label="${label} : plus de mesures"${bi < P.BARS.length - 1 ? '' : ' disabled'}>＋</button></span>Mesures</div></div><div class="ph-acts ph-scacts3"><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act" data-act="scren"><b>✎</b>Renommer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
   }
   const sceneChanged = () => {
     renderScenes();
@@ -301,7 +301,7 @@
   function renderChords() {
     const r = S.recipe;
     const id = S.chSc;
-    top(`${P.sceneType(id).label} · Accords`);
+    top(`${P.sceneType(id, r).label} · Accords`);
     const grid = P.chordGrid(r, id);
     const list = grid.map((c) => c.tok);
     const lens = grid.map((c) => c.len);
@@ -386,12 +386,13 @@
     const heard = play && play.id === DRAFT && play.sec;
     const head = mus.map((m) => `<span class="ph-mxh" style="--sc:${m.vivid}">${icon(m)}<span>${esc(m.label)}</span></span>`).join('');
     const rows = types.map((sc) => {
-      const t = P.sceneType(sc);
+      const t = P.sceneType(sc, r);
+      const lb = esc(t.label);
       const on = heard === sc;
-      return `<button class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${t.label}"><span>${t.label}</span><i>${on ? '■' : '▶'}</i></button>` + mus.map((m) => {
+      return `<button class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${lb}"><span>${lb}</span><i>${on ? '■' : '▶'}</i></button>` + mus.map((m) => {
         const p = P.partLabel(r, m.id, sc);
         const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
-        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${m.label}, ${t.label} : ${esc(p.name)}${ed ? ' retouchée' : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</span></button>`;
+        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${m.label}, ${lb} : ${esc(p.name)}${ed ? ' retouchée' : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') : '—'}</span></button>`;
       }).join('');
     }).join('');
     $('#phBody').innerHTML = `<div class="ph-mx" style="grid-template-columns:64px repeat(${mus.length},minmax(0,1fr))"><span></span>${head}${rows}</div>`;
@@ -425,7 +426,7 @@
   function renderPart() {
     const { mu, sc } = S.cell;
     const m = P.playerInfo(mu);
-    top(`${m.label} · ${P.sceneType(sc).label}`);
+    top(`${m.label} · ${P.sceneType(sc, S.recipe).label}`);
     const solo = m.kind === 'horns' && P.hornOf(mu, S.recipe).solo; // Cuivres soliste : une note à la fois, au clavier de pads
     const motifsOnly = m.kind === 'pad' || m.kind === 'guitar' || (m.kind === 'horns' && !solo); // la Nappe, le Guitariste et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
     if (motifsOnly) S.tab = 'motifs';
@@ -1002,7 +1003,7 @@
     if (v === 'parties' || v === 'mix') return renderFoot();
     if (v === 'partie' || v === 'accords') {
       const on = !!play;
-      $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc()).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
+      $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc(), S.recipe).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
       return;
     }
     if (STEPS.includes(v)) return;
@@ -1063,6 +1064,30 @@
       <button class="ph-next" data-act="editok" data-id="${esc(s.id)}">Modifier</button><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
     el.addEventListener('click', (e) => e.target === el && closeSheet());
     document.body.appendChild(el);
+  }
+  /** Renommer une scène : le nom, quelques idées en un toucher, OK (grisé si le nom est vide ou déjà pris). */
+  const NAME_IDEAS = ['Pré-refrain', 'Solo', 'Break', 'Refrain final', 'Couplet calme', 'Montée'];
+  function renameSheet(id) {
+    closeSheet();
+    const r = S.recipe;
+    const cur = P.sceneType(id, r).label;
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    const ideas = NAME_IDEAS.filter((x) => x !== cur && !P.nameTaken(r, id, x)).slice(0, 5);
+    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Renommer la scène"><h3>Renommer la scène</h3>
+      <input class="ph-name" id="phScName" type="text" maxlength="${P.NAME_MAX}" value="${esc(cur)}" aria-label="Nom de la scène" autocomplete="off" enterkeyhint="done">
+      <div class="ph-ideas">${ideas.map((x) => `<button data-act="scidea" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <div class="ph-btns2"><button class="ph-more" data-act="sheetno">Annuler</button><button class="ph-next" data-act="screnok" data-id="${esc(id)}">OK</button></div></div>`;
+    el.addEventListener('click', (e) => e.target === el && closeSheet());
+    document.body.appendChild(el);
+    const inp = el.querySelector('#phScName');
+    const ok = el.querySelector('[data-act="screnok"]');
+    const check = () => (ok.disabled = !P.cleanName(inp.value) || P.nameTaken(r, id, inp.value));
+    inp.addEventListener('input', check);
+    inp.addEventListener('keydown', (e) => e.key === 'Enter' && !ok.disabled && ok.click());
+    check();
+    inp.focus();
+    inp.select();
   }
   /** Confirmation avant de supprimer une chanson (et ses versions) de ce téléphone. */
   function delSheet(s) {
@@ -1270,6 +1295,17 @@
       return go('tempo');
     }
     if (act === 'sheetno') return closeSheet();
+    if (act === 'scidea') {
+      const inp = $('#phScName');
+      if (inp) (inp.value = b.dataset.v), inp.dispatchEvent(new Event('input')), inp.focus();
+      return;
+    }
+    if (act === 'screnok') {
+      const inp = $('#phScName');
+      if (!inp || !P.renameScene(S.recipe, b.dataset.id, inp.value)) return;
+      closeSheet();
+      return render();
+    }
     if (act === 'sel') {
       // double toucher sur une chanson : on la modifie (comme le bouton Modifier, grisé si elle n'est pas compatible)
       const twice = S.sel === b.dataset.id && Date.now() - (S.selAt || 0) < 400;
@@ -1480,7 +1516,8 @@
       const id = r.scenes[S.scSel];
       P.setBars(r, id, P.BARS[P.BARS.indexOf(P.barsOf(id, r)) + +b.dataset.d]); // tous les Couplets (ou Refrains…) ensemble
     }
-    else if (act === 'scdup') S.scSel = Math.max(S.scSel, P.duplicateScene(r, S.scSel));
+    else if (act === 'scdup') S.scSel = Math.max(S.scSel, P.duplicateScene(r, S.scSel)); // une nouvelle scène indépendante (« Couplet 2 »)
+    else if (act === 'scren') return renameSheet(r.scenes[S.scSel]);
     else if (act === 'scdel') {
       P.removeScene(r, S.scSel);
       S.scSel = r.scenes.length ? Math.min(S.scSel, r.scenes.length - 1) : null; // la voisine est sélectionnée
