@@ -72,7 +72,11 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   entendu, avec la durée tenue. Au-dessus des pads, **Tenue** règle ce que fait la note quand on lève le doigt
   (Sèche, Normale, Longue, Très longue : le relâchement du son du musicien, rangé dans la chanson et entendu aussi à la
   lecture) ; à côté de ●, **Pédale** laisse tout sonner tant que le pouce reste dessus (un toucher rapide l'accroche ▼,
-  un autre la lâche).
+  un autre la lâche). À côté de l'accord, **Pencher** (téléphone avec capteur, page https ; l'iPhone demande la
+  permission au premier toucher) fait bouger le son quand on penche le téléphone, à partir de la position du moment :
+  **Filtre** (penché au loin, le son s'ouvre ; vers soi, il se ferme) ou **Vibrato** (penché à gauche ou à droite, la
+  note tenue ondule), un effet par musicien rangé dans la chanson (`mus[id].tilt`, js/phonetilt.js ; moteur :
+  `liveTone`, `liveVibrato`). Le geste s'entend mais ne s'enregistre pas ; Pencher s'éteint quand on quitte Jouer.
 - La chanson est construite par le moteur de l'assistant (plan « Créer de zéro ») et rangée dans « Mes chansons » comme
   toute autre chanson. Les chansons restent dans le navigateur de chaque appareil : pour la finir sur l'ordinateur, il faut
   l'y envoyer en fichier : ⇪ ouvre le partage du téléphone (mail, Drive, Bluetooth…) avec le fichier `.stepseq.json`

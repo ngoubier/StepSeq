@@ -72,6 +72,7 @@
     if (v !== 'partie') {
       S.rec = false;
       pedalUp(true);
+      tiltOff();
     }
     if (v === 'home') renderHome();
     else if (v === 'style') renderStyle();
@@ -439,6 +440,7 @@
   function renderPart() {
     const { mu, sc } = S.cell;
     if (S.tab !== 'jouer' || (pedal.mu && pedal.mu !== mu)) pedalUp(true);
+    if (tilt.on && (S.tab !== 'jouer' || tilt.mu !== mu)) tiltOff(); // Pencher s'éteint quand on quitte Jouer
     const m = P.playerInfo(mu, S.recipe);
     top(`${m.label} · ${P.sceneType(sc, S.recipe).label}`);
     const scBars = P.barsOf(sc, S.recipe);
@@ -465,6 +467,7 @@
     if ($('#phLenLbl')) $('#phLenLbl').appendChild(SS.helpTip('Le nombre de mesures de la piste, parmi ceux qui tombent juste dans la scène : la piste se répète jusqu’à la fin de la scène. Rallonger recopie ce qui est écrit ; raccourcir garde les mesures en trop, qui reviennent si on rallonge. En dessous, une case par mesure, en deux moitiés (pas 1–8 et 9–16) : touchez-en une pour l’ouvrir.', 'Longueur'));
     if ($('#phBendLbl')) $('#phBendLbl').appendChild(SS.helpTip('La corde poussée pendant que la note sonne : elle monte d’un demi-ton à trois tons après l’attaque. « Monte et revient » la fait redescendre sur la fin ; « Vibrato » la fait onduler. La note écrite est celle de départ.', 'Bend'));
     if ($('#phTenueLbl')) $('#phTenueLbl').appendChild(SS.helpTip('Ce que fait la note quand on lève le doigt : Sèche la coupe net, Normale garde le son tel quel, Longue et Très longue la laissent s’éteindre doucement (environ 1 s et 3 s). Retenue pour ce musicien dans la chanson, elle s’entend aussi à la lecture. Pédale : tant que le pouce reste dessus, tout continue de sonner ; un toucher rapide l’accroche, un autre la lâche.', 'Tenue'));
+    if ($('#phTiltTip')) $('#phTiltTip').appendChild(SS.helpTip('Allumé, le téléphone penché fait bouger le son pendant que vous jouez ; la position du moment sert de départ. Filtre : penché au loin, le son s’ouvre (plus brillant) ; vers vous, il se ferme (plus sourd). Vibrato : penché à gauche ou à droite, la note tenue ondule, d’autant plus qu’on penche. Un effet par musicien, retenu dans la chanson. Le geste s’entend mais n’est pas enregistré avec ●.', 'Pencher'));
     if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (trois tons au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
     if ($('#phBendsLbl')) $('#phBendsLbl').appendChild(SS.helpTip('Dans les solos et les thèmes joués par le moteur, une note longue sur deux est poussée depuis le ton du dessous, et la fin d’une phrase prend un vibrato.', 'Bends dans les solos'));
     nowLoop();
@@ -764,9 +767,87 @@
     const gauge = P.canBend(S.recipe, S.cell.mu) ? '<div class="ph-bendg"><span id="phBendG">Bend</span><div class="bar"><i id="phBendNow"></i></div></div>' : '';
     const ten = P.tenueOf(S.recipe, S.cell.mu);
     const tenue = `<div class="ph-tenue"><div class="ph-lbl" id="phTenueLbl">Tenue</div><div class="ph-seg">${P.TENUES.map(([k, l]) => `<button data-act="tenue" data-k="${k}" class="${ten === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
-    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${tenue}${gauge}
+    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chordrow"><div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${tiltBtnHtml()}</div>${tiltHtml()}${tenue}${gauge}
       <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false })}</div>
       <div class="ph-row"><button class="ph-rec${S.rec ? ' on' : ''}" data-act="rec" aria-label="${S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer'}">●</button><button class="ph-pedal${pedal.down || pedal.latch ? ' on' : ''}" data-pedal aria-pressed="${pedal.down || pedal.latch}">Pédale${pedal.latch ? ' ▼' : ''}</button><button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
+  }
+  /*
+   * Pencher le téléphone (Jouer) : un effet par musicien (P.tiltOf), Filtre en penchant vers soi ou au loin, Vibrato
+   * à gauche ou à droite (js/phonetilt.js). Le geste s'entend pendant qu'on joue, il n'est pas enregistré.
+   */
+  const tilt = { on: false, mu: null, x: 0, none: false, tracks: new Map(), timer: null };
+  const TILT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(-18 12 12)"/><path d="M3 18c1.5 1.8 3.5 3 6 3.3M21 6c-1.5-1.8-3.5-3-6-3.3"/></svg>';
+  function tiltBtnHtml() {
+    if (tilt.none || !SS.phoneTilt || !SS.phoneTilt.supported()) return '';
+    return `<button class="ph-tiltbtn${tilt.on ? ' on' : ''}" data-act="tilt" aria-pressed="${tilt.on}">${TILT_ICON}Pencher</button>`;
+  }
+  function tiltHtml() {
+    if (!tilt.on) return '';
+    const k = P.tiltOf(S.recipe, S.cell.mu);
+    return `<div class="ph-tilt"><div class="ph-seg">${P.TILTS.map(([id, l]) => `<button data-act="tiltk" data-k="${id}" class="${k === id ? 'on' : ''}">${l}</button>`).join('')}</div><div class="bar"><i id="phTiltNow"></i></div><span id="phTiltTip"></span></div>`;
+  }
+  /** Pistes du musicien ouvert qui sonnent : les pads et la scène en boucle. */
+  const musTracks = () => [S.padProj, play && play.id === DRAFT && play.proj].flatMap((proj) => (proj ? proj.tracks.filter((t) => t.type !== 'drum' && P.playerOfTrack(t) === S.cell.mu) : []));
+  /** Remet le son tel quel : filtre débranché, vibrato arrêté. */
+  function tiltReset() {
+    if (!SS.audio) return;
+    tilt.tracks.forEach((t) => SS.audio.liveTone(t, null));
+    tilt.tracks.clear();
+    liveKeys.forEach((held) => SS.audio.liveVibrato(held.h, 0));
+    pedal.notes.forEach((held) => SS.audio.liveVibrato(held.h, 0));
+    tilt.x = 0;
+    tiltGauge();
+  }
+  function tiltOff() {
+    clearTimeout(tilt.timer);
+    if (!tilt.on) return;
+    tilt.on = false;
+    if (SS.phoneTilt) SS.phoneTilt.stop();
+    tiltReset();
+  }
+  function tiltGauge() {
+    const g = $('#phTiltNow');
+    if (!g) return;
+    g.style.left = `${tilt.x < 0 ? 50 + 50 * tilt.x : 50}%`;
+    g.style.width = `${50 * Math.abs(tilt.x)}%`;
+  }
+  /** Relevé de l'inclinaison : le son du musicien suit. */
+  function onTilt({ fb, lr }) {
+    if (!tilt.on || view() !== 'partie' || S.tab !== 'jouer' || S.cell.mu !== tilt.mu) return;
+    const vib = P.tiltOf(S.recipe, S.cell.mu) === 'vib';
+    tilt.x = vib ? lr : fb;
+    tiltGauge();
+    if (vib) {
+      const a = Math.abs(tilt.x);
+      liveKeys.forEach((held) => SS.audio.liveVibrato(held.h, a));
+      pedal.notes.forEach((held) => SS.audio.liveVibrato(held.h, a));
+      return;
+    }
+    musTracks().forEach((t) => {
+      tilt.tracks.set(t.id, t);
+      SS.audio.liveTone(t, tilt.x);
+    });
+  }
+  function tiltToggle() {
+    if (tilt.on) {
+      tiltOff();
+      return renderPart();
+    }
+    SS.audio.ensureCtx();
+    tilt.mu = S.cell.mu;
+    SS.phoneTilt.start(onTilt).then((ok) => {
+      if (!ok || view() !== 'partie' || S.tab !== 'jouer' || S.cell.mu !== tilt.mu) return SS.phoneTilt.stop();
+      tilt.on = true;
+      clearTimeout(tilt.timer);
+      // aucun relevé : le téléphone n'a pas de capteur, le bouton disparaît
+      tilt.timer = setTimeout(() => {
+        if (!tilt.on || SS.phoneTilt.seen()) return;
+        tilt.none = true;
+        tiltOff();
+        if (view() === 'partie') renderPart();
+      }, 2000);
+      renderPart();
+    });
   }
   // pads du clavier : Pas (pose sur le pas choisi) ou Jouer (sonne, et avec ● se pose sur le pas entendu)
   document.addEventListener('pointerdown', (e) => {
@@ -1614,6 +1695,12 @@
       S.pst = +b.dataset.i;
       const at = absNow().filter((x) => x[0] === S.pst).map((x) => x[2]);
       if (at.length) previewNote(at, 0.45);
+      return renderPart();
+    }
+    if (act === 'tilt') return tiltToggle();
+    if (act === 'tiltk') {
+      tiltReset(); // l'autre effet repart de zéro
+      P.setTilt(S.recipe, S.cell.mu, b.dataset.k);
       return renderPart();
     }
     if (act === 'tenue') {

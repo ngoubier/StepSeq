@@ -244,6 +244,16 @@ SS.phoneSong = (() => {
     if (rel != null) sd.release = Math.round(rel * 1000) / 1000;
     t.sd = sd;
   }
+  /* ---------- Pencher le téléphone (Jouer) : un effet par musicien ----------
+   * r.mus[id].tilt = 'vib' (absent : Filtre). Le Filtre se joue en penchant vers soi ou au loin, le Vibrato à gauche ou
+   * à droite (js/phonetilt.js). Pour les musiciens qui jouent des notes au clavier de pads (pas la Batterie ni la Nappe). */
+  const TILTS = [['filter', 'Filtre'], ['vib', 'Vibrato']];
+  const tiltOf = (r, id) => (r.mus[id] && r.mus[id].tilt === 'vib' ? 'vib' : 'filter');
+  function setTilt(r, id, v) {
+    if (!r.mus[id] || kindOf(id) === 'drums' || kindOf(id) === 'pad') return;
+    if (v === 'vib') r.mus[id].tilt = v;
+    else delete r.mus[id].tilt;
+  }
   function applyBends(proj, r) {
     proj.tracks.forEach((t) => {
       const id = playerOfTrack(t);
@@ -454,6 +464,7 @@ SS.phoneSong = (() => {
       if (name && name !== playerLabel(id)) mus[id].name = name;
       if (kindOf(id) === 'guitar' && typeof x.bends === 'boolean') mus[id].bends = x.bends; // bends dans les solos (sinon : selon la guitare)
       if (TENUES.some(([k]) => k === x.tenue && k !== 'normal') && kindOf(id) !== 'drums') mus[id].tenue = x.tenue; // tenue des notes (sinon : Normale)
+      if (x.tilt === 'vib' && kindOf(id) !== 'drums' && kindOf(id) !== 'pad') mus[id].tilt = 'vib'; // téléphone penché (sinon : Filtre)
     });
     while (PLAYERS.filter((id) => mus[id].on).length > MAX_PLAYERS) mus[[...PLAYERS].reverse().find((id) => mus[id].on)].on = false;
     const pairs = Array.isArray(r.scenes) ? r.scenes.map((s, i) => [s, int(Array.isArray(r.reps) ? r.reps[i] : 1, 1, REPS_MAX, 1)]).filter(([s]) => sceneType(s)).slice(0, 24) : f.scenes.map((s) => [s, 1]);
@@ -1494,5 +1505,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, STEPS, DRUM_LANES, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();
