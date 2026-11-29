@@ -16,7 +16,7 @@ SS.gdrive = (() => {
    * ID client OAuth de StepSeq (Google Cloud ▸ API et services ▸ Identifiants ▸ ID client OAuth « Application Web »,
    * origine autorisée https://ngoubier.github.io). Pour un essai ailleurs : localStorage « stepseq.driveClientId ».
    */
-  const CLIENT_ID = '';
+  const CLIENT_ID = '860115004142-m4g2m3adk9e7mtkdlcgc0jf4nqqpglsm.apps.googleusercontent.com';
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const FOLDER_NAME = 'StepSeq';
   const FOLDER_MIME = 'application/vnd.google-apps.folder';

@@ -49,7 +49,7 @@ test('corps multipart : métadonnées puis contenu', () => {
   assert.equal(text, '--B\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{"name":"a"}\r\n--B\r\nContent-Type: application/json\r\n\r\n{"x":1}\r\n--B--');
 });
 
-test('sans ID client : pas configuré, pas de nuage', () => {
-  assert.equal(D.configured(), false);
+test('ID client de StepSeq ; pas de nuage tant qu’on ne s’est pas connecté', () => {
+  assert.equal(D.configured(), true);
   assert.equal(D.status('s1', 0), null);
 });

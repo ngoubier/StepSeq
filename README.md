@@ -1433,7 +1433,7 @@ premier enregistrement ; les autres navigateurs téléchargent le fichier.
   **Options ▸ Google Drive** : compte (Se déconnecter), dossier, audio avec la chanson (Jamais | **Demander** |
   Toujours ; « Demander » propose la case « Avec l'audio », décochée), et « Aussi sur Drive à chaque Ctrl+S »
   (éteint au départ). Dans « Mes chansons », un nuage vert = à jour sur Drive, orange = modifiée depuis l'envoi.
-  Il faut un ID client OAuth Google (constante `CLIENT_ID` de `js/gdrive.js`, origine `https://ngoubier.github.io`) ;
+  ID client OAuth Google : constante `CLIENT_ID` de `js/gdrive.js` (origine autorisée `https://ngoubier.github.io`) ;
   pour un essai ailleurs, `localStorage['stepseq.driveClientId']`. Claude : `drive()`, `driveEnregistrer`, `driveOuvrir`.
 
 ### Import / export MIDI (`js/midi-file.js`, `js/midi.js`, `js/midipanel.js`)
