@@ -147,6 +147,7 @@
     keys: '<rect x="3" y="8" width="26" height="17" rx="2"/><path d="M11.7 8v17M20.3 8v17M9.5 8v9h4.4V8M18.1 8v9h4.4V8"/>',
     pad: '<path d="M3 12c4-5 8-5 13 0s9 5 13 0M3 20c4-5 8-5 13 0s9 5 13 0"/>',
     horns: '<path d="M2 14.5h3M5 13v3M5 14.5h15M5 17.5h15M20 13l9-5v16l-9-5zM9 14.5V10M13 14.5V10M17 14.5V10M8 9.5h2M12 9.5h2M16 9.5h2M8 17.5c0 4.5 9 4.5 9 0"/>',
+    guitar: '<path d="M19.5 12.5L25 7M23.5 5.5l3-3 3 3-3 3zM24 2l1 1M27 1l1 1M29 5l1 1M28 8l1 1M13 13c-1.6-1.4-4.2-1-5.3.9L6.6 16c-2.4.2-4.6 2-4.6 4.8C2 25 7 30 11.2 30c2.8 0 4.6-2.2 4.8-4.6l2.1-1.1c1.9-1.1 2.3-3.7.9-5.3zM9 23l-2-2M14.5 17.5l-3 3"/><circle cx="12" cy="20" r="1.6"/>',
   };
   const icon = (m) => `<svg class="ph-ico" viewBox="0 0 32 32" aria-hidden="true">${ICONS[m.kind || m.id] || ''}</svg>`;
 
@@ -415,7 +416,7 @@
       if (mu === 'drums') return drumSvg(id);
       if (mu === 'bass') return SS.bassMotifs.svg(id, 16);
       if (mu === 'pad') return SS.padMotifs.svg(id);
-      if (mu === 'horns') return '';
+      if (mu === 'horns' || mu === 'guitar') return '';
       return SS.keyboardist.svg(id);
     } catch (e) {
       return '';
@@ -426,7 +427,7 @@
     const m = P.playerInfo(mu);
     top(`${m.label} · ${P.sceneType(sc).label}`);
     const solo = m.kind === 'horns' && P.hornOf(mu, S.recipe).solo; // Cuivres soliste : une note à la fois, au clavier de pads
-    const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
+    const motifsOnly = m.kind === 'pad' || m.kind === 'guitar' || (m.kind === 'horns' && !solo); // la Nappe, le Guitariste et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
     if (motifsOnly) S.tab = 'motifs';
     const tabs = [['motifs', 'Motifs'], ['pas', 'Pas'], ['jouer', 'Jouer']].map(([id, l]) => `<button data-act="tab" data-tab="${id}" class="${S.tab === id ? 'on' : ''}"${motifsOnly && id !== 'motifs' ? ' disabled' : ''}>${l}</button>`).join('');
     const abs = m.kind === 'bass' || m.kind === 'keys' || solo; // notes au clavier de pads (Pas, Jouer)
@@ -465,7 +466,7 @@
     const stars = P.stars(mu, sc, r);
     const plan = P.planPart(mu, sc, r);
     const row = (id, name, { star = false, svg = '' } = {}) =>
-      `<button class="ph-mo${cur === id ? ' on' : ''}" data-act="motif" data-id="${id === null ? '' : esc(id)}">${svg ? `<span class="ph-mosvg">${svg}</span>` : ''}<span class="t">${esc(name)}</span>${star ? '<span class="ph-star">★</span>' : ''}</button>`;
+      `<button class="ph-mo${cur === id ? ' on' : ''}" data-act="motif" data-id="${id === null ? '' : esc(id)}">${svg ? `<span class="ph-mosvg">${svg}</span>` : ''}<span class="t">${esc(name)}${id && id !== 'off' && P.motifSub(mu, id) ? `<small>${esc(P.motifSub(mu, id))}</small>` : ''}</span>${star ? '<span class="ph-star">★</span>' : ''}</button>`;
     const all = P.motifs(mu, r).filter((id) => !stars.includes(id));
     return [
       edited ? `<button class="ph-mo on" data-act="tab" data-tab="pas"><span class="t">✎ Ma version (${esc(P.partLabel(r, mu, sc).name)} retouché)</span></button>` : '',
