@@ -4,8 +4,9 @@
  *   Accueil     « Nouvelle chanson » et « Mes chansons » : toucher une chanson la sélectionne ; la barre du bas agit sur
  *               elle : Écouter (▶ / ■), Modifier (✎ : une chanson du téléphone, ou de l'assistant que le téléphone sait
  *               refaire, après un avertissement : son mix est refait), Renommer, Exporter (⇪ : audio .wav, MIDI ou
- *               fichier .stepseq.json pour l'ordinateur ; partage du téléphone, sinon téléchargement), Supprimer
- *               (après confirmation)
+ *               fichier .stepseq.json pour l'ordinateur ; Où : Téléphone (partage, sinon téléchargement) | Drive
+ *               (dossier StepSeq de Google Drive, js/gdrive.js)), Supprimer (après confirmation) ; « Ouvrir depuis
+ *               Drive » range une chanson du Drive dans « Mes chansons » ; un nuage dit ce qui est à jour sur Drive
  *   #tempo      tempo (− / ＋, curseur, « Taper ») et tonalité (12 notes, Majeur | Mineur)
  *   #musiciens  Batterie, Basse, Clavier : présents ou non, et leur son
  *   #scenes     les scènes dans l'ordre (ajouter, monter, retirer)
@@ -102,10 +103,67 @@
       ? S.songs.map((s, i) => {
         const meta = s.phone ? `${s.phone.tempo} BPM · ${P.keyLabel(s.phone)}${P.meterOf(s.phone) !== '4/4' ? ' · ' + P.meterOf(s.phone) : ''}` : `${s.tempo} BPM · ${s.tracks} piste${s.tracks > 1 ? 's' : ''}`;
         const playing = play && play.id === s.id;
-        return `<button class="ph-song${s.id === S.sel ? ' on' : ''}" data-act="sel" data-id="${esc(s.id)}" aria-pressed="${s.id === S.sel}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(s.title)}</span><span class="m">${playing ? '♪ ' : ''}${esc(meta)}</span></span></button>`;
+        return `<button class="ph-song${s.id === S.sel ? ' on' : ''}" data-act="sel" data-id="${esc(s.id)}" aria-pressed="${s.id === S.sel}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(s.title)}</span><span class="m">${playing ? '♪ ' : ''}${esc(meta)}</span></span>${cloud(s)}</button>`;
       }).join('')
       : '<div class="ph-empty">Aucune chanson</div>';
-    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><div class="ph-lbl">Mes chansons</div>${list}`;
+    const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
+    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button>${drive}<div class="ph-lbl">Mes chansons</div>${list}`;
+  }
+
+  /* ---------- Google Drive (js/gdrive.js) ---------- */
+  const hasDrive = () => !!(SS.gdrive && SS.gdrive.configured());
+  const DRIVE_ICON = '<svg class="ph-gd" viewBox="0 0 87.3 78" aria-hidden="true"><path class="gd-c1" d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z"/><path class="gd-c2" d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z"/><path class="gd-c3" d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z"/><path class="gd-c2" d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z"/><path class="gd-c1" d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z"/><path class="gd-c4" d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z"/></svg>';
+  /** Nuage d'une chanson de l'accueil : vert à jour sur Drive, orange modifiée depuis l'envoi, rien si jamais envoyée. */
+  function cloud(s) {
+    const st = hasDrive() && SS.gdrive.status(s.id, s.updated);
+    if (!st) return '';
+    const label = st === 'ok' ? 'À jour sur Google Drive' : 'Modifiée depuis l’envoi sur Google Drive';
+    return `<span class="ph-cloud ${st}" role="img" aria-label="${label}"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.3 4.4 4.4 0 0 0 7 18z"/>${st === 'ok' ? '<path d="m9.5 13.5 2 2 3.5-4"/>' : '<circle cx="12" cy="13.5" r="1.6"/>'}</svg></span>`;
+  }
+  /** Connexion à Google, à faire depuis un toucher (la fenêtre Google s'ouvre). */
+  async function driveSignIn() {
+    if (!SS.gdrive.signedIn()) await SS.gdrive.signIn();
+  }
+  /** Feuille « Ouvrir depuis Drive » : les chansons du dossier StepSeq ; en toucher une la range dans « Mes chansons ». */
+  async function driveSheet() {
+    closeSheet();
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Ouvrir depuis Drive"><h3>Ouvrir depuis Drive</h3>
+      <div class="ph-drlist" id="phDrList"><div class="ph-meta">Connexion à Google Drive…</div></div>
+      <button class="ph-more" data-act="sheetno">Annuler</button></div>`;
+    el.addEventListener('click', (e) => e.target === el && closeSheet());
+    document.body.appendChild(el);
+    const box = $('#phDrList');
+    try {
+      await driveSignIn();
+      if (box) box.innerHTML = '<div class="ph-meta">Chargement…</div>';
+      S.drive = await SS.gdrive.list();
+    } catch (e) {
+      if (box && box.isConnected) box.innerHTML = `<div class="ph-meta">${esc(e.name === 'AbortError' ? 'Connexion à Google annulée.' : e.message)}</div>`;
+      return;
+    }
+    if (!box || !box.isConnected) return;
+    const day = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    box.innerHTML = S.drive.length
+      ? S.drive.map((f, i) => `<button class="ph-song" data-act="drget" data-id="${esc(f.id)}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(f.title)}</span><span class="m">${day(f.modified)}${f.audioId ? ' · ♪ audio' : ''}</span></span></button>`).join('')
+      : '<div class="ph-empty">Aucune chanson sur Drive</div>';
+  }
+  /** Range une chanson du Drive dans « Mes chansons » (elle remplace la même chanson si elle y est déjà). */
+  async function driveGet(id) {
+    const box = $('#phDrList');
+    if (box) box.innerHTML = '<div class="ph-meta">Ouverture…</div>';
+    try {
+      const p = await SS.gdrive.load(id);
+      await SS.store.keepVersion(p.id).catch(() => {});
+      await SS.store.put(p, SS.serialize(p));
+      SS.gdrive.markSent(p.id, id);
+      closeSheet();
+      S.sel = p.id;
+      await loadSongs();
+    } catch (e) {
+      if (box && box.isConnected) box.innerHTML = `<div class="ph-meta">Ouverture impossible : ${esc(e.message)}</div>`;
+    }
   }
 
   /* ---------- Style ---------- */
@@ -1680,6 +1738,27 @@
     { id: 'ss', ic: '💻', label: 'Fichier StepSeq', ext: SS.FILE_EXT, tip: 'La chanson complète, à ouvrir sur l’ordinateur par « Ouvrir un fichier… ».' },
   ];
   const FMT_KEY = 'stepseq.phone.exportFormat';
+  const DEST_KEY = 'stepseq.phone.exportDest'; // Où : phone | drive
+  function lastDest() {
+    try {
+      return hasDrive() && localStorage.getItem(DEST_KEY) === 'drive' ? 'drive' : 'phone';
+    } catch (e) {
+      return 'phone';
+    }
+  }
+  function pickDest(d) {
+    S.dest = d;
+    try {
+      localStorage.setItem(DEST_KEY, d);
+    } catch (e) {}
+    document.querySelectorAll('.ph-dest button').forEach((x) => {
+      x.classList.toggle('on', x.dataset.d === d);
+      x.setAttribute('aria-pressed', x.dataset.d === d);
+    });
+    const go = $('[data-act="expok"]');
+    if (go) go.textContent = d === 'drive' ? 'Envoyer sur Drive' : 'Exporter';
+    if (d === 'drive') SS.gdrive.preload(); // la fenêtre Google s'ouvrira tout de suite au toucher
+  }
   function lastFormat() {
     try {
       const f = localStorage.getItem(FMT_KEY);
@@ -1692,12 +1771,15 @@
   function exportSheet(s) {
     closeSheet();
     S.fmt = lastFormat();
+    S.dest = lastDest();
+    if (S.dest === 'drive') SS.gdrive.preload();
     const el = document.createElement('div');
     el.className = 'ph-veil';
     el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Exporter"><h3>Exporter « ${esc(s.title)} »</h3>
+      ${hasDrive() ? `<div class="ph-destbox"><div class="ph-lbl">Où</div><div class="ph-seg ph-dest">${[['phone', 'Téléphone'], ['drive', '☁ Drive']].map(([d, l]) => `<button data-act="dest" data-d="${d}" class="${d === S.dest ? 'on' : ''}" aria-pressed="${d === S.dest}">${l}</button>`).join('')}</div><div class="ph-lbl">Quoi</div></div>` : ''}
       <div class="ph-fmts">${FORMATS.map((f) => `<div class="ph-fmt${f.id === S.fmt ? ' on' : ''}" data-f="${f.id}"><button data-act="fmt" data-f="${f.id}" aria-pressed="${f.id === S.fmt}"><span class="ic">${f.ic}</span><span><b>${f.label}</b><i>${esc(f.ext)}</i></span></button></div>`).join('')}</div>
       <div class="ph-expwait" hidden><div class="ph-meta" id="phExpMsg"></div><div class="ph-prog"><i id="phExpBar"></i></div></div>
-      <button class="ph-next" data-act="expok" data-id="${esc(s.id)}">Exporter</button><button class="ph-more" data-act="expno">Annuler</button></div>`;
+      <button class="ph-next" data-act="expok" data-id="${esc(s.id)}">${S.dest === 'drive' ? 'Envoyer sur Drive' : 'Exporter'}</button><button class="ph-more" data-act="expno">Annuler</button></div>`;
     el.querySelectorAll('.ph-fmt').forEach((row) => row.appendChild(SS.helpTip(FORMATS.find((f) => f.id === row.dataset.f).tip, row.dataset.f)));
     el.addEventListener('click', (e) => e.target === el && !S.exp && closeSheet());
     document.body.appendChild(el);
@@ -1715,6 +1797,39 @@
   /** Exporte la chanson au format choisi, puis la partage. L'audio se calcule d'abord (barre, Annuler). */
   async function exportSong(id) {
     const s = S.songs.find((x) => x.id === id);
+    const drive = S.dest === 'drive' && hasDrive();
+    const wait = $('.ph-expwait');
+    const msg = $('#phExpMsg');
+    const bar = $('#phExpBar');
+    const busy = (m) => {
+      if (wait) wait.hidden = false;
+      document.querySelectorAll('.ph-fmts, .ph-destbox, [data-act="expok"]').forEach((x) => (x.hidden = true));
+      if (msg) msg.textContent = m;
+    };
+    if (drive) {
+      // d'abord la connexion, tant que le toucher est tout frais (la fenêtre Google n'est pas bloquée)
+      busy('Connexion à Google Drive…');
+      try {
+        await driveSignIn();
+      } catch (e) {
+        if (msg) msg.textContent = e.name === 'AbortError' ? 'Connexion à Google annulée.' : e.message;
+        return;
+      }
+    }
+    /** Envoie sur Drive : le fichier StepSeq, plus l'audio ou le MIDI. */
+    const toDrive = async (proj, text, extra) => {
+      busy('Envoi sur Drive…');
+      if (bar) bar.style.width = '100%';
+      try {
+        await SS.gdrive.saveSong(proj, { json: text, ...extra });
+      } catch (e) {
+        if (msg) msg.textContent = `Envoi impossible : ${e.message}`;
+        return;
+      }
+      if (msg) msg.textContent = `✓ Enregistré sur Drive · StepSeq / ${s.title}`;
+      setTimeout(() => $('#phExpMsg') && closeSheet(), 1500);
+      loadSongs();
+    };
     let text = null;
     try {
       text = await SS.store.get(id);
@@ -1723,27 +1838,25 @@
     }
     if (!s || !text) return closeSheet();
     const fmt = S.fmt || 'wav';
+    const proj = SS.normalizeProject(JSON.parse(text));
     if (fmt === 'ss') {
+      if (drive) return toDrive(proj, text);
       closeSheet();
       return shareFile(new Blob([text], { type: 'application/json' }), SS.fileName({ title: s.title }), s.title);
     }
-    const proj = SS.normalizeProject(JSON.parse(text));
     if (fmt === 'mid') {
-      closeSheet();
       const res = SS.midi.exportProject(proj, { range: 'song' });
+      if (drive) return toDrive(proj, text, { mid: res.bytes });
+      closeSheet();
       return shareFile(new Blob([res.bytes], { type: 'audio/midi' }), SS.midiFileName(proj), s.title);
     }
     // audio : la lecture s'arrête (un seul calcul à la fois), barre de progression, Annuler arrête le calcul
     if (play) stopPlay();
-    const wait = $('.ph-expwait');
-    const msg = $('#phExpMsg');
-    const bar = $('#phExpBar');
     const show = (p) => {
       if (msg) msg.textContent = `Calcul de l’audio… ${Math.round(p * 100)} %`;
       if (bar) bar.style.width = `${Math.round(p * 100)}%`;
     };
-    if (wait) wait.hidden = false;
-    document.querySelectorAll('.ph-fmts, [data-act="expok"]').forEach((x) => (x.hidden = true));
+    busy('');
     show(0);
     const ctrl = (S.exp = new AbortController());
     let res;
@@ -1757,8 +1870,9 @@
     }
     if (S.exp !== ctrl) return;
     S.exp = null;
-    closeSheet();
     const f = res.files[0];
+    if (drive) return toDrive(proj, text, { wav: f.data });
+    closeSheet();
     return shareFile(new Blob([f.data], { type: 'audio/wav' }), `${f.name.replace(/ - master\.wav$/, '')}.wav`, s.title);
   }
 
@@ -1958,6 +2072,9 @@
       return s && exportSheet(s);
     }
     if (act === 'fmt') return pickFormat(b.dataset.f);
+    if (act === 'dest') return pickDest(b.dataset.d);
+    if (act === 'dropen') return void driveSheet();
+    if (act === 'drget') return void driveGet(b.dataset.id);
     if (act === 'expok') return void exportSong(b.dataset.id);
     if (act === 'expno') return closeSheet();
     if (act === 'songren') {

@@ -403,3 +403,20 @@ button { cursor: pointer; }
 /* Nappe : Flanger par scène */
 .ph-flsw .ph-tg.on { background: var(--c-green); }
 .ph-flseg button.on { background: var(--c-green); color: var(--c-bg-deep); }
+
+/* Google Drive (js/gdrive.js) : « Ouvrir depuis Drive » sur l'accueil, nuages, Où : Téléphone | Drive dans Exporter */
+.gd-c1 { fill: var(--c-blue); }
+.gd-c2 { fill: var(--c-green); }
+.gd-c3 { fill: var(--c-red); }
+.gd-c4 { fill: var(--c-yellow); }
+.ph-drive { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; border-radius: 12px; background: var(--c-panel); color: var(--c-text); font: inherit; font-size: var(--fs-lg); font-weight: 600; padding: 12px; text-align: left; }
+.ph-drive:active { filter: brightness(1.15); }
+.ph-gd { width: 26px; height: 24px; flex: none; }
+.ph-cloud { display: grid; place-items: center; width: 26px; height: 26px; flex: none; }
+.ph-cloud svg { width: 22px; height: 22px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ph-cloud.ok svg { stroke: var(--c-green); }
+.ph-cloud.changed svg { stroke: var(--c-amber); }
+.ph-cloud.changed circle { fill: var(--c-amber); stroke: none; }
+.ph-destbox { display: flex; flex-direction: column; gap: 6px; }
+.ph-destbox[hidden] { display: none; }
+.ph-drlist { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
