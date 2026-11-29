@@ -294,7 +294,6 @@ button { cursor: pointer; }
 .ph-ast i.bend { background: var(--c-red); color: var(--c-text); }
 .ph-bend { display: flex; flex-direction: column; gap: 5px; }
 .ph-bend .ph-lbl { display: flex; align-items: center; gap: 6px; }
-.ph-seg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ph-seg3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ph-bend .ph-seg button { padding: 8px 0; font-size: var(--fs-sm); }
 .ph-bend .ph-seg button.on { background: var(--c-red); color: var(--c-text); }

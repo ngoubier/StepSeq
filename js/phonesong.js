@@ -181,7 +181,7 @@ SS.phoneSong = (() => {
    * le moteur audio la joue (ev.bend, js/audio.js bendVoice). Le solo du moteur en prend tout seul (autoBends) si
    * l'interrupteur du musicien est allumé (mus[id].bends ; d'office pour les guitares saturées).
    */
-  const BEND_AMTS = [0.5, 1, 1.5];
+  const BEND_AMTS = [0.5, 1, 1.5, 2, 3]; // en tons : 3 tons au plus
   const BEND_KINDS = [['hold', 'Monte et tient'], ['back', 'Monte et revient'], ['vib', 'Vibrato']];
   function cleanBend(b) {
     if (!b || typeof b !== 'object' || !BEND_AMTS.includes(+b.amt)) return null;
