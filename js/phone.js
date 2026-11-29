@@ -438,10 +438,10 @@
     const m = P.playerInfo(mu, S.recipe);
     top(`${m.label} · ${P.sceneType(sc, S.recipe).label}`);
     const solo = m.kind === 'horns' && P.hornOf(mu, S.recipe).solo; // Cuivres soliste : une note à la fois, au clavier de pads
-    const motifsOnly = m.kind === 'pad' || m.kind === 'guitar' || (m.kind === 'horns' && !solo); // la Nappe, le Guitariste et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
+    const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
     if (motifsOnly) S.tab = 'motifs';
     const tabs = [['motifs', 'Motifs'], ['pas', 'Pas'], ['jouer', 'Jouer']].map(([id, l]) => `<button data-act="tab" data-tab="${id}" class="${S.tab === id ? 'on' : ''}"${motifsOnly && id !== 'motifs' ? ' disabled' : ''}>${l}</button>`).join('');
-    const abs = m.kind === 'bass' || m.kind === 'keys' || solo; // notes au clavier de pads (Pas, Jouer)
+    const abs = m.kind === 'bass' || m.kind === 'keys' || m.kind === 'guitar' || solo; // notes au clavier de pads (Pas, Jouer)
     const body = S.tab === 'pas' ? (abs ? pasAbsHtml(m) : pasHtml(m)) : S.tab === 'jouer' ? (abs ? jouerAbsHtml(m) : jouerHtml(m)) : motifsHtml();
     $('#phBody').innerHTML = `<div class="ph-tabrow"><div class="ph-seg ph-tabs">${tabs}</div><span id="phTip"></span></div>${body}`;
     if (abs && S.tab !== 'motifs') {
@@ -452,7 +452,7 @@
       }
     }
     const tip = S.tab === 'pas'
-      ? (solo ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Choisissez un pas, puis touchez une note : elle tient jusqu’à la suivante. Les notes restent celles que vous tapez.' : m.kind === 'bass' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.' : m.kind === 'keys' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.' : 'Une mesure de 16 pas, qui se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.')
+      ? (solo ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Choisissez un pas, puis touchez une note : elle tient jusqu’à la suivante. Les notes restent celles que vous tapez.' : m.kind === 'bass' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.'   : m.kind === 'guitar' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. Choisissez un pas, puis touchez des notes : une seule pour une ligne ou un solo, plusieurs pour un accord (6 au plus). Les notes restent celles que vous tapez, même là où le motif était un solo.' : m.kind === 'keys' ? 'Une mesure de 16 pas, qui se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.' : 'Une mesure de 16 pas, qui se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.')
       : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● la scène tourne en boucle et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat.' : '';
     if (tip) $('#phTip').appendChild(SS.helpTip(tip, S.tab === 'pas' ? 'Pas' : 'Jouer'));
     nowLoop();
@@ -579,7 +579,7 @@
     const key = inst ? 'horns:' + inst : kind;
     if (S.kb.oct[key] == null) {
       const t = S.recipe.tonic;
-      S.kb.oct[key] = kind === 'bass' ? (t >= 9 ? 1 : 2) : inst && inst !== 'tp' ? (t >= 7 ? 2 : 3) : t >= 7 ? 3 : 4;
+      S.kb.oct[key] = kind === 'bass' ? (t >= 9 ? 1 : 2) : (inst && inst !== 'tp') || kind === 'guitar' ? (t >= 7 ? 2 : 3) : t >= 7 ? 3 : 4; // guitare : autour du Do3, comme ténor et trombone
     }
     return { oct: S.kb.oct[key], key };
   }
@@ -646,15 +646,15 @@
     quietLater();
     if (t) SS.audio.preview(t, n, dur);
   }
-  /** Pose la note n au pas i : Basse, une note par pas (la note d'avant s'arrête là) ; Clavier, ajoute ou retire (6 au plus). */
+  /** Pose la note n au pas i : Basse, une note par pas (la note d'avant s'arrête là) ; Clavier et Guitariste, ajoute ou retire (6 au plus). */
   function putNote(list, i, n, { toggle = true } = {}) {
     const kind = P.kindOf(S.cell.mu);
     const at = list.filter((x) => x[0] === i);
     const len0 = at.length ? at[0][1] : kind === 'bass' || kind === 'horns' ? 2 : 4;
     const vel0 = at.length ? at[0][3] : 0.75;
-    if (kind === 'keys') {
+    if (kind === 'keys' || kind === 'guitar') {
       if (at.some((x) => x[2] === n)) return toggle ? list.filter((x) => !(x[0] === i && x[2] === n)) : list;
-      if (at.length >= P.ABS_MAX.keys) return list;
+      if (at.length >= P.ABS_MAX[kind]) return list;
       return [...list, [i, Math.min(len0, P.STEPS - i), n, vel0]];
     }
     const next = list.filter((x) => x[0] > i).reduce((a, x) => Math.min(a, x[0]), P.STEPS);
