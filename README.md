@@ -69,7 +69,10 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   toucher une page arrête le suivi, « ● Suivre » le reprend. Les notes tapées restent celles écrites (elles ne suivent
   pas les accords) et se répètent à chaque mesure de la scène. **Jouer** a le même clavier, joué en direct : la note part
   au toucher et tient tant que le doigt reste posé (plusieurs doigts à la fois) ; avec **●** elle se pose sur le pas
-  entendu, avec la durée tenue.
+  entendu, avec la durée tenue. Au-dessus des pads, **Tenue** règle ce que fait la note quand on lève le doigt
+  (Sèche, Normale, Longue, Très longue : le relâchement du son du musicien, rangé dans la chanson et entendu aussi à la
+  lecture) ; à côté de ●, **Pédale** laisse tout sonner tant que le pouce reste dessus (un toucher rapide l'accroche ▼,
+  un autre la lâche).
 - La chanson est construite par le moteur de l'assistant (plan « Créer de zéro ») et rangée dans « Mes chansons » comme
   toute autre chanson. Les chansons restent dans le navigateur de chaque appareil : pour la finir sur l'ordinateur, il faut
   l'y envoyer en fichier : ⇪ ouvre le partage du téléphone (mail, Drive, Bluetooth…) avec le fichier `.stepseq.json`

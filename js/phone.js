@@ -69,7 +69,10 @@
   function render() {
     const v = view();
     if (play && play.id === DRAFT && v !== 'parties' && v !== 'mix' && v !== 'partie' && v !== 'accords') stopPlay(); // écoute de la chanson en cours : on la quitte
-    if (v !== 'partie') S.rec = false;
+    if (v !== 'partie') {
+      S.rec = false;
+      pedalUp(true);
+    }
     if (v === 'home') renderHome();
     else if (v === 'style') renderStyle();
     else if (v === 'tempo') renderTempo();
@@ -435,6 +438,7 @@
   }
   function renderPart() {
     const { mu, sc } = S.cell;
+    if (S.tab !== 'jouer' || (pedal.mu && pedal.mu !== mu)) pedalUp(true);
     const m = P.playerInfo(mu, S.recipe);
     top(`${m.label} · ${P.sceneType(sc, S.recipe).label}`);
     const scBars = P.barsOf(sc, S.recipe);
@@ -460,6 +464,7 @@
     if (tip) $('#phTip').appendChild(SS.helpTip(tip, S.tab === 'pas' ? 'Pas' : 'Jouer'));
     if ($('#phLenLbl')) $('#phLenLbl').appendChild(SS.helpTip('Le nombre de mesures de la piste, parmi ceux qui tombent juste dans la scène : la piste se répète jusqu’à la fin de la scène. Rallonger recopie ce qui est écrit ; raccourcir garde les mesures en trop, qui reviennent si on rallonge. En dessous, une case par mesure, en deux moitiés (pas 1–8 et 9–16) : touchez-en une pour l’ouvrir.', 'Longueur'));
     if ($('#phBendLbl')) $('#phBendLbl').appendChild(SS.helpTip('La corde poussée pendant que la note sonne : elle monte d’un demi-ton à trois tons après l’attaque. « Monte et revient » la fait redescendre sur la fin ; « Vibrato » la fait onduler. La note écrite est celle de départ.', 'Bend'));
+    if ($('#phTenueLbl')) $('#phTenueLbl').appendChild(SS.helpTip('Ce que fait la note quand on lève le doigt : Sèche la coupe net, Normale garde le son tel quel, Longue et Très longue la laissent s’éteindre doucement (environ 1 s et 3 s). Retenue pour ce musicien dans la chanson, elle s’entend aussi à la lecture. Pédale : tant que le pouce reste dessus, tout continue de sonner ; un toucher rapide l’accroche, un autre la lâche.', 'Tenue'));
     if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (trois tons au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
     if ($('#phBendsLbl')) $('#phBendsLbl').appendChild(SS.helpTip('Dans les solos et les thèmes joués par le moteur, une note longue sur deux est poussée depuis le ton du dessous, et la fin d’une phrase prend un vibrato.', 'Bends dans les solos'));
     nowLoop();
@@ -757,9 +762,11 @@
   function jouerAbsHtml(m) {
     const chord = curChord();
     const gauge = P.canBend(S.recipe, S.cell.mu) ? '<div class="ph-bendg"><span id="phBendG">Bend</span><div class="bar"><i id="phBendNow"></i></div></div>' : '';
-    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${gauge}
+    const ten = P.tenueOf(S.recipe, S.cell.mu);
+    const tenue = `<div class="ph-tenue"><div class="ph-lbl" id="phTenueLbl">Tenue</div><div class="ph-seg">${P.TENUES.map(([k, l]) => `<button data-act="tenue" data-k="${k}" class="${ten === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${tenue}${gauge}
       <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false })}</div>
-      <div class="ph-row"><button class="ph-rec${S.rec ? ' on' : ''}" data-act="rec" aria-label="${S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer'}">●</button><button class="ph-more" data-act="clear">Effacer</button></div>`;
+      <div class="ph-row"><button class="ph-rec${S.rec ? ' on' : ''}" data-act="rec" aria-label="${S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer'}">●</button><button class="ph-pedal${pedal.down || pedal.latch ? ' on' : ''}" data-pedal aria-pressed="${pedal.down || pedal.latch}">Pédale${pedal.latch ? ' ▼' : ''}</button><button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
   }
   // pads du clavier : Pas (pose sur le pas choisi) ou Jouer (sonne, et avec ● se pose sur le pas entendu)
   document.addEventListener('pointerdown', (e) => {
@@ -794,6 +801,50 @@
     const g = $('#phBendNow');
     if (g) g.style.width = `${(semis / 6) * 100}%`;
   });
+  /*
+   * Pédale (Jouer) : comme celle d'un piano. Pouce posé : les notes lâchées continuent de sonner ; pouce levé, elles
+   * s'éteignent selon la Tenue. Un toucher rapide (moins d'un quart de seconde) l'accroche, un autre la lâche.
+   */
+  const pedal = { down: false, latch: false, at: 0, id: null, mu: null, notes: [] };
+  function pedalShow() {
+    const b = document.querySelector('[data-pedal]');
+    if (!b) return;
+    const on = pedal.down || pedal.latch;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.textContent = 'Pédale' + (pedal.latch ? ' ▼' : '');
+  }
+  /** Pédale lâchée : les notes qu'elle tenait s'éteignent (all : décroche aussi la pédale accrochée). */
+  function pedalUp(all = false) {
+    if (all) pedal.latch = false;
+    pedal.down = false;
+    pedal.id = null;
+    if (!pedal.latch) {
+      pedal.notes.forEach((x) => SS.audio.liveNoteOff(x.t, x.h));
+      pedal.notes = [];
+    }
+    pedalShow();
+  }
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('[data-pedal]');
+    if (!b || view() !== 'partie') return;
+    e.preventDefault();
+    b.setPointerCapture && b.setPointerCapture(e.pointerId);
+    pedal.down = true;
+    pedal.id = e.pointerId;
+    pedal.at = Date.now();
+    pedal.mu = S.cell.mu;
+    keysAwake = Date.now();
+    pedalShow();
+  });
+  function pedalLift(e) {
+    if (pedal.id == null || e.pointerId !== pedal.id) return;
+    const tap = Date.now() - pedal.at < 250;
+    if (tap) pedal.latch = !pedal.latch; // toucher rapide : accroche ou décroche
+    pedalUp();
+  }
+  document.addEventListener('pointerup', pedalLift);
+  document.addEventListener('pointercancel', pedalLift);
   /** Doigt levé : la note s'arrête ; en enregistrement, sa durée devient le temps tenu (en pas). */
   const liveKeys = new Map(); // doigt (pointerId) → note tenue
   function liftKey(e) {
@@ -802,7 +853,10 @@
     liveKeys.delete(e.pointerId);
     held.b.classList.remove('hit');
     if ($('#phBendNow')) $('#phBendNow').style.width = '0';
-    if (held.t && held.h) SS.audio.liveNoteOff(held.t, held.h);
+    if (held.t && held.h) {
+      if (pedal.down || pedal.latch) pedal.notes.push(held); // pédale enfoncée : la note sonne jusqu'à ce qu'on la lâche
+      else SS.audio.liveNoteOff(held.t, held.h);
+    }
     keysAwake = Date.now();
     if (held.st == null || !S.rec) return;
     const now = heardStep();
@@ -1560,6 +1614,15 @@
       S.pst = +b.dataset.i;
       const at = absNow().filter((x) => x[0] === S.pst).map((x) => x[2]);
       if (at.length) previewNote(at, 0.45);
+      return renderPart();
+    }
+    if (act === 'tenue') {
+      P.setTenue(S.recipe, S.cell.mu, b.dataset.k);
+      const v = P.tenueOf(S.recipe, S.cell.mu);
+      // les pistes déjà construites (pads, écoute en cours) l'entendent tout de suite ; la boucle la reprend un peu plus tard
+      [S.padProj, play && play.id === DRAFT && play.proj].forEach((proj) => proj && proj.tracks.forEach((t) => P.playerOfTrack(t) === S.cell.mu && P.tenueTrack(t, v)));
+      clearTimeout(relTimer);
+      if (play && play.id === DRAFT && !play.live) relTimer = setTimeout(() => view() === 'partie' && !S.rec && playDraft(S.cell.sc), 900);
       return renderPart();
     }
     if (act === 'bends') {
