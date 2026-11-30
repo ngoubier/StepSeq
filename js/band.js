@@ -4061,7 +4061,7 @@ SS.band = (() => {
    * Émotion → S.wiz.emos[section] ; Joue / Muet → putOff (même réglage que « Joue dans cette scène ») ; le reste mène aux étapes.
    */
   const WSH_HELP = {
-    tempo: 'Le tempo de la chanson (étape Tempo et tonalité). Un tempo propre à la scène se règle dans la Grille.',
+    tempo: 'Le tempo de la chanson (étape Tempo et tonalité). Un tempo propre à la scène se règle dans la Grille. Mesures : la longueur de la scène, comme à l’étape Scènes ; sa grille d’accords est répétée ou coupée.',
     emo: 'Ce que la scène doit faire ressentir : elle guide la mélodie. Énergie : celle qu’on entend (cases pleines) et celle que veut la courbe de l’étape Arrangement (case en pointillé).',
     chords: 'Une case par mesure. Clic : l’étape Accords sur cette scène.',
     inst: 'Joue / Muet : la case « Joue dans cette scène » de chaque instrument. Clic sur un nom : l’étape de cet instrument.',
@@ -4165,8 +4165,15 @@ SS.band = (() => {
       h('button', { type: 'button', class: 'ssh-nav', id: 'wshClose', title: 'Fermer (Échap)', 'aria-label': 'Fermer la fiche', onclick: closeWizSheet }, '✕'));
 
     // --- tempo (lecture seule)
-    const tempoSec = wshSection('tempo', 'Tempo', `${sc.tempo ? 'propre' : '= chanson'} · ${bpm}`,
-      h('div', { class: 'ssh-row' }, h('b', { class: 'wsh-bpm' }, String(bpm)), h('span', { class: 'ssh-muted' }, 'BPM'), h('span', { class: 'ssh-tag' }, fmt(secs)), h('span', { class: 'spacer' }), wshLink('Tempo', ST.tempo)));
+    // durée : mêmes choix que l'étape Scènes ; une scène jouée plusieurs fois change partout
+    const barChoices = BAR_CHOICES.includes(sc.bars) ? BAR_CHOICES : [...BAR_CHOICES, sc.bars].sort((a, b) => a - b);
+    const tempoSec = wshSection('tempo', 'Tempo et durée', `${sc.tempo ? 'propre' : '= chanson'} · ${bpm} · ${sc.bars} mes.`,
+      h('div', { class: 'ssh-row' }, h('b', { class: 'wsh-bpm' }, String(bpm)), h('span', { class: 'ssh-muted' }, 'BPM'), h('span', { class: 'spacer' }), wshLink('Tempo', ST.tempo)),
+      h('div', { class: 'ssh-row ssh-bars' },
+        h('span', { class: 'ssh-muted ssh-lbl' }, 'Mesures'),
+        h('span', { class: 'ssh-seg', role: 'radiogroup', 'aria-label': 'Nombre de mesures de la scène' },
+          ...barChoices.map((n) => h('button', { type: 'button', role: 'radio', class: n === sc.bars ? 'on' : '', 'aria-checked': String(n === sc.bars), 'data-bars': n, onclick: () => n !== sc.bars && (setSecBars(sc.sec, n), renderWizSheet()) }, String(n)))),
+        h('span', { class: 'ssh-tag' }, fmt(secs))));
 
     // --- émotion et énergie
     const film = !!sc.film;

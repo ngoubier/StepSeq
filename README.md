@@ -764,6 +764,8 @@ Un double-clic sur une scène (case de la frise ou bloc de l'arrangement, dans l
 tiroir à droite : nom, longueur, **tempo de la scène**, émotion, énergie et tension, tonalité et accords par mesure,
 instruments qui jouent ou se taisent, mouvements et enchaînements. La grille reste jouable à gauche ; ‹ › passent
 d'une scène à l'autre.
+La rubrique **Tempo et durée** règle aussi la **longueur de la scène en mesures** (1 à 64 dans la Grille, comme le
+sélecteur Mesures ; 4 à 32 dans l'assistant, comme l'étape Scènes) ; Ctrl+Z annule.
 
 ### Figer une piste et jauge CALCUL (`js/freeze.js`, `js/calcul.js`)
 
