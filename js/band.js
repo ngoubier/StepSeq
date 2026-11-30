@@ -10833,9 +10833,10 @@ SS.band = (() => {
       const o = ownOf(id);
       const isOwn = !!o && Object.keys(o).length > 0;
       const song = master ? mix.master : mix.tracks[id];
-      const c = colOf.get(id);
+      const sec = !!s.section; // tranche Section des cuivres : volume, Muet et Solo de toute la section
+      const c = colOf.get(sec ? strips.find((x) => x.group === s.group && !x.section)?.id : id);
       const color = master ? '#d0d0da' : c ? c.o.color : '#9c9ca8';
-      const inst = master ? 'Mastering' : c ? B().describe(c.o).name : '';
+      const inst = master ? 'Mastering' : sec ? `${s.form || 'Cuivres'} · ${s.size} musicien${s.size > 1 ? 's' : ''}` : c ? B().describe(c.o).name : '';
       const lockedAll = !!scene && master; // le Master ne s'automatise pas
       const on = mixFxOn(e.fx, master);
       const ownFx = o && o.fx ? Object.keys(o.fx) : [];
@@ -10845,11 +10846,14 @@ SS.band = (() => {
       const open = S.wiz.mixOpen === id;
       return h(
         'div',
-        { class: 'mx-strip' + (s.group ? ' drum' : '') + (master ? ' master' : '') + (open ? ' sel' : '') + (isOwn ? ' own' : ''), style: `--c:${color}`, 'data-id': id },
+        { class: 'mx-strip' + (s.group ? ' drum' : '') + (sec ? ' section' : '') + (master ? ' master' : '') + (open ? ' sel' : '') + (isOwn ? ' own' : ''), style: `--c:${color}`, 'data-id': id },
         h('div', { class: 'mx-name' }, s.name, h('small', {}, inst)),
-        h('button', { type: 'button', class: 'mx-fxb' + (open ? ' open' : ''), 'data-fx': id, 'aria-expanded': String(open), title: lockedAll ? 'Le Master se règle pour toute la chanson' : `Effets de ${s.name}`, disabled: lockedAll, onclick: () => mixFxToggle(id) }, 'FX ', h('span', { class: 'n' }, String(on.length))),
-        h('div', { class: 'mx-fxlist' }, ...(on.length ? on.slice(0, 4).map(([k, name]) => h('span', { class: ownFx.includes(k) ? 'own' : '', 'data-k': k }, name)) : [h('span', {}, 'aucun effet')])),
-        master
+        sec ? h('div', { class: 'mx-secnote' }, SS.helpTip('Monte ou baisse toute la section d’un coup : le volume de chaque musicien bouge d’autant, leur équilibre reste le même. M et S coupent ou isolent toute la section.', 'Tranche Section')) : null,
+        sec ? null : h('button', { type: 'button', class: 'mx-fxb' + (open ? ' open' : ''), 'data-fx': id, 'aria-expanded': String(open), title: lockedAll ? 'Le Master se règle pour toute la chanson' : `Effets de ${s.name}`, disabled: lockedAll, onclick: () => mixFxToggle(id) }, 'FX ', h('span', { class: 'n' }, String(on.length))),
+        sec ? null : h('div', { class: 'mx-fxlist' }, ...(on.length ? on.slice(0, 4).map(([k, name]) => h('span', { class: ownFx.includes(k) ? 'own' : '', 'data-k': k }, name)) : [h('span', {}, 'aucun effet')])),
+        sec
+          ? h('div', { class: 'mx-pan mx-nopan' })
+          : master
           ? h('div', { class: 'mx-pan' }, h('div', {}, h('span', {}, 'Stéréo'), h('b', {}, '—')), h('input', { type: 'range', disabled: true, value: 60, 'aria-label': 'Largeur du Master' }), scene ? h('small', { class: 'mx-only' }, 'chanson seulement') : null)
           : h('div', { class: 'mx-pan' }, h('div', {}, h('span', {}, 'Pan'), h('b', {}, mixPan(e.pan))), h('input', { type: 'range', min: -1, max: 1, step: 0.05, value: e.pan, ...ctl('pan', { 'aria-label': `Panoramique ${s.name}`, disabled: only('pan'), title: only('pan') ? 'chanson seulement' : null }) }), only('pan') ? h('small', { class: 'mx-only' }, 'chanson seulement') : null),
         h('div', { class: 'mx-gr', title: 'Réduction de gain : compresseur (C) et limiteur (L)' }, h('span', {}, 'C', h('b', {}, h('i', { 'data-grc': id }))), h('span', {}, 'L', h('b', {}, h('i', { 'data-grl': id })))),
@@ -10882,13 +10886,23 @@ SS.band = (() => {
         isOwn ? h('button', { type: 'button', class: 'mx-back', 'data-back': id, title: 'Revient au réglage de la chanson pour cette tranche', onclick: () => { M.reset(mix, scope, id); mixAfter(); } }, '↺ chanson') : null
       );
     };
-    const drums = strips.filter((s) => s.group);
+    const isHorn = (s) => /^horns/.test(s.group || '');
+    const drums = strips.filter((s) => s.group && !isHorn(s));
     const rest = strips.filter((s) => !s.group);
     const dCol = '#e3179c';
+    // section de cuivres : un groupe par musicien Cuivres, la tranche Section en tête
+    const hornGroups = [...new Set(strips.filter(isHorn).map((s) => s.group))].map((g) => {
+      const list = strips.filter((s) => s.group === g);
+      const head = list.find((s) => s.section) || {};
+      const first = colOf.get((list.find((s) => !s.section) || {}).id);
+      const n = list.filter((s) => !s.section).length;
+      return h('div', { class: 'mx-group mx-horns', style: `--c:${first ? first.o.color : 'var(--c-orange)'}`, 'data-group': g }, h('div', { class: 'mx-ghead' }, `${head.label || 'Cuivres'}${head.form ? ' · ' + head.form : ''}`, h('small', {}, `${n} musicien${n > 1 ? 's' : ''}`)), h('div', { class: 'mx-gstrips' }, ...list.map(stripEl)));
+    });
     const consoleEl = h(
       'div',
       { class: 'mx-console' },
       drums.length ? h('div', { class: 'mx-group', style: `--c:${dCol}` }, h('div', { class: 'mx-ghead' }, `Batterie${kit ? ' · ' + kit : ''}`, h('small', {}, `${drums.length} élément${drums.length > 1 ? 's' : ''}`)), h('div', { class: 'mx-gstrips' }, ...drums.map(stripEl))) : null,
+      ...hornGroups,
       ...rest.map(stripEl),
       stripEl({ id: 'master', name: 'Master', group: null })
     );
@@ -10967,7 +10981,8 @@ SS.band = (() => {
     if (id === 'master') return one(SS.audio.levels('__master'));
     const out = { ...none };
     L.proj.tracks.forEach((t) => {
-      if (SS.wizMix.idOf(t) !== id) return;
+      const tid = SS.wizMix.idOf(t);
+      if (tid !== id && SS.wizMix.sectionOf(tid) !== id) return; // tranche Section des cuivres : tous ses musiciens
       const l = one(SS.audio.levels(t.id));
       out.peak = Math.max(out.peak, l.peak);
       out.rms = Math.max(out.rms, l.rms);
