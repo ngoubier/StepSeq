@@ -493,6 +493,9 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    est grisée, avec « + ajouter la pièce ». **Sans musicien Effets** (ou sans Percussionniste), un message et un bouton **+ Ajouter** à la
    place des réglages (l'Effets et le Percussionniste sont des musiciens facultatifs de chaque inspiration : `optional` dans
    `js/band-presets.js`, jamais dans le groupe par défaut) ; le passe-haut et la coupure restent. Sans retouche de percussions les pistes jouent le plan. Test : `node tests/e2e/wizard-fx.js` ;
+   Étape **Mix** : la section **Cuivres** est groupée comme la Batterie, une tranche par musicien (Trompette 1, Trombone 2…, chacun son
+   volume, son pan, ses effets, M et S) et en tête une tranche **Section** qui décale le volume de tous ses musiciens, avec M et S pour
+   toute la section (`js/wizmix.js` : ids `horns:<musicien>`, Section `horns` ; un ancien réglage « horns » devient celui de la Section) ;
    **Mix auto** (bouton de la tête d'étape, étapes 3 à 12 ; `js/wizautomix.js`) : un panneau à droite, qui pousse l'assistant,
    mêle les modes Conseils et Pilote auto d'**Auto Mix** sur l'écoute de l'assistant (écoute toujours en direct tant qu'il est
    ouvert : il mesure chaque piste). Objectif = le style (référence commune `js/mixref.js`), Streaming ou Club ; volume perçu et

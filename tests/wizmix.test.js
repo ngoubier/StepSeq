@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'bandmix.js', 'drum-patterns.js', 'melody.js', 'bandsong.js', 'wizmix.js'].forEach((f) => require('../js/' + f));
+['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'bandmix.js', 'drum-patterns.js', 'melody.js', 'bandsong.js', 'horns-motifs.js', 'horns.js', 'wizmix.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const B = SS.Band;
 const W = SS.wizMix;
@@ -231,4 +231,37 @@ test('sync : garde les réglages des pistes conservées, ajoute les nouvelles, a
   assert.ok(!m2.tracks.arp && !m2.own.intro);
   assert.ok(!m2.tracks.oh);
   assert.deepEqual(clone(W.sync(m2, 'synthwave', list).tracks.arp), clone(mix.base.tracks.arp));
+});
+
+test('section de cuivres : une tranche par musicien, une tranche Section qui décale tous les volumes', () => {
+  const keys = ['salsa-t1', 'salsa-t2', 'salsa-b1', 'salsa-b2'];
+  const tok = { t1: 'vsco_trumpet', t2: 'vsco_trumpet', b1: 'libre_trombone', b2: 'libre_trombone' };
+  const tracks = keys.map((k) => ({ type: 'synth', band: { style: 'latin', key: 'horns:' + k, musician: 'horns' }, levelKey: `horns|${tok[k.split('-')[1]]}|mono` }));
+  const st = W.strips(tracks);
+  assert.deepEqual(st.map((s) => s.id), ['horns', 'horns:t1', 'horns:t2', 'horns:b1', 'horns:b2']);
+  assert.deepEqual(st.map((s) => s.name), ['Section', 'Trompette 1', 'Trompette 2', 'Trombone 1', 'Trombone 2']);
+  assert.ok(st.every((s) => s.group === 'horns') && st[0].section && st[0].form === 'Salsa');
+  assert.equal(W.sectionOf('horns:b1@x2'), 'horns@x2');
+  const mix = W.defaults('latin', tracks);
+  assert.equal(mix.tracks.horns.vol, 0);
+  // projet : une piste par musicien
+  const project = { tracks: tracks.map((t, i) => ({ id: 'h' + i, band: t.band, volume: 0.5 })), scenes: [] };
+  W.set(mix, 'song', 'horns', 'vol', -6);
+  W.set(mix, 'song', 'horns:b2', 'vol', mix.tracks['horns:b2'].vol - 6);
+  W.apply(project, mix, []);
+  const v = project.tracks.map((t) => Math.round(20 * Math.log10(t.volume / 0.5)));
+  assert.deepEqual(v, [-6, -6, -6, -12]);
+  W.set(mix, 'song', 'horns', 'mute', true);
+  W.apply(project, mix, []);
+  assert.ok(project.tracks.every((t) => t.mute));
+  // ancien mix (une seule tranche « horns ») : son écart devient celui de la Section
+  const old = W.defaults('latin', tracks);
+  delete old.tracks['horns:t1'];
+  old.tracks.horns = { ...clone(old.tracks['horns:t2']), vol: old.tracks['horns:t2'].vol + 4 };
+  delete old.tracks.horns.sec;
+  old.base.tracks.horns = clone(old.tracks['horns:t2']);
+  delete old.base.tracks.horns.sec;
+  const up = W.sync(old, 'latin', tracks);
+  assert.equal(up.tracks.horns.vol, 4);
+  assert.ok(up.tracks.horns.sec && up.tracks['horns:t1']);
 });

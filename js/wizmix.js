@@ -12,7 +12,11 @@
  * Identifiants (idOf) : un par élément de batterie, d'après la voix réellement jouée par la piste (le projet a UNE PISTE PAR
  *   ÉLÉMENT, band.key « drums:bd ») : kick, snare, clap, rim, hh, oh, tomlo, tommid, tomhi, crash, ride, cowbell, shaker,
  *   tamb, perc, misc ; percussionniste : « perc:<voix> » ; autres musiciens : leur rôle (bass, pad, arp, lead, keys, guitar,
- *   strings, sax, brass, vox, fx) ; « master » pour la tranche Master. Le volume et le pan de la batterie s'appliquent donc à la
+ *   strings, sax, brass, vox, fx) ; « master » pour la tranche Master.
+ *   Section de cuivres (js/horns.js, une piste par musicien, band.key « horns:<formation>-<musicien> ») : une tranche par
+ *   musicien « horns:<musicien> » (t1, tb, a1_tb…, sans la formation : le réglage survit à un changement de formation),
+ *   plus la tranche « Section » d'id « horns » (sectionOf) : un décalage de volume (0 dB au départ), Muet et Solo, qui
+ *   valent pour tous les musiciens de la section ; ses effets et son pan ne servent pas. Le volume et le pan de la batterie s'appliquent donc à la
  *   piste de chaque élément, sans rien de plus.
  *
  * Scènes : une surcharge `own[scène][id]` se règle par id de scène du projet OU par id de section (« chorus »…) ; apply()
@@ -67,8 +71,15 @@ SS.wizMix = (() => {
     const sfx = /^x\d+$/.test(t.band.musician || '') ? '@' + t.band.musician : '';
     if (role === 'drums') return (DRUM_ID[sound] || 'drum:' + sound) + sfx;
     if (role === 'perc') return 'perc:' + sound + sfx;
+    if (role === 'horns') return 'horns:' + String(sound || '').slice(String(sound || '').indexOf('-') + 1) + sfx;
     return role + sfx;
   }
+  /** Tranche « Section » d'un musicien de cuivres (« horns:t1@x1 » → « horns@x1 »), null pour les autres tranches. */
+  const sectionOf = (id) => {
+    const m = /^horns:[^@]+(@x\d+)?$/.exec(id || '');
+    return m ? 'horns' + (m[1] || '') : null;
+  };
+  const isSection = (id) => /^horns(@x\d+)?$/.test(id || '');
   /**
    * Tranches à afficher pour ces pistes, dans l'ordre de la console : [{ id, name, group: 'drums' | 'perc' | null, order }].
    * Un id partagé par plusieurs pistes n'apparaît qu'une fois.
@@ -76,10 +87,34 @@ SS.wizMix = (() => {
   function strips(tracks) {
     const seen = new Map();
     let order_n = 0;
+    // cuivres : noms des musiciens d'après la formation (Trompette 1, Trombone 2…)
+    const hornKeys = new Map();
+    for (const t of tracks) {
+      const k = t && t.band && t.band.key;
+      if (k && k.startsWith('horns:')) hornKeys.set(t.band.musician, [...(hornKeys.get(t.band.musician) || []), k.split(':')[1] || '']);
+    }
     for (const t of tracks) {
       const id = idOf(t);
       if (!id || seen.has(id)) continue;
       const [role, sound] = t.band.key.split(':');
+      if (role === 'horns') {
+        const mus = t.band.musician;
+        const own = /^x\d+$/.test(mus || '') ? mus : null;
+        const group = 'horns' + (own ? ':' + own : '');
+        const keys = hornKeys.get(mus) || [];
+        const fk = SS.horns ? SS.horns.fromKeys(keys) : null;
+        const ps = fk ? SS.horns.players(fk.form, fk.add) : [];
+        const n0 = 300 + (own ? 1 + order_n++ / 1000 : 0);
+        const sid = sectionOf(id);
+        if (!seen.has(sid)) {
+          const label = fk ? SS.horns.formOf(fk.form).label : '';
+          seen.set(sid, { id: sid, name: 'Section', group, section: true, form: label, size: keys.length, label: (own && t.band.label) || 'Cuivres', order: n0, ...(own ? { musician: mus } : {}) });
+        }
+        const p = ps.find((x) => x.key === sound);
+        const pi = ps.indexOf(p);
+        seen.set(id, { id, name: p ? p.label : sound, group, order: n0 + 0.001 + (pi < 0 ? 0.99 : pi / 100) * 0.01, ...(own ? { musician: mus } : {}) });
+        continue;
+      }
       const group = role === 'drums' || role === 'perc' ? role : null;
       const own = /^x\d+$/.test(t.band.musician || '') ? t.band.label || t.band.musician : null; // musicien ajouté : son nom
       let name = group ? (DRUM_NAME[sound] || sound) + (role === 'perc' ? ' (percu)' : '') : ROLE_NAME[role] || role;
@@ -144,6 +179,8 @@ SS.wizMix = (() => {
       const s = readStrip(f);
       if (f.fx && f.fx.scSource) s.fx.sidechain.on = f.fx.scDepth > 0; // la source est le kick : retrouvée à l'application
       out.tracks[id] = s;
+      const sid = sectionOf(id);
+      if (sid && !out.tracks[sid]) out.tracks[sid] = sectionStrip();
     });
     const proj = {};
     SS.bandMix.mixMaster(proj, style, 0);
@@ -151,8 +188,48 @@ SS.wizMix = (() => {
     return { style, tracks: out.tracks, master: out.master, own: {}, base: clone({ tracks: out.tracks, master: out.master }) };
   }
 
+  /** Tranche « Section » des cuivres au départ : 0 dB, ni muette ni solo (effets neutres, inutilisés). */
+  function sectionStrip() {
+    const s = readStrip({ volume: 1 });
+    s.vol = 0;
+    s.pan = 0;
+    s.sec = true;
+    return s;
+  }
+  /**
+   * Ancien mix (une seule tranche « horns » pour toute la section) : son écart au réglage du style devient celui de la
+   * tranche Section (volume, Muet, Solo, et volume / Muet propres aux scènes).
+   */
+  function upgradeHorns(mix) {
+    if (!mix || !mix.tracks) return mix;
+    const olds = Object.keys(mix.tracks).filter((id) => isSection(id) && !mix.tracks[id].sec);
+    if (!olds.length) return mix;
+    const m = clone(mix);
+    for (const id of olds) {
+      const o = m.tracks[id];
+      const b = m.base && m.base.tracks[id] ? m.base.tracks[id].vol : o.vol;
+      const s = sectionStrip();
+      s.vol = r2(clamp(o.vol - b, -40, 12));
+      s.mute = !!o.mute;
+      s.solo = !!o.solo;
+      m.tracks[id] = s;
+      for (const sc of Object.keys(m.own || {})) {
+        const ow = m.own[sc][id];
+        if (!ow) continue;
+        const n = {};
+        if (ow.vol != null) n.vol = r2(clamp(ow.vol - b, -40, 12));
+        if (ow.mute != null) n.mute = ow.mute;
+        if (Object.keys(n).length) m.own[sc][id] = n;
+        else delete m.own[sc][id];
+      }
+      if (m.auto) delete m.auto[id];
+    }
+    return m;
+  }
+
   /** Remet le mix en phase avec une nouvelle liste de pistes : garde les réglages des ids connus, ajoute les nouveaux. */
   function sync(mix, style, tracks) {
+    mix = upgradeHorns(mix);
     const d = defaults(style, tracks);
     const next = { style, tracks: {}, master: mix ? mix.master : d.master, own: {}, base: d.base };
     for (const id of Object.keys(d.tracks)) next.tracks[id] = mix && mix.tracks[id] ? mix.tracks[id] : d.tracks[id];
@@ -352,7 +429,11 @@ SS.wizMix = (() => {
     const out = { anySolo: false, tracks: {}, master: null };
     const ids = Object.keys(mix.tracks);
     const effs = Object.fromEntries(ids.map((id) => [id, eff(mix, sceneId, id)]));
-    out.anySolo = ids.some((id) => effs[id].solo);
+    ids.forEach((id) => {
+      const sx = sectionOf(id) && effs[sectionOf(id)];
+      if (sx) effs[id] = withSection(effs[id], sx);
+    });
+    out.anySolo = ids.some((id) => !isSection(id) && effs[id].solo);
     ids.forEach((id) => {
       const e = effs[id];
       const gainDb = r2(e.vol - (mix.base && mix.base.tracks[id] ? mix.base.tracks[id].vol : e.vol));
@@ -362,6 +443,12 @@ SS.wizMix = (() => {
     const mdb = r2(m.vol - (mix.base ? mix.base.master.vol : m.vol));
     out.master = { gainDb: mdb, gain: fromDb(mdb), fx: m.fx };
     return out;
+  }
+
+  /** Réglage d'un musicien de cuivres avec celui de la tranche Section : volumes ajoutés, Muet ou Solo de l'une ou l'autre. */
+  function withSection(e, sx) {
+    if (!sx) return e;
+    return { ...e, vol: r2(e.vol + sx.vol), mute: !!(e.mute || sx.mute), solo: !!(e.solo || sx.solo) };
   }
 
   /* ---------- application à la création ---------- */
@@ -409,7 +496,10 @@ SS.wizMix = (() => {
       const m = id && mix.tracks[id];
       const b = id && mix.base && mix.base.tracks[id];
       if (!m || !b) return;
-      const effs = scenes.length ? scenes.map((s) => eff(mix, s.key, id)) : [clone(m)];
+      const sid = sectionOf(id);
+      const secOn = sid && mix.tracks[sid];
+      const effs = scenes.length ? scenes.map((s) => withSection(eff(mix, s.key, id), secOn && eff(mix, s.key, sid))) : [withSection(clone(m), secOn && clone(mix.tracks[sid]))];
+      const solo = !!(m.solo || (secOn && mix.tracks[sid].solo));
       // volume et Muet : volume fixe = scène la plus forte ; Muet fixe seulement si toutes les scènes sont muettes
       const audible = effs.filter((e) => !e.mute);
       const allMute = effs.every((e) => e.mute);
@@ -422,7 +512,7 @@ SS.wizMix = (() => {
         t.volume = Math.round(clamp((typeof t.volume === 'number' ? t.volume : 0.8) * fromDb(sv - b.vol), 0, 2) * 1000) / 1000;
         rep.changed++;
       }
-      if (m.solo !== b.solo) t.solo = m.solo;
+      if (solo !== b.solo) t.solo = solo;
       if (differs(m.pan, b.pan)) {
         ensureMix(t).pan = clamp(m.pan, -1, 1);
         rep.changed++;
@@ -526,5 +616,5 @@ SS.wizMix = (() => {
     return rep;
   }
 
-  return { idOf, strips, defaults, sync, eff, set, reset, ownCount, copyToSameType, preview, apply, change, sceneChange, sceneable, fromSuggestion, revert, autoCount, getIn };
+  return { idOf, sectionOf, strips, defaults, sync, eff, set, reset, ownCount, copyToSameType, preview, apply, change, sceneChange, sceneable, fromSuggestion, revert, autoCount, getIn };
 })();

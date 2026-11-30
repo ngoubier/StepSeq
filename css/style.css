@@ -4666,6 +4666,9 @@ body.wizard-mode .wiz-key { display: flex; align-items: center; padding: 4px 12p
 #bandDialog .mx-fxlist span { padding: 1px 6px; border-radius: 4px; background: var(--bw-panel2); color: var(--bw-muted); font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bandDialog .mx-fxlist span.own { color: var(--bw-gold); }
 #bandDialog .mx-pan { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-xs); color: var(--bw-dim); }
+#bandDialog .mx-strip.section { background: color-mix(in srgb, var(--c) 12%, var(--bw-panel)); }
+#bandDialog .mx-secnote { min-height: calc(var(--bw-h-sm) + 84px); display: flex; align-items: flex-start; }
+#bandDialog .mx-pan.mx-nopan { min-height: 32px; }
 #bandDialog .mx-pan > div { display: flex; justify-content: space-between; }
 #bandDialog .mx-pan b { color: var(--bw-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 #bandDialog .mx-pan input, #bandDialog .mx-k input { width: 100%; margin: 0; accent-color: var(--c, var(--bw-accent)); }
