@@ -10734,6 +10734,13 @@ SS.band = (() => {
   let mixTimer = 0;
   function mixTouched() {
     if (!L.proj || !L.mode) return;
+    // écoute pré-calculée (ou en calcul) : elle ne peut pas suivre un réglage ; on la reprend en direct, au même endroit
+    if ((L.pre || L.calc != null) && !L.paused && !L.junc) {
+      clearTimeout(mixTimer);
+      if (L.mode === 'scene' && L.scene) playScene(L.scene);
+      else if (L.mode === 'song') listenSong(Math.max(0, L.block));
+      return;
+    }
     clearTimeout(mixTimer);
     mixTimer = setTimeout(() => S.wiz && L.proj && liveMix(), 40);
   }
@@ -12028,7 +12035,7 @@ SS.band = (() => {
    * en boucle ; « Écouter la chanson » ou un bloc du bandeau : l'arrangement à partir de ce bloc.
    * Muet / Solo et volume (étape Mélodie) : par colonne, comme sur une console.
    */
-  const L = { proj: null, sig: null, mixSig: null, junc: null, mode: null, scene: null, sec: null, block: -1, step: -1, paused: false };
+  const L = { proj: null, sig: null, mixSig: null, junc: null, pre: false, mode: null, scene: null, sec: null, block: -1, step: -1, paused: false };
   const LID = (id) => 'bw·' + id; // identifiants des pistes d'écoute : jamais ceux de la chanson
 
   /** Journal de débogage (js/audiowatch.js) : d'où vient le projet d'écoute qui va jouer. */
@@ -12176,6 +12183,7 @@ SS.band = (() => {
     if (preJob) preJob.abort();
     preJob = null;
     L.calc = null;
+    L.pre = false;
     if (L.mode) SS.audio.stop();
     L.junc = null; // écoute d'une jonction (étape Effets et transitions)
     L.paused = false;
@@ -12279,10 +12287,15 @@ SS.band = (() => {
     }
   };
   let preJob = null; // AbortController du calcul en cours
+  /**
+   * Écoute toujours en direct : dans l'étape Mix (chaque fader doit s'entendre tout de suite, l'écoute pré-calculée n'est
+   * qu'un mélange figé) et quand le Mix auto est ouvert (il écoute chaque piste).
+   */
+  const liveOnly = () => mixStep() || !!(SS.wizAutoMix && SS.wizAutoMix.isOpen());
   function startListen(proj, opts, { range, from = 0 }) {
-    // Mix auto ouvert : il écoute chaque piste, l'écoute reste en direct (l'écoute pré-calculée n'a qu'un mélange)
-    const live = SS.wizAutoMix && SS.wizAutoMix.isOpen();
-    if (live || prePref() !== '1' || !SS.render || !SS.render.renderOnce) return SS.audio.start(() => proj, onListenStep, opts);
+    L.pre = false;
+    if (liveOnly() || prePref() !== '1' || !SS.render || !SS.render.renderOnce) return SS.audio.start(() => proj, onListenStep, opts);
+    L.pre = true;
     const ctrl = new AbortController();
     preJob = ctrl;
     L.calc = 0;
@@ -12319,7 +12332,7 @@ SS.band = (() => {
 
   /** Le son décroche pendant une écoute (js/audiowatch.js) : passe à l'écoute pré-calculée et relance. */
   function slowListen() {
-    if (!L.mode || L.junc || L.calc != null || prePref() !== null || !(L.mode === 'scene' || L.mode === 'song') || (SS.wizAutoMix && SS.wizAutoMix.isOpen())) return false;
+    if (!L.mode || L.junc || L.calc != null || prePref() !== null || !(L.mode === 'scene' || L.mode === 'song') || liveOnly()) return false;
     try {
       localStorage.setItem(PRE_KEY, '1');
     } catch (e) {

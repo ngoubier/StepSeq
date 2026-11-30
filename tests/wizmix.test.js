@@ -265,3 +265,29 @@ test('section de cuivres : une tranche par musicien, une tranche Section qui dé
   assert.equal(up.tracks.horns.vol, 4);
   assert.ok(up.tracks.horns.sec && up.tracks['horns:t1']);
 });
+
+test('apply : les données de scène partagées ne sont pas modifiées (écoute reconstruite à chaque réglage)', () => {
+  // l'écoute de l'assistant reconstruit son projet à chaque geste sur les mêmes données de scène : la courbe de volume
+  // ne doit pas se multiplier d'un passage à l'autre, et un volume baissé puis remonté doit s'entendre de nouveau
+  const { project, res, list } = makeSong('synthwave');
+  const mix = W.defaults('synthwave', list);
+  const bass = project.tracks.find((t) => t.band.key === 'bass');
+  const sc = res.scenes.find((s) => s.data[bass.id]);
+  const before = clone(sc.data);
+  const listen = () => {
+    const q = clone({ ...project, scenes: [] });
+    q.scenes = project.scenes.map((s) => ({ ...s, data: { ...s.data } })); // mêmes objets de données, comme buildListen
+    W.apply(q, mix, res.scenes);
+    return q.scenes.find((s) => s.id === sc.id).data[bass.id];
+  };
+  W.set(mix, sc.sec, 'bass', 'vol', mix.tracks.bass.vol - 20);
+  const a = listen().auto.volume[0];
+  assert.equal(listen().auto.volume[0], a); // même courbe au 2e passage
+  W.set(mix, sc.sec, 'bass', 'mute', true);
+  assert.equal(listen().auto.volume[0], 0);
+  W.set(mix, sc.sec, 'bass', 'mute', false);
+  W.set(mix, sc.sec, 'bass', 'vol', mix.tracks.bass.vol);
+  const d = listen();
+  assert.ok(!d.auto || !d.auto.volume || d.auto.volume[0] >= 0.999); // remonté : de nouveau audible
+  assert.deepEqual(sc.data, before); // les données de l'assistant n'ont pas bougé
+});
