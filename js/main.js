@@ -370,6 +370,36 @@
     prerender.addEventListener('change', () => {
       try { localStorage.setItem('ss.prerender', prerender.checked ? '1' : '0'); } catch (_) {}
     });
+    // Son : échantillonnage de lecture (js/audio.js, ss.playRate), appliqué au rechargement de la page
+    const rateSeg = $('#optRate');
+    const khz = (hz) => (hz / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' kHz';
+    const showRate = () => {
+      const r = SS.audio.rate();
+      rateSeg.querySelectorAll('button').forEach((b) => {
+        const on = b.dataset.v === String(r.pref);
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-checked', String(on));
+      });
+      $('#optRateNow').textContent = r.active
+        ? 'En cours : ' + khz(r.active)
+        : 'Au démarrage : ' + (r.wanted ? khz(r.wanted) : 'celui de la carte son');
+      $('#optRateReload').hidden = !r.pending;
+    };
+    rateSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-v]');
+      if (!b) return;
+      SS.audio.setRate(b.dataset.v);
+      showRate();
+    });
+    $('#optRateReload').addEventListener('click', async () => {
+      try {
+        clearTimeout(autosaveTimer);
+        saveLocal();
+        await SS.autosave.saveNow();
+      } catch (_) { /* on recharge quand même : la sauvegarde locale est faite */ }
+      location.reload();
+    });
+    $('#optionsBtn').addEventListener('click', showRate);
     // contour pointillé de la case d'origine des notes décalées (affiché par défaut)
     const shiftHome = $('#optShiftHome');
     try { shiftHome.checked = localStorage.getItem('stepseq.shiftHome') !== '0'; } catch (_) {}

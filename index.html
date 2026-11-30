@@ -858,6 +858,19 @@
           <input type="checkbox" id="optPrerender">
           <small class="opt-help" data-helpify>Pour un appareil trop lent (téléphone) : l’écoute de « Nouvelle chanson » est calculée avant de jouer, puis jouée sans aucune coupure. Il faut attendre quelques secondes avant le son. S’active tout seul la première fois que le son décroche pendant une écoute.</small>
         </div>
+        <div class="opt-row opt-rate">
+          <span class="opt-label help-anchor" id="optRateLabel">Échantillonnage de lecture</span>
+          <small class="opt-help" data-helpify>Nombre d’échantillons calculés par seconde pendant la lecture. Plus bas : moins de calcul, moins de coupures sur un appareil lent, mais les aigus s’arrêtent plus tôt (24 kHz garde les sons jusqu’à 12 kHz). Auto : la fréquence de la carte son sur ordinateur, 24 kHz sur téléphone ou tablette. L’export audio garde sa propre qualité.</small>
+          <div class="segmented" id="optRate" role="radiogroup" aria-labelledby="optRateLabel">
+            <button type="button" role="radio" data-v="auto">Auto</button>
+            <button type="button" role="radio" data-v="22050">22 kHz</button>
+            <button type="button" role="radio" data-v="24000">24 kHz</button>
+            <button type="button" role="radio" data-v="32000">32 kHz</button>
+            <button type="button" role="radio" data-v="44100">44,1 kHz</button>
+            <button type="button" role="radio" data-v="48000">48 kHz</button>
+          </div>
+          <div class="opt-rate-state"><span id="optRateNow" role="status"></span><button type="button" class="btn btn-small" id="optRateReload" hidden>Recharger maintenant</button></div>
+        </div>
       </section>
       <section class="opt-panel" role="tabpanel" id="optPanelDrive" data-panel="drive" aria-labelledby="optTabDrive" hidden>
         <div class="opt-row">

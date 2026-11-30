@@ -43,19 +43,55 @@ SS.audio = (() => {
   }
   let ctxLatency = null; // latence demandée à la création du contexte actuel
 
+  /*
+   * Échantillonnage de la lecture (fenêtre Options › Son), appliqué à la création du moteur, donc au chargement.
+   * « auto » : la fréquence de la carte son sur ordinateur ; 24 kHz sur téléphone ou tablette (moitié moins de calcul
+   * qu'à 48 kHz, aigus gardés jusqu'à 12 kHz). Le reste du moteur lit ctx.sampleRate.
+   */
+  const RATE_KEY = 'ss.playRate';
+  const RATES = [22050, 24000, 32000, 44100, 48000];
+  const TOUCH_RATE = 24000;
+  function ratePref() {
+    try {
+      const v = +localStorage.getItem(RATE_KEY);
+      return RATES.includes(v) ? v : 'auto';
+    } catch (e) {
+      return 'auto';
+    }
+  }
+  /** Fréquence choisie par « auto » : 24 kHz sur un appareil tactile (téléphone, tablette), sinon null (carte son). */
+  function autoRate() {
+    try {
+      return window.matchMedia && matchMedia('(pointer: coarse)').matches ? TOUCH_RATE : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  const wantedRate = () => (ratePref() === 'auto' ? autoRate() : ratePref());
+  let ctxRate; // fréquence demandée à la création du contexte actuel (null : celle de la carte son)
+
   function ensureCtx() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       ctxLatency = latencyPref();
-      try {
-        // « Lecture sûre » : 0,1 s de tampon demandé en chiffres. Le mot « playback » ne donne que 1024 images
-        // (21 ms) sur Android et Linux, trop peu pour absorber les pointes de calcul (rapport du 2026-11-22).
-        ctx = new AC({ latencyHint: ctxLatency === 'playback' ? SAFE_LATENCY : ctxLatency });
-      } catch (e) {
+      ctxRate = wantedRate();
+      const sr = ctxRate ? { sampleRate: ctxRate } : {};
+      // « Lecture sûre » : 0,1 s de tampon demandé en chiffres. Le mot « playback » ne donne que 1024 images
+      // (21 ms) sur Android et Linux, trop peu pour absorber les pointes de calcul (rapport du 2026-11-22).
+      // Si le navigateur refuse une demande, on retire d'abord la fréquence, puis la latence.
+      const tries = [
+        { latencyHint: ctxLatency === 'playback' ? SAFE_LATENCY : ctxLatency, ...sr },
+        { latencyHint: ctxLatency, ...sr },
+        { latencyHint: ctxLatency },
+        undefined,
+      ];
+      for (const opt of tries) {
         try {
-          ctx = new AC({ latencyHint: ctxLatency });
-        } catch (e2) {
-          ctx = new AC();
+          ctx = opt ? new AC(opt) : new AC();
+          if (!(opt && opt.sampleRate)) ctxRate = null; // fréquence refusée : celle de la carte son
+          break;
+        } catch (e) {
+          /* demande suivante */
         }
       }
       // Master : somme -> tranche de console (EQ, comp, limiteur) -> fader -> vumètre -> sortie
@@ -3521,6 +3557,19 @@ SS.audio = (() => {
     reliefState,
     /** Latence : préférence enregistrée, latence du moteur en cours (null avant la première lecture). */
     latency: () => ({ pref: latencyPref(), active: ctxLatency }),
+    /** Échantillonnage de lecture : préférence ('auto' ou Hz), valeur d'auto (Hz ou null), fréquence du moteur en cours. */
+    rate: () => ({ pref: ratePref(), auto: autoRate(), wanted: wantedRate(), active: ctx ? ctx.sampleRate : null, pending: !!ctx && ctxRate !== wantedRate() }),
+    rates: RATES,
+    setRate: (v) => {
+      const n = +v;
+      if (v !== 'auto' && !RATES.includes(n)) return;
+      try {
+        if (v === 'auto') localStorage.removeItem(RATE_KEY);
+        else localStorage.setItem(RATE_KEY, String(n));
+      } catch (e) {
+        /* stockage indisponible */
+      }
+    },
     setLatency: (v) => {
       if (!LATENCIES.includes(v)) return;
       try {

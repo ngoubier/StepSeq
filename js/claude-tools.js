@@ -1687,6 +1687,20 @@ SS.claudeTools = (() => {
     return SS.drivePanel.openByName(nom);
   }
 
+  /** Échantillonnage de lecture (js/audio.js) : lit ou règle la préférence. */
+  function echantillonnage({ regler } = {}) {
+    if (regler != null) {
+      const v = String(regler).toLowerCase() === 'auto' ? 'auto' : String(Math.round(+regler));
+      if (v !== 'auto' && !SS.audio.rates.includes(+v)) throw new Error('fréquence inconnue : ' + regler + ' (auto, ' + SS.audio.rates.join(', ') + ')');
+      SS.audio.setRate(v);
+    }
+    const r = SS.audio.rate();
+    return {
+      ...r,
+      message: (regler != null ? 'Réglé : ' : 'Réglage : ') + (r.pref === 'auto' ? 'auto' : r.pref + ' Hz') + (r.pending ? ' (au prochain chargement de la page)' : ''),
+    };
+  }
+
   const OUTILS = [
     { nom: 'aide', lecture: true, description: 'Ce mode d’emploi.', params: {}, faire: () => ({ aide: aideTexte() }) },
     { nom: 'etat', lecture: true, description: 'La chanson : titre, tempo, mesure, scènes (tonalité, accords), structure, pistes (id, son, volume, muet).', params: {}, faire: etat },
@@ -1771,6 +1785,7 @@ SS.claudeTools = (() => {
     { nom: 'assistantVersions', assistant: true, description: 'Assistant : photos du brouillon pour comparer deux idées (A/B). garder prend la photo, essayer la remet (le brouillon de l’assistant n’a pas de Ctrl+Z). Gardées jusqu’à ce que la page se ferme.', params: { garder: S('texte', 'nom de la version à photographier ("A")'), essayer: S('texte', 'nom de la version à remettre'), oublier: S('texte', 'nom de la version à oublier') }, faire: assistantVersions },
     { nom: 'pointEcoute', lecture: true, assistant: true, description: 'Affiche dans la page une pastille « ✳ Claude : … ▶ Écouter » : un clic de l’utilisateur lance l’écoute (le navigateur exige ce clic). À appeler à la fin de chaque étape.', params: { message: S('texte', 'ce qu’il y a à écouter, court', true), quoi: S('texte', '"chanson", "scene" (grille) ; dans l’assistant : son écoute') }, faire: pointEcoute },
     { nom: 'bilan', lecture: true, assistant: true, description: 'Mesure le son de la chanson de la grille (rendu hors temps réel, 10 s à 1 min) : volume perçu (LUFS) et crête du Master, équilibre grave/médium/aigu, volume de chaque passage, volume de chaque musicien seul, basse qui couvre la grosse caisse, cible de volume du style (cible, référence commune js/mixref.js), conseils. À attendre : await StepSeq.bilan().', params: { scene: S('texte', 'mesurer seulement cette scène (deux tours), plus rapide'), pistes: S('booléen', 'false : le Master seul, sans les musiciens un par un (plus rapide)') }, faire: bilan },
+    { nom: 'echantillonnage', assistant: true, description: 'Options ▸ Son ▸ Échantillonnage de lecture : sans paramètre, le réglage (auto = carte son sur ordinateur, 24 kHz sur téléphone ou tablette) et la fréquence du moteur en cours. Réglage de l’application, pas de la chanson (pas d’étape Ctrl+Z) ; il s’applique au rechargement de la page.', params: { regler: S('texte', '"auto", 22050, 24000, 32000, 44100 ou 48000') }, faire: echantillonnage },
     { nom: 'methode', lecture: true, assistant: true, description: 'La méthode pour créer une chanson avec l’utilisateur, étape par étape (à lire quand il demande de créer une chanson).', params: {}, faire: methode },
   ];
 
