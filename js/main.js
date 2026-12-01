@@ -1233,7 +1233,7 @@
   });
   SS.audioWatch.start({ project: () => project }); // surveillance audio automatique (grésillements, coupures)
   SS.song.init({ project: () => project, changed, state, switchScene, afterSceneChange, play, stop, setBars });
-  SS.sceneSheet.init({ project: () => project, changed, switchScene, syncTempo });
+  SS.sceneSheet.init({ project: () => project, changed, switchScene, syncTempo, setBars });
   SS.fx.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
   SS.ui.init({
     project: () => project,

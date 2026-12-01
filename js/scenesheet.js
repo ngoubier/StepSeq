@@ -4,7 +4,7 @@
  * par mesure, instruments (joue / muet dans cette scène / vide), mouvements (automations) et enchaînements.
  * La grille reste visible et jouable à gauche : ‹ › passent d'une scène à l'autre (la grille suit).
  *
- *   SS.sceneSheet.init({ project, changed, switchScene })
+ *   SS.sceneSheet.init({ project, changed, switchScene, syncTempo, setBars })
  *   SS.sceneSheet.open(id) / close() / isOpen() / refresh()
  *   SS.sceneSheet.measureEnergy(p, sc) → énergie entendue, 1 à 5 (une décimale)
  *   SS.sceneSheet.paintMutes()        → grise dans la grille les pistes muettes dans la scène en cours
@@ -15,11 +15,12 @@ SS.sceneSheet = (() => {
   let app;
   let openId = null;
   let emoOpen = false; // panneau des émotions ouvert
+  const BAR_CHOICES = [1, 2, 4, 8, 16, 32, 64]; // les choix du sélecteur Mesures (index.html #bars)
   const OPEN_KEY = 'stepseq.sceneSheet.closed'; // rubriques repliées (préférence de l'utilisateur)
 
 
   const HELP = {
-    tempo: '= Chanson : la scène suit le tempo de la chanson (le changer la change aussi). Propre : la scène garde son tempo ; il change d’un coup au début de la scène.',
+    tempo: '= Chanson : la scène suit le tempo de la chanson (le changer la change aussi). Propre : la scène garde son tempo ; il change d’un coup au début de la scène. Mesures : la longueur de la scène ; allonger recopie les mesures existantes.',
     emo: 'Ce que la scène doit faire ressentir. Sert à l’assistant (accords, sons) et colore la scène.',
     ene: 'Cases pleines : l’énergie voulue. Case en pointillé : l’énergie entendue dans ce qui joue (instruments actifs, densité de notes, vélocité). La tension monte avec les dissonances et l’attente.',
     chords: 'Une case par mesure : les accords de la piste Accords, ou ceux reconnus dans les notes (en gris).',
@@ -249,13 +250,26 @@ SS.sceneSheet = (() => {
       },
       onchange: (e) => own && setTempo(e.currentTarget.value),
     });
-    const tempo = section('tempo', 'Tempo', tip('tempo', 'Tempo'), `${own ? 'propre' : '= chanson'} · ${SS.tempoOf(pr, sc)}`,
+    // durée : mêmes choix que le sélecteur Mesures (menu « 4/4 ») ; setBars travaille sur la scène en cours
+    const barChoices = BAR_CHOICES.includes(bars) ? BAR_CHOICES : [...BAR_CHOICES, bars].sort((a, b) => a - b);
+    const setLen = (n) => {
+      if (n === bars || !app.setBars) return;
+      if (sc.id !== pr.current) app.switchScene(sc.id);
+      app.setBars(n); // recopie les mesures (toast « Laisser vides ») et appelle changed() : une étape Ctrl+Z
+      render();
+    };
+    const tempo = section('tempo', 'Tempo et durée', tip('tempo', 'Tempo et durée'), `${own ? 'propre' : '= chanson'} · ${SS.tempoOf(pr, sc)} · ${bars} mes.`,
       h('div', { class: 'ssh-row' },
         h('span', { class: 'ssh-seg' },
           h('button', { type: 'button', class: own ? '' : 'on', 'aria-pressed': String(!own), onclick: () => own && setTempo(null) }, '= Chanson'),
           h('button', { type: 'button', class: own ? 'on' : '', 'aria-pressed': String(own), onclick: () => !own && setTempo(pr.tempo) }, 'Propre')),
-        bpm, h('span', { class: 'ssh-muted' }, 'BPM'), h('span', { class: 'ssh-tag' }, fmtTime(seconds))),
-      own && pr.tempo !== sc.tempo ? h('small', { class: 'ssh-muted' }, `chanson : ${pr.tempo}`) : null);
+        bpm, h('span', { class: 'ssh-muted' }, 'BPM')),
+      own && pr.tempo !== sc.tempo ? h('small', { class: 'ssh-muted' }, `chanson : ${pr.tempo}`) : null,
+      h('div', { class: 'ssh-row ssh-bars' },
+        h('span', { class: 'ssh-muted ssh-lbl' }, 'Mesures'),
+        h('span', { class: 'ssh-seg', role: 'radiogroup', 'aria-label': 'Nombre de mesures de la scène' },
+          ...barChoices.map((n) => h('button', { type: 'button', role: 'radio', class: n === bars ? 'on' : '', 'aria-checked': String(n === bars), 'data-bars': n, onclick: () => setLen(n) }, String(n)))),
+        h('span', { class: 'ssh-tag' }, fmtTime(seconds))));
 
     // --- émotion, énergie, tension
     // émotions : celles de l'assistant Musique de film pour une scène qui vient d'un passage de film (mêmes noms,

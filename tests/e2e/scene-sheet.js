@@ -119,6 +119,16 @@ const ok = (c, m) => {
   await page.click('#sceneSheet .ssh-seg button >> nth=0');
   ok(await page.evaluate(() => SS.currentScene(SS.claudeTools._project()).tempo === undefined), '= Chanson : la scène reprend le tempo de la chanson');
 
+  // durée en mesures (rubrique Tempo et durée) : comme le sélecteur Mesures, une étape Ctrl+Z
+  const bars0 = await page.evaluate(() => SS.claudeTools._project().bars);
+  const want = bars0 === 8 ? 4 : 8;
+  await page.click(`#sceneSheet .ssh-bars [data-bars="${want}"]`);
+  await page.waitForTimeout(300);
+  ok((await page.evaluate(() => SS.claudeTools._project().bars)) === want && (await page.inputValue('#bars')) === String(want), `Mesures : la scène passe à ${want} mesures (sélecteur Mesures à jour)`);
+  ok(new RegExp(`${want} mes\\.`).test(await page.textContent('#sceneSheet .ssh-meta')), 'Mesures : l’en-tête de la fiche suit');
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(300);
+  ok((await page.evaluate(() => SS.claudeTools._project().bars)) === bars0, 'Ctrl+Z rend la longueur d’origine');
   if (SHOT) {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(300);

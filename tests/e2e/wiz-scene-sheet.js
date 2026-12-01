@@ -41,6 +41,14 @@ const SHOT = process.env.SHOT;
   ok(await page.locator('#wizSceneSheet .ssh-tr >> nth=0').evaluate((e) => e.classList.contains('mute')), 'instrument muet dans la scène');
   ok(/"off"/.test(JSON.stringify((await W()).parts[sec] || {})), 'muet écrit dans les réglages de la scène (parts)');
   await page.locator('#wizSceneSheet .ssh-tr >> nth=0').locator('.ssh-st3 button >> nth=0').click(); await page.waitForTimeout(600);
+  // durée en mesures (rubrique Tempo et durée) : même réglage que l'étape Scènes
+  const barsOf = () => page.evaluate((sec) => (SS.band._state.wiz.secs[sec] || {}).bars, sec);
+  const cur = +(await page.getAttribute('#wizSceneSheet .ssh-bars [aria-checked="true"]', 'data-bars'));
+  const want = cur === 16 ? 8 : 16;
+  await page.click(`#wizSceneSheet .ssh-bars [data-bars="${want}"]`); await page.waitForTimeout(600);
+  ok((await barsOf()) === want && new RegExp(`${want} mes\\.`).test(await page.textContent('#wizSceneSheet .ssh-meta')), `Mesures : la scène passe à ${want} mesures`);
+  await page.click(`#wizSceneSheet .ssh-bars [data-bars="${cur}"]`); await page.waitForTimeout(600);
+  ok((await barsOf()) === cur, 'Mesures : retour à la longueur d’origine');
   // ‹ › : la scène affichée suit
   await page.click('#wshNext'); await page.waitForTimeout(400);
   const w = await W();
