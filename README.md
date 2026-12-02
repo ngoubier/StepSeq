@@ -1705,6 +1705,10 @@ sans fermer la fenêtre en dessous.
   viser un autre), y compris dans l'interface créée plus tard.
 - Les messages d'état (« Aucune chanson », compteurs, diagnostics) restent visibles : ce ne sont pas des aides.
 
+**Guide d'utilisation** (`guide.html`, bouton **?** de la barre du haut) : une page à part, rangée dans l'ordre où l'on
+crée une chanson (Créer, Retoucher, Son et mix, Fichiers, Ailleurs), avec un sommaire et un champ de recherche qui ne garde
+que les parties contenant les mots tapés. Le mettre à jour dans la même PR qu'une fonction visible, avec le vocabulaire de l'interface.
+
 ## Point de comparaison : Cubase Pro 16
 
 [`docs/comparaison-cubase.md`](docs/comparaison-cubase.md) situe StepSeq par rapport à un DAW complet, d'après la
