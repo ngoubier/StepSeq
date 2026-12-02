@@ -155,6 +155,8 @@ SS.film = (() => {
       minor: [HC(0, 'min'), HC(5, 'maj'), HC(3, 'min'), HC(1, 'maj', -1)], major: [HC(0, 'maj'), HC(2, 'min'), HC(5, 'min'), HC(3, 'maj')] },
     { k: 'mediant', label: 'Médiantes', rule: 'accords à une tierce, souvent hors de la gamme', effect: 'mystère, merveilleux',
       minor: [HC(0, 'min'), HC(2, 'min'), HC(0, 'min'), HC(5, 'min')], major: [HC(0, 'maj'), HC(2, 'maj'), HC(0, 'maj'), HC(5, 'maj', -1)] },
+    { k: 'lydian', label: 'Lydien', rule: 'l’accord du 2e degré, majeur, sur la basse de la tonique : la quarte augmentée', effect: 'émerveillement, lumière qui s’ouvre',
+      minor: [HC(0, 'maj7s11'), HC(1, 'maj', 0, 10), HC(0, 'maj7s11'), HC(0, 'maj')], major: [HC(0, 'maj7s11'), HC(1, 'maj', 0, 10), HC(0, 'maj7s11'), HC(0, 'maj')] },
     { k: 'chrom', label: 'Séquence chromatique', rule: 'le même accord monte d’un demi-ton par mesure', effect: 'le danger approche',
       minor: [HC(0, 'min'), HC(1, 'min', -1), HC(1, 'min'), HC(2, 'min')], major: [HC(0, 'maj'), HC(1, 'maj', -1), HC(1, 'maj'), HC(2, 'maj', -1)] },
     { k: 'hero', label: '♭VI – ♭VII – I', rule: 'on arrive en majeur sur la tonique', effect: 'héroïsme, victoire', hold: true,
@@ -167,22 +169,24 @@ SS.film = (() => {
     { k: 'song', label: 'Comme une chanson', rule: 'les accords proposés pour l’émotion, comme dans une chanson', effect: 'simple et familier' },
   ];
   const HARM = Object.fromEntries(HARMONY.map((x) => [x.k, x]));
-  /** Technique choisie automatiquement pour un passage (s : passage de timing(), last : dernier passage). */
-  function autoHarm(s, last) {
+  /** Technique choisie automatiquement pour un passage (s : passage de timing(), last : dernier passage,
+   * mode : mode de la scène ; en mineur, l'Émerveillement emprunte la couleur lydienne au lieu des médiantes,
+   * qui y donnent quatre accords mineurs, plus proches de l'angoisse). */
+  function autoHarm(s, last, mode) {
     if (last && s.ene <= 2) return 'open';
     switch (s.emo) {
       case 'suspense': return s.ene <= 2 ? 'pedal' : 'chrom';
       case 'peur': case 'colere': return s.ten >= 4 ? 'chrom' : 'pedal';
       case 'heroisme': return 'hero';
       case 'espoir': return s.sync ? 'hero' : 'susp';
-      case 'emerveillement': return 'mediant';
+      case 'emerveillement': return mode === 'major' ? 'mediant' : 'lydian';
       case 'tristesse': return 'susp';
       case 'nostalgie': return 'common';
       case 'apaisement': return 'open';
       default: return 'song';
     }
   }
-  const harmOf = (s, last) => (s.cue.harm && HARM[s.cue.harm] ? s.cue.harm : autoHarm(s, last));
+  const harmOf = (s, last, mode) => (s.cue.harm && HARM[s.cue.harm] ? s.cue.harm : autoHarm(s, last, mode));
   /** Grille d'un passage avec une technique de film, dans la tonalité de la scène (null : « comme une chanson »). */
   function techGrid(k, mode, bars) {
     const T = HARM[k];
@@ -553,7 +557,7 @@ SS.film = (() => {
       if (c.hold && s.bars >= 2) sec.fermata = true;
       // accords écrits (modèle, ou passage d'un modèle dont la longueur n'a pas changé), sauf technique choisie à la main
       const written = c.grid && c.gridBars === s.bars && !(c.harm && HARM[c.harm]);
-      const harmK = written ? null : harmOf(s, i === tm.sections.length - 1);
+      const harmK = written ? null : harmOf(s, i === tm.sections.length - 1, mode || 'minor');
       const tg = written ? null : techGrid(harmK, mode || 'minor', s.bars);
       if (written) sec.grid = c.grid.map((x) => ({ acc: 0, ...x }));
       else if (tg) sec.grid = tg; // une technique d'harmonie de film, dans la tonalité de la scène

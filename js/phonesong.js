@@ -1782,6 +1782,41 @@ SS.phoneSong = (() => {
     storeReps(r, list);
     return i + 1;
   }
+  /* ---------- Copier la partie d'un musicien vers une autre scène (bouton ⧉ de l'écran du musicien) ----------
+   * La scène visée reçoit le motif choisi, « Ne joue pas » ou la partie retouchée (avec sa longueur, rejouée à la
+   * longueur qui tombe juste dans la scène), et le Flanger de la Nappe. C'est une copie : retoucher l'une ne change pas l'autre. */
+  const partSnap = (r, mu, sc) => ({ part: partOf(r, mu, sc), edit: editOf(r, mu, sc) && JSON.parse(JSON.stringify(editOf(r, mu, sc))), flanger: flangerOf(r, mu, sc) });
+  /** Remet la partie d'un musicien dans une scène telle qu'elle était (partSnap) : sert aussi à « Annuler ». */
+  function putPart(r, mu, sc, snap) {
+    setPart(r, mu, sc, snap.part);
+    if (snap.edit) {
+      r.edits = r.edits || {};
+      r.edits[sc] = { ...(r.edits[sc] || {}), [mu]: JSON.parse(JSON.stringify(snap.edit)) };
+    }
+    if (kindOf(mu) === 'pad') setFlanger(r, mu, sc, snap.flanger);
+  }
+  /** La partie de `from` telle qu'elle doit arriver dans `to` (le modèle de `from` devient son motif, nommé). */
+  function copySnap(r, mu, from, to) {
+    const s = partSnap(r, mu, from);
+    if (s.part || s.edit) return s;
+    const src = planPart(mu, from, r).id;
+    if (src === planPart(mu, to, r).id) return s; // le même modèle des deux côtés
+    if (!src) return { ...s, part: 'off' };
+    if (motifs(mu, r).includes(src)) return { ...s, part: src };
+    if (kindOf(mu) === 'drums') return { ...s, edit: cleanEdit(mu, drumStart(r, mu, from)) }; // jeu du modèle sans motif écrit
+    return s;
+  }
+  /** Copie la partie du musicien `mu` de la scène `from` vers chaque scène de `to` ; rend de quoi annuler ({ scène: partSnap }). */
+  function copyPart(r, mu, from, to) {
+    const undo = {};
+    (Array.isArray(to) ? to : [to]).filter((sc) => sc !== from && r.scenes.includes(sc)).forEach((sc) => {
+      undo[sc] = partSnap(r, mu, sc);
+      putPart(r, mu, sc, copySnap(r, mu, from, sc));
+    });
+    return undo;
+  }
+  /** Défait copyPart. */
+  const undoCopy = (r, mu, undo) => Object.entries(undo || {}).forEach(([sc, s]) => putPart(r, mu, sc, s));
   /** Le nom est-il déjà celui d'une autre scène de la chanson (sans tenir compte des majuscules) ? */
   const nameTaken = (r, id, name) => sceneTypes(r).some((sc) => sc !== id && sceneType(sc, r).label.toLowerCase() === cleanName(name).toLowerCase());
   /** Renomme un type de scène (toutes ses places dans la liste) ; false si le nom est vide ou déjà pris. */
@@ -1906,5 +1941,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, varyPlayers, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, varyPlayers, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

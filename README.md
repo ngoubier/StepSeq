@@ -63,7 +63,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
 - La partie d'un musicien a trois onglets : **Motifs** (ci-dessus), **Pas** (la partie en mesures de 16 pas, qui se répète sur
   la scène ; **Longueur** choisit 1 mesure ou plus parmi celles qui tombent juste dans la scène — 8 mesures : 1, 2, 4
   ou 8 —, rallonger recopie, raccourcir garde les mesures en trop ; un plan d'une case par mesure, en deux moitiés de 8 pas,
-  sert de pages ; la longueur de la scène s'affiche à droite du titre ; elle part du motif choisi : batterie par instrument, basse par note de l'accord en
+  sert de pages ; la longueur de la scène s'affiche à droite du titre, suivie de **⧉** qui copie la partie du musicien (motif, « Ne joue pas » ou partie retouchée avec sa longueur, Flanger de la Nappe ; le modèle arrive sous son nom de motif) vers une ou plusieurs autres scènes, chacune montrant ce qu'elle joue avant ; avec une seule scène on y arrive pour retoucher la copie, indépendante de l'original, et un bandeau propose **Annuler** ; elle part du motif choisi : batterie par instrument, basse par note de l'accord en
   cours — fondamentale, tierce, quinte… —, clavier Accord / Basse ; le pas joué s'éclaire, la boucle reprend avec la
   retouche ; **Effacer**, **Revenir au motif**) et **Jouer** (de grands pads qui sonnent au doigt sur l'accord en cours ;
   **●** fait tourner la scène et pose ce que l'on joue sur le pas le plus proche). Une partie retouchée est marquée ✎ dans
@@ -1711,6 +1711,10 @@ sans fermer la fenêtre en dessous.
   automatiquement dans un « ? » à droite du titre ou du libellé qui le précède (`data-help-for="id"` pour en
   viser un autre), y compris dans l'interface créée plus tard.
 - Les messages d'état (« Aucune chanson », compteurs, diagnostics) restent visibles : ce ne sont pas des aides.
+
+**Guide d'utilisation** (`guide.html`, bouton **?** de la barre du haut) : une page à part, rangée dans l'ordre où l'on
+crée une chanson (Créer, Retoucher, Son et mix, Fichiers, Ailleurs), avec un sommaire et un champ de recherche qui ne garde
+que les parties contenant les mots tapés. Le mettre à jour dans la même PR qu'une fonction visible, avec le vocabulaire de l'interface.
 
 ## Point de comparaison : Cubase Pro 16
 

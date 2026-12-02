@@ -693,7 +693,8 @@
     const m = P.playerInfo(mu, S.recipe);
     top(`${m.label} · ${P.sceneType(sc, S.recipe).label}`);
     const scBars = P.barsOf(sc, S.recipe);
-    $('#phTop .ph-title').insertAdjacentHTML('afterend', `<span class="ph-scbars">${scBars} mesure${scBars > 1 ? 's' : ''}</span>`);
+    const copyBtn = P.sceneTypes(S.recipe).length > 1 ? '<button class="ph-copy" data-act="copy" aria-label="Copier vers une autre scène">⧉</button>' : '';
+    $('#phTop .ph-title').insertAdjacentHTML('afterend', `<span class="ph-scbars">${scBars} mesure${scBars > 1 ? 's' : ''}</span>${copyBtn}`);
     S.page = Math.min(S.page, PPB() * loopN() - 1);
     const solo = m.kind === 'solo' || (m.kind === 'horns' && P.hornOf(mu, S.recipe).solo); // Soliste, Cuivres soliste : une note à la fois, au clavier de pads
     const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
@@ -815,6 +816,7 @@
     if (!id) return;
     pushVary(mu, sc);
     P.setPart(r, mu, sc, id);
+    if (!P.stars(mu, sc, r).includes(id)) S.allOpen = true; // le motif tiré se voit dans la liste
     renderPart();
     playDraft(sc); // la scène en boucle avec ce motif
   }
@@ -1740,6 +1742,87 @@
   }
   const renameSheet = (id) => nameSheet({ what: 'la scène', cur: P.sceneType(id, S.recipe).label, ideas: NAME_IDEAS, taken: (x) => P.nameTaken(S.recipe, id, x), act: 'screnok', id });
   const renameMusSheet = (id) => nameSheet({ what: 'le musicien', cur: P.playerInfo(id, S.recipe).label, ideas: MU_IDEAS[P.kindOf(id)] || [], taken: (x) => P.playerNameTaken(S.recipe, id, x), act: 'murenok', id });
+  /* ---------- Copier la partie du musicien ouvert vers d'autres scènes (⧉) ---------- */
+  /** Ce que joue un musicien dans une scène, en quelques mots (Ma version, longueur de piste). */
+  function partWords(mu, sc) {
+    const r = S.recipe;
+    const p = P.partLabel(r, mu, sc);
+    if (!p.plays) return p.name;
+    const n = P.loopOf(r, mu, sc);
+    return P.editOf(r, mu, sc) ? `Ma version (${p.name} retouché)${n > 1 ? `, ${n} mesures en boucle` : ''}` : p.id ? p.name : `Modèle : ${p.name}`;
+  }
+  function copySheet() {
+    closeSheet();
+    const r = S.recipe;
+    const { mu, sc } = S.cell;
+    S.copySel = [];
+    const n = P.loopOf(r, mu, sc);
+    const rows = P.sceneTypes(r).map((t) => {
+      const lb = esc(P.sceneType(t, r).label);
+      const col = P.sceneType(t, r).color;
+      if (t === sc) return `<div class="ph-cpsc me" style="--sc:${col}"><span>${lb}<small>la partie copiée</small></span></div>`;
+      const short = P.partLabel(r, mu, sc).plays && P.fitLoop(n, P.barsOf(t, r)) < n;
+      const lost = P.editOf(r, mu, t) && P.partLabel(r, mu, t).plays;
+      const sub = lost ? '<small class="warn">Ma version, sera remplacée</small>' : `<small>${esc(partWords(mu, t))}${short ? ' · piste raccourcie' : ''}</small>`;
+      return `<button class="ph-cpsc" style="--sc:${col}" data-act="copysc" data-sc="${esc(t)}" aria-pressed="false"><span>${lb}${sub}</span><i class="ck"></i></button>`;
+    }).join('');
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    el.innerHTML = `<div class="ph-sheet ph-cpsheet" role="dialog" aria-label="Copier vers une autre scène"><h3>Copier ${esc(P.playerInfo(mu, r).label)} · ${esc(P.sceneType(sc, r).label)} vers…</h3>
+      <div class="ph-meta">${esc(partWords(mu, sc))}</div><div class="ph-cplist">${rows}</div>
+      <button class="ph-next" data-act="copyok" disabled>Copier</button><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
+    el.addEventListener('click', (e) => e.target === el && closeSheet());
+    document.body.appendChild(el);
+  }
+  function copyToggle(b) {
+    const t = b.dataset.sc;
+    S.copySel = S.copySel.includes(t) ? S.copySel.filter((x) => x !== t) : [...S.copySel, t];
+    b.classList.toggle('on', S.copySel.includes(t));
+    b.setAttribute('aria-pressed', S.copySel.includes(t));
+    const ok = $('[data-act="copyok"]');
+    const k = S.copySel.length;
+    ok.disabled = !k;
+    ok.textContent = !k ? 'Copier' : k === 1 ? `Copier vers ${P.sceneType(S.copySel[0], S.recipe).label}` : `Copier vers ${k} scènes`;
+  }
+  /** Copie, puis ouvre la scène visée s'il n'y en a qu'une ; un bandeau propose d'annuler. */
+  function copyDo() {
+    const r = S.recipe;
+    const { mu, sc } = S.cell;
+    const to = S.copySel || [];
+    if (!to.length) return;
+    const undo = P.copyPart(r, mu, sc, to);
+    closeSheet();
+    S.padProj = null;
+    if (to.length === 1) {
+      S.cell = { ...S.cell, sc: to[0] };
+      S.page = 0;
+    }
+    render();
+    if (play && play.id === DRAFT) playDraft(S.cell.sc);
+    copyToast(to.length === 1 ? `Copiée depuis ${P.sceneType(sc, r).label}` : `Copiée vers ${to.length} scènes`, { r, mu, sc, to, undo });
+  }
+  function copyToast(txt, c) {
+    document.querySelectorAll('.ph-toast').forEach((x) => x.remove());
+    clearTimeout(S.toastT);
+    S.lastCopy = c;
+    const el = document.createElement('div');
+    el.className = 'ph-toast';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<span>${esc(txt)}</span><button data-act="copyundo">Annuler</button>`;
+    document.body.appendChild(el);
+    S.toastT = setTimeout(() => el.remove(), 6000);
+  }
+  function copyUndo() {
+    const c = S.lastCopy;
+    document.querySelectorAll('.ph-toast').forEach((x) => x.remove());
+    S.lastCopy = null;
+    if (!c || c.r !== S.recipe) return; // une autre chanson ouverte entre-temps : rien à annuler
+    P.undoCopy(S.recipe, c.mu, c.undo);
+    S.padProj = null;
+    if (view() === 'partie' && S.cell.mu === c.mu && c.to.includes(S.cell.sc)) S.cell = { ...S.cell, sc: c.sc };
+    render();
+    if (play && play.id === DRAFT) playDraft(view() === 'partie' ? S.cell.sc : null);
+  }
   /** Confirmation avant de supprimer une chanson (et ses versions) de ce téléphone. */
   function delSheet(s) {
     closeSheet();
@@ -2142,6 +2225,10 @@
       return go('tempo');
     }
     if (act === 'sheetno') return closeSheet();
+    if (act === 'copy') return copySheet();
+    if (act === 'copysc') return copyToggle(b);
+    if (act === 'copyok') return copyDo();
+    if (act === 'copyundo') return copyUndo();
     if (act === 'nameidea') {
       const inp = $('#phName');
       if (inp) (inp.value = b.dataset.v), inp.dispatchEvent(new Event('input')), inp.focus();

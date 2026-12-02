@@ -35,7 +35,7 @@ SS.BandSongs = {
 
   // Hi-NRG mélancolique : basse en octaves continue, cloches, voix aiguë et plaintive au refrain
   smalltown: {
-    key: 'C minor', groove: 'hinrg', emotion: 'melancolie',
+    key: 'C minor', groove: 'hinrg', emotion: 'nostalgie',
     sections: {
       intro: { bars: 8, chords: 'i | VII | VI | VII', drums: 'hats', pad: 'swell', arp: 'bells' },
       verse: { bars: 16, chords: 'i | v | VI | iv | i | v | III | VII', drums: 'main', perc: 'main', bass: 'oct', pad: 'sustain', lead: 'verse' },
@@ -167,7 +167,7 @@ SS.BandSongs = {
 
   // Mélancolie dansante : guitare en arpège, accord mineur emprunté sur le 3e degré
   enjoysilence: {
-    key: 'C minor', groove: 'hinrg', emotion: 'melancolie',
+    key: 'C minor', groove: 'hinrg', emotion: 'nostalgie',
     sections: {
       intro: { bars: 8, chords: 'i | VI | iii | VII', drums: 'light', pad: 'swell', guitar: 'pluck' },
       verse: { bars: 16, chords: 'i | iii | VI | VII | i | iii | iv | v', drums: 'main', perc: 'main', bass: '8', pad: 'sustain', lead: 'verse' },
@@ -404,7 +404,7 @@ SS.BandSongs = {
 
   // Chillwave d'aube : arpège doux comme un pas régulier, basse ronde, guitare claire qui rêve
   awalk: {
-    key: 'A major', groove: 'half', emotion: 'emerveillement',
+    key: 'A major', groove: 'half', emotion: 'nostalgie',
     sections: {
       intro: { bars: 8, chords: 'I | I | V | V', drums: 'hats', pad: 'swell', arp: 'up8' },
       theme: { bars: 16, chords: 'I | V | vi | IV | I | V | IV | IV', drums: 'light', bass: 'whole', pad: 'sustain', arp: 'up8', lead: 'long' },
@@ -430,7 +430,7 @@ SS.BandSongs = {
 
   // Piano grave et sub profond : pulsation à peine suggérée, mélancolie lumineuse
   abandon: {
-    key: 'E minor', groove: 'deep', emotion: 'melancolie',
+    key: 'E minor', groove: 'deep', emotion: 'tristesse',
     sections: {
       intro: { bars: 8, chords: 'i | i | VI | VI', drums: 'off', keys: 'ballad', pad: 'swell', arp: 'bells' },
       theme: { bars: 16, chords: 'i | VI | III | VII | i | VI | iv | v', drums: 'hats', bass: 'drone', keys: 'ballad', pad: 'sustain', arp: 'bells' },
@@ -443,7 +443,7 @@ SS.BandSongs = {
 
   // Cordes tenues et piano intime : la lumière monte puis s'éteint
   nearlight: {
-    key: 'C♯ minor', groove: 'slow', emotion: 'melancolie',
+    key: 'C♯ minor', groove: 'slow', emotion: 'tristesse',
     sections: {
       intro: { bars: 8, chords: 'i | i | VI | VI', drums: 'off', keys: 'ballad', strings: 'swell', arp: 'bells' },
       theme: { bars: 16, chords: 'i | III | VI | VII | i | III | iv | v', drums: 'off', perc: 'hats', bass: 'drone', keys: 'ballad', strings: 'sustain', pad: 'swell', arp: 'bells' },
@@ -482,7 +482,7 @@ SS.BandSongs = {
 
   // Élévation lente : cordes qui s'ouvrent, vibraphone isolé, puis apaisement
   anending: {
-    key: 'D major', groove: 'slow', emotion: 'emerveillement',
+    key: 'D major', groove: 'slow', emotion: 'serenite',
     sections: {
       intro: { bars: 8, chords: 'I | I | IV | IV', drums: 'off', pad: 'swell', arp: 'bells' },
       theme: { bars: 16, chords: 'I | V | vi | IV | I | V | IV | IV', drums: 'off', bass: 'drone', pad: 'sustain', strings: 'swell', arp: 'bells', lead: 'long' },
@@ -767,7 +767,7 @@ SS.BandSongs = {
 
   // Liquid : nappes et Rhodes, voix douce, montée courte, drop où la basse roule
   lk: {
-    key: 'F minor', groove: 'dnb', emotion: 'melancolie',
+    key: 'F minor', groove: 'dnb', emotion: 'nostalgie',
     sections: {
       intro: { bars: 16, chords: 'i7 | VImaj7 | iv7 | v7', drums: 'hats', pad: 'float', keys: 'ballad' },
       verse: { bars: 32, chords: 'i7 | VImaj7 | iv7 | v7', drums: 'main', perc: 'main', bass: 'reese', pad: 'sustain', keys: 'pluck', vox: 'verse' },

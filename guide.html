@@ -7,177 +7,303 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Guide StepSeq</title>
+  <link rel="stylesheet" href="css/palette.css">
   <style>
+    /* Couleurs et tailles : palette commune css/palette.css (--c-*, --fs-*). Seuls les titres de 20 px et plus restent en px. */
     :root {
-      --bg: #161618;
-      --panel: #232326;
-      --panel-2: #2c2c30;
-      --line: #3e3e44;
-      --text: #ececf1;
-      --muted: #a2a2ab;
-      --accent: #2b8cff;
-      --key: #e3179c;
       color-scheme: dark;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.6; }
+    body { margin: 0; background: var(--c-bg); color: var(--c-text); font-size: var(--fs-lg); line-height: 1.65; }
     header {
       position: sticky; top: 0; z-index: 2;
-      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-      padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
-      background: var(--panel-2); border-bottom: 1px solid #000;
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+      background: var(--c-panel-2); border-bottom: 1px solid var(--c-bg-deep);
     }
-    header b { font-size: 18px; }
-    header nav { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+    header b { font-size: var(--fs-xl); }
+    .search { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+    .search input {
+      height: 34px; width: 280px; max-width: 100%; padding: 0 12px; border-radius: 8px;
+      border: 1px solid var(--c-line); background: var(--c-panel); color: var(--c-text); font-size: var(--fs-md);
+    }
+    .search input:focus { outline: 2px solid var(--c-blue); outline-offset: 0; }
+    .search output { color: var(--c-muted); font-size: var(--fs-sm); min-width: 7em; }
     .btn {
       display: inline-flex; align-items: center; height: 34px; padding: 0 14px;
-      border-radius: 8px; background: #0a64b4; color: #fff; text-decoration: none; font-size: 14px;
+      border-radius: 8px; background: var(--c-blue-deep); color: var(--c-text); text-decoration: none; font-size: var(--fs-md);
     }
     .layout {
-      display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px;
+      display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px;
       max-width: 1100px; margin: 0 auto;
-      padding: 32px max(16px, env(safe-area-inset-right, 0px)) 80px max(16px, env(safe-area-inset-left, 0px));
+      padding: 28px max(16px, env(safe-area-inset-right, 0px)) 80px max(16px, env(safe-area-inset-left, 0px));
     }
-    aside { position: sticky; top: 90px; align-self: start; font-size: 14px; }
-    aside p { margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; font-size: 12px; }
-    aside a { display: block; padding: 5px 10px; border-left: 2px solid var(--line); color: var(--muted); text-decoration: none; }
-    aside a:hover { color: var(--text); border-left-color: var(--accent); }
-    main { max-width: 760px; }
-    h1 { font-size: 34px; line-height: 1.2; margin: 0 0 12px; text-wrap: balance; }
-    h2 { font-size: 23px; margin: 48px 0 12px; padding-top: 8px; scroll-margin-top: 80px; text-wrap: balance; }
-    h3 { font-size: 17px; margin: 28px 0 8px; }
-    h2 small { color: var(--key); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; display: block; }
+    aside { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 96px); overflow-y: auto; font-size: var(--fs-md); }
+    aside p { margin: 14px 0 6px; color: var(--c-muted); text-transform: uppercase; letter-spacing: .05em; font-size: var(--fs-sm); }
+    aside p:first-child { margin-top: 0; }
+    aside a { display: block; padding: 4px 10px; border-left: 2px solid var(--c-line); color: var(--c-muted); text-decoration: none; }
+    aside a:hover, aside a.on { color: var(--c-text); border-left-color: var(--c-blue); }
+    aside a.off { opacity: .35; }
+    main { max-width: 760px; min-width: 0; }
+    h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; text-wrap: balance; }
+    h2 { font-size: 24px; margin: 52px 0 12px; padding-top: 8px; scroll-margin-top: 80px; text-wrap: balance; }
+    h2 small { color: var(--c-violet-soft); font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; display: block; }
+    h3 { font-size: var(--fs-xl); margin: 32px 0 8px; scroll-margin-top: 80px; }
+    h4 { font-size: var(--fs-lg); margin: 22px 0 6px; scroll-margin-top: 80px; }
     p, li { max-width: 68ch; }
-    a { color: var(--accent); }
-    code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; font-size: .9em; }
+    a { color: var(--c-blue-soft); }
+    code { background: var(--c-panel-2); padding: 1px 6px; border-radius: 4px; font-size: .9em; }
     kbd {
-      display: inline-block; padding: 1px 7px; border: 1px solid var(--line); border-bottom-width: 2px;
-      border-radius: 5px; background: var(--panel); font: 600 13px/1.5 ui-monospace, Menlo, monospace;
+      display: inline-block; padding: 1px 7px; border: 1px solid var(--c-line); border-bottom-width: 2px;
+      border-radius: 5px; background: var(--c-panel); font: 600 var(--fs-md)/1.5 ui-monospace, Menlo, monospace;
     }
-    .lead { color: var(--muted); font-size: 18px; }
-    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--line); border-radius: 10px; }
-    table { border-collapse: collapse; width: 100%; font-size: 14px; }
-    th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
-    th { background: var(--panel-2); font-weight: 600; white-space: nowrap; }
+    .lead { color: var(--c-muted); font-size: var(--fs-xl); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 20px 0 8px; }
+    .card { display: block; padding: 12px 14px; border-radius: 10px; background: var(--c-panel); border: 1px solid var(--c-line); color: var(--c-text); text-decoration: none; }
+    .card:hover { border-color: var(--c-blue); }
+    .card span { display: block; font-size: 22px; line-height: 1.3; }
+    .card b { display: block; }
+    .card small { color: var(--c-muted); font-size: var(--fs-md); }
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid var(--c-line); border-radius: 10px; }
+    table { border-collapse: collapse; width: 100%; font-size: var(--fs-md); }
+    th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--c-line); }
+    th { background: var(--c-panel-2); font-weight: 600; white-space: nowrap; }
     tr:last-child td { border-bottom: 0; }
     td:first-child { font-weight: 600; white-space: nowrap; }
     .note {
       margin: 16px 0; padding: 12px 16px; border-radius: 10px;
-      background: var(--panel); border: 1px solid var(--line);
+      background: var(--c-panel); border: 1px solid var(--c-line);
     }
-    .note.warn { border-color: #8a6a12; background: #2a2414; }
+    .note.warn { border-color: var(--c-amber-deep); background: var(--c-amber-bg); }
+    .rest { color: var(--c-green-soft); } .prep { color: var(--c-yellow); } .tens { color: var(--c-red-soft); }
+    section[hidden] { display: none; }
+    mark { background: var(--c-amber-deep); color: var(--c-text); border-radius: 3px; padding: 0 2px; }
+    .empty { color: var(--c-muted); }
     @media (max-width: 800px) {
       .layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
       aside { display: none; }
       h1 { font-size: 28px; }
       td:first-child { white-space: normal; }
+      .search { margin-left: 0; width: 100%; }
+      .search input { flex: 1; width: auto; }
     }
   </style>
 </head>
 <body>
   <header>
     <b>Guide StepSeq</b>
-    <nav>
-      <a class="btn" href="./">Ouvrir StepSeq</a>
-    </nav>
+    <div class="search">
+      <input id="find" type="search" placeholder="Chercher dans le guide (swing, Drive, accord…)" aria-label="Chercher dans le guide" autocomplete="off">
+      <output id="findCount" for="find"></output>
+    </div>
+    <a class="btn" href="./">Ouvrir StepSeq</a>
   </header>
 
   <div class="layout">
-    <aside>
-      <p>Sommaire</p>
-      <a href="#prise-en-main">Prise en main</a>
-      <a href="#ajouter">Ajouter une piste</a>
-      <a href="#piste-accords">Piste Accords, ARP</a>
-      <a href="#band">Band : un groupe virtuel</a>
-      <a href="#drum">Pistes Drum</a>
-      <a href="#notes">Changer une note ou un accord</a>
-      <a href="#selection">Sélection, copier, coller</a>
-      <a href="#avance">Réglages avancés</a>
-      <a href="#sound-design">Sound design</a>
-      <a href="#effets">Effets</a>
-      <a href="#automation">Automation</a>
-      <a href="#groove">Groove</a>
-      <a href="#tonalite">Tonalité</a>
-      <a href="#chanson">Mode chanson</a>
-      <a href="#console">Mix (console de mixage)</a>
-      <a href="#automix">Auto Mix</a>
-      <a href="#fichiers">Enregistrer, ouvrir, MIDI</a>
-      <a href="#raccourcis">Raccourcis et astuces</a>
+    <aside id="toc">
+      <p>Créer</p>
+      <a href="#commencer">Commencer</a>
+      <a href="#assistant">Nouvelle chanson : l'Assistant</a>
+      <a href="#musiciens">Les musiciens et leurs motifs</a>
+      <a href="#harmonie">Accords, tonalité, émotions</a>
+      <a href="#film">Musique de film et tutoriel</a>
+      <p>Retoucher</p>
+      <a href="#grille">Passer à la Grille</a>
+      <a href="#pistes">Les pistes de la Grille</a>
+      <a href="#edition">Notes, pas, sélection</a>
+      <a href="#arrangement">Arrangement et scènes</a>
+      <p>Son et mix</p>
+      <a href="#son">Sons et sound design</a>
+      <a href="#effets">Effets, automation, Live</a>
+      <a href="#mix">Mix et Auto Mix</a>
+      <p>Fichiers</p>
+      <a href="#fichiers">Mes chansons, fichiers, Drive</a>
+      <a href="#exporter">Exporter</a>
+      <p>Ailleurs</p>
+      <a href="#telephone">Sur téléphone</a>
+      <a href="#options">Options et santé du son</a>
+      <a href="#raccourcis">Raccourcis</a>
+      <a href="#claude">Piloter StepSeq avec Claude</a>
     </aside>
 
     <main>
       <h1>Guide StepSeq</h1>
-      <p class="lead">Comment créer des pistes, changer les notes et les accords, et utiliser les réglages avancés du séquenceur.</p>
-
-      <h2 id="prise-en-main">Prise en main</h2>
-      <p>Ouvre <a href="./">StepSeq</a> dans Chrome, Edge ou Firefox, puis clique sur ▶ : le projet démo se lance. Le navigateur n'autorise le son qu'après un premier clic, et la première boucle peut sauter quelques notes le temps que les sons se chargent.</p>
-      <div class="table-wrap"><table>
-        <tr><th>Élément de la barre du haut</th><th>Ce qu'il fait</th></tr>
-        <tr><td>Icône de l'application</td><td>Ouvre le menu : <b>Nouvelle chanson…</b> (l'<a href="#nouvelle-chanson">assistant</a>), <b>Mes chansons…</b>, <b>Ouvrir un fichier…</b> (projet ou MIDI), <b>Enregistrer</b>, <b>Exporter…</b> (audio ou MIDI), <b>Options…</b></td></tr>
-        <tr><td>Titre</td><td>Nom du projet, utilisé aussi comme nom de fichier</td></tr>
-        <tr><td>Tempo (BPM)</td><td>Vitesse en noires par minute, de 20 à 300</td></tr>
-        <tr><td>∿ (bouton à côté du tempo)</td><td>Au survol (ou au clic, au toucher, avec Entrée), une bulle regroupe <b>Mesure</b>, <b>Mesures</b> et <b>Groove</b> ; l'infobulle du bouton résume l'état (par ex. « 4/4 · 4 mesures · Groove : droit »). Échap ou un clic ailleurs la ferme.</td></tr>
-        <tr><td>Mesure (dans la bulle ∿)</td><td>Chiffrage : 4/4 par défaut, de 1 à 12 temps, en /4 ou /8</td></tr>
-        <tr><td>Mesures (dans la bulle ∿)</td><td>Longueur de la boucle : 1, 2, 4, 8, 16, 32 ou 64 mesures (4 pour une nouvelle chanson). En ajoutant des mesures, le motif existant est recopié dans les nouvelles ; le bouton « Laisser vides » du message qui s'affiche les vide.</td></tr>
-        <tr><td>▶ / ❚❚ (bouton vert)</td><td>Lance la lecture à partir du curseur (le début, sauf si tu as cliqué sur la règle des mesures) ; pendant la lecture il devient Pause. En pause, il clignote et reprend exactement là où le morceau s'était arrêté, ou là où tu as placé le curseur. Si des sons sont encore en chargement (première lecture, nouvel instrument), la lecture attend qu'ils soient prêts pour que curseur et son partent ensemble : un petit cercle tourne alors en haut à droite du bouton. Pause ou ■ annulent l'attente.</td></tr>
-        <tr><td>■</td><td>Arrête la lecture et ramène le curseur au début</td></tr>
-        <tr><td>Règle des mesures</td><td>La ligne des numéros au-dessus des pistes (1, .2, .3…). Un clic sur une case place le curseur de lecture sur ce pas (repère vert) : la lecture partira de là. Pendant la lecture, elle y saute aussitôt.</td></tr>
-        <tr><td>Afficheur</td><td>Position en cours : mesure . temps . double-croche</td></tr>
-        <tr><td>↶ / ↷</td><td>Annuler / rétablir les dernières actions (jusqu'à 100) : notes, pas, pistes, sons, effets, scènes, tempo… Un glisser (volume, curseur, longueur) compte pour une seule action.</td></tr>
-        <tr><td>Nouvelle · Tonalité · Arrangement · Mix</td><td>Les fenêtres de travail, regroupées. <b>Nouvelle</b> ouvre l'<a href="#nouvelle-chanson">assistant de création</a> (Créer ou Reprendre) sur le projet en cours ; sous les autres noms, un sous-titre résume l'état : <b>Tonalité</b> la tonalité de la scène en cours, <b>Arrangement</b> la scène en cours, <b>Mix</b> l’accès à la console.</td></tr>
-        <tr><td>Aide</td><td>Ouvre ce guide</td></tr>
-      </table></div>
-      <p><b>Sur téléphone</b>, l'écran se réorganise : en haut le titre, annuler / rétablir et l'aide, puis la lecture, puis le tempo et le bouton ∿ (mesure, nombre de mesures et groove, au toucher), puis Nouvelle, Tonalité, Arrangement et Mix en quatre colonnes. Le panneau des scènes tient sur une ligne qui défile (l'arrangement complet est dans la fenêtre <b>Arrangement</b>), tout comme la barre du bas. Les en-têtes de piste ne gardent que Muet, Solo, le nom, le piano roll et les réglages. À l'horizontale, la barre du haut passe sur deux lignes et le panneau des scènes se masque pour laisser la hauteur à la grille.</p>
-      <p>Une case de la grille vaut toujours une double-croche. Une mesure en 4/4 fait donc 16 cases, et une mesure en 6/8 en fait 12.</p>
-
-      <h2 id="ajouter">Ajouter une piste</h2>
-      <p>Le bouton <b>+ Ajouter une piste</b>, sous les pistes, ouvre une fenêtre. Choisis d'abord <b>Drum</b>, <b>Instrument</b> ou <b>Synthé</b>, puis choisis le son dans les listes, écoute avec <b>Écouter</b> et clique sur <b>Valider</b>.</p>
-      <p>La fenêtre garde toujours la même taille, quel que soit le type. Elle se lit de gauche à droite :</p>
+      <p class="lead">Créer une chanson avec l'Assistant, la retoucher dans la Grille, la mixer et la partager.</p>
+      <div class="cards">
+        <a class="card" href="#assistant"><span>✦</span><b>Créer une chanson</b><small>L'Assistant, étape par étape</small></a>
+        <a class="card" href="#edition"><span>▦</span><b>Retoucher les notes</b><small>La Grille et le piano roll</small></a>
+        <a class="card" href="#mix"><span>🎚</span><b>Mixer</b><small>Console, Pilote auto, Conseils</small></a>
+        <a class="card" href="#telephone"><span>📱</span><b>Sur téléphone</b><small>Créer en quelques touchers</small></a>
+      </div>
+      <p id="findEmpty" class="empty" hidden>Rien ne correspond dans le guide.</p>
+      <section id="commencer">
+      <h2><small>Créer</small>Commencer</h2>
+      <p>Ouvre <a href="./">StepSeq</a> dans Chrome, Edge, Firefox ou Safari. Le navigateur n'autorise le son qu'après un premier clic, et la première écoute peut attendre un instant que les sons se chargent. Sur un téléphone, StepSeq ouvre une <a href="#telephone">page légère</a> faite pour créer au doigt.</p>
+      <p>StepSeq a deux façons de travailler sur la même chanson. Le sélecteur <b>✦ Assistant | ▦ Grille</b>, à côté du titre, passe de l'une à l'autre à tout moment, sans rien perdre :</p>
       <ul>
-        <li><b>À gauche</b> : le type (Drum, Instrument, Synthé), puis la bibliothèque de batterie, la famille d'instruments ou le synthé.</li>
-        <li><b>Au centre</b> : la boîte à rythmes, la banque, l'instrument ou le patch (pour les boîtes à rythmes, les pastilles Kick, Snare… au-dessus de la liste). Le <b>champ de recherche</b>, en haut de la fenêtre, filtre cette liste ; pour un instrument il cherche dans toutes les familles.</li>
-        <li><b>À droite</b> : la variation ou la variante de soundfont (pour un synthé, sa fiche).</li>
-        <li><b>En bas</b> : les réglages de la piste (nom, couleur, longueur), la ligne <b>Jeu</b> (cases <b>Arpégiateur</b> et <b>Jouer la piste Accords</b>, absentes pour un drum) et les boutons.</li>
+        <li><b>l'Assistant</b> (Nouvelle chanson) : on choisit un style, un groupe, des motifs, et la chanson s'écrit au fil des étapes ;</li>
+        <li><b>la Grille</b> : les pistes du projet, leurs pas et leurs notes, pour retoucher dans le détail.</li>
       </ul>
-      <p>Chaque clic dans une liste fait entendre le son ; un double-clic valide. Sur téléphone, les colonnes s'empilent et le type et la source deviennent des rangées qui défilent.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Barre du haut</th><th>Ce qu'elle fait</th></tr>
+        <tr><td>Icône de l'application</td><td>Le menu : <b>Nouvelle chanson…</b>, <b>Mes chansons…</b>, <b>Ouvrir un fichier…</b>, <b>Lire une partition…</b>, <b>Enregistrer</b>, <b>Ouvrir depuis Drive…</b>, <b>Enregistrer sur Drive</b>, <b>Exporter…</b>, <b>Fermer</b>, <b>Options…</b></td></tr>
+        <tr><td>Titre</td><td>Le nom de la chanson, repris pour les fichiers</td></tr>
+        <tr><td>✦ Assistant | ▦ Grille</td><td>Passe de l'Assistant à la Grille. Un point doré sur « Assistant » signale que la Grille n'a pas encore les derniers changements de l'Assistant (voir <a href="#grille">Passer à la Grille</a>).</td></tr>
+        <tr><td>Tempo (BPM)</td><td>La vitesse, en noires par minute</td></tr>
+        <tr><td>∿</td><td>Une bulle (au survol, au clic ou au clavier) regroupe la <b>mesure</b> (4/4, 3/4, 6/8…), le nombre de <b>mesures</b> de la scène et le <b>groove</b> (swing, humanisation)</td></tr>
+        <tr><td>▶ / ❚❚ et ■</td><td>Lecture, pause et arrêt. Si des sons se chargent encore, la lecture les attend (un petit cercle tourne sur le bouton). Dans l'Assistant, ils jouent la scène choisie en boucle ou toute la chanson.</td></tr>
+        <tr><td>Afficheur</td><td>La position : mesure . temps . double-croche</td></tr>
+        <tr><td>Tonalité · Arrangement · Mix · Live</td><td>Les fenêtres de travail de la Grille : <a href="#tonalite-scene">tonalité de la scène</a>, <a href="#arrangement">Arrangement</a>, <a href="#mix">console de mixage</a>, <a href="#console-live">console Live</a>. Dans l'Assistant, elles laissent la place à la tonalité de la chanson.</td></tr>
+        <tr><td>CALCUL</td><td>La charge du moteur audio (voir <a href="#figer">Figer une piste</a>)</td></tr>
+        <tr><td>↶ ↷</td><td>Annuler, rétablir (jusqu'à 100 actions)</td></tr>
+        <tr><td>Indicateur ✓</td><td>L'enregistrement automatique (voir <a href="#fichiers">Mes chansons</a>)</td></tr>
+        <tr><td>Système · ?</td><td>La santé du son (voir <a href="#options">Options et santé du son</a>) et ce guide. Dans l'application, les petits <b>?</b> ouvrent une bulle d'aide sur place.</td></tr>
+      </table></div>
+      <p>Sous la barre du haut, la <b>frise de la chanson</b> montre les scènes dans l'ordre où elles sont jouées, larges comme leur durée. Un clic sur une scène joue à partir d'elle ; un double-clic ouvre sa <a href="#fiche-scene">fiche</a>.</p>
+      </section>
+
+      <section id="assistant">
+      <h2><small>Créer</small>Nouvelle chanson : l'Assistant</h2>
+      <p><b>Nouvelle chanson…</b> (menu de l'icône) part d'une chanson vide et ouvre l'Assistant. Le bouton <b>✦ Assistant</b> l'ouvre sur la chanson en cours, à l'étape où tu l'avais laissé. À gauche, la liste des étapes, chacune avec son résumé : un clic va à l'étape, <kbd>Alt</kbd>+<kbd>→</kbd> / <kbd>Alt</kbd>+<kbd>←</kbd> passent à la suivante ou à la précédente. <b>Fermer</b> (ou <kbd>Échap</kbd>) quitte sans rien créer : tes choix sont gardés.</p>
+      <p>L'écoute se commande avec la barre du haut : ▶ joue la <b>scène choisie en boucle</b> aux étapes de musicien (choisir une autre scène pendant l'écoute la fait jouer), toute la chanson ailleurs. Le tempo de la barre règle aussi celui de la chanson. Ce que tu entends est exactement ce qui sera créé, mixage compris.</p>
+
+      <h3>Par où partir</h3>
+      <p>La première étape a deux portes : <b>Créer</b> et <b>Reprendre</b>. Sous Créer, des tuiles :</p>
+      <div class="table-wrap"><table>
+        <tr><th>Tuile</th><th>Pour</th></tr>
+        <tr><td>Un style</td><td>Pop rock, synthwave, EDM, techno, funk, salsa, reggae, Ambient… Chaque style a ses <b>inspirations</b> « dans l'esprit de » : une chanson complète avec son groupe, ses scènes et son tempo conseillé. Les grilles et les mélodies sont toujours originales.</td></tr>
+        <tr><td>Créer de zéro</td><td>Un petit groupe et une forme simple, à remplir soi-même</td></tr>
+        <tr><td>Clichés</td><td>Des morceaux qui jouent franchement les codes d'un genre</td></tr>
+        <tr><td>✦ D'après une émotion</td><td>Choisir une à trois émotions (ou une émotion par scène) : StepSeq en tire la tonalité, le tempo, les accords et le groupe. Voir <a href="#emotion">D'après une émotion</a>.</td></tr>
+        <tr><td>🎬 Musique de film</td><td>Une musique calée sur une scène d'image. Voir <a href="#film">Musique de film</a>.</td></tr>
+        <tr><td>Reprendre</td><td>Taper les accords d'une chanson existante. Voir <a href="#reprendre">Reprendre une chanson</a>.</td></tr>
+      </table></div>
+      <p>Le gros bouton vert <b>▶ Générer et écouter</b> fait entendre tout de suite la chanson complète. On l'affine ensuite étape par étape.</p>
+
+      <h3>Les étapes</h3>
+      <ol>
+        <li><b>Style</b> : le style et l'inspiration (ou la reprise).</li>
+        <li><b>Instruments</b> : les musiciens du groupe, de 2 à 10. On en ajoute, on les renomme, on change leur type ou leur son (instrument phare ★, sons conseillés, toute la bibliothèque). Le batteur choisit son kit et coche ses éléments. L'interrupteur <b>General MIDI</b> limite les sons à la norme General MIDI (voir <a href="#general-midi">Mode General MIDI</a>).</li>
+        <li><b>Tempo et tonalité</b> : le tempo (curseur, − / +, <b>Tap</b>, zone dorée du tempo conseillé) et la tonalité de la chanson. Changer la tonalité transpose toutes les scènes ; <b>▶ Écouter la gamme</b> la fait entendre.</li>
+        <li><b>Scènes</b> : la chanson en vue « session », une ligne par scène et une colonne par piste. Au-dessus, l'arrangement en blocs : glisser pour changer l'ordre, − / + pour les répétitions, longueur de chaque scène, <b>Dupliquer</b> pour une scène indépendante (« Refrain 2 »).</li>
+        <li><b>Accords</b> : la grille de chaque scène, sa tonalité et l'inspiration par émotion. Voir <a href="#harmonie">Accords, tonalité, émotions</a>.</li>
+        <li><b>Une étape par musicien</b> : Batterie, Basse, Clavier, Nappe, Arpège, Guitariste, Mélodie, Orchestre, Cuivres, Ambient, selon le groupe. Voir <a href="#musiciens">Les musiciens et leurs motifs</a>.</li>
+        <li><b>Arrangement</b> : l'énergie voulue et celle qu'on entend, scène par scène, et des <b>mouvements de son</b> (filtre qui s'ouvre vers le sommet, montée acide de la basse…) à essayer en A/B.</li>
+        <li><b>Effets et transitions</b> : les montées, impacts et silences entre les scènes, et des percussions d'ambiance.</li>
+        <li><b>Mix</b> : une tranche par instrument (volume, place, effets, vumètre), pour <b>toute la chanson</b> ou <b>chaque scène</b>. Le panneau <b>Mix auto</b>, à droite, propose des réglages à accepter un par un, ou les accepte tout seul. Tout s'annule avec <kbd>Ctrl</kbd>+<kbd>Z</kbd>, ou d'un coup pour toute la séance.</li>
+        <li><b>Intégration</b> : coche les pistes à mettre dans la chanson (un musicien entier, ou la batterie élément par élément), puis <b>Créer la chanson</b>. Elle arrive dans la Grille, mixée et masterisée ; <kbd>Ctrl</kbd>+<kbd>Z</kbd> revient en arrière, et la chanson d'avant reste dans « Mes chansons ».</li>
+      </ol>
+      <p>Au-dessus des étapes de musicien, la <b>barre de piste</b> choisit le son du musicien, et le bandeau <b>Mix</b> montre une pastille par musicien : un clic le rend muet, un autre le remet (le solo n'est que pour l'écoute).</p>
+      <h3 id="fiche-scene">La fiche Scène</h3>
+      <p>Un double-clic sur une scène (frise, bloc de l'arrangement, dans l'Assistant comme dans la Grille) ouvre sa fiche, à droite : nom, <b>durée en mesures</b>, tempo de la scène, émotion, énergie et tension, tonalité et accords par mesure, instruments qui jouent ou se taisent, enchaînements. ‹ › passent d'une scène à l'autre, et la scène reste jouable.</p>
+      </section>
+
+      <section id="musiciens">
+      <h2><small>Créer</small>Les musiciens et leurs motifs</h2>
+      <p>Chaque musicien a son étape. Les scènes sont en colonne à gauche (nom, mesures, accords, motif choisi) ; ▶ joue la scène choisie en boucle et chaque choix s'entend aussitôt.</p>
+      <h3>La carte Motif</h3>
+      <p>Tous les musiciens présentent leurs motifs de la même façon :</p>
+      <ul>
+        <li>en tête, « Basse de « Refrain » » avec le motif joué, et l'interrupteur <b>Joue dans cette scène</b> ;</li>
+        <li>une ligne de filtres : les familles en puces, dont <b>★ Pour cette scène</b> (les motifs conseillés pour ce type de scène : calme à l'intro, plein au refrain…) et <b>Tous</b>, le menu <b>Style</b> (une seule liste de styles pour tous les musiciens) et <b>Surprends-moi</b> ;</li>
+        <li>les cartes des motifs, avec leur aperçu ; un clic choisit et fait entendre ;</li>
+        <li>en bas, <b>Scènes : Cette scène | Même type | Toutes</b> dit où le choix s'applique (le refrain seul, tous les refrains, ou toute la chanson).</li>
+      </ul>
+      <p>Une scène que tu n'as pas touchée joue d'office le premier motif ★. Le bouton <b>Avancé…</b> ouvre l'éditeur du musicien quand il en a un.</p>
+      <h3>Chaque musicien</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Musicien</th><th>Ce qu'on règle</th></tr>
+        <tr><td>Batterie</td><td>Motifs en familles <b>Calme / Moyen / Intense</b>. Dessous, la grille du motif, une ligne par élément du kit, en 1, 2 ou 4 mesures : un clic fait tourner fort, moyen, léger, éteint ; clic droit (ou appui long) pour les répétitions (×2 à ×4) et la probabilité. Puis les <b>fills</b>, le <b>crash</b>, <b>Swing</b> et <b>Humanisation</b> (pour toute la chanson). Une scène de montée a sa <b>Progression de la montée</b>, mesure par mesure.</td></tr>
+        <tr><td>Basse</td><td>Motifs (Tenues, Régulières, Syncopées, Lignes). <b>Avancé…</b> ouvre <b>Mon motif de basse</b> : écrire son propre motif en degrés de l'accord, qui suit ensuite les accords de chaque scène.</td></tr>
+        <tr><td>Clavier</td><td>Pianos, orgues, claviers. <b>Accords | Arpèges</b>, la main gauche (Basse, Octaves, Aucune), voicing, énergie, pédale. <b>Avancé…</b> : un éditeur à deux mains.</td></tr>
+        <tr><td>Nappe</td><td>Pads, cordes de synthé, chœurs : motifs Tenues, Rythmées, En mouvement.</td></tr>
+        <tr><td>Arpège</td><td>Les motifs de l'arpégiateur ; le mode <b>Avancé</b> règle le motif, le rythme et les gestes comme <a href="#arp-one">Arp One</a>.</td></tr>
+        <tr><td>Guitariste</td><td><b>Arpèges, Accords, Riffs</b> selon la guitare (folk, classique, électrique), par styles (pop, funk, bossa…). <b>Avancé…</b> pour écrire son motif.</td></tr>
+        <tr><td>Mélodie</td><td>Le <b>caractère</b> de chaque scène (Inspiration, Chantante, Accrocheuse, Riff, Planante, Lyrique) et le nombre de <b>notes par phrase</b>. <b>🎲 Relancer la scène</b> tire une autre mélodie. <b>⚙ Réglages fins</b> : forme (A A′ B A…), rythme, mouvement, fin de phrase, émotion. La ligne <b>Phrases</b> découpe la mélodie en cartes : lettre (même lettre, même motif), joue / tenue / silence, longueur. Une note pleine appartient à l'accord, une note en creux est une note de passage.</td></tr>
+        <tr><td>Orchestre</td><td>L'effectif (Cordes, Romantique, Épique…), une ligne par pupitre, et des <b>jeux de cordes</b> par scène : tenues, pizzicato, ostinato, trémolo, contrechant, montée…</td></tr>
+        <tr><td>Cuivres</td><td>Une section (rock, soul, funk, disco, salsa, ska, big band, film…), une ligne par musicien (rôle, partie, registre, M / S), et ses jeux par scène, avec le ★ conseillé.</td></tr>
+        <tr><td>Ambient</td><td>Une piste générative : 🌿 <b>Jardin</b>, 🏔 <b>Paysage</b> ou 🎞 <b>Fresque</b>, qui suit les accords de la scène (voir <a href="#generatif">Pistes génératives</a>).</td></tr>
+      </table></div>
+      </section>
+
+      <section id="harmonie">
+      <h2><small>Créer</small>Accords, tonalité, émotions</h2>
+      <h3>L'étape Accords</h3>
+      <p>La <b>grille</b> de la scène choisie, rangée par degrés dans sa tonalité : si la tonalité change, la grille suit.</p>
+      <ul>
+        <li>En haut : la <b>tonalité</b> de la scène (tonique et mode), <b>Aimanter</b> (à la mesure, à la demi-mesure, au temps), <b>Effacer</b>, <b>↺ Inspiration</b> (les accords d'origine).</li>
+        <li>Un clic sur un accord le fait entendre et ouvre sa barre : <b>durée</b> (1 à 4 temps, 2 mesures), <b>Pédale</b> (une note tenue à la basse), <b>Enlever</b>. On le glisse pour le déplacer, on tire son bord droit pour l'allonger, <kbd>Suppr</kbd> l'enlève.</li>
+        <li>Dessous, la palette des accords de la tonalité, <b>Simple</b> (rangés par rôle : <span class="rest">repos</span>, <span class="prep">préparation</span>, <span class="tens">tension</span>) ou <b>Avancé</b> (7, 9, sus, 6…) : clic pour écouter, glisser sur la grille pour poser.</li>
+        <li><b>✦ Trouver l'inspiration</b> : choisir un <b>mode</b> (du lydien lumineux au phrygien sombre) et une <b>émotion</b>, écouter les propositions dans la scène avec tout le groupe, puis <b>Choisir</b>.</li>
+        <li>Le <b>guide du mode</b> dit sa note caractéristique ; <b>Grilles de la tonalité</b> pose une grille connue ; les <b>essais A/B</b> changent un seul détail (septièmes, sus2, cadence évitée…) et on garde A ou B.</li>
+        <li><b>⇅ Changement…</b> change de tonalité ou de mode entre deux scènes : <b>Monter</b> d'un demi-ton ou d'un ton, <b>Glisser</b> par un accord pivot, <b>Changer de couleur</b> (mode parallèle, dorien…), <b>Surprendre</b>. Le passage peut être <b>préparé</b> (la dominante de la nouvelle tonalité à la fin de la scène d'avant), et seulement pour la dernière reprise d'un refrain. L'étape Arrangement a aussi le raccourci <b>Dernier refrain</b> (+½ ton, +1 ton).</li>
+        <li><b>Vérifier la scène</b> commente la grille (centre, cadences, fin, emprunts, changement de tonalité confirmé) et la mélodie.</li>
+      </ul>
+      <p>À la création de la chanson, chaque scène garde sa grille, ses pédales et son émotion : on les retrouve sur la <a href="#piste-accords">piste Accords</a> de la Grille.</p>
+      <h3 id="emotion">✦ D'après une émotion</h3>
+      <p>Choisis un style et une à trois émotions, avec leur poids. StepSeq cherche les chansons de référence les plus proches (seulement leurs données : tempo, mode, forme, grilles en degrés) et en déduit la tonalité, le tempo, la forme, le groupe et les accords de chaque scène, affichés avant d'être appliqués. Un clic sur une scène montre d'autres grilles possibles.</p>
+      <p><b>Par scène</b> : une émotion par moment (couplet, montée, refrain, pont, fin), ou une trajectoire toute faite (De l'ombre à la lumière, Montée en puissance…). Chaque scène prend le mode de son émotion, avec une charnière avant un changement de tonalité ; la courbe de la trajectoire s'écoute en aperçu. <b>Créer cette chanson</b> règle l'Assistant, et tout se retouche ensuite comme d'habitude.</p>
+      <p class="note">Aucune suite d'accords n'encode une émotion de façon universelle : ce sont des hypothèses de style, à juger avec la mélodie, le tempo, le timbre et le contexte.</p>
+      <h3 id="reprendre">Reprendre une chanson</h3>
+      <p>La porte <b>Reprendre</b> sert à faire vite une reprise. Tape le <b>titre</b>, le <b>tempo</b> (ou <b>Tap</b> : tape en rythme au moins trois fois) et la <b>tonalité</b> (<b>Auto</b> la déduit du premier accord : Am → La mineur, F → Fa majeur). Puis une ligne par <b>partie</b> : son nom (Intro, Couplet, Refrain, Pont, Solo, Outro…) et ses accords, par exemple <code>Am | F | C | G</code> : « | » sépare les mesures, <code>Am F</code> partage une mesure, « . » prolonge l'accord, « % » répète la mesure ; <code>C/E</code>, <code>D/F#</code>, <code>Bb</code>, <code>Fmaj7</code>, <code>Do</code>, <code>Ré</code>… sont compris. Sous chaque ligne, les accords lus avec leur degré (ou l'erreur en rouge). Enfin l'<b>ordre des parties</b> : <code>Intro Couplet Refrain Couplet Refrain ×2 Outro</code> (vide : chaque partie une fois).</p>
+      <p>L'inspiration choisie devient <b>« le groupe joue à la façon de… »</b> : chaque partie reprend le jeu de la partie de même nom de l'inspiration, avec ses musiciens, sur tes accords ; la basse suit les accords à basse imposée (<code>D/F#</code> : Fa♯). La suite est la même que pour Créer.</p>
+      </section>
+
+      <section id="film">
+      <h2><small>Créer</small>Musique de film et tutoriel</h2>
+      <p>La tuile <b>🎬 Musique de film</b> écrit une musique pour une scène d'image. On donne l'entrée et la fin de la musique (en secondes), puis des <b>repères</b> : chacun ouvre un <b>passage</b> avec son émotion, sa tension et son énergie, et peut porter une <b>synchro forte</b> (le tempo est calé pour qu'elle tombe sur un premier temps), un <b>dialogue</b> (la musique baisse) ou un point d'orgue. Un passage peut avoir son propre tempo. L'orchestre joue le thème, transformé selon l'émotion de chaque passage, avec un mix fait pour l'image.</p>
+      <p>Modèles : « La lumière revient », « La poursuite », « Les grands espaces » et « Ma scène » (libre). Avec <a href="#emotion">✦ D'après une émotion</a>, le style 🎬 propose une émotion <b>par passage</b> ou pour <b>toute la scène</b>, et des histoires toutes faites (Le danger approche, Les adieux, La traque…).</p>
+      <h3>🎓 Le tutoriel</h3>
+      <p>Le bouton <b>🎓 Tutoriel</b> de la carte de scène du film ouvre un coach à droite de l'Assistant. Chaque leçon donne une consigne courte, montre le réglage à utiliser, fait écouter et vérifie ton geste. Les leçons travaillent sur une scène d'exercice et n'écrivent rien dans ta chanson ; ta progression est gardée dans le navigateur.</p>
+      </section>
+
+      <section id="grille">
+      <h2><small>Retoucher</small>Passer à la Grille</h2>
+      <p>Cliquer sur <b>▦ Grille</b> passe aux pistes du projet ; <b>✦ Assistant</b> y revient, à la même étape.</p>
+      <ul>
+        <li>Tant que la Grille n'a pas la chanson de l'Assistant, un point doré s'allume sur « Assistant » et un bandeau propose <b>Mettre la chanson dans la grille</b> (comme « Créer la chanson ») ou <b>Continuer l'assistant</b>.</li>
+        <li>Une chanson déjà créée est <b>mise à jour</b> en passant à la Grille : instruments ajoutés, accords, sons, tempo… en une seule étape <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+        <li>Une piste retouchée dans la Grille (notes, son, volume, effets) porte un petit <b>✎</b> après son nom. À la mise à jour, la fenêtre <b>Mettre la grille à jour ?</b> demande pour chacune : la garder (par défaut) ou la refaire. Les pistes ajoutées à la main restent toujours.</li>
+        <li>Ouvrir l'Assistant sur une Grille déjà remplie propose <b>Reprendre la grille dans l'assistant</b> : tempo, tonalités, accords et instruments ; les pistes à garder telles quelles sont verrouillées 🔒.</li>
+      </ul>
+      </section>
+
+      <section id="pistes">
+      <h2><small>Retoucher</small>Les pistes de la Grille</h2>
+      <p>Les pistes sont les unes sous les autres. Chaque piste a un en-tête (écoute ▶, Muet, Solo, nom, volume, réglages, effets, ❄, suppression) et sa ligne de pas : une case vaut toujours une double-croche, donc 16 cases par mesure en 4/4 et 12 en 6/8. Sur téléphone, l'en-tête ne garde que l'essentiel.</p>
+      <h3 id="ajouter">Ajouter une piste</h3>
+      <p>Le bouton <b>+ Ajouter une piste</b>, sous les pistes, ouvre la fenêtre <b>Nouvelle piste</b>. Elle se lit de gauche à droite :</p>
+      <ul>
+        <li><b>Rôle</b> : Batterie, Basse, Piano &amp; claviers, Orgues &amp; accordéons, Guitares, Cordes, Cuivres, Bois &amp; vents, Voix &amp; chœurs, Nappes, Synthés lead &amp; plucks, Cloches &amp; mallets, Percussions mélodiques, Instruments du monde, Effets &amp; ambiances, Génératif ;</li>
+        <li><b>Élément</b> (pour la batterie : grosse caisse, caisse claire, charleston…, toutes sources confondues) ou <b>Famille</b> ;</li>
+        <li>les <b>sons</b>, groupés par source, avec les filtres <b>Tous / Acoustique / Électronique</b> et la liste <b>Source</b> ;</li>
+        <li>la <b>fiche</b> du son et sa variante.</li>
+      </ul>
+      <p>Le <b>champ de recherche</b>, en haut, cherche un son dans tous les rôles (« rhodes », « sax », « A36 »). Chaque clic fait entendre le son, un double-clic valide. En bas : le nom, la couleur, la longueur et la ligne <b>Jeu</b> (cases <b>Arpégiateur</b> et <b>Jouer la piste Accords</b>). La fenêtre se retaille à la souris par son coin.</p>
       <div class="table-wrap"><table>
         <tr><th>Touche</th><th>Effet dans la fenêtre</th></tr>
-        <tr><td>↑ ↓ (dans une liste)</td><td>Son précédent / suivant, joué aussitôt. Début, Fin, Pg↑, Pg↓ pour aller plus vite. ↑ en haut de la liste remonte aux pastilles.</td></tr>
-        <tr><td>← → (dans une liste)</td><td>Passe d'une colonne à l'autre.</td></tr>
-        <tr><td>↑ ↓ (colonne de gauche)</td><td>Type, bibliothèque ou famille précédente / suivante ; → passe à la colonne suivante.</td></tr>
-        <tr><td>← → (sur des pastilles)</td><td>Pastille précédente / suivante ; ↓ descend à la liste.</td></tr>
-        <tr><td>Lettres</td><td>Dans une liste : va au premier nom qui commence par ces lettres (« ro » → Roland…). Dans le filtre : filtre la liste ; ↓ ou Entrée descend dans les résultats.</td></tr>
+        <tr><td>↑ ↓ (dans une liste)</td><td>Son précédent / suivant, joué aussitôt. Début, Fin, Pg↑, Pg↓ pour aller plus vite.</td></tr>
+        <tr><td>← →</td><td>Passe d'une colonne à l'autre.</td></tr>
+        <tr><td>Lettres</td><td>Dans une liste : va au premier nom qui commence par ces lettres. Dans le champ de recherche : filtre ; ↓ ou Entrée descend dans les résultats.</td></tr>
         <tr><td>Espace</td><td>Réécouter le son choisi.</td></tr>
         <tr><td>Entrée / Échap</td><td>Valider / Annuler.</td></tr>
       </table></div>
-      <p>À l'ouverture, le clavier est déjà dans la liste principale : il suffit de descendre avec ↓ pour parcourir les sons.</p>
-      <h3>Pistes Drum : 5 bibliothèques</h3>
-      <div class="table-wrap"><table>
-        <tr><th>Bibliothèque</th><th>Contenu</th><th>Choix</th></tr>
-        <tr><td>Boîtes à rythmes</td><td>tidal-drum-machines : 70 machines (TR-808, TR-909, LinnDrum, Emu SP-12…)</td><td>Type de drum (Kick, Snare, Clap, Hi-Hat, Toms, Crash…), puis machine et variation</td></tr>
-        <tr><td>Dirt-Samples</td><td>218 banques de TidalCycles : kits (808, 909, jazz…), breaks, voix, bruitages</td><td>Banque (avec un champ de recherche), puis variation</td></tr>
-        <tr><td>Percussions acoustiques</td><td>VCSL : congas, bongos, cajón, darbuka, timbales, gongs, cymbales, triangles…</td><td>Banque, puis variation</td></tr>
-        <tr><td>Mridangam</td><td>Percussion d'Inde du Sud, rangée par syllabes (ta, ki, dhin, thom…)</td><td>Syllabe, puis variation</td></tr>
-        <tr><td>General MIDI</td><td>Les 47 sons de la batterie General MIDI (notes 35 à 81) : kicks, caisses claires, toms, cymbales, et aussi bongos, congas, timbales, agogos, cabasa, maracas, sifflets, guiros, claves, wood-blocks, cuicas, triangles. Ils viennent des soundfonts que strudel.cc utilise pour ses instruments <code>gm_*</code>.</td><td>Son (avec sa note GM), puis kit (FluidR3, JCLive, Chaos, SBLive)</td></tr>
-      </table></div>
-
-      <h3>Pistes Instrument : 14 familles</h3>
-      <p>Choisis la famille et l'instrument. Le champ de recherche trouve un instrument dans toutes les familles (« sitar », « sax », « organ »…).</p>
+      <h4>D'où viennent les sons</h4>
       <div class="table-wrap"><table>
         <tr><th>Source</th><th>Contenu</th></tr>
-        <tr><td>Synthés intégrés « (synthé) »</td><td>Saw, Acid, Moog Bass, Acid Ladder, Sub, Reese, Supersaw, Pluck, Chiptune, Pads, et des sons de bruit (Noise Riser, Wind, Rumble). Seuls ceux-ci ont un VCO réglable dans le sound design.</td></tr>
-        <tr><td>Soundfonts General MIDI</td><td>Les 125 instruments <code>gm_*</code> de strudel : pianos, orgues, guitares, cordes, cuivres, bois, chœurs, sitar, koto, steel drums, effets sonores… Chacun existe en plusieurs <b>variantes</b> (banques JCLive, FluidR3, Aspirin…) : la colonne « Variante » les propose, la première est celle de strudel par défaut. Leur numéro de programme General MIDI est affiché à droite (« GM 39 ») ; les variantes du piano couvrent aussi les programmes 2 à 4 (Bright, Electric Grand, Honky-tonk).</td></tr>
-        <tr><td>Dirt-Samples « (Dirt-Samples) »</td><td>Les banques mélodiques de TidalCycles : <b>Mighty Moog</b> et <b>Pluck Bass</b> (multi-échantillonnées : l'échantillon le plus proche de la note est choisi), JV Bass, Bass Hits, Jungle Bass, Hardcore Bass… dans Bass ; Juno, SID, Arpy, Stabs, Hoover dans Synth Lead ; Pads, Guitare, Sax. Pour les autres banques, chaque échantillon est une <b>variante</b> et sonne en C2 (midi 36), comme <code>note("c2").s("jvbass")</code> sur strudel.cc.</td></tr>
-        <tr><td>VCSL et piano de strudel</td><td>Instruments acoustiques échantillonnés, marqués « (VCSL) » : vibraphone, marimba, harpe, flûtes à bec, saxophones, orgues…</td></tr>
+        <tr><td>Batteries enregistrées</td><td>Des kits acoustiques enregistrés, plus les boîtes à rythmes (TR-808, TR-909, LinnDrum…), les percussions VCSL et la batterie General MIDI</td></tr>
+        <tr><td>VCSL et VSCO 2</td><td>Instruments acoustiques échantillonnés : piano, vibraphone, harpe, flûtes, orchestre (cordes, bois, cuivres)…</td></tr>
+        <tr><td>Synthé intégré</td><td>Saw, Acid, Moog Bass, Supersaw, Pluck, pads, bruits… et des presets par rôle, dont « ★ Sons célèbres ». Seuls ceux-ci ont un VCO réglable dans le <a href="#son">sound design</a>.</td></tr>
+        <tr><td>Synthé : Juno-106</td><td>Une émulation du Roland Juno-106 et ses 128 patches d'usine (voir <a href="#juno">la façade du Juno-106</a>)</td></tr>
+        <tr><td>General MIDI</td><td>Les 125 instruments <code>gm_*</code> en plusieurs variantes, avec leur numéro de programme</td></tr>
+        <tr><td>Dirt-Samples et libres</td><td>Les banques de TidalCycles (basses, synthés, voix, bruitages) et des échantillons libres (saxes, trombones, tuba…)</td></tr>
       </table></div>
-      <p>Le son est joué à chaque changement de choix. Les synthés se chargent instantanément ; les autres sons sont téléchargés au premier usage. Les anciens projets s'ouvrent avec exactement le même son qu'avant.</p>
-
-      <h3>Pistes Synthé : synthés analogiques</h3>
-      <p>Le type <b>Synthé</b> propose des émulations de synthés analogiques existants. La colonne de gauche liste les synthés (pour l'instant le <b>Roland Juno-106</b>, 1984), celle de droite ses 128 patches d'usine (A11 Brass à B88), et une fiche résume sa configuration : polyphonie, oscillateur, filtres, modulation, enveloppe, effet, mémoires. Une piste Synthé se joue comme une piste instrument (piano roll, interrupteurs ARP et ACCORDS).</p>
-
-      <h3 id="piste-accords">Piste Accords et interrupteurs ARP / ACCORDS</h3>
-      <p>Il n'y a plus de catégorie Mono / Arpège / Accord : toutes les pistes instrument se jouent pareil. Deux interrupteurs, sous le nom de la piste, changent sa façon de jouer à tout moment (pas sur les pistes Drum) :</p>
+      <p>Les sons sont téléchargés au premier usage : il faut une connexion internet. Les anciens projets s'ouvrent avec exactement le même son qu'avant.</p>
+      <h3 id="generatif">Pistes génératives</h3>
+      <p>Une piste du rôle <b>Génératif</b> joue un module qui choisit ses notes lui-même, dans les accords de la scène (ou sa gamme) : 🌿 <b>Jardin</b> (grains, boucles de longueurs différentes, drone, pluie), 🏔 <b>Paysage</b> (graines placées du grave à l'aigu et du loin au proche, vent dans des résonateurs) ou 🎞 <b>Fresque</b> (cinq couches dont on dessine la présence sur toute la chanson). L'étiquette du module, dans l'en-tête de la piste, ouvre ses réglages. Dans la Grille, une <b>bande</b> remplace les cases : elle montre la présence du module dans la scène (à retoucher en glissant dessus) et les accords suivis.</p>
+      <h4 id="piste-accords">Piste Accords et interrupteurs ARP / ACCORDS</h4>
+      <p>Toutes les pistes instrument se jouent pareil. Deux interrupteurs, sous le nom de la piste, changent sa façon de jouer à tout moment (pas sur les pistes de batterie) :</p>
       <div class="table-wrap"><table>
         <tr><th>ARP</th><th>ACCORDS</th><th>La piste joue…</th></tr>
         <tr><td>éteint</td><td>éteint</td><td>ses notes : basse, lead, mélodie</td></tr>
@@ -192,8 +318,8 @@
         <li><b>Glisser</b> un accord le déplace (Alt : le duplique) ; glisser son <b>bord droit</b> règle sa durée au temps près. Un accord remplace ce qu'il recouvre.</li>
       </ul>
       <p>Une piste qui joue les accords les montre en pointillés : ses notes ne s'éditent pas, un clic propose <b>Convertir en notes</b>. <b>Clic droit sur ACCORDS</b> : le jeu (<b>Tenu</b>, ou <b>Sur mes pas</b> : les notes de la piste donnent le rythme, l'accord donne les hauteurs), les notes jouées (accord, fondamentale seule, sans fondamentale, basse + accord), la hauteur, le voicing, l'enchaînement au plus proche et les notes communes liées. Une scène sans accords laisse ces pistes se taire.</p>
-
-      <h3>Longueur propre à chaque piste</h3>
+      <p><b>✦ Proposer</b>, dans l'en-tête de la piste Accords, écoute la basse et la mélodie de la scène et propose d'abord une <b>tonalité</b> (trois au choix), puis des <b>accords</b> posés en pointillés : <b>↻ Autre grille</b>, <b>Annuler</b> ou <b>Garder</b>.</p>
+      <h4>Longueur propre à chaque piste</h4>
       <p>Chaque piste peut avoir sa propre longueur de boucle, plus courte que le projet. Deux façons de la régler :</p>
       <ul>
         <li><b>Glisser la barre de fin de boucle</b> : la petite barre verticale juste après la dernière case de la piste. Elle prend la couleur de la piste quand la longueur est personnalisée.</li>
@@ -201,49 +327,15 @@
       </ul>
       <p>Une piste plus courte tourne en boucle sur elle-même pendant que les autres continuent : par exemple un hi-hat de 12 pas contre un kick de 16 donne une polymétrie 3 contre 4. Les cases au-delà de la boucle sont hachurées et ne jouent pas. Le sous-titre de la piste affiche sa longueur (⟲ 2 mes., ⟲ 12 pas…), et la tête de lecture montre la position de chaque piste dans sa propre boucle.</p>
 
-      <h3>Réorganiser les pistes</h3>
+      <h4>Réorganiser les pistes</h4>
       <p>Attrape la petite poignée <b>⋮⋮</b> tout à gauche d'une piste et glisse-la vers le haut ou le bas : un trait bleu montre où elle sera déposée, et la page défile toute seule près des bords. Au clavier, clique sur la poignée puis utilise les flèches haut / bas. L'ordre est enregistré dans le projet.</p>
+      <h3 id="figer">Figer une piste et jauge CALCUL</h3>
+      <p>Tout le son est calculé sur un seul fil : avec plusieurs synthés lourds (Juno-106), il peut décrocher. Le bouton <b>❄</b> d'une piste l'enregistre une fois, puis la joue depuis cet enregistrement ; la console, les effets et les envois restent en direct. Ses notes et son son sont verrouillés jusqu'à <b>Dégeler</b>. La jauge <b>CALCUL</b> de la barre du haut montre la charge du moteur (100 % = une seconde de calcul par seconde de son) ; un clic détaille le calcul par piste et propose <b>❄ Figer les plus lourdes</b>.</p>
+      </section>
 
-      <h2 id="band"><small>Démarrer vite</small>Band : monter un groupe virtuel</h2>
-      <p>Le bouton <b>Nouvelle</b> de l'en-tête (l'ancien bouton Band) ouvre l'<a href="#nouvelle-chanson">assistant de création de chanson</a> (le même que <b>Nouvelle chanson…</b>, mais sur le projet en cours). Sa première étape, <b>Modèle</b>, sert à monter le groupe :</p>
-      <ol>
-        <li><b>Style musical</b> : <b>Synthwave</b>, <b>EDM mélodique</b> ou <b>Techno mélodique</b>, ou un style de <b>modèles</b> : <b>Cinematic music</b> propose un morceau complet, prêt à jouer (« Reconstitution cinématique ») ; <b>Ouvrir cette chanson</b> en ouvre une copie, avec ses scènes, son arrangement, son mix et son master, sans passer par les étapes.</li>
-        <li><b>Type de chanson</b> : 10 inspirations par style (« Smalltown Boy », « Nightcall », « Blinding Lights », « Levels », « Strobe », « Powers of Ten », « Eternity », « Return to Oz »…), avec un tempo suggéré.</li>
-        <li><b>Le groupe</b> : les musiciens apparaissent sur une scène (rythmique au fond, claviers au milieu, solistes devant). Un clic sur un musicien ouvre son panneau à droite ; un autre clic (ou ✕) le referme.</li>
-      </ol>
-      <p>Pour un instrumentiste (bassiste, clavier nappe, arpège, lead, pianiste, guitariste…), le panneau montre son <b>instrument phare ★</b> et <b>5 instruments conseillés</b> pour son rôle (▶ pour écouter), et le bouton <b>Tous les instruments…</b> ouvre la fenêtre « Nouvelle piste » pour choisir n'importe quel instrument ou patch de synthé.</p>
-      <p>Le <b>batteur</b> (et le percussionniste, optionnel) choisit un <b>kit</b> (★ + 5 conseillés : TR-808, LinnDrum, Dirt-Samples…) puis coche ses <b>éléments</b> : kick, snare, hi-hats, crash, toms… <b>une piste par élément</b>. <b>Changer…</b> prend un son d'une autre machine pour un seul élément (seuls les drums et échantillons sont proposés), <b>Ajouter un élément…</b> en ajoute un.</p>
-      <p>Les musiciens optionnels sont en pointillés : coche <b>Dans le groupe</b> dans leur panneau pour les ajouter. <b>Suivant</b> passe aux étapes Chanson, Accords, Mélodie et Intégration ; <b>Annuler</b>, ✕ ou <kbd>Échap</kbd> ferme sans rien créer (tes choix sont gardés pour la prochaine fois).</p>
-      <p>Si le projet contient déjà des pistes, <b>Créer la chanson</b> demande confirmation : la chanson remplace les pistes, les scènes et l'arrangement (les pistes qui contiennent des notes sont signalées ; <kbd>Ctrl</kbd>+<kbd>Z</kbd> revient en arrière, et la chanson d'avant reste dans « Mes chansons »).</p>
-      <p><b>Sur téléphone</b>, la fenêtre de l'assistant prend tout l'écran : les inspirations défilent en bandeau horizontal, les musiciens sont plus petits, le panneau d'un musicien monte du bas de l'écran (✕ pour le refermer), et les boutons restent en bas.</p>
-      <h3>La chanson écrite par Band</h3>
-      <p>Band écrit une chanson complète <b>dans l'esprit</b> de l'inspiration choisie, avec ses scènes (intro, couplet, refrain, pont… ou, en EDM, break, <b>montée</b> et <b>drop</b>), ce que joue chaque musicien dans chaque scène, et l'arrangement. Le mode de lecture passe sur <b>Chanson</b> : ▶ joue tout le morceau.</p>
-      <ul>
-        <li>Chaque inspiration a sa propre chanson : tonalité, tempo, forme et montée d'énergie viennent de l'analyse du morceau cité, mais <b>les grilles d'accords et les mélodies sont originales</b> et changent d'une chanson à l'autre (septièmes, sus4, accords empruntés, dominante majeure en mineur…).</li>
-        <li>Toutes les parties sont <b>dans la tonalité</b> : chaque note appartient à la gamme ou à l'accord qui sonne à ce moment, et les mélodies évitent les notes qui frottent contre l'accord.</li>
-        <li>Les musiciens jouent avec des <b>nuances</b> : plus doux dans l'intro et le pont, à pleine force au refrain ou au drop, avec des accents sur les temps forts, des ghost notes de caisse claire et des roulements en crescendo. La caisse claire est jouée quelques millisecondes en retard (réglage <b>Placement</b> de la console) pour un groove plus humain.</li>
-        <li>La chanson est <b>mixée et masterisée</b> : chaque instrument est ramené à un niveau mesuré puis placé selon son rôle (kick et basse devant, nappes derrière), avec égaliseur, compresseur, panoramique, reverb et écho partagés, sidechain sur le kick, et un mastering réglé sur la partie la plus forte du morceau (refrains et drops vers −10 à −11 LUFS, crête sous −1 dBTP, dynamique des breaks gardée). Tout reste modifiable dans la console <b>Mix</b> et dans les effets de chaque piste.</li>
-        <li>Les musiciens n'entrent pas tous en même temps : l'intro est dépouillée, le refrain ou le drop rassemble tout le monde, le pont et le break respirent. Chaque scène porte une émotion (mélancolie, euphorie, espoir…), visible dans la fenêtre <b>Harmonie</b>.</li>
-        <li>EDM : la <b>montée</b> accélère la caisse claire (noires, croches, doubles-croches) et s'arrête net au dernier temps ; le <b>drop</b> repart sur une cymbale, avec la basse en contretemps et le lead. La basse et les nappes « pompent » sur le kick (sidechain).</li>
-        <li>Techno mélodique : chaque chanson commence par une <b>intro planante</b> sans batterie (nappe ouverte, arpège en croches pointées, mélodie lente) dont le filtre s'ouvre peu à peu. Les montées utilisent l'<b>automation</b> (passe-haut qui grimpe, reverb lâchée), une montée de bruit blanc et un roulement en <b>ratchets</b> ; les <b>drops</b> repartent sur un impact et une cymbale, kick plein et basse sidechainée. Des <b>conditions de déclenchement</b> font varier la batterie d'un passage à l'autre. Ouvre la ligne ∿ d'une piste pour voir les courbes de chaque scène.</li>
-        <li>La chanson remplace les pistes, les scènes et l'arrangement du projet (une confirmation le rappelle) ; <kbd>Ctrl</kbd>+<kbd>Z</kbd> revient en arrière. La même inspiration donne toujours la même chanson : c'est une base à modifier, scène par scène.</li>
-      </ul>
-
-      <h3 id="nouvelle-chanson">Nouvelle chanson : l'assistant</h3>
-      <p><b>Nouvelle chanson…</b>, dans le menu de l'icône de l'application, part d'une chanson vide et ouvre un assistant en cinq étapes (le bouton <b>Nouvelle</b> de l'en-tête ouvre le même assistant sur le projet en cours) (les pastilles du haut permettent de revenir à une étape déjà vue). À partir de l'étape 2, un <b>bandeau de commande</b> réunit <b>▶ / ❚❚</b> (lecture, pause, reprise au même endroit), <b>■ Stop</b>, la position (mesure . temps . double-croche et scène), le <b>tempo</b> (− / + ou saisie, de 40 à 240 BPM ; « origine 132 » revient à celui de l'inspiration, et la chanson est créée à ce tempo) et la <b>tonalité</b> (avec son armure et l'accord de tonique). Aux étapes <b>Chanson</b> et <b>Intégration</b>, il est sous le titre et ▶ joue la chanson depuis le début ; aux étapes <b>Accords</b> et <b>Mélodie</b>, les <b>scènes</b> sont en colonne à gauche, sous le titre (avec leurs accords, et l'émotion ou le caractère choisis), le bandeau est à leur droite et <b>▶ joue la scène choisie, en boucle</b> — choisir une autre scène pendant l'écoute la fait jouer :</p>
-      <ol>
-        <li><b>Modèle</b> : deux portes en haut à gauche. <b>Créer</b> : le modèle d'instruments — style, inspiration et musiciens (instrument de chacun, kit et éléments du batteur). <b>Reprendre</b> : une <a href="#reprendre">reprise tapée au clavier</a>. <b>Chanson vide</b> ferme l'assistant sans rien créer.</li>
-        <li><b>Chanson</b> : toute la chanson en vue « session », comme dans un DAW : <b>une ligne par scène</b> (intro, couplet, refrain… avec sa longueur, le nombre de passages dans l'arrangement et ses accords) et <b>une colonne par piste</b>, regroupées par musicien. Chaque case montre ce que joue la piste dans la scène (coups de batterie ou notes) ; une case en pointillés est un silence. En haut, un <b>bandeau</b> montre l'ordre des scènes dans la chanson : <b>▶</b> (bandeau de commande) la joue du début, un clic sur un bloc la joue à partir de là, un clic sur une scène (à gauche) la fait tourner en boucle — un trait blanc suit la lecture. On écoute la chanson telle qu'elle sera créée (mixage compris), sans rien écrire.</li>
-        <li><b>Accords</b> : la <b>grille</b> de la scène choisie. En haut, la <b>tonalité</b> de la scène (tonique et mode : la grille garde ses degrés, elle est transposée), <b>Aimanter</b> (à la mesure, à la demi-mesure ou au temps), <b>Effacer</b> et <b>↺ Inspiration</b> (les accords et la tonalité d'origine). Un clic sur un accord le fait entendre et ouvre sa barre : sa <b>durée</b> (1, 2, 3 ou 4 temps, ou 2 mesures ; plus courte, l'accord suivant commence plus tôt ; plus longue, elle prend sur les suivants) et <b>Enlever</b>. On déplace un accord en le glissant, on tire son bord droit pour l'allonger, <kbd>Suppr</kbd> l'enlève (l'accord d'avant tient alors sa place). Dessous, les accords de la tonalité, <b>Simple</b> (rangés par rôle : repos, préparation, tension) ou <b>Avancé</b> (7, 9, add9, sus, 6) : clic pour écouter, glisser sur la grille pour poser. <b>✦ Trouver l'inspiration</b> ouvre une fenêtre : choisis un <b>mode</b> (du plus lumineux, lydien, au plus sombre, phrygien), une <b>émotion</b>, puis écoute les <b>propositions</b> (trois pistes : évidence, nuance, surprise, ou les grilles de référence) : un clic sur l'une la fait jouer dans la scène, en boucle, avec tout le groupe. La fenêtre a sa lecture, son stop et le tempo (« conseillé 90 » prend celui de l'émotion). <b>Choisir</b> pose les accords dans la grille, avec leur tonalité (et le tempo conseillé si « Garder le tempo conseillé » est coché) ; <b>Annuler</b> ou <kbd>Échap</kbd> laisse la scène comme elle était. Sous l'en-tête, le <b>guide du mode</b> dit sa note caractéristique et ce qu'il faut faire entendre ; <b>Boucle d'essai</b> pose sa boucle type. Le menu <b>Grilles de la tonalité</b> pose une grille connue. Les <b>essais A/B</b> changent un seul paramètre (septièmes, sus2, tonique majeure ou mineure, cadence évitée, pédale de tonique) : la scène tourne en boucle, passe de <b>A · avant</b> à <b>B · essai</b> pendant l'écoute, puis <b>Garder A</b> ou <b>Garder B</b>. Le bouton <b>Pédale</b> d'un accord tient une note à la basse sous lui (note et durée réglables). <b>Vérifier la scène</b> commente la grille (centre, cadences, fin, emprunts) et la mélodie. À la création de la chanson, chaque scène garde sa grille, ses pédales et son émotion : on les retrouve sur la piste Accords.</li>
-        <li><b>Mélodie</b> : pour la scène choisie, son <b>caractère</b> — <b>Inspiration</b> (le rythme de chaque section du morceau choisi), <b>Chantante</b>, <b>Accrocheuse</b>, <b>Riff</b>, <b>Planante</b> ou <b>Lyrique</b> — et, juste à côté, le nombre de <b>notes par phrase</b> (− / + : libre, ou de 2 à 12, comme les pieds d'un vers : 8 = octosyllabe) : chaque scène a les siens, rappelés dans la colonne. <b>🎲 Relancer la scène</b> tire une autre mélodie pour cette scène, sans toucher aux autres scènes ni aux autres musiciens. <b>⚙ Réglages fins</b> ouvre un panneau, pour toute la chanson : la <b>forme</b> (A A′ B A, A B A B, A A A A, A B A C), le rythme, le mouvement (petits intervalles ou grands sauts), la tessiture la fin de la scène (selon l'émotion, posée, en suspens ou suspendue) et <b>Émotion de la scène</b> : quand une scène a une émotion (étape Accords), son profil mélodique guide la mélodie (contour, note visée sur les temps forts, registre, fin) et le caractère conseillé est marqué « conseillé » ; « Ignorée » revient au comportement précédent. La ligne <b>Phrases</b> découpe la mélodie en cartes calées sur les mesures, qui se règlent sur place : la <b>lettre</b> (clic : la suivante) donne le motif — deux phrases de même lettre reprennent le même rythme et le même contour, posés sur leurs accords, ′ varie la fin — et le rôle (question, réponse, contraste) ; le jeu <b>joue</b>, <b>tenue</b> (un court motif, puis la dernière note tenue jusqu'au bout de la phrase : pour faire durer une note sur plusieurs mesures) ou <b>silence</b> ; la <b>longueur</b> avec <b>−</b> / <b>+</b> (plus courte, la place libérée devient un silence : la mélodie peut être plus courte que la scène ; plus longue, elle prend sur les phrases suivantes) ; <b>🎲</b> change le motif de cette lettre. <b>↺ Par défaut</b> revient au découpage d'origine. Puis la <b>piste d'accords</b>, dessinée comme la piste Accords (degré, nom, rôle souligné en couleur : vert repos, jaune préparation, rouge tension), et la ligne de la mélodie : une note <b>pleine</b> appartient à l'accord du moment, une note <b>en creux</b> est une note de passage. L'<b>accompagnement</b> est replié sur une ligne ; déplié, chaque instrument a son <b>M</b> (muet), son <b>S</b> (solo) et un <b>volume</b> (de −30 à +6 dB autour du mixage automatique, double-clic : 0 dB, gardé dans la chanson créée ; ceux de la batterie agissent sur toute la batterie), et le menu <b>Pistes</b> choisit les pistes affichées.</li>
-        <li><b>Intégration</b> : coche les pistes à importer — un musicien entier (batterie, basse, nappes, arpèges, lead…) ou, pour la batterie, élément par élément. <b>Tout</b> / <b>Rien</b> pour aller vite. <b>Créer la chanson</b> écrit les pistes cochées, les scènes et l'arrangement, au tempo du bandeau de commande, avec le mixage automatique de Band (<kbd>Ctrl</kbd>+<kbd>Z</kbd> revient à la chanson vide).</li>
-      </ol>
-      <h3 id="reprendre">Reprendre une chanson</h3>
-      <p>La porte <b>Reprendre</b> sert à faire vite une reprise. Tape le <b>titre</b>, le <b>tempo</b> (ou <b>Tap</b> : tape en rythme au moins trois fois) et la <b>tonalité</b> (<b>Auto</b> la déduit du premier accord : Am → La mineur, F → Fa majeur). Puis une ligne par <b>partie</b> : son nom (Intro, Couplet, Refrain, Pont, Solo, Outro…) et ses accords, par exemple <code>Am | F | C | G</code> : « | » sépare les mesures, <code>Am F</code> partage une mesure, « . » prolonge l'accord, « % » répète la mesure ; <code>C/E</code>, <code>D/F#</code>, <code>Bb</code>, <code>Fmaj7</code>, <code>Do</code>, <code>Ré</code>… sont compris. Sous chaque ligne, les accords lus avec leur degré (ou l'erreur en rouge). Enfin l'<b>ordre des parties</b> : <code>Intro Couplet Refrain Couplet Refrain ×2 Outro</code> (vide : chaque partie une fois). Le résumé donne le nombre de blocs, de mesures, la durée et la tonalité.</p>
-      <p>L'inspiration choisie à gauche devient <b>« le groupe joue à la façon de… »</b> : chaque partie reprend le jeu de la partie de même nom de l'inspiration (couplet, refrain ou drop, pont ou break…), avec ses musiciens, sur tes accords ; la basse suit les accords à basse imposée (<code>D/F#</code> : Fa♯). La suite est la même que pour Créer, et la chanson créée prend le titre et le tempo de la reprise.</p>
-      <p>Ce que montre l'assistant est exactement ce qui est créé. L'atelier <b>Mélodie</b> sur une grille d'accords est l'étape <b>Mélodie</b> de l'assistant.</p>
-
-      <h2 id="drum">Pistes Drum</h2>
+      <section id="edition">
+      <h2><small>Retoucher</small>Notes, pas, sélection</h2>
+      <h3 id="drum">Pas de batterie et accents</h3>
       <p>Un clic sur une case l'allume ou l'éteint.</p>
       <ul>
         <li><b>Peindre</b> : clique sur une case et glisse le long de la ligne. Toutes les cases survolées prennent le même état que la première.</li>
@@ -254,10 +346,9 @@
         <li><b>Condition</b> : quand la note (ou le pas de batterie, clic droit) doit jouer, comme les « trig conditions » des machines Elektron. <b>Probabilité</b> (75, 50, 25 ou 10 %) : le coup joue ou non à chaque passage, ce qui fait vivre une boucle longue (charleston, percussions, notes fantômes). <b>Passages</b> : <b>1:4</b> joue au 1er passage de chaque groupe de 4 (un crash en début de phrase), <b>4:4</b> au 4e (un fill avant la reprise), <b>1:2</b> / <b>2:2</b> un passage sur deux ; <b>1er</b> seulement au premier passage, <b>Pas 1er</b> à tous sauf le premier (une note qui entre au deuxième tour). Un passage est un tour de la boucle de la piste depuis Lecture (en mode Chanson, depuis le début du bloc). Le tirage des probabilités est reproductible : la même lecture rejoue les mêmes coups, et l'export MIDI les écrit tels qu'on les entend. Repère : une étiquette courte en haut de la case (« 50% », « 1:4 », « ≠1 » pour Pas 1er), un petit coin blanc sur une note ; le détail est dans l'infobulle.</li>
         <li><b>Lire la vélocité</b> : la hauteur du carré coloré montre la force du coup (plein = vélocité maximale) ; dans le piano roll, c'est l'opacité de la note. Pour une note d'instrument, la partie tenue garde la même hauteur. Survoler une case affiche sa valeur sur 127.</li>
       </ul>
-
-      <h2 id="notes"><small>Le plus demandé</small>Changer une note ou un accord</h2>
+      <h3 id="notes">Changer une note ou un accord</h3>
       <p>On change une note ou un accord avec un <b>clic droit</b> dessus (ou un appui long au doigt), ou directement dans le <b>piano roll</b>, en cliquant sur une autre ligne à la même position. Pour l'ouvrir, clique sur le chevron <b>›</b> dans l'en-tête d'une piste instrument ; la petite croix <b>×</b>, à gauche de son bandeau, le referme. Les lignes sont les notes, les colonnes sont les pas. Le clavier à gauche, dessiné comme un vrai clavier (touches noires courtes sur les blanches), joue la note ou l'accord quand on clique dessus. Quand la souris survole la grille, la touche en face s'allume en bleu, pour repérer la note de la ligne.</p>
-      <h3>Directement dans la grille</h3>
+      <h4>Directement dans la grille</h4>
       <div class="table-wrap"><table>
         <tr><th>Je veux…</th><th>Une note</th><th>Un accord (notes empilées)</th></tr>
         <tr><td>Poser</td><td>Clic sur une case vide : la note de cette ligne</td><td>Plusieurs clics au même pas, ou la <b>palette d'accords</b> du piano roll (scène avec tonalité)</td></tr>
@@ -285,11 +376,11 @@
       <p><b>Zoom vertical</b> : <b>Hauteur − / +</b> dans la barre du piano roll, ou <b>Alt + molette</b> au-dessus des notes, change la hauteur des lignes de 50 % à 200 %. La zone garde sa taille : en réduisant, on voit jusqu'à 4 octaves ; en agrandissant, les notes sont plus faciles à viser. La note au centre reste au centre, et le réglage est gardé pour les prochaines ouvertures. En dessous de 75 %, seuls les do gardent leur nom sur le clavier.</p>
       <p><b>Grille adaptée au zoom horizontal</b> : la grille du piano roll suit le zoom. À 100 %, une case vaut un pas ; en dézoomant, elle passe à 2 pas, puis à 1 temps (4 cases par mesure à 10 %), pour garder des cases assez larges. Un clic pose une note de la longueur d'une case, calée sur son début, et glisser pour allonger ou le bord droit d'une note avancent case par case. Seules les lignes de la grille courante sont dessinées. La valeur s'affiche dans la barre du piano roll (<b>Grille 1 pas</b>, <b>2 pas</b>, <b>1 temps</b>…) ; zoome pour une grille plus fine.</p>
 
-      <h2 id="selection">Sélectionner, copier, couper, coller</h2>
+      <h3 id="selection">Sélectionner, copier, couper, coller</h3>
       <p>Une sélection regroupe des notes (ou des pas de batterie) d'<b>une seule piste</b>. Les notes choisies ont un contour blanc ; la plage de temps choisie est soulignée sous les cases. La barre du bas indique ce qui est sélectionné et propose <b>Copier</b>, <b>Couper</b>, <b>Coller</b>, <b>Dupliquer</b> et <b>Supprimer</b>.</p>
-      <h3>À la souris</h3>
+      <h4>À la souris</h4>
       <ul>
-        <li><b>Maj + glisser</b> sur la ligne d'une piste (Drum ou instrument) : sélectionne les notes de la plage de pas parcourue.</li>
+        <li><b>Maj + glisser</b> sur la ligne d'une piste (batterie ou instrument) : sélectionne les notes de la plage de pas parcourue.</li>
         <li><b>Maj + glisser</b> dans le piano roll : rectangle de sélection, en temps et en hauteur.</li>
         <li><b>Maj + clic</b> ou <b>Ctrl + clic</b> sur une note : l'ajoute à la sélection, ou l'en retire.</li>
         <li><b>Ctrl + glisser</b> : le rectangle s'ajoute à la sélection en cours au lieu de la remplacer.</li>
@@ -298,7 +389,7 @@
         <li>L'outil <b>Sélection</b> (en bas à gauche) : tant qu'il est actif, glisser trace un rectangle sans Maj, un clic sur une note la sélectionne sans l'effacer, un clic dans le vide désélectionne. Pratique sur tablette.</li>
         <li>Glisser le bord droit ou le haut (vélocité) d'une note sélectionnée modifie <b>toutes</b> les notes sélectionnées d'autant.</li>
       </ul>
-      <h3>Déplacer la sélection</h3>
+      <h4>Déplacer la sélection</h4>
       <ul>
         <li><b>Glisser une note sélectionnée</b> déplace toute la sélection : dans le temps sur la ligne de la piste, dans le temps et en hauteur dans le piano roll. Une bulle indique l'écart (pas, demi-tons). En mode Sélection, on peut saisir n'importe quelle note.</li>
         <li><b>Alt + glisser</b> : déplace une <b>copie</b>, les originaux restent en place.</li>
@@ -306,7 +397,7 @@
         <li>Les notes déplacées remplacent celles qu'elles chevauchent ; la sélection s'arrête au bord de la boucle de la piste. Un simple clic, sans glisser, sur une note sélectionnée garde son effet habituel (l'effacer).</li>
         <li>Un clic dans le vide (fond, en-tête) ou <kbd>Échap</kbd> : tout désélectionner.</li>
       </ul>
-      <h3>Transformer la sélection</h3>
+      <h4>Transformer la sélection</h4>
       <p>Le menu <b>Transformer…</b> de la barre du bas agit sur les notes sélectionnées d'une piste instrument ou synthé. Chaque choix s'entend tout de suite, la sélection reste active pour enchaîner, et <kbd>Ctrl</kbd>+<kbd>Z</kbd> revient en arrière.</p>
       <table>
         <tr><th>Choix</th><th>Effet</th></tr>
@@ -315,15 +406,14 @@
         <tr><td>Durées ×2 / ×½</td><td>Deux fois plus lent ou deux fois plus vite, depuis le début de la sélection. Les notes qui sortiraient de la boucle sont retirées (le message les compte).</td></tr>
         <tr><td>Autre mode</td><td>Même tonique, autre couleur : en Do majeur, « Do mineur naturel » change Mi, La et Si en Mi♭, La♭ et Si♭ ; chaque note garde son degré. Le type des accords suit (Do → Dom). Demande une tonalité pour la scène.</td></tr>
       </table>
-      <h3>Où sont collées les notes ?</h3>
+      <h4>Où sont collées les notes ?</h4>
       <ol>
         <li>Sur la case (de n'importe quelle piste compatible) <b>survolée par la souris</b> au moment du <kbd>Ctrl</kbd>+<kbd>V</kbd> ;</li>
         <li>sinon, au début d'une <b>zone vide</b> choisie (par exemple une mesure vide sélectionnée dans la bande Mesures) ;</li>
         <li>sinon, <b>juste après la sélection</b> : <kbd>Ctrl</kbd>+<kbd>V</kbd> plusieurs fois de suite répète le motif.</li>
       </ol>
-      <p>Les notes collées remplacent celles qu'elles chevauchent et deviennent la sélection. Les pas de batterie ne se collent que dans une piste Drum, les notes que dans une piste instrument ou synthé (sur une piste Mono, un accord collé garde sa fondamentale). Après <b>Couper</b>, la zone vidée reste choisie. Le presse-papiers est conservé d'une scène à l'autre : on peut copier une mesure du couplet et la coller dans le refrain. Tout s'annule avec <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
-
-      <h2 id="avance">Réglages avancés</h2>
+      <p>Les notes collées remplacent celles qu'elles chevauchent et deviennent la sélection. Les pas de batterie ne se collent que dans une piste de batterie, les notes que dans une piste instrument ou synthé. Après <b>Couper</b>, la zone vidée reste choisie. Le presse-papiers est conservé d'une scène à l'autre : on peut copier une mesure du couplet et la coller dans le refrain. Tout s'annule avec <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+      <h3 id="avance">Réglages avancés</h3>
       <p>Les réglages d'accord et d'arpège sont dans la barre en haut du piano roll. Les autres sont dans l'en-tête de la piste ou dans la barre du haut.</p>
       <div class="table-wrap"><table>
         <tr><th>Réglage</th><th>Où</th><th>Effet</th></tr>
@@ -345,7 +435,7 @@
         <tr><td>Mesure, Mesures</td><td>Barre du haut, bulle ∿</td><td>Change la longueur de la boucle</td></tr>
       </table></div>
       <p>Les réglages d'arpège s'appliquent tout de suite à tous les arpèges de la piste. La longueur d'un accord d'arpège fixe la durée pendant laquelle l'arpège tourne.</p>
-      <h3>Arp One, l'arpégiateur</h3>
+      <h4 id="arp-one">Arp One, l'arpégiateur</h4>
       <p>Le bouton <b>Arp One</b> du piano roll ouvre l'arpégiateur, titré avec le nom de la piste et la partie en cours (« Arp One · Juno-106 — Couplet »). Ses réglages sont les mêmes que ceux de la barre du piano roll. En haut, toujours visible :</p>
       <ul>
         <li><b>▶ Lire en boucle</b> fait tourner l'arpège sur l'accord de la piste, ou sur un accord d'essai choisi en deux menus (note, type). Tout réglage s'entend tout de suite et un curseur avance sur la grille, colonne par colonne. La boucle dure assez longtemps pour montrer au moins 16 pas et tout le motif, et la grille la montre en entier : un fond plus clair marque les temps, un trait les mesures (« mes. 2 »). Plus la boucle a de pas, plus les colonnes sont étroites, mais elles restent lisibles : quand elles ne tiennent plus, la grille défile doucement pour suivre le curseur. Sur une piste vide, <b>Poser sur la piste</b> place l'accord sur toute la boucle.</li>
@@ -379,11 +469,46 @@
       </ul>
       <p>Un arpège parfaitement régulier peut très bien convenir : le geste « Mécanique » joue la grille telle quelle.</p>
       <p><b>Défaire</b> annule le dernier réglage, <b>Réinitialiser</b> revient à un arpège montant simple, <b>Annuler</b> ferme en revenant aux réglages d'ouverture.</p>
-      <p>Passer une piste Mono en Accord par ⚙ garde les notes simples déjà posées. Les nouveaux clics poseront des accords.</p>
-      <p>On ne peut pas changer une piste Drum en piste Instrument : crée une nouvelle piste.</p>
       <div class="note warn"><b>Attention</b> : réduire le nombre de mesures ou de temps supprime définitivement les notes qui dépassent la nouvelle fin. Enregistre avant si tu veux pouvoir revenir en arrière.</div>
+      <h3 id="jouer">Jouer au clavier de l'ordinateur</h3>
+      <p>Le bouton <b>Jouer</b> (ou la touche <kbd>²</kbd>) fait jouer la piste armée au clavier de l'ordinateur, sur deux octaves et demie. <kbd>←</kbd> <kbd>→</kbd> changent d'octave, <kbd>↑</kbd> <kbd>↓</kbd> la force, <kbd>Maj</kbd> accentue. Le bouton ● (ou <kbd>Entrée</kbd>) enregistre ce que tu joues dans la piste, avec un décompte. <b>Quantize</b>, dans la barre du bas, aligne les notes jouées sur la grille ; coupé, il garde ton petit décalage de jeu.</p>
+      <h3 id="tonalite-scene">Tonalité de la scène</h3>
+      <p>Le bouton <b>Tonalité</b> de la barre du haut affiche la tonalité de la <b>scène en cours</b> (intro, couplet, refrain…), par ex. « Ré majeur ». Un clic ouvre un petit menu : la tonique et le mode (majeur, mineurs, dorien, phrygien, lydien, mixolydien…). Si la scène n'a pas encore de tonalité, celle proposée d'après les notes de la scène est présélectionnée. Chaque scène a la sienne, ce qui permet un couplet en mineur et un refrain en majeur. Le même menu s'ouvre depuis le bouton <b>TONALITÉ ›</b> de la piste Accords, et avant le premier accord d'une scène sans tonalité.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Élément</th><th>Ce qu'il fait</th></tr>
+        <tr><td>Piano roll</td><td>Les lignes des notes de la gamme sont plus claires, les autres assombries ; la tonique est marquée d'un trait bleu.</td></tr>
+        <tr><td>Palette d'accords</td><td>Dans le piano roll d'une piste instrument, une rangée de boutons pose l'accord choisi à l'endroit cliqué en dernier, jusqu'à la fin de la mesure, puis avance d'une mesure : clique i, VI, III, VII pour écrire une progression de 4 mesures. Les accords portent leur degré en chiffres romains (majuscule = majeur, minuscule = mineur, ° = diminué) et leur rôle : <span class="rest">repos</span>, <span class="prep">préparation</span>, <span class="tens">tension</span>.</td></tr>
+        <tr><td>Piste Accords</td><td>La grille de la scène est rangée par degrés : si tu changes la tonalité, elle suit (i – VI – III – VII reste i – VI – III – VII).</td></tr>
+      </table></div>
+      </section>
 
-      <h2 id="sound-design">Sound design</h2>
+      <section id="arrangement">
+      <h2><small>Retoucher</small>Arrangement et scènes</h2>
+      <p>Le bouton <b>Arrangement</b> de la barre du haut ouvre la fenêtre <b>Arrangement</b>, qui transforme une boucle en morceau complet. À gauche, les <b>scènes</b> en colonne ; à droite, la <b>chanson</b> en blocs, une ligne par piste dessous. En haut : <b>▶ Écouter</b>, la lecture <b>Chanson | Scène</b>, <b>Boucler</b> et la durée.</p>
+      <ul>
+        <li><b>Ligne de scène</b> : un clic la sélectionne (elle s'ouvre dans la grille), double-clic sur le nom pour la renommer. On y lit sa couleur, les pistes qui jouent (petites barres) et sa longueur (menu). ▶ l'écoute en boucle ; ⋯ : renommer, dupliquer, fiche, ajouter à la fin de la chanson, supprimer. <b>+ Vide</b> et <b>+ Copie</b> créent une scène.</li>
+        <li><b>Ranger les scènes</b> : glisser une ligne vers le haut ou le bas (ou Alt+↑ / Alt+↓ au clavier). Les lettres A, B, C… suivent l'ordre.</li>
+        <li><b>La chanson</b> : un bloc par élément, large comme sa durée ; elle tient dans la largeur de la fenêtre, avec une règle en mesures et en minutes. Un trait blanc suit la lecture.</li>
+        <li><b>Arranger</b> : glisser une ligne de scène sur la chanson (un trait bleu montre où), glisser un bloc pour le déplacer, avec Alt pour le copier. <b>Tirer le bord droit</b> d'un bloc change ses répétitions (un trait par passage). Clic droit : répétition de plus ou de moins, nouvelle scène, retirer. Au clavier : + / −, Suppr, Alt+← / Alt+→.</li>
+        <li><b>Une ligne par piste</b> sous les blocs : les petites barres montrent les notes de chaque mesure. Un clic sur une case coupe la piste dans cette scène (hachures), un second la remet ; même réglage que la fiche Scène.</li>
+        <li><b>Automation par temps</b> : repliée sous la chanson, elle se déplie d'un clic.</li>
+        <li>Sous la barre du haut, la <b>frise de la chanson</b> reste toujours visible : une case par bloc joué, la scène éditée cerclée, le départ marqué d'un triangle vert, et le curseur pendant la lecture. Clic sur une case : éditer cette scène et partir d'ici ; double-clic : sa fiche ; clic droit : répétitions, nouvelle scène, retirer le bloc. Au bout, le mode de lecture <b>Chanson | Scène</b>. Une scène répétée porte « ×2 » ; pendant la lecture, l'accord en cours et le suivant s'affichent à gauche ; au survol d'une case, une bulle donne ses mesures, sa durée, sa tonalité, son émotion, ses accords et les pistes qui jouent.</li>
+      </ul>
+      <p>Le glisser-déposer marche à la souris comme au doigt.</p>
+      <div class="table-wrap"><table>
+        <tr><th>Élément</th><th>Ce que c'est</th><th>Comment l'utiliser</th></tr>
+        <tr><td>Scène</td><td>Une partie du morceau (Couplet, Refrain, Intro, Pont…) : les pas et les notes de toutes les pistes, avec son propre nombre de mesures</td><td>Clic sur une scène pour l'éditer dans la grille. <b>+ Copie</b> crée une scène qui reprend la scène en cours, <b>+ Vide</b> une scène sans notes. Double-clic sur le nom pour renommer, ⋯ pour supprimer.</td></tr>
+        <tr><td>Arrangement</td><td>L'ordre des scènes dans la chanson, chacune répétée un certain nombre de fois</td><td>Dans la fenêtre : glisser une scène sur la chanson, tirer le bord droit d'un bloc pour ses répétitions, clic droit pour retirer. Dans la frise du haut : clic droit sur une case. La durée totale s'affiche en haut.</td></tr>
+        <tr><td>Chanson | Scène</td><td>Le mode de lecture</td><td><b>Scène</b> : la scène en cours tourne en boucle (pratique pour composer). <b>Chanson</b> : la lecture enchaîne les blocs, et la grille affiche la scène jouée.</td></tr>
+        <tr><td>Point de départ</td><td>Le bloc par lequel la lecture commence</td><td>Clic sur une case de la frise : elle est marquée d'un triangle vert, et sa scène s'ouvre. La case jouée se remplit, avec la mesure en cours (« 3/16 »).</td></tr>
+        <tr><td>Boucler</td><td>Que faire à la fin de la chanson</td><td>Coché : la chanson recommence. Sinon, la lecture s'arrête.</td></tr>
+      </table></div>
+      <p>Les sons, volumes, effets, sound design et longueurs de piste sont communs à toutes les scènes ; seules les notes et le nombre de mesures changent d'une scène à l'autre. Une piste ajoutée est vide dans les autres scènes. On peut changer de scène pendant la lecture en mode Scène, pour improviser l'enchaînement en direct.</p>
+      <p>Un double-clic sur une scène ouvre sa <a href="#fiche-scene">fiche</a>, où l'on règle aussi sa durée en mesures.</p>
+      </section>
+
+      <section id="son">
+      <h2><small>Son et mix</small>Sons et sound design</h2>
       <p>Chaque piste instrument a sa fenêtre de sound design, inspirée des paramètres de <a href="https://strudel.cc">strudel.cc</a>. Ouvre-la avec le bouton à curseurs de l'en-tête de piste, ou avec <b>Sound design</b> dans la barre d'outils du piano roll. Les changements s'entendent tout de suite, même pendant la lecture.</p>
       <p>La fenêtre a des onglets verticaux : <b>VCO</b>, <b>Filtre</b>, <b>Enveloppes</b> (amplitude et filtre côte à côte), <b>LFOs</b> (boutons <b>LFO 1</b> et <b>LFO 2</b> en haut, un point vert signale un LFO actif), <b>Glide</b> et <b>Sortie</b>. Sous chaque onglet, un résumé des réglages (forme d'onde, cutoff, attack et release, nombre de LFO actifs…). Les flèches du clavier passent d'un onglet à l'autre, et la fenêtre rouvre sur le dernier onglet utilisé.</p>
       <div class="table-wrap"><table>
@@ -412,7 +537,7 @@
         <li>Changer d'instrument avec ⚙ remet les réglages du preset du nouvel instrument.</li>
       </ul>
 
-      <h3 id="jeu">Jeu : expression et articulations (cordes, cuivres, bois, voix, piano, guitare)</h3>
+      <h4 id="jeu">Jeu : expression et articulations (cordes, cuivres, bois, voix, piano, guitare)</h4>
       <p>Un violoniste ne joue jamais deux notes pareil : l'archet enfle, lie, détache. L'onglet <b>Jeu</b> du Sound design fait jouer ta piste comme un musicien, sans rien dessiner.</p>
       <ul>
         <li><b>Expression</b> : <b>Aucune</b> (chaque note telle qu'elle est écrite), <b>Légère</b>, <b>Naturelle</b> ou <b>Expressive</b>. La phrase monte vers sa note la plus haute puis retombe, les notes longues enflent puis se posent, la fin de phrase s'éteint, et le timbre s'éclaircit dans le forte comme un vrai instrument. En Expressive, les très longues notes des cordes et des cuivres font un « fp » (attaque, recul, crescendo). Les vents et les voix respirent au bout des longues lignes. Une note n'est jamais plus forte que ce qui est écrit.</li>
@@ -425,7 +550,7 @@
         <li><b>▶ Écouter une phrase</b> joue une phrase d'essai avec le réglage ; <b>Boucle</b> fait entendre tes propres notes. <b>Réinitialiser</b> ne touche pas au jeu.</li>
       </ul>
 
-      <h3 id="juno">Sound design d'une piste Synthé : la façade du Juno-106</h3>
+      <h4 id="juno">Sound design d'une piste Synthé : la façade du Juno-106</h4>
       <p>Sur une piste Synthé, le bouton à curseurs ouvre une copie de la façade d'origine du Juno-106 : bandeaux rouges, curseurs gradués 0–10, touches blanches, jaunes et bleu pâle à LED, inverseurs, afficheur à LED rouge. Le son vient d'un portage du moteur de KR-106 (firmware du Juno-106, filtre IR3109, chorus BBD) : les réglages s'entendent tout de suite, même sur les notes tenues.</p>
       <div class="table-wrap"><table>
         <tr><th>Section</th><th>Commandes</th></tr>
@@ -445,9 +570,11 @@
         <li><b>Clavier</b> : sous la façade, un clavier de 2 octaves (do à do) se joue à la souris (on peut glisser d'une touche à l'autre) ou au clavier de l'ordinateur. La lettre de chaque touche est écrite dessus : en AZERTY, W X C V B N , pour les blanches de l'octave grave (S D G H J pour les noires), A Z E R T Y U I pour l'octave aiguë (É " ( - È pour les noires). Les boutons <b>OCTAVE − / +</b> décalent le clavier (de C0 à C6). Six notes au plus : une septième relâche la plus ancienne.</li>
         <li>Comme sur l'original, 6 notes au plus sonnent en même temps : la plus ancienne est coupée. Contrairement à l'original, la vélocité des notes est prise en compte.</li>
       </ul>
+      </section>
 
-      <h2 id="effets">Effets : chorus, delay, reverb, sidechain</h2>
-      <p>Chaque piste, Drum ou Instrument, a ses effets. Ouvre-les avec le bouton <b>FX</b> de l'en-tête de piste ; il devient violet quand un effet est actif. Les réglages s'entendent pendant la lecture et sont enregistrés dans le projet. Delay et reverb reprennent les paramètres de <a href="https://strudel.cc">strudel.cc</a>, dont l'équivalent s'affiche en haut de la fenêtre.</p>
+      <section id="effets">
+      <h2><small>Son et mix</small>Effets, automation, console Live</h2>
+      <p>Chaque piste, batterie ou instrument, a ses effets. Ouvre-les avec le bouton <b>FX</b> de l'en-tête de piste ; il devient violet quand un effet est actif. Les réglages s'entendent pendant la lecture et sont enregistrés dans le projet. Delay et reverb reprennent les paramètres de <a href="https://strudel.cc">strudel.cc</a>, dont l'équivalent s'affiche en haut de la fenêtre.</p>
       <div class="table-wrap"><table>
         <tr><th>Effet</th><th>Réglages</th><th>Préréglages</th><th>Strudel</th></tr>
         <tr><td>Chorus</td><td>Mix, Vitesse (0,1 à 6 Hz), Profondeur. Double le son avec une copie légèrement désaccordée qui ondule, élargie en stéréo.</td><td>Léger, Large, Profond</td><td>effet propre à StepSeq</td></tr>
@@ -455,6 +582,8 @@
         <tr><td>Reverb</td><td>Mix, Taille (durée de la queue, 0,2 à 10 s), Brillance (coupe les aigus de la queue)</td><td>Pièce, Hall, Cathédrale, Plate</td><td><code>room</code>, <code>roomsize</code>, <code>roomlp</code></td></tr>
         <tr><td>Bus partagés</td><td>Envois vers trois effets communs à tout le morceau : <b>Plate</b> (reverb courte et brillante, pour la batterie), <b>Hall</b> (grande reverb, pour les instruments) et <b>Écho</b> (ping-pong gauche / droite, au tempo). Tout le groupe joue ainsi dans le même espace, et l'ordinateur calcule trois reverbs au lieu d'une par piste. Sous « Réglages des bus » : durée des reverbs, pré-délai du hall, temps et répétitions de l'écho (communs à toutes les pistes).</td><td>Sec, Batterie, Nappe, Lead, Arpège</td><td>effet propre à StepSeq</td></tr>
         <tr><td>Sidechain</td><td>Choisis la piste qui déclenche (souvent le kick) : à chaque coup, cette piste-ci baisse de volume puis remonte. Profondeur (de combien elle baisse), Relâchement (vitesse de remontée). Le schéma vert montre l'effet sur une mesure. Fonctionne aussi si la piste source est muette (« ghost kick »).</td><td>Léger, Pompe house, Extrême</td><td>effet propre à StepSeq</td></tr>
+        <tr><td>Phaser</td><td>Mélange, vitesse (<b>Libre</b> en Hz ou <b>Au tempo</b> : 1 temps à 8 mesures par balayage), profondeur, résonance, centre et nombre d'étages (4 à 12)</td><td>Lent, Disco 70, Psyché, Piano électrique</td><td>effet propre à StepSeq</td></tr>
+        <tr><td>Flanger</td><td>Mélange, vitesse, profondeur, retard et résonance (négative : son creux)</td><td>Jet, Léger, Métallique, Creux</td><td>effet propre à StepSeq</td></tr>
       </table></div>
       <ul>
         <li>Un effet est coupé quand son Mix est à 0 (préréglage « Off »). <b>Supprimer tous les effets</b> (sous la liste des effets de la piste) remet la piste sans effet ; <b>Annuler</b> les rétablit. Le bouton <b>Boucle</b>, à côté d'Écouter, fait tourner la piste seule en boucle pendant les réglages (ses notes de la scène, ou la note d'essai si elle est vide) ; il existe aussi dans la fenêtre Sound design.</li>
@@ -462,8 +591,7 @@
         <li><b>Annuler</b> ou Échap revient aux effets d'avant l'ouverture.</li>
         <li>La queue de reverb et les échos continuent un instant après Stop, comme sur un vrai appareil.</li>
       </ul>
-
-      <h2 id="automation"><small>Montées et transitions</small>Automation : faire évoluer le son au fil de la scène</h2>
+      <h3 id="automation">Automation : faire évoluer le son au fil de la scène</h3>
       <p>Le bouton <b>∿</b> de l'en-tête d'une piste ouvre sa <b>ligne d'automation</b>, juste sous la piste et alignée sur ses pas (comme les courbes d'automation d'Ableton Live ou de Bitwig). Elle fait évoluer un réglage de la piste pas après pas, même pendant une note tenue : c'est la montée de filtre de la techno mélodique, le lead qui « s'ouvre » au refrain en synthwave, la reverb qu'on lâche avant un drop.</p>
       <ul>
         <li><b>Réglages</b> (menu de gauche ; ● = déjà une courbe) :
@@ -483,7 +611,7 @@
         <li>Sur téléphone, le bouton ∿ est masqué (place trop réduite) : les courbes déjà posées sont jouées normalement.</li>
       </ul>
 
-      <h3 id="automation-temps">Automation par temps : cutoff, résonance et vélocité sur toute la chanson</h3>
+      <h4 id="automation-temps">Automation par temps : cutoff, résonance et vélocité sur toute la chanson</h4>
       <p>Le bouton <b>∿</b> ouvre un petit menu. Coche <b>Cutoff</b>, <b>Résonance</b> ou <b>Vélocité</b> : un panneau s'ouvre sous les notes de la piste, avec <b>une barre par temps</b>. Il n'apparaît que si une de ces automations est active. La dernière ligne du menu ouvre la ligne d'automation par pas décrite plus haut.</p>
       <ul>
         <li><b>Dessiner</b> : glisse sur les barres. Les barres voisines suivent pour garder une transition fluide (<b>Liaison</b> : Douce, 3 temps de chaque côté ; Large, 6 ; Aucune). Alt+clic ou clic droit efface un temps : il joue alors comme écrit.</li>
@@ -494,9 +622,14 @@
         <li><b>Export MIDI</b> : le cutoff part en CC 74 et la résonance en CC 71 (64 = le réglage du son), la vélocité directement dans les notes.</li>
         <li>Dans l'assistant <b>Nouvelle chanson</b>, l'étape <b>Arrangement</b> propose des <b>mouvements de son</b> d'après l'énergie de la chanson : le filtre qui s'ouvre vers le sommet, des questions et réponses de vélocité sur la mélodie, une montée acide de la basse au pont. Essaie-les en A/B, garde ceux qui te plaisent : la chanson créée les reçoit, et tu les retouches ensuite sous les notes.</li>
       </ul>
-
-      <h2 id="groove">Groove</h2>
-      <p>Le bouton <b>Groove</b> de la barre du haut (l’icône en forme de vague, à droite de Mesures ; entourée de bleu quand un swing ou une humanisation est actif) règle le swing et l'humanisation de tout le morceau. Les changements s'entendent pendant la lecture et sont enregistrés dans le projet.</p>
+      <h3 id="console-live">Console Live : jouer les réglages pendant la lecture</h3>
+      <p>Le bouton <b>Live</b> de la barre du haut ouvre un bandeau en bas de l'écran : une tranche par piste, avec un bouton rotatif par réglage (cutoff, résonance, enveloppe, decay, écho, reverb, volume ; batterie et Juno-106 : filtre DJ, écho, reverb, volume ; <b>Mouvement</b> pour les pistes avec phaser ou flanger). On tourne en glissant vers le haut ou le bas (<kbd>Maj</kbd> : réglage fin) ; double-clic revient à la courbe. Le pavé <b>Cutoff × Résonance</b> joue les deux à la fois, et la courbe du réglage choisi s'affiche sur toute la chanson.</p>
+      <ul>
+        <li>Sans enregistrement, le réglage reste où on le laisse jusqu'à l'arrêt.</li>
+        <li><b>Enregistrer les gestes</b> écrit ce que tu joues dans l'automation par temps du passage joué. <b>Au toucher</b> : le geste s'écrit tant qu'on tient le bouton ; <b>Verrou</b> : la dernière valeur continue de s'écrire jusqu'à l'arrêt. Une prise s'annule d'un coup (<kbd>Ctrl</kbd>+<kbd>Z</kbd> ou <b>Annuler la prise</b>).</li>
+      </ul>
+      <h3 id="groove">Groove</h3>
+      <p>Le bouton <b>∿</b> de la barre du haut règle, dans sa bulle, le swing et l'humanisation de tout le morceau (il est entouré de bleu quand l'un d'eux est actif). Les changements s'entendent pendant la lecture et sont enregistrés dans le projet.</p>
       <div class="table-wrap"><table>
         <tr><th>Réglage</th><th>Effet</th></tr>
         <tr><td>Swing : Droit</td><td>Aucun décalage, toutes les doubles-croches sont régulières</td></tr>
@@ -506,42 +639,13 @@
         <tr><td>Humanisation</td><td>Variations aléatoires de placement (jusqu'à ±15 ms) et de vélocité (jusqu'à ±25 %) sur chaque note</td></tr>
       </table></div>
       <p>Le schéma de la fenêtre montre 8 doubles-croches : les cercles pointillés sont la position droite, les points bleus la position jouée. Les notes posées sur les temps ne bougent jamais. Annuler revient aux réglages d'avant l'ouverture.</p>
+      </section>
 
-      <h2 id="tonalite"><small>Aide à la composition</small>Tonalité de la scène</h2>
-      <p>Le bouton <b>Tonalité</b> de la barre du haut affiche la tonalité de la <b>scène en cours</b> (intro, couplet, refrain…), par ex. « Ré majeur ». Un clic ouvre un petit menu : la tonique et le mode (majeur, mineurs, dorien, phrygien, lydien, mixolydien…). Si la scène n'a pas encore de tonalité, celle proposée d'après les notes de la scène est présélectionnée. Chaque scène a la sienne, ce qui permet un couplet en mineur et un refrain en majeur. Le même menu s'ouvre depuis le bouton <b>TONALITÉ ›</b> de la piste Accords, et avant le premier accord d'une scène sans tonalité.</p>
-      <p>Pour démarrer une chanson à partir d'une émotion (ambiance, grilles d'accords de référence, guide du mode, essais A/B, vérification de la scène, mélodie), utilisez l'<a href="#nouvelle-chanson">assistant Nouvelle chanson</a>.</p>
-      <div class="table-wrap"><table>
-        <tr><th>Élément</th><th>Ce qu'il fait</th></tr>
-        <tr><td>Piano roll</td><td>Les lignes des notes de la gamme sont plus claires, les autres assombries ; la tonique est marquée d'un trait bleu.</td></tr>
-        <tr><td>Palette d'accords</td><td>Dans le piano roll d'une piste instrument, une rangée de boutons pose l'accord choisi à l'endroit cliqué en dernier, jusqu'à la fin de la mesure, puis avance d'une mesure : cliquez i, VI, III, VII pour écrire une progression de 4 mesures. Les accords portent leur degré en chiffres romains (majuscule = majeur, minuscule = mineur, ° = diminué) et leur rôle : <span style="color:#3fcf8e">repos</span>, <span style="color:#f5c400">préparation</span>, <span style="color:#ff6b6b">tension</span>.</td></tr>
-        <tr><td>Piste Accords</td><td>La grille de la scène est rangée par degrés : si vous changez la tonalité, elle suit (i – VI – III – VII reste i – VI – III – VII).</td></tr>
-      </table></div>
-      <p class="note">Aucune suite d'accords n'encode une émotion de façon universelle : ce sont des hypothèses de style, à juger avec la mélodie, le tempo, le timbre et le contexte.</p>
-
-      <h2 id="chanson">Mode chanson</h2>
-      <p>Le bouton <b>Arrangement</b> de la barre du haut ouvre la fenêtre <b>Arrangement</b>, qui transforme une boucle en morceau complet. À gauche, les <b>scènes</b> en colonne ; à droite, la <b>chanson</b> en blocs, une ligne par piste dessous. En haut : <b>▶ Écouter</b>, la lecture <b>Chanson | Scène</b>, <b>Boucler</b> et la durée.</p>
-      <ul>
-        <li><b>Ligne de scène</b> : un clic la sélectionne (elle s'ouvre dans la grille), double-clic sur le nom pour la renommer. On y lit sa couleur, les pistes qui jouent (petites barres) et sa longueur (menu). ▶ l'écoute en boucle ; ⋯ : renommer, dupliquer, fiche, ajouter à la fin de la chanson, supprimer. <b>+ Vide</b> et <b>+ Copie</b> créent une scène.</li>
-        <li><b>Ranger les scènes</b> : glisser une ligne vers le haut ou le bas (ou Alt+↑ / Alt+↓ au clavier). Les lettres A, B, C… suivent l'ordre.</li>
-        <li><b>La chanson</b> : un bloc par élément, large comme sa durée ; elle tient dans la largeur de la fenêtre, avec une règle en mesures et en minutes. Un trait blanc suit la lecture.</li>
-        <li><b>Arranger</b> : glisser une ligne de scène sur la chanson (un trait bleu montre où), glisser un bloc pour le déplacer, avec Alt pour le copier. <b>Tirer le bord droit</b> d'un bloc change ses répétitions (un trait par passage). Clic droit : répétition de plus ou de moins, nouvelle scène, retirer. Au clavier : + / −, Suppr, Alt+← / Alt+→.</li>
-        <li><b>Une ligne par piste</b> sous les blocs : les petites barres montrent les notes de chaque mesure. Un clic sur une case coupe la piste dans cette scène (hachures), un second la remet ; même réglage que la fiche Scène.</li>
-        <li><b>Automation par temps</b> : repliée sous la chanson, elle se déplie d'un clic.</li>
-        <li>Sous la barre du haut, la <b>frise de la chanson</b> reste toujours visible : une case par bloc joué, la scène éditée cerclée, le départ marqué d'un triangle vert, et le curseur pendant la lecture. Clic sur une case : éditer cette scène et partir d'ici ; double-clic : sa fiche ; clic droit : répétitions, nouvelle scène, retirer le bloc. Au bout, le mode de lecture <b>Chanson | Scène</b>. Une scène répétée porte « ×2 » ; pendant la lecture, l'accord en cours et le suivant s'affichent à gauche ; au survol d'une case, une bulle donne ses mesures, sa durée, sa tonalité, son émotion, ses accords et les pistes qui jouent.</li>
-      </ul>
-      <p>Le glisser-déposer marche à la souris comme au doigt.</p>
-      <div class="table-wrap"><table>
-        <tr><th>Élément</th><th>Ce que c'est</th><th>Comment l'utiliser</th></tr>
-        <tr><td>Scène</td><td>Une partie du morceau (Couplet, Refrain, Intro, Pont…) : les pas et les notes de toutes les pistes, avec son propre nombre de mesures</td><td>Clic sur une scène pour l'éditer dans la grille. <b>+ Copie</b> crée une scène qui reprend la scène en cours, <b>+ Vide</b> une scène sans notes. Double-clic sur le nom pour renommer, ⋯ pour supprimer.</td></tr>
-        <tr><td>Arrangement</td><td>L'ordre des scènes dans la chanson, chacune répétée un certain nombre de fois</td><td>Dans la fenêtre : glisser une scène sur la chanson, tirer le bord droit d'un bloc pour ses répétitions, clic droit pour retirer. Dans la frise du haut : clic droit sur une case. La durée totale s'affiche en haut.</td></tr>
-        <tr><td>Chanson | Scène</td><td>Le mode de lecture</td><td><b>Scène</b> : la scène en cours tourne en boucle (pratique pour composer). <b>Chanson</b> : la lecture enchaîne les blocs, et la grille affiche la scène jouée.</td></tr>
-        <tr><td>Point de départ</td><td>Le bloc par lequel la lecture commence</td><td>Clic sur une case de la frise : elle est marquée d'un triangle vert, et sa scène s'ouvre. La case jouée se remplit, avec la mesure en cours (« 3/16 »).</td></tr>
-        <tr><td>Boucler</td><td>Que faire à la fin de la chanson</td><td>Coché : la chanson recommence. Sinon, la lecture s'arrête.</td></tr>
-      </table></div>
-      <p>Les sons, volumes, effets, sound design et longueurs de piste sont communs à toutes les scènes ; seules les notes et le nombre de mesures changent d'une scène à l'autre. Une piste ajoutée est vide dans les autres scènes. On peut changer de scène pendant la lecture en mode Scène, pour improviser l'enchaînement en direct.</p>
-
-      <h2 id="console">Mix : console de mixage</h2>
-      <p>Le bouton <b>Mix</b> de la barre du haut ouvre la table de mixage dans une fenêtre : une tranche par piste, plus le <b>Master</b> (sortie générale). Sa barre de titre rappelle le projet ; le bouton <b>Fermer</b> (ou la touche Échap, ou un nouveau clic sur Mix) ramène au séquenceur. Pendant que la console est ouverte, la barre du mode chanson est masquée pour laisser toute la hauteur aux tranches : l'ensemble tient sur un écran 1920 × 1200. Le son passe dans chaque tranche dans cet ordre : égaliseur → compresseur → limiteur → panoramique → fader, puis les effets (chorus, delay, reverb, sidechain).</p>
+      <section id="mix">
+      <h2><small>Son et mix</small>Mix et Auto Mix</h2>
+      <p>Dans l'Assistant, l'étape <b>Mix</b> règle chaque instrument avec le panneau <b>Mix auto</b> (voir <a href="#assistant">Les étapes</a>). Dans la Grille, le bouton <b>Mix</b> ouvre la console complète.</p>
+      <h3 id="console">La console de mixage</h3>
+      <p>Le bouton <b>Mix</b> de la barre du haut ouvre la table de mixage dans une fenêtre : une tranche par piste, plus le <b>Master</b> (sortie générale). Sa barre de titre rappelle le projet ; le bouton <b>Fermer</b> (ou la touche Échap, ou un nouveau clic sur Mix) ramène au séquenceur. Pendant que la console est ouverte, la frise de la chanson est masquée pour laisser toute la hauteur aux tranches : l'ensemble tient sur un écran 1920 × 1200. Le son passe dans chaque tranche dans cet ordre : égaliseur → compresseur → limiteur → panoramique → fader, puis les effets (chorus, delay, reverb, sidechain).</p>
       <div class="table-wrap"><table>
         <tr><th>Élément de la tranche</th><th>Utilisation</th></tr>
         <tr><td>EQ / COMP / LIM</td><td>Les trois inserts. Le témoin vert à gauche les active ou les coupe ; un clic sur le nom ouvre leur réglage dans le panneau du bas.</td></tr>
@@ -558,30 +662,30 @@
         <tr><td>Compresseur</td><td>Seuil, Ratio (1:1 à 20:1), Attaque, Relâchement, Genou, Gain de compensation. La courbe de transfert montre l'effet ; la jauge orange, la réduction de gain en direct.</td></tr>
         <tr><td>Filtre VCF (Master)</td><td>Filtre façon synthé sur tout le morceau, placé entre l'égaliseur et le compresseur : <b>Passe-haut</b> et <b>Passe-bas</b> (20 Hz à 20 kHz), chacun avec sa <b>Résonance</b> (0 à 18 dB), et une pente de 12 ou 24 dB/oct. Monte le passe-haut ou descends le passe-bas pour une montée ou un break filtré ; la courbe violette montre le résultat. Double-clic sur un curseur : filtre ouvert. Le compresseur et le limiteur qui suivent tiennent les pics de résonance.</td></tr>
         <tr><td>Limiteur</td><td>Plafond et Relâchement : le signal ne dépasse jamais le plafond. Sur le Master, il est actif par défaut à −0,3 dB, avec le compresseur « glue » que l'application utilisait déjà.</td></tr>
-        <tr><td>Mastering (Master)</td><td>Dernier maillon avant la sortie, désactivé par défaut (activé et réglé automatiquement par Band) : <b>Gain d'entrée</b> (pousse le morceau dans le limiteur), <b>Plafond</b> en dBTP (crête réelle, entre les échantillons compris), <b>Écrêtage doux</b> (arrondit les pointes du kick et de la caisse claire avant le limiteur), <b>Relâchement</b>, <b>Largeur stéréo</b> des aigus et <b>Graves en mono</b> sous la fréquence choisie. Les cases affichent en direct le volume perçu en <b>LUFS</b> (momentané, court terme, intégré depuis le début de la lecture), le true peak et la réduction de gain. Les boutons <b>Viser</b> règlent le gain d'entrée d'après le volume intégré mesuré : −14 LUFS pour le streaming, −11 pour la synthwave, −9 pour le club.</td></tr>
+        <tr><td>Mastering (Master)</td><td>Dernier maillon avant la sortie, désactivé par défaut (activé et réglé automatiquement pour une chanson de l'Assistant) : <b>Gain d'entrée</b> (pousse le morceau dans le limiteur), <b>Plafond</b> en dBTP (crête réelle, entre les échantillons compris), <b>Écrêtage doux</b> (arrondit les pointes du kick et de la caisse claire avant le limiteur), <b>Relâchement</b>, <b>Largeur stéréo</b> des aigus et <b>Graves en mono</b> sous la fréquence choisie. Les cases affichent en direct le volume perçu en <b>LUFS</b> (momentané, court terme, intégré depuis le début de la lecture), le true peak et la réduction de gain. Les boutons <b>Viser</b> règlent le gain d'entrée d'après le volume intégré mesuré : −14 LUFS pour le streaming, −11 pour la synthwave, −9 pour le club.</td></tr>
         <tr><td>Placement</td><td>Sous le limiteur d'une piste : décale la piste de −30 à +30 ms. Une caisse claire jouée quelques millisecondes en retard sonne plus détendue ; en avance, plus nerveuse. Double-clic : 0.</td></tr>
       </table></div>
       <p>Toucher un réglage active le module. Double-clic sur un curseur : valeur par défaut. <b>Réinitialiser</b> remet la tranche à plat. Tout est enregistré dans le projet et s'annule avec Ctrl+Z.</p>
-      <h3>Tranches et réinitialisation</h3>
+      <h4>Tranches et réinitialisation</h4>
       <p>Chaque tranche affiche son <b>rôle</b> (Kick, Basse, Nappe… ou Sortie pour le Master). La tranche sélectionnée est reliée par une flèche au panneau du bas, qui reprend sa couleur et son nom. Les modules se règlent directement dans ce panneau ou avec Auto Mix.</p>
       <p><b>Tout réinitialiser</b> remet les pistes à −6 dB, les égaliseurs à plat, les compresseurs et limiteurs des pistes à l'arrêt et les panoramiques au centre. Le Master retrouve ses réglages de sécurité et son mastering est coupé. Les effets des pistes et les retours partagés sont conservés. <b>Ctrl+Z</b> annule cette remise à zéro.</p>
 
-      <h2 id="automix"><small>Mix</small>Auto Mix : mixage et mastering guidés</h2>
+      <h3 id="automix">Auto Mix : mixage et mastering guidés</h3>
       <p>Auto Mix s’ouvre avec la console. <b>Pilote auto</b> lance l’équilibrage des faders, le panoramique, les traitements piste par piste et le Master global. <b>Conseils</b> arrête le pilote, affiche les onglets <b>Mixage</b> et <b>Mastering</b> et lance la lecture pour proposer des conseils à accepter, ajuster ou refuser. Les réglages déjà appliqués sont conservés. Le premier diagnostic arrive après la durée d’écoute choisie dans les préférences (20 secondes par défaut).</p>
-      <h3>Ce qui rend un morceau « pro » : les critères mesurés</h3>
+      <h4>Ce qui rend un morceau « pro » : les critères mesurés</h4>
       <div class="table-wrap"><table>
         <tr><th>Critère</th><th>Ce qui est mesuré</th><th>Cible</th></tr>
         <tr><td>Volume perçu</td><td>LUFS intégré et true peak à la sortie (norme EBU R128)</td><td>Selon l'objectif ; plafond −1 dBTP</td></tr>
         <tr><td>Dynamique</td><td>PLR (écart entre la crête et le volume moyen) ; compresseurs qui retirent plus de 6 dB en continu</td><td>PLR 8 à 13 dB en synthwave</td></tr>
-        <tr><td>Balance tonale</td><td>Énergie du mix dans 10 bandes d'octave (31 Hz à 16 kHz), comparée à la courbe du style relevée sur les chansons du Band</td><td>±2,5 dB en moyenne par bande</td></tr>
+        <tr><td>Balance tonale</td><td>Énergie du mix dans 10 bandes d'octave (31 Hz à 16 kHz), comparée à la courbe du style relevée sur les chansons de l'Assistant</td><td>±2,5 dB en moyenne par bande</td></tr>
         <tr><td>Équilibre des pistes</td><td>Écart de niveau entre les pistes qui jouent en même temps, selon leur rôle : kick et basse devant, caisse claire et lead présents, nappes et arpège derrière, cymbales en fond. Une intro à deux pistes ne fausse pas la mesure, et une piste qui joue rarement (un clap toutes les 16 mesures) est jugée elle aussi</td><td>±3,5 dB autour de la place du rôle</td></tr>
         <tr><td>Graves</td><td>Kick et basse forts en même temps vers 63 Hz ; grave inutile sur les autres pistes ; graves en mono</td><td>Recouvrement &lt; 40 %, corrélation &gt; 0,85</td></tr>
         <tr><td>Stéréo</td><td>Corrélation gauche / droite, équilibre, largeur</td><td>Corrélation &gt; 0,2, G/D ±1 dB</td></tr>
         <tr><td>Marge avant mastering</td><td>Crêtes du Master avant le module de mastering</td><td>−6 à −1 dBFS</td></tr>
       </table></div>
-      <h3>Objectif</h3>
+      <h4>Objectif</h4>
       <p>Le panneau <b>propose</b> un objectif d'après le style du morceau (marqué ✦ : pour une chanson de l'assistant, la cible de son style, la même que vise son mastering ; streaming sinon). Clique un autre objectif pour le changer : <b>Pop / synthwave</b> (−12,5 LUFS), <b>Électro</b> (−12), <b>Clichés</b> (−13), <b>Hip-hop / soul</b> (−14), <b>Ambient</b> (−16), <b>Musique de film</b> (−18), <b>Streaming</b> (−14), <b>Club</b> (−8). Le score et les conseils sont recalculés aussitôt.</p>
-      <h3>Les conseils</h3>
+      <h4>Les conseils</h4>
       <p>Les conseils sont rangés en deux onglets, <b>Mixage</b> puis <b>Mastering</b> (on règle le mix avant de le masteriser), du plus important au plus fin : <b>Prioritaire</b>, <b>Conseillé</b>, <b>Finition</b>. Chaque carte dit ce qui ne va pas, la mesure et la cible, puis les réglages proposés (« Basse · EQ cloche 60 Hz : 0 → −2,5 dB »).</p>
       <ul>
         <li><b>Accepter</b> applique les réglages dans la console. La tranche concernée porte une pastille dorée ✦ ; une pastille orange compte les conseils en attente (clic : la carte s'affiche).</li>
@@ -591,7 +695,7 @@
         <li><b>A · avant / B · après</b> compare le mix d'origine et le mix actuel. L'écoute A règle le gain d'entrée du limiteur pour que les deux aient le même volume : tu juges l'équilibre, pas le plus fort.</li>
         <li>Dès ta première décision, la liste se fige. <b>Réécouter</b> repart du début, mesure l'effet de tes changements et recalcule le score et les conseils (les conseils refusés ne reviennent pas).</li>
       </ul>
-      <h3>Chaînes de traitement et chaîne de mastering</h3>
+      <h4>Chaînes de traitement et chaîne de mastering</h4>
       <p>Une piste dont la tranche est <b>à plat</b> (égaliseur, compresseur et limiteur coupés) reçoit une <b>chaîne de départ</b>, en tête de l'onglet Mixage : le point de départ des mixages de référence pour son rôle, calé sur ta piste.</p>
       <ul>
         <li><b>Égaliseur</b> : passe-haut, creux de « boue » dans les bas-médiums, présence, air, selon le rôle (kick, basse, nappe, lead…).</li>
@@ -605,7 +709,7 @@
         <li><b>Ajuster</b> dose les gains d'égaliseur, le seuil et le ratio du compresseur ; les miniatures suivent.</li>
       </ul>
       <p>Les pistes déjà traitées reçoivent des <b>corrections</b> : compresseur trop appuyé ou qui ne travaille pas (seuil au-dessus des crêtes), attaque trop rapide sur une frappe, limiteur qui travaille en permanence.</p>
-      <h3>Pilote auto des faders</h3>
+      <h4>Pilote auto des faders</h4>
       <p>Le bouton <b>✈ Pilote auto des faders</b> confie l'équilibre des pistes à Auto Mix, pendant la lecture, comme un ingénieur du son qui règle à l'oreille : il choisit la piste la plus éloignée de sa place, fait <b>glisser son fader doucement</b> d'un petit pas (2 dB au plus), puis <b>réécoute</b> cette piste avant d'y retoucher. Quand une piste repart dans l'autre sens, ses pas deviennent plus fins.</p>
       <ul>
         <li>L'équilibre se règle à <b>volume global constant</b> : ce qui manque monte autant que ce qui dépasse descend.</li>
@@ -613,28 +717,36 @@
         <li>Un journal liste chaque geste. Chaque geste s'annule avec <b>Ctrl+Z</b>. Touche un fader à la main : le pilote n'y touche plus.</li>
         <li>Le pilote attend pendant un <b>solo</b> et pendant l'écoute <b>A</b>. Pendant qu'il tourne, les conseils de fader sont masqués ; à l'arrêt, l'écoute repart de zéro pour juger le nouveau mix.</li>
       </ul>
-      <h3>Remettre le mix à zéro</h3>
+      <h4>Remettre le mix à zéro</h4>
       <p>Dans la barre de titre de la console : <b>Faders par défaut</b> remet les pistes à −6 dB et le Master à −1,9 dB (à 0 dB, plusieurs pistes ensemble saturent) ; <b>↺ Tout réinitialiser</b> remet en plus toutes les tranches à plat (égaliseur plat, compresseur et limiteur coupés, panoramique au centre), le Master à ses réglages d'origine et coupe le mastering. Les effets de son des pistes (reverb, écho, chorus, sidechain) sont gardés. Ctrl+Z annule d'un coup.</p>
-      <h3>Préférences</h3>
+      <h4>Préférences</h4>
       <p>La roue dentée du panneau ouvre les <b>préférences</b>, gardées dans ce navigateur : ce que l'assistant a le droit de modifier (volumes, égaliseur des pistes, compresseurs et limiteurs, panoramique, sidechain, envois de reverb et d'écho, égaliseur du Master, mastering), l'objectif par défaut (automatique ou fixe), le niveau de détail (tous les conseils ou seulement l'essentiel) et la durée d'écoute avant le premier diagnostic. Un conseil qui toucherait un réglage interdit n'est pas proposé, ou remplacé par un autre moyen (sans sidechain, le kick et la basse sont séparés à l'égaliseur).</p>
       <p class="note">L'assistant applique des règles de mixage mesurables : c'est une base solide, pas une oreille. Écoute toujours le résultat (A/B) et garde le dernier mot.</p>
+      </section>
 
-      <h2 id="fichiers">Enregistrer et ouvrir</h2>
-      <p>Un projet s'enregistre dans un fichier <code>.stepseq.json</code>, qu'on rouvre avec <b>Ouvrir un fichier…</b>.</p>
-      <ul>
-        <li><b>Chrome et Edge</b> : le premier <b>Enregistrer</b> demande où placer le fichier. Les suivants réécrivent le même fichier. <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> enregistre sous un autre nom.</li>
-        <li><b>Firefox et Safari</b> : chaque <b>Enregistrer</b> télécharge une nouvelle copie dans tes Téléchargements.</li>
-      </ul>
+      <section id="fichiers">
+      <h2><small>Fichiers</small>Mes chansons, fichiers, Drive</h2>
       <h3 id="mes-chansons">Enregistrement automatique et « Mes chansons »</h3>
       <ul>
-        <li><b>Rien à faire</b> : chaque chanson est enregistrée automatiquement dans le navigateur, une seconde environ après chaque modification, sans aucun message. L'indicateur à côté du bouton <b>Aide</b> affiche « ✓ Enregistré ».</li>
-        <li><b>Mes chansons…</b> (menu de l'icône de l'application) ouvre la liste de toutes tes chansons : <b>Ouvrir</b>, <b>Dupliquer</b>, <b>Supprimer</b>. <b>Nouveau</b> et <b>Ouvrir</b> n'écrasent plus la chanson en cours : elle reste dans la liste.</li>
-        <li><b>Versions</b> : un instantané de chaque chanson est gardé au plus toutes les 10 minutes de travail (40 au maximum). <b>Restaurer</b> revient à l'un d'eux ; l'état actuel est d'abord rangé dans les versions.</li>
-        <li><b>Fichier mis à jour tout seul (Chrome et Edge)</b> : après un premier <b>Enregistrer</b> ou un <b>Ouvrir</b>, chaque modification réécrit aussi ce fichier (l'indicateur affiche son nom). Après un redémarrage du navigateur, l'indicateur affiche « Reprendre <i>fichier</i> » : un clic redonne l'autorisation d'écrire. Astuce : enregistre le fichier dans un dossier Dropbox, OneDrive ou Google Drive pour avoir aussi une sauvegarde sur le web.</li>
-        <li>La bibliothèque reste dans ce navigateur, sur cet appareil. Pour changer d'appareil, passe par le fichier.</li>
+        <li><b>Rien à faire</b> : chaque chanson est enregistrée automatiquement dans le navigateur, une seconde environ après chaque modification. L'indicateur de la barre du haut affiche « ✓ Enregistré » ; un clic ouvre « Mes chansons ».</li>
+        <li><b>Mes chansons…</b> (menu de l'icône) liste tes chansons : <b>Ouvrir</b>, <b>Dupliquer</b>, <b>Supprimer</b>, et les filtres <b>Toutes / Assistant / Vides</b>. Une chanson encore dans l'Assistant porte le badge ✦ et se <b>Reprend</b> à son étape ; les chansons vides se suppriment d'un coup. Un titre automatique (marqué ✦) suit le style et la tonalité tant que tu n'en as pas tapé un.</li>
+        <li><b>Versions</b> : un instantané de chaque chanson au plus toutes les 10 minutes de travail (40 au maximum). <b>Restaurer</b> revient à l'un d'eux ; l'état actuel est d'abord rangé dans les versions.</li>
+        <li><b>Fermer</b> (menu de l'icône) ferme la chanson : elle reste dans « Mes chansons » et l'on repart d'une chanson vide.</li>
+        <li>La bibliothèque reste dans ce navigateur, sur cet appareil. Pour changer d'appareil, passe par un fichier ou par Google Drive.</li>
       </ul>
-      <h3 id="general-midi">Mode General MIDI</h3>
-      <p>Pour monter un ensemble de pistes en General MIDI (par exemple pour l'exporter vers un logiciel de musique), active <b>General MIDI</b> : dans la fenêtre <b>Nouvelle piste</b> (bouton <b>Tous / General MIDI</b> en haut à droite) ou dans l'assistant <b>Nouvelle chanson</b> (bouton en haut, étape Modèle). C'est le même réglage, enregistré dans le projet ; un fichier MIDI importé l'active.</p>
+      <h3>Enregistrer et ouvrir un fichier</h3>
+      <p>Une chanson s'enregistre dans un fichier <code>.stepseq.json</code> (<b>Enregistrer</b>, <kbd>Ctrl</kbd>+<kbd>S</kbd>).</p>
+      <ul>
+        <li><b>Chrome et Edge</b> : le premier <b>Enregistrer</b> demande où placer le fichier ; ensuite, chaque modification le réécrit (l'indicateur affiche son nom). Après un redémarrage du navigateur, l'indicateur affiche « Reprendre <i>fichier</i> » : un clic redonne l'autorisation d'écrire. <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> enregistre sous un autre nom.</li>
+        <li><b>Firefox et Safari</b> : chaque <b>Enregistrer</b> télécharge une nouvelle copie.</li>
+      </ul>
+      <p><b>Ouvrir un fichier…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) ouvre une chanson StepSeq, un fichier MIDI <code>.mid</code> (voir plus bas), un projet Ableton Live <code>.als</code> ou un dossier <code>.zip</code> avec ses échantillons. La chanson en cours reste dans « Mes chansons ».</p>
+      <h3 id="partition">Lire une partition</h3>
+      <p><b>Lire une partition…</b> transforme une image, un PDF ou un fichier MusicXML en pistes MIDI. Trois lecteurs : <b>Claude</b> dans Chrome, <b>Audiveris</b> (gratuit, sur l'ordinateur) ou le <b>MusicXML</b> (exact). Les mesures à vérifier sont en orange ; on règle tempo, mesure et tonalité, puis <b>Enregistrer le .mid</b> ou <b>Importer dans StepSeq</b>.</p>
+      <h3 id="drive">Google Drive</h3>
+      <p><b>Enregistrer sur Drive</b> range la chanson dans un dossier <b>StepSeq</b> de ton Google Drive, avec son audio <code>.wav</code> si tu le veux ; <b>Ouvrir depuis Drive…</b> liste ce dossier et ouvre une chanson. La première fois, <b>Se connecter avec Google</b> : StepSeq ne voit que les fichiers qu'il a créés. Dans « Mes chansons », un nuage vert dit qu'une chanson est à jour sur Drive, orange qu'elle a changé depuis l'envoi. Les réglages (compte, dossier, audio, envoi à chaque <kbd>Ctrl</kbd>+<kbd>S</kbd>) sont dans <b>Options › Google Drive</b>. C'est aussi le chemin le plus simple entre le téléphone et l'ordinateur.</p>
+      <h4 id="general-midi">Mode General MIDI</h4>
+      <p>Pour monter un ensemble de pistes en General MIDI (par exemple pour l'exporter vers un logiciel de musique), active <b>General MIDI</b> : dans la fenêtre <b>Nouvelle piste</b> (bouton <b>Tous / General MIDI</b> en haut à droite) ou à l'étape <b>Instruments</b> de l'Assistant. C'est le même réglage, enregistré dans le projet ; un fichier MIDI importé l'active.</p>
       <ul>
         <li><b>Nouvelle piste</b> : les instruments sont rangés dans les 16 familles de la norme (Pianos 1–8, Basses 33–40, Synth Lead 81–88…) avec leur numéro de programme ; la recherche accepte un nom ou un numéro. Les drums ne proposent que la batterie General MIDI (47 sons). Le type Synthé est désactivé.</li>
         <li><b>Nouvelle chanson</b> (le groupe) : chaque musicien joue un son General MIDI : les sons GM conseillés passent en premier, les autres sont remplacés par le programme le plus proche. Le batteur et le percussionniste jouent la batterie General MIDI.</li>
@@ -642,17 +754,19 @@
         <li>Les pistes déjà créées ne changent pas. Coupe le réglage pour retrouver tous les sons.</li>
       </ul>
 
-      <h3 id="midi">Importer et exporter des fichiers MIDI</h3>
+      <h4 id="midi">Importer et exporter des fichiers MIDI</h4>
       <p>Pour importer un MIDI : <b>Ouvrir un fichier…</b> et choisir un fichier <code>.mid</code>. Pour exporter : <b>Exporter…</b>, format <b>MIDI</b> (menu de l'icône de l'application).</p>
       <ul>
-        <li><b>Importer</b> crée un nouveau projet à partir d'un fichier <code>.mid</code> (la chanson en cours reste dans <b>Chansons</b>). Chaque instrument devient une piste avec le son General MIDI du fichier. La batterie (canal 10) donne une piste Drum par son : avec <b>Batterie : General MIDI</b> (par défaut), chaque note garde son son d'origine (bibliothèque General MIDI) ; avec une boîte à rythmes, une piste par élément (kick, caisse claire, charleston…).</li>
+        <li><b>Importer</b> crée un nouveau projet à partir d'un fichier <code>.mid</code> (la chanson en cours reste dans <b>Mes chansons</b>). Chaque instrument devient une piste avec le son General MIDI du fichier. La batterie (canal 10) donne une piste de batterie par son : avec <b>Batterie : General MIDI</b> (par défaut), chaque note garde son son d'origine (bibliothèque General MIDI) ; avec une boîte à rythmes, une piste par élément (kick, caisse claire, charleston…).</li>
         <li>Le morceau est <b>analysé pour retrouver ses parties</b> : phrases de 4 mesures, changements d'orchestration, boucles qui se répètent. Chaque partie devient une scène, l'arrangement les enchaîne, et la lecture passe en mode Chanson. <b>Fidèle</b> garde toutes les variations (scènes plus longues), <b>Compact</b> confond les boucles qui se ressemblent (arrangement plus court). La fenêtre indique la part des notes du fichier rejouées à leur place. Les noms (Intro, Couplet, Refrain…) sont une estimation : renomme les scènes dans la fenêtre Arrangement.</li>
         <li>Ce qui est gardé du jeu : chaque note est posée sur la double-croche la plus proche avec son <b>décalage d'attaque</b> (micro-décalage), et l'<b>expression (CC 11)</b> devient une courbe de <b>Volume</b> dans chaque scène ; sur ces pistes, le jeu automatique laisse la nuance à la courbe (un soufflet posé à la main reste), et le timbre la suit : plus sombre dans le piano, il s'ouvre quand la courbe monte.</li>
         <li>Ce qui se perd à l'import : les durées sont arrondies à la double-croche, les roulements plus rapides sont fusionnés, le tempo et la mesure restent ceux du début, une scène reprise plusieurs fois garde les nuances de sa première apparition, le pitch bend, la modulation et les autres contrôleurs sont ignorés. La fenêtre fait la liste de ce qui a été arrondi ou ignoré avant de créer le projet.</li>
         <li><b>Exporter</b> écrit la chanson (l'arrangement déplié, avec le nom des scènes en marqueurs) ou la scène en cours répétée, pour un logiciel de musique. Les arpèges sont exportés note par note, exactement comme on les entend ; le swing et le placement des pistes peuvent être appliqués. Les instruments <code>gm_*</code> et la batterie General MIDI sont exportés tels quels ; les autres sons (synthés intégrés, Juno-106, échantillons) sont remplacés par le programme ou la note GM le plus proche ; le sound design, les effets et le mixage restent dans StepSeq.</li>
       </ul>
+      </section>
 
-      <h3 id="audio">Exporter l'audio (WAV)</h3>
+      <section id="exporter">
+      <h2><small>Fichiers</small>Exporter</h2>
       <p><b>Exporter…</b>, format <b>Audio (WAV)</b> (menu de l'icône de l'application, <kbd>Ctrl</kbd>+<kbd>E</kbd>), crée le fichier audio de ta chanson, tel que tu l'entends : sons, mixage, effets et mastering compris. Le calcul se fait hors temps réel, dans le navigateur : pas de décrochage, et rien n'est envoyé sur Internet.</p>
       <ul>
         <li><b>Contenu</b> : toute la chanson (l'arrangement) ou la scène en cours, répétée le nombre de fois voulu.</li>
@@ -662,14 +776,39 @@
         <li>Après l'export, le <b>bilan du master</b> donne son volume (LUFS) et ce qu'en feront Spotify ou YouTube (ils ramènent tout vers −14 LUFS), sa crête vraie (à garder sous −1 dBTP), sa dynamique et sa compatibilité mono.</li>
         <li>Le calcul prend environ la moitié de la durée de la chanson pour le master, autant pour chaque stem. <b>Arrêter</b> l'interrompt.</li>
       </ul>
+      </section>
 
-      <h2 id="raccourcis">Raccourcis et astuces</h2>
+      <section id="telephone">
+      <h2><small>Ailleurs</small>Sur téléphone</h2>
+      <p>Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écouter et créer au doigt. <b>Version complète</b>, en haut, ouvre l'application entière.</p>
+      <ul>
+        <li><b>Accueil</b> : <b>Nouvelle chanson</b>, <b>Ouvrir depuis Drive</b> et <b>Mes chansons</b>. Toucher une chanson la sélectionne (deux fois vite : la modifier) ; la barre du bas propose <b>Écouter</b>, <b>Modifier</b>, <b>Renommer</b>, <b>Exporter</b> (audio, MIDI ou fichier StepSeq, sur le téléphone ou sur Drive) et <b>Supprimer</b>.</li>
+        <li><b>Nouvelle chanson</b>, écran après écran : le <b>Style</b> (Pop rock, Dance, Latino), <b>Tempo et tonalité</b> (avec la mesure : 4/4, 3/4, 6/8, 12/8), les <b>Musiciens</b> (Batterie, Basse, Clavier, Nappe, Cuivres, Guitariste, Soliste ; 6 au plus, chacun avec son son à choisir et à écouter), les <b>Scènes</b> (ordre, répétitions, mesures, accords, Dupliquer, Renommer), <b>Qui joue quoi</b> (une ligne par scène, une colonne par musicien), le <b>Mixeur</b>, puis <b>Créer la chanson</b>.</li>
+        <li>La partie d'un musicien a trois onglets : <b>Motifs</b> (les ★ conseillés et tous les motifs de l'Assistant), <b>Pas</b> (un clavier de pads dans la gamme de la chanson, la durée et la force de chaque note) et <b>Jouer</b> (de grands pads joués au doigt, <b>●</b> pour enregistrer, <b>Tenue</b>, <b>Pédale</b>). <b>Pencher</b> le téléphone fait bouger le filtre ou le vibrato.</li>
+        <li>Les chansons restent sur le téléphone ; pour les finir sur l'ordinateur, envoie-les par <b>Exporter › Drive</b> ou en fichier StepSeq.</li>
+      </ul>
+      </section>
+
+      <section id="options">
+      <h2><small>Ailleurs</small>Options et santé du son</h2>
+      <p><b>Options…</b> (menu de l'icône) regroupe les réglages de l'application, en onglets :</p>
+      <div class="table-wrap"><table>
+        <tr><th>Onglet</th><th>Réglages</th></tr>
+        <tr><td>Affichage</td><td>Hauteur des pistes, case d'origine des notes décalées</td></tr>
+        <tr><td>Son</td><td><b>Échantillonnage de lecture</b> (Auto : moins de calcul sur un appareil tactile), <b>Filtre Juno allégé</b>, <b>Écoute de l'assistant calculée à l'avance</b></td></tr>
+        <tr><td>Google Drive</td><td>Compte, dossier, audio avec la chanson, envoi à chaque <kbd>Ctrl</kbd>+<kbd>S</kbd></td></tr>
+      </table></div>
+      <p>La fenêtre <b>Système</b> (bouton de la barre du haut) dit si le son va bien et ce qui pèse sur le moteur. <b>Réparer le son</b> remet à zéro les modules bloqués ; <b>Alléger maintenant</b> coupe un moment effets et reverbs. Le <b>mode Diagnostic</b>, actif par défaut, allège l'élément le plus lourd quand le son décroche, une marche à la fois, et le signale (avec <b>Rétablir</b>). <b>Copier le diagnostic</b> et le journal servent à signaler un problème.</p>
+      </section>
+
+      <section id="raccourcis">
+      <h2><small>Ailleurs</small>Raccourcis et astuces</h2>
       <div class="table-wrap"><table>
         <tr><th>Raccourci</th><th>Action</th></tr>
         <tr><td><kbd>Espace</kbd></td><td>Lecture / pause</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd> (<kbd>Cmd</kbd>+<kbd>S</kbd> sur Mac)</td><td>Enregistrer</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd></td><td>Enregistrer sous</td></tr>
-        <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Ouvrir un fichier (projet ou MIDI)</td></tr>
+        <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Ouvrir un fichier (chanson, MIDI, Ableton)</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Exporter (audio ou MIDI)</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Annuler la dernière action (bouton ↶ en haut)</td></tr>
         <tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd> ou <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>Z</kbd></td><td>Rétablir l'action annulée (bouton ↷)</td></tr>
@@ -691,11 +830,57 @@
         <li>Le bouton ▶ à gauche d'une piste joue son son, sans lancer la lecture.</li>
         <li>On peut modifier les pas pendant la lecture : le changement s'entend au tour suivant.</li>
         <li>Pendant la lecture, la grille défile toute seule pour garder visible la mesure jouée, et revient au début quand la boucle repart. Décoche <b>Suivre la lecture</b> (en bas de l'écran) pour faire défiler à la main.</li>
-        <li>Pour une ligne de basse, commence en Mono, famille Bass, octave 1 ou 2.</li>
-        <li>Pour des nappes, prends une piste Accord, famille Pads, et allonge chaque accord sur 8 ou 16 pas.</li>
-        <li>Il faut une connexion internet : les sons sont chargés depuis les bibliothèques de <a href="https://strudel.cc">strudel.cc</a>.</li>
+        <li>Pour retoucher une chanson de l'Assistant sans perdre ce qu'il sait faire, retouche dans la Grille : l'Assistant garde les pistes marquées ✎.</li>
+        <li>Il faut une connexion internet : les sons sont chargés au premier usage.</li>
       </ul>
+      </section>
+
+      <section id="claude">
+      <h2><small>Ailleurs</small>Piloter StepSeq avec Claude</h2>
+      <p>StepSeq se pilote avec l'extension <b>Claude in Chrome</b> : Claude appelle une boîte à outils de la page au lieu de cliquer. Ouvre StepSeq dans Chrome, autorise l'extension sur le site, puis demande par exemple : « Pilote StepSeq : appelle StepSeq.aide(), puis ajoute une basse funk au refrain ». Claude peut créer une chanson dans l'Assistant, écrire des accords, ajouter des pistes, régler le mix, lire une partition… et chaque changement s'annule avec <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</p>
+      </section>
     </main>
   </div>
+  <script>
+    // Recherche dans le guide : garde les parties qui contiennent tous les mots tapés (sans tenir compte des accents).
+    (function () {
+      const input = document.getElementById('find');
+      const count = document.getElementById('findCount');
+      const empty = document.getElementById('findEmpty');
+      const sections = Array.from(document.querySelectorAll('main section'));
+      const links = Array.from(document.querySelectorAll('#toc a'));
+      const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      const texts = sections.map((s) => fold(s.textContent));
+      function run() {
+        const words = fold(input.value).split(/\s+/).filter(Boolean);
+        let shown = 0;
+        sections.forEach((s, i) => {
+          const ok = words.every((w) => texts[i].includes(w));
+          s.hidden = !ok;
+          if (ok) shown++;
+          const link = links.find((a) => a.getAttribute('href') === '#' + s.id);
+          if (link) link.classList.toggle('off', !ok);
+        });
+        empty.hidden = shown > 0;
+        count.textContent = words.length ? (shown + (shown > 1 ? ' parties' : ' partie')) : '';
+      }
+      input.addEventListener('input', run);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { input.value = ''; run(); }
+        if (e.key === 'Enter') {
+          const first = sections.find((s) => !s.hidden);
+          if (first) first.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+      // Sommaire : la partie lue est soulignée.
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          links.forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
+        });
+      }, { rootMargin: '-80px 0px -70% 0px' });
+      sections.forEach((s) => io.observe(s));
+    })();
+  </script>
 </body>
 </html>

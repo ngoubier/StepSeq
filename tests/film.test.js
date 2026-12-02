@@ -329,6 +329,15 @@ test('harmonie de film : un passage court garde la fin de la formule', () => {
   assert.deepEqual(names(F.techGrid('hero', 'minor', 2)), ['C', 'D']);
 });
 
+test('harmonie de film : l’Émerveillement en mineur prend la couleur lydienne, pas quatre accords mineurs', () => {
+  const key = { tonic: 'D', mode: 'minor' };
+  const names = (g) => g.map((c) => SS.harmony.gridChord(key, c.degree, c.type, c.acc || 0, c.bass || 0).name);
+  assert.deepEqual(names(F.techGrid('lydian', 'minor', 4)), ['Dmaj7(♯11)', 'E/D', 'Dmaj7(♯11)', 'D']);
+  const s = { emo: 'emerveillement', ene: 3, cue: {} };
+  assert.equal(F.harmOf(s, false, 'minor'), 'lydian');
+  assert.equal(F.harmOf(s, false, 'major'), 'mediant', 'en majeur, les médiantes (D – F♯ – D – B♭) restent');
+});
+
 test('nuances : une nuance par passage, arcs de phrase, crescendo et cymbale vers la synchro', () => {
   const sp = SS.BandSongs.lumiere;
   const S = sp.sections;
