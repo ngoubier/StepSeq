@@ -560,12 +560,15 @@ SS.wizMix = (() => {
       scenes.forEach(({ sc: scene, key }, i) => {
         const e = effs[i];
         const own = mix.own && mix.own[key] && mix.own[key][id];
-        const d = scene.data && scene.data[t.id];
+        let d = scene.data && scene.data[t.id];
         // non automatisable : listé
         for (const [param, a, c] of [['pan', e.pan, m.pan], ['fx.eq', e.fx.eq, m.fx.eq], ['fx.comp', e.fx.comp, m.fx.comp], ['fx.chorus', e.fx.chorus, m.fx.chorus], ['fx.delay', e.fx.delay, m.fx.delay], ['fx.reverb', e.fx.reverb, m.fx.reverb], ['fx.sends.plate', e.fx.sends.plate, m.fx.sends.plate], ['fx.sidechain', e.fx.sidechain, m.fx.sidechain], ['solo', e.solo, m.solo]])
           if (own && !same(a, c)) rep.ignored.push({ scene: key, track: id, param });
         if (!d) return;
-        const lanes = (d.auto = d.auto || {});
+        // copie : les données de scène peuvent être partagées (écoute de l'assistant, reconstruite à chaque réglage) ;
+        // écrire dedans multiplierait la courbe à chaque passage et un volume baissé puis remonté resterait muet
+        d = scene.data[t.id] = { ...d, auto: { ...(d.auto || {}) } };
+        const lanes = d.auto;
         const lane = (pid, f) => {
           lanes[pid] = f(lanes[pid]);
           rep.automated++;
