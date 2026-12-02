@@ -42,8 +42,8 @@ test('aucun repère {…} ne reste, quelle que soit la tonique', () => {
 // 42 fiches Piano Diary (docs/reference)
 
 test('bibliothèque : 94 grilles, toutes lisibles et jouables dans leur mode, sous leur nom d’origine', () => {
-  assert.equal(SS.EMOTION_LIBRARY.length, 94);
-  assert.equal(new Set(SS.EMOTION_LIBRARY.map((x) => x.id)).size, 94);
+  assert.equal(SS.EMOTION_LIBRARY.length, 97);
+  assert.equal(new Set(SS.EMOTION_LIBRARY.map((x) => x.id)).size, 97);
   for (const e of SS.EMOTION_LIBRARY) {
     const k = { tonic: e.tonic, mode: e.mode };
     assert.ok(H.valid(k), e.id);
