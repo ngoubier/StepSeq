@@ -95,6 +95,13 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   **Filtre** (penché au loin, le son s'ouvre ; vers soi, il se ferme) ou **Vibrato** (penché à gauche ou à droite, la
   note tenue ondule), un effet par musicien rangé dans la chanson (`mus[id].tilt`, js/phonetilt.js ; moteur :
   `liveTone`, `liveVibrato`). Le geste agit aussi sur la scène en boucle (ce que le musicien y joue, notes du Pas comprises : le reste du groupe et le musicien sont alors calculés à part, `layers` de js/phoneplayer.js). Il s'entend mais ne s'enregistre pas ; Pencher s'éteint quand on quitte Jouer.
+  **Clavier MIDI** (Chrome sur Android, clavier USB « class compliant » comme le MiniFreak ; js/midiin.js) : bouton
+  **MIDI** à côté de Pencher (absent sans Web MIDI, sur iPhone), qui demande l'accord de Chrome au premier toucher puis
+  affiche le nom du clavier (en pointillé quand il est débranché ; son toucher ouvre une feuille d'état). Les touches
+  jouent le musicien ouvert dans Jouer comme les doigts, avec leur force, et s'enregistrent avec ● ; dans Pas, elles
+  posent la note sur le pas choisi. Pédale de sustain (CC 64) = Pédale, pitch = bend (±1 ton ; guitare électrique :
+  jusqu'à 3 tons, enregistré), mod = vibrato (entendus seulement). Batterie : carte General MIDI, la touche écrite sur
+  chaque pad. Allumé ou éteint d'une fois sur l'autre sur le téléphone (`ss.phone.midi`).
 - La chanson est construite par le moteur de l'assistant (plan « Créer de zéro ») et rangée dans « Mes chansons » comme
   toute autre chanson. Les chansons restent dans le navigateur de chaque appareil : pour la finir sur l'ordinateur, il faut
   l'y envoyer en fichier : ⇪ ouvre le partage du téléphone (mail, Drive, Bluetooth…) avec le fichier `.stepseq.json`
