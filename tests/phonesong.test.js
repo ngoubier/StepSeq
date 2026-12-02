@@ -827,3 +827,47 @@ test('Flanger de la Nappe par scène : une piste « · Flanger » qui joue dans 
   P.setFlanger(r, 'pad', 'chorus', null);
   assert.equal(r.flanger, undefined);
 });
+
+test('break de fin de la Batterie : rangé par scène, joué par le moteur sur la dernière mesure, gardé au nettoyage', () => {
+  const r = P.fresh();
+  assert.deepEqual(P.breakOf(r, 'verse'), { t: 'auto', crash: false });
+  assert.ok(!P.breakChoices(r).some(([k]) => k === 'clap4'), 'Pop : pas de clap, pas de Clap × 4');
+  const dance = { ...P.fresh(), style: 'dance' };
+  assert.ok(P.breakChoices(dance).some(([k]) => k === 'clap4'), 'Dance : Clap × 4');
+  const sdLast = (x) => {
+    const p = P.build(x, { id: 'x', title: 't' });
+    const t = p.tracks.find((y) => y.type === 'drum' && y.sound === 'sd');
+    const st = p.scenes.find((s) => s.sec === 'verse').data[t.id].steps;
+    return st.slice(-8);
+  };
+  P.setBreak(r, 'verse', { t: 'cut' });
+  assert.ok(sdLast(r).slice(-4).every((v) => !v), 'Coupure : silence à la fin de la scène');
+  P.setBreak(r, 'verse', { t: 'roll', crash: true });
+  assert.ok(sdLast(r).every((v) => v > 0), 'Roulement : la caisse claire joue les 8 derniers pas');
+  assert.deepEqual(P.clean(JSON.parse(JSON.stringify(r))).breaks, { verse: { t: 'roll', crash: true } });
+  P.setBreak(r, 'verse', { t: 'auto', crash: false });
+  assert.equal(r.breaks, undefined, 'Auto sans crash : rien de rangé');
+});
+
+test('Varier : un autre motif du style, jamais le même ; ↶ revient à la partie retouchée', () => {
+  const r = P.fresh();
+  ['drums', 'bass', 'keys'].forEach((mu) => {
+    for (let i = 0; i < 20; i++) {
+      const cur = P.partLabel(r, mu, 'verse').id || P.planPart(mu, 'verse', r).id;
+      const id = P.varyPick(r, mu, 'verse');
+      assert.ok(P.motifs(mu, r).includes(id) && id !== cur);
+      P.setPart(r, mu, 'verse', id);
+    }
+  });
+  // deux fois sur trois parmi les ★ : un tirage bas tombe dans les ★
+  assert.ok(P.stars('bass', 'chorus', r).includes(P.varyPick(r, 'bass', 'chorus', () => 0)));
+  P.setEdit(r, 'bass', 'verse', P.startEdit(r, 'bass', 'verse'));
+  const ed = P.editOf(r, 'bass', 'verse');
+  const st = P.partState(r, 'bass', 'verse');
+  P.setPart(r, 'bass', 'verse', P.varyPick(r, 'bass', 'verse'));
+  assert.equal(P.editOf(r, 'bass', 'verse'), null);
+  P.restorePart(r, 'bass', 'verse', st);
+  assert.deepEqual(P.editOf(r, 'bass', 'verse'), ed);
+  assert.ok(ed, 'partie retouchée');
+  assert.ok(!P.varyPlayers(r, 'verse').includes('bass'), 'le 🎲 de la scène laisse une partie retouchée');
+});
