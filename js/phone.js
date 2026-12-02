@@ -1715,7 +1715,7 @@
     }
     render();
     if (play && play.id === DRAFT) playDraft(S.cell.sc);
-    copyToast(to.length === 1 ? `Copiée depuis ${P.sceneType(sc, r).label}` : `Copiée vers ${to.length} scènes`, { mu, sc, to, undo });
+    copyToast(to.length === 1 ? `Copiée depuis ${P.sceneType(sc, r).label}` : `Copiée vers ${to.length} scènes`, { r, mu, sc, to, undo });
   }
   function copyToast(txt, c) {
     document.querySelectorAll('.ph-toast').forEach((x) => x.remove());
@@ -1732,7 +1732,7 @@
     const c = S.lastCopy;
     document.querySelectorAll('.ph-toast').forEach((x) => x.remove());
     S.lastCopy = null;
-    if (!c) return;
+    if (!c || c.r !== S.recipe) return; // une autre chanson ouverte entre-temps : rien à annuler
     P.undoCopy(S.recipe, c.mu, c.undo);
     S.padProj = null;
     if (view() === 'partie' && S.cell.mu === c.mu && c.to.includes(S.cell.sc)) S.cell = { ...S.cell, sc: c.sc };
