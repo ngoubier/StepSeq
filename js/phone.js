@@ -32,6 +32,7 @@
   const COVERS = ['var(--c-violet)', 'var(--c-cyan)', 'var(--c-amber)', 'var(--c-green)', 'var(--c-pink)', 'var(--c-orange)', 'var(--c-blue)', 'var(--c-teal)'];
 
   const S = {
+    vary: {}, // Varier : états d’avant, par « musicien|scène » (↶)
     recipe: null, // chanson en cours de création ou de retouche
     editId: null, // chanson de « Mes chansons » retouchée (null : nouvelle)
     sel: null, // chanson sélectionnée dans « Mes chansons » (id)
@@ -644,16 +645,20 @@
       const t = P.sceneType(sc, r);
       const lb = esc(t.label);
       const on = heard === sc;
-      return `<button class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${lb}"><span>${lb}</span><i>${on ? '■' : '▶'}</i></button>` + mus.map((m) => {
+      const canVary = P.varyPlayers(r, sc).length > 0;
+      // nom de la scène : l'écouter en boucle ; 🎲 : varier tous ses musiciens
+      return `<div class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}"><button class="ph-mxsp" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${lb}"><span>${lb}</span><i>${on ? '■' : '▶'}</i></button><button class="ph-mxv" data-act="mxvary" data-sc="${sc}" aria-label="Varier tous les musiciens : ${lb}"${canVary ? '' : ' disabled'}>🎲</button></div>` + mus.map((m) => {
         const p = P.partLabel(r, m.id, sc);
         const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
-        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${esc(m.label)}, ${lb} : ${esc(p.name)}${ed ? ' retouchée' : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') + (P.flangerOf(r, m.id, sc) ? ' ∿' : '') : '—'}</span></button>`;
+        const bk = p.plays && P.kindOf(m.id) === 'drums' ? P.breakOf(r, sc).t : 'auto';
+        const bkName = bk !== 'auto' ? P.BREAKS.find(([k]) => k === bk)[1] : '';
+        return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${esc(m.label)}, ${lb} : ${esc(p.name)}${ed ? ' retouchée' : ''}${bkName ? `, break : ${esc(bkName)}` : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') + (P.flangerOf(r, m.id, sc) ? ' ∿' : '') : '—'}</span>${bkName ? `<span class="ph-mxbk">↯ ${esc(bkName)}</span>` : ''}</button>`;
       }).join('');
     }).join('');
     $('#phBody').innerHTML = `<div class="ph-mx" style="grid-template-columns:64px repeat(${mus.length},minmax(0,1fr))"><span></span>${head}${rows}</div>`;
     const lbl = document.createElement('div');
     lbl.className = 'ph-lbl';
-    lbl.append('Parties', SS.helpTip('Chaque case est la partie d’un musicien dans un type de scène (les deux couplets jouent la même). Touchez une case pour la changer, le nom d’une scène pour l’écouter en boucle. En clair : la partie du modèle ; en couleur : celle que vous avez choisie.', 'Qui joue quoi'));
+    lbl.append('Parties', SS.helpTip('Chaque case est la partie d’un musicien dans un type de scène (les deux couplets jouent la même). Touchez une case pour la changer, le nom d’une scène pour l’écouter en boucle ; 🎲 tire au hasard d’autres motifs pour tous ses musiciens (sauf les parties retouchées), ↶ dans chaque case revient en arrière. ↯ : le break de fin de la batterie. En clair : la partie du modèle ; en couleur : celle que vous avez choisie.', 'Qui joue quoi'));
     $('#phBody').prepend(lbl);
   }
 
@@ -712,6 +717,7 @@
     if ($('#phTenueLbl')) $('#phTenueLbl').appendChild(SS.helpTip('Ce que fait la note quand on lève le doigt : Sèche la coupe net, Normale garde le son tel quel, Longue et Très longue la laissent s’éteindre doucement (environ 1 s et 3 s). Retenue pour ce musicien dans la chanson, elle s’entend aussi à la lecture. Pédale : tant que le pouce reste dessus, tout continue de sonner ; un toucher rapide l’accroche, un autre la lâche.', 'Tenue'));
     if ($('#phTiltTip')) $('#phTiltTip').appendChild(SS.helpTip('Allumé, le téléphone penché fait bouger le son pendant que vous jouez ; la position du moment sert de départ. Filtre : penché au loin, le son s’ouvre (plus brillant) ; vers vous, il se ferme (plus sourd). Vibrato : penché à gauche ou à droite, la note tenue ondule, d’autant plus qu’on penche. Un effet par musicien, retenu dans la chanson. Le geste s’entend mais n’est pas enregistré avec ●.', 'Pencher'));
     if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (trois tons au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
+    if ($('#phBrkLbl')) $('#phBrkLbl').appendChild(SS.helpTip('Ce que fait la batterie sur la dernière mesure de la scène, juste avant la suivante : un roulement, un kick qui accélère, une coupure… Auto garde le jeu du modèle ; Aucun laisse le motif continuer. Crash : une cymbale au début de la scène. ▶ fait entendre la fin de la scène et le début de la suivante.', 'Break de fin'));
     if ($('#phFlangerLbl')) $('#phFlangerLbl').appendChild(SS.helpTip('Le son de la Nappe tourne et chuinte, comme un avion qui passe. Léger : un mouvement discret ; Fort : bien audible. Réglé pour cette scène ; on le retrouve sur l’ordinateur, sur une piste « Flanger » de la Nappe.', 'Flanger'));
     if ($('#phBendsLbl')) $('#phBendsLbl').appendChild(SS.helpTip('Dans les solos et les thèmes joués par le moteur, une note longue sur deux est poussée depuis le ton du dessous, et la fin d’une phrase prend un vibrato.', 'Bends dans les solos'));
     nowLoop();
@@ -740,8 +746,9 @@
     const all = P.motifs(mu, r).filter((id) => !stars.includes(id));
     return [
       edited ? `<button class="ph-mo on" data-act="tab" data-tab="pas"><span class="t">✎ Ma version (${esc(P.partLabel(r, mu, sc).name)} retouché)</span></button>` : '',
-      row('off', 'Ne joue pas'),
-      plan.id ? row(null, `Modèle : ${plan.name}`, { svg: plan.id && P.kindOf(mu) !== 'drums' ? motifSvg(mu, plan.id) : '' }) : '',
+      // une ligne : le modèle, Varier (un motif au hasard), Ne joue pas, et ↶ (le motif d'avant Varier)
+      `<div class="ph-trio"><button class="${cur === null ? 'on' : ''}" data-act="motif" data-id=""${plan.id ? '' : ' disabled'}>Modèle<small>${esc(plan.id ? plan.name : '—')}</small></button><button class="ph-vary" data-act="vary"${P.motifs(mu, r).length > 1 ? '' : ' disabled'}>🎲 Varier</button><button class="${cur === 'off' ? 'on' : ''}" data-act="motif" data-id="off">Ne joue pas</button><button class="ph-undo" data-act="unvary" aria-label="Revenir au motif d’avant"${(S.vary[varyKey(mu, sc)] || []).length ? '' : ' disabled'}>↶</button></div>`,
+      P.kindOf(mu) === 'drums' && cur !== 'off' ? breakHtml(r, sc) : '',
       stars.length ? '<div class="ph-lbl">★ Pour cette scène</div>' : '',
       ...stars.map((id) => row(id, P.motifName(mu, id, r), { star: true, svg: motifSvg(mu, id) })),
       S.allOpen ? `<div class="ph-lbl">Tous les motifs (${all.length})</div>` : `<button class="ph-more" data-act="more">Tous les motifs (${all.length})</button>`,
@@ -751,6 +758,83 @@
     ].join('');
   }
 
+  /** Clé des retours en arrière de Varier (musicien, type de scène). */
+  const varyKey = (mu, sc) => `${mu}|${sc}`;
+  /** Batterie : la ligne du break de fin (choix dans une feuille), Crash, ▶ le passage vers la scène suivante. */
+  function breakHtml(r, sc) {
+    const b = P.breakOf(r, sc);
+    const lb = (P.BREAKS.find(([k]) => k === b.t) || P.BREAKS[0])[1];
+    const next = nextScene(sc);
+    const pass = !!(play && play.id === DRAFT && play.passage === sc);
+    return `<div class="ph-brk"><span class="ph-brkl" id="phBrkLbl">Break</span><button class="ph-brkv" data-act="brk">${esc(lb)} ▾</button>${P.canCrash(r) ? `<button class="ph-brkc${b.crash ? ' on' : ''}" data-act="crash" aria-pressed="${b.crash}">Crash</button>` : ''}<button class="ph-brkp${pass ? ' on' : ''}" data-act="passage" aria-label="${pass ? 'Arrêter' : 'Écouter le passage vers la scène suivante'}"${next ? '' : ' disabled'}>${pass ? '■' : '▶'}</button></div>`;
+  }
+  /** Le type de scène qui suit la première scène de ce type dans la chanson (null : c'est la dernière). */
+  function nextScene(sc) {
+    const list = S.recipe.scenes;
+    const i = list.indexOf(sc);
+    return i >= 0 && i + 1 < list.length ? list[i + 1] : null;
+  }
+  /** Feuille des breaks de fin de la scène. */
+  function breakSheet() {
+    const r = S.recipe;
+    const { sc } = S.cell;
+    const cur = P.breakOf(r, sc).t;
+    closeSheet();
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    const tiles = P.breakChoices(r).map(([k, l, sub]) => `<button class="ph-bchip${k === cur ? ' on' : ''}" data-act="brkset" data-t="${k}">${breakSvg(k)}<span>${esc(l)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('');
+    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Break de fin"><h3>Break de fin · ${esc(P.sceneType(sc, r).label)}</h3><div class="ph-bchips">${tiles}</div><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
+    el.addEventListener('click', (e) => e.target === el && closeSheet());
+    document.body.appendChild(el);
+  }
+  /** Petit dessin d'un break : les 16 pas de la dernière mesure, le break en couleur. */
+  function breakSvg(k) {
+    const F = SS.DRUM_FILLS && SS.DRUM_FILLS[k];
+    if (!F) return '';
+    const on = new Set(F.ev.map((e) => e[0]));
+    const rects = Array.from({ length: 16 }, (_, i) => `<rect x="${i * 10 + 1}" y="1" width="8" height="8" rx="1.5" fill="currentColor" opacity="${on.has(i) ? 1 : i >= F.from ? 0.12 : 0.25}"/>`).join('');
+    return `<svg viewBox="0 0 160 10" preserveAspectRatio="none" aria-hidden="true">${rects}</svg>`;
+  }
+  /** Varier : un autre motif au hasard ; une partie retouchée demande d'abord (sure). */
+  function vary(sure = false) {
+    const r = S.recipe;
+    const { mu, sc } = S.cell;
+    if (!sure && P.editOf(r, mu, sc) && P.partLabel(r, mu, sc).plays) {
+      closeSheet();
+      const el = document.createElement('div');
+      el.className = 'ph-veil';
+      el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Varier"><h3>Remplacer ma version ?</h3>
+        <div class="ph-meta">${esc(P.playerInfo(mu, r).label)} prendra un motif au hasard. ↶ ramène votre version.</div>
+        <button class="ph-next" data-act="varyok">🎲 Varier</button><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
+      el.addEventListener('click', (e) => e.target === el && closeSheet());
+      document.body.appendChild(el);
+      return;
+    }
+    const id = P.varyPick(r, mu, sc);
+    if (!id) return;
+    pushVary(mu, sc);
+    P.setPart(r, mu, sc, id);
+    if (!P.stars(mu, sc, r).includes(id)) S.allOpen = true; // le motif tiré se voit dans la liste
+    renderPart();
+    playDraft(sc); // la scène en boucle avec ce motif
+  }
+  /** Range l'état d'avant Varier (20 retours au plus par case). */
+  function pushVary(mu, sc) {
+    const k = varyKey(mu, sc);
+    S.vary[k] = [...(S.vary[k] || []), P.partState(S.recipe, mu, sc)].slice(-20);
+  }
+  /** Qui joue quoi : 🎲 fait varier tous les musiciens de la scène (sauf les parties retouchées). */
+  function varyScene(sc) {
+    const r = S.recipe;
+    P.varyPlayers(r, sc).forEach((mu) => {
+      const id = P.varyPick(r, mu, sc);
+      if (!id) return;
+      pushVary(mu, sc);
+      P.setPart(r, mu, sc, id);
+    });
+    renderParts();
+    playDraft(sc);
+  }
   /** Nappe : interrupteur Flanger de la scène et sa profondeur (Léger, Moyen, Fort). */
   function flangerHtml(r, mu, sc) {
     const lvl = P.flangerOf(r, mu, sc);
@@ -1939,6 +2023,7 @@
     S.recipe = null;
     S.editId = null;
     S.mix = { mute: [], solo: [] };
+    S.vary = {}; // retours en arrière de Varier : oubliés avec la chanson
     S.cell = null;
     history.go(-(STEPS.length - STEPS.indexOf(S.entry))); // une entrée par étape depuis la première ouverte : retour à l'accueil
     await loadSongs();
@@ -2222,6 +2307,24 @@
   }
 
   /** Écoute la chanson en cours de création, en entier ou une scène en boucle (sceneType : type de scène). */
+  /** Le passage d'une scène à la suivante : la scène (avec son break de fin), puis la suivante, une fois. */
+  function playPassage(sc) {
+    const next = nextScene(sc);
+    if (!next) return playDraft(sc);
+    const proj = P.listenMix(P.build(S.recipe, { id: 'telephone', title: 'Écoute' }), S.mix);
+    if (!proj) return;
+    const i = proj.song.findIndex((blk, k) => {
+      const a = proj.scenes.find((x) => x.id === blk.scene);
+      const n = proj.song[k + 1] && proj.scenes.find((x) => x.id === proj.song[k + 1].scene);
+      return a && n && a.sec === sc && n.sec === next;
+    });
+    if (i < 0) return playDraft(sc);
+    proj.song = proj.song.slice(i, i + 2).map((blk) => ({ ...blk, repeat: 1 }));
+    startPlay(DRAFT, proj, null);
+    if (!play) return;
+    play.passage = sc;
+    if (view() === 'partie') renderPart();
+  }
   function playDraft(sceneType) {
     const proj = P.listenMix(P.build(S.recipe, { id: 'telephone', title: 'Écoute' }), S.mix);
     if (!proj) return;
@@ -2257,6 +2360,7 @@
       S.recipe = P.fresh();
       S.scSel = null;
       S.mix = { mute: [], solo: [] };
+      S.vary = {}; // retours en arrière de Varier : oubliés avec la chanson
       S.editId = null;
       S.entry = 'style';
       histReset();
@@ -2271,6 +2375,7 @@
       S.scSel = null;
       S.entry = 'tempo';
       S.mix = { mute: [], solo: [] };
+      S.vary = {}; // retours en arrière de Varier : oubliés avec la chanson
       S.editId = s.id;
       histReset();
       return go('tempo');
@@ -2369,6 +2474,7 @@
       S.recipe = P.fresh(b.dataset.id); // un autre style : la chanson repart de son modèle
       S.scSel = null;
       S.mix = { mute: [], solo: [] };
+      S.vary = {}; // retours en arrière de Varier : oubliés avec la chanson
       return go('tempo');
     }
     if (act === 'chords') {
@@ -2556,6 +2662,28 @@
       renderPart();
       return playDraft(S.cell.sc); // la scène en boucle avec ce motif
     }
+    if (act === 'vary' || act === 'varyok') {
+      closeSheet();
+      return vary(act === 'varyok');
+    }
+    if (act === 'unvary') {
+      const { mu, sc } = S.cell;
+      const list = S.vary[varyKey(mu, sc)] || [];
+      if (!list.length) return;
+      P.restorePart(r, mu, sc, list.pop());
+      renderPart();
+      return playDraft(sc);
+    }
+    if (act === 'mxvary') return varyScene(b.dataset.sc);
+    if (act === 'brk') return breakSheet();
+    if (act === 'brkset' || act === 'crash') {
+      const { sc } = S.cell;
+      P.setBreak(r, sc, act === 'crash' ? { crash: !P.breakOf(r, sc).crash } : { t: b.dataset.t });
+      closeSheet();
+      renderPart();
+      return play && play.id === DRAFT && play.passage ? playPassage(sc) : playDraft(sc);
+    }
+    if (act === 'passage') return play && play.id === DRAFT && play.passage ? (stopPlay(), renderPlayer()) : playPassage(S.cell.sc);
     if (act === 'loop') return playDraft(loopSc());
     if (act === 'mxplay') {
       // Qui joue quoi : le nom d'une scène la joue en boucle (ou l'arrête)
