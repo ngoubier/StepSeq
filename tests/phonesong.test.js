@@ -898,3 +898,17 @@ test('copier la partie d’un musicien vers une autre scène : copie indépendan
   assert.ok(P.partLabel(r, 'drums', 'intro').plays);
   assert.equal(P.clean(r).edits.chorus, undefined, 'la scène copiée ne change pas');
 });
+
+test('break de fin : seulement ceux que le kit peut jouer (Clap × 4 avec un clap, Charleston ouvert avec un charleston ouvert)', () => {
+  P.STYLES.forEach((st) => {
+    const r = { ...P.fresh(), style: st.id };
+    const have = P.kitSounds(r);
+    const ks = P.breakChoices(r).map(([k]) => k);
+    assert.equal(ks.includes('clap4'), have.has('cp'), st.id);
+    assert.equal(ks.includes('open'), have.has('oh'), st.id);
+    if (!have.has('cp')) {
+      P.setBreak(r, 'verse', { t: 'clap4' });
+      assert.equal(P.breakDrums(r, 'verse'), null, `${st.id} : Clap × 4 sans clap redevient Auto`);
+    }
+  });
+});
