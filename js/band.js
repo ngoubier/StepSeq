@@ -1287,7 +1287,7 @@ SS.band = (() => {
       const last = i === tm.sections.length - 1;
       // un passage aux accords écrits (repris d'un modèle) : « Accords du modèle » est le choix par défaut
       const written = !!(s.cue.grid && s.cue.gridBars === s.bars);
-      const auto = written ? 'written' : FM().autoHarm(s, last);
+      const auto = written ? 'written' : FM().autoHarm(s, last, key.mode);
       const cur = s.cue.harm && FM().HARM[s.cue.harm] ? s.cue.harm : auto;
       const opts = written ? [{ k: 'written', label: 'Accords du modèle', rule: 'les accords écrits pour ce passage', effect: 'tels que dans le modèle' }, ...FM().HARMONY] : FM().HARMONY;
       const sec = sp && sp.sections[s.id];
@@ -13812,7 +13812,7 @@ SS.band = (() => {
         reperes: tm.marks.map((m, i) => {
           const s = tm.sections[i];
           const sec = sp && s && sp.sections[s.id];
-          const auto = s ? FM().autoHarm(s, i === last) : null;
+          const auto = s ? FM().autoHarm(s, i === last, parseKeyStr(f.key || 'D minor').mode) : null;
           return {
             index: i, temps: m.t, mesure: m.bar + 1, emotion: FM().emoOf(m.emo).k, nom: m.name || '', tension: m.ten, energie: m.ene, tempo: m.own ? m.bpm : null,
             synchro: !!m.sync, dialogue: !!m.dlg, pointDOrgue: !!m.hold,

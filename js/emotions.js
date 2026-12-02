@@ -309,6 +309,7 @@ SS.EMOTION_SOURCES = {
   'gw-sad': { name: 'Goldwire — tristesse', url: 'https://goldwireaudio.com/sad-chord-progressions' },
   'gw-dark': { name: 'Goldwire — sombre', url: 'https://goldwireaudio.com/dark-chord-progressions' },
   ni: { name: 'Native Instruments', url: 'https://www.native-instruments.com/blogs/blog/emotional-chord-progressions' },
+  danse: { name: 'Bilan émotions ↔ modes (2 déc. 2026)', note: 'en danse, le tempo et le rythme font la joie : grilles mineures des modèles salsa, funk et synthwave de Nouvelle chanson' },
 };
 
 // prettier-ignore
@@ -367,6 +368,12 @@ SS.EMOTION_LIBRARY = [
   { id: 'g-ambivalence', label: 'Ambivalence, I → i', chords: 'C Cm A♭ G7', tonic: 'C', mode: 'major', emos: ['ambivalence'], src: 'guide' },
   { id: 'g-beaute', label: 'Beauté inquiétante', chords: 'E Am E Am6', tonic: 'A', mode: 'harmonic', emos: ['beaute'], src: 'guide' },
   { id: 'g-triomphe', label: 'Triomphe progressif', chords: 'Am F G7 C', tonic: 'C', mode: 'major', emos: ['triomphe'], src: 'guide' },
+
+  // Joie et Euphorie en mineur : les modèles dansants (salsa, funk, synthwave) le sont ; sans ces grilles,
+  // « Trouver l'inspiration » ne proposait pour ces émotions que du majeur.
+  { id: 'joy-salsa', label: 'Joie dansante en mineur (i – iv – V7)', chords: 'Am Dm E7 Am', tonic: 'A', mode: 'minor', emos: ['joie', 'euphorie'], src: 'danse' },
+  { id: 'joy-funk', label: 'Joie dansante, dorien funk (i – IV)', chords: 'Am7 D7 Am7 D7', tonic: 'A', mode: 'dorian', emos: ['joie'], src: 'danse' },
+  { id: 'euph-epic', label: 'Euphorie épique en mineur (i – VI – III – VII)', chords: 'Am F C G', tonic: 'A', mode: 'minor', emos: ['euphorie', 'triomphe'], src: 'danse' },
 
   // Piano Diary : 42 fiches (docs/reference/piano-diary-accords-emotions.md). `n` : numéro de fiche ; `url` : la vidéo ;
   // `tempo` : tempo de travail proposé (pas le tempo original) ; `stated` : émotion annoncée par la vidéo (sinon
