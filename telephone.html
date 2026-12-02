@@ -13,6 +13,13 @@
   -->
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <!-- Appli installable : ajoutée à l'écran d'accueil, elle s'ouvre en plein écran (sans service worker, donc sans
+       risque de garder une vieille version en cache) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="StepSeq">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="stylesheet" href="css/palette.css">
   <link rel="stylesheet" href="css/help.css">
   <link rel="stylesheet" href="css/phone.css?v=sons-1">
@@ -80,6 +87,7 @@
   <script src="js/midi-file.js"></script>
   <script src="js/midi.js?v=vsco-1"></script>
   <script src="js/gdrive.js"></script>
+  <script src="js/phonewake.js"></script>
   <script src="js/phone.js?v=sons-1"></script>
 </body>
 </html>

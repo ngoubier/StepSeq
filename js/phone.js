@@ -2086,6 +2086,7 @@
     player().stop();
     if (play.live) SS.audio.stop();
     play = null;
+    if (SS.phoneWake) SS.phoneWake.hold(false);
     render();
   }
   async function startPlay(id, built = null, scene = null) {
@@ -2094,6 +2095,7 @@
     const sec = built && scene ? (built.scenes.find((x) => x.id === scene) || {}).sec : null; // type de la scène en boucle
     const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: 0, scene, sec, calc: 0, ctrl: new AbortController(), live: false });
     player().resume(); // dans le geste de l'utilisateur (politique autoplay)
+    if (SS.phoneWake) SS.phoneWake.hold(true); // écran allumé pendant l'écoute
     render();
     let proj = built;
     if (!proj) {

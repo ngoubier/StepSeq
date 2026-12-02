@@ -89,6 +89,10 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   l'y envoyer en fichier : ⇪ ouvre le partage du téléphone (mail, Drive, Bluetooth…) avec le fichier `.stepseq.json`
   (sans partage, il est téléchargé), que l'ordinateur ouvre par **Ouvrir un fichier…**.
 - **Version complète** (en haut) ouvre l'application entière pour la session ; `index.html?full=1` aussi.
+- **Appli installable** : « Ajouter à l'écran d'accueil » (menu du navigateur ; sur iPhone, Partager ▸ Sur l'écran
+  d'accueil) pose l'icône StepSeq, qui ouvre la page téléphone en plein écran, sans la barre du navigateur
+  (`manifest.webmanifest`, icônes `icons/icon-*.png`). Pas de service worker : chaque ouverture charge la version en
+  ligne, comme dans le navigateur. Pendant l'écoute, l'écran reste allumé (`js/phonewake.js`, Screen Wake Lock).
 
 ## Interface
 
@@ -1761,7 +1765,7 @@ réel (export, figer, bilan).
 | Domaine | Fichiers |
 |---------|----------|
 | Page et démarrage | `index.html`, `icons/`, `fonts/`, `css/palette.css` (palette `--c-*`, tailles `--fs-*`), `css/style.css`, `css/help.css`, `js/main.js` (démarrage, barre du haut, raccourcis), `js/ui.js` (pistes, grille, piano roll, fenêtre Nouvelle piste), `js/help.js` (« ? » et bulles d'aide), `guide.html` (bouton Aide) |
-| Téléphone | `telephone.html`, `css/phone.css`, `js/phone.js` (écrans), `js/phonesong.js` (recette → chanson), `js/phonesounds.js` (sons des musiciens par familles), `js/phoneplayer.js` (lecteur léger), `js/prelisten.js` (écoute pré-calculée, commune avec l'assistant) |
+| Téléphone | `telephone.html`, `css/phone.css`, `js/phone.js` (écrans), `js/phonesong.js` (recette → chanson), `js/phonesounds.js` (sons des musiciens par familles), `js/phoneplayer.js` (lecteur léger), `js/phonewake.js` (écran allumé pendant l'écoute), `manifest.webmanifest` (appli installable), `js/prelisten.js` (écoute pré-calculée, commune avec l'assistant) |
 | Projet et fichiers | `js/project.js` (modèle, ouverture / enregistrement), `js/store.js` (enregistrement automatique), `js/mysongs.js` (Mes chansons), `js/gdrive.js`, `js/drivepanel.js` (Google Drive), `js/songname.js` (nom inventé), `js/midi-file.js`, `js/midi.js`, `js/midipanel.js` (MIDI), `js/score-read.js`, `js/scorepanel.js` (Lire une partition), `js/render.js`, `js/audioexport.js`, `render.html`, `js/render-boot.js`, `js/render-host.js` (export audio) |
 | Sons | `js/library.js`, `js/dirt.js`, `js/dirt-tuning.js`, `js/sounds.js`, `js/catalog.js` (sons par rôle), `js/sample-tuning.js`, `js/vsco.js`, `js/libre.js` (orchestre et instruments libres), `samples/` |
 | Moteur audio | `js/audio.js` (voix, séquenceur), `js/filters.js`, `js/modulation.js`, `js/juno.js`, `js/juno-dsp.js`, `js/space-dsp.js` (Cosmos), `js/master-dsp.js`, `js/freeze.js` (❄), `js/calcul.js` (jauge CALCUL), `js/audiowatch.js`, `js/systempanel.js` (fenêtre Système), `js/trackloop.js` |
