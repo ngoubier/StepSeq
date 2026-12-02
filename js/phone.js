@@ -29,11 +29,9 @@
   const $ = (q) => document.querySelector(q);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const STEPS = ['style', 'tempo', 'musiciens', 'scenes', 'parties', 'mix'];
-  const SUB = ['partie', 'accords']; // sous-écrans (pas de point d'étape)
   const COVERS = ['var(--c-violet)', 'var(--c-cyan)', 'var(--c-amber)', 'var(--c-green)', 'var(--c-pink)', 'var(--c-orange)', 'var(--c-blue)', 'var(--c-teal)'];
 
   const S = {
-    vary: {}, // Varier : états d’avant, par « musicien|scène » (↶)
     recipe: null, // chanson en cours de création ou de retouche
     editId: null, // chanson de « Mes chansons » retouchée (null : nouvelle)
     sel: null, // chanson sélectionnée dans « Mes chansons » (id)
@@ -91,8 +89,7 @@
   }
 
   function top(title) {
-    const i = view() === 'accords' ? STEPS.indexOf('scenes') : SUB.includes(view()) ? STEPS.length - 1 : STEPS.indexOf(view());
-    $('#phTop').innerHTML = `<button class="ph-back" data-act="back" aria-label="Retour">‹</button><span class="ph-title">${esc(title)}</span><span class="ph-dots">${STEPS.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span>`;
+    $('#phTop').innerHTML = `<button class="ph-back" data-act="back" aria-label="Retour">‹</button><span class="ph-title">${esc(title)}</span><span class="ph-ur">${urHtml()}</span>`;
   }
 
   /* ---------- Accueil ---------- */
@@ -660,7 +657,7 @@
     $('#phBody').innerHTML = `<div class="ph-mx" style="grid-template-columns:64px repeat(${mus.length},minmax(0,1fr))"><span></span>${head}${rows}</div>`;
     const lbl = document.createElement('div');
     lbl.className = 'ph-lbl';
-    lbl.append('Parties', SS.helpTip('Chaque case est la partie d’un musicien dans un type de scène (les deux couplets jouent la même). Touchez une case pour la changer, le nom d’une scène pour l’écouter en boucle ; 🎲 tire au hasard d’autres motifs pour tous ses musiciens (sauf les parties retouchées), ↶ dans chaque case revient en arrière. ↯ : le break de fin de la batterie. En clair : la partie du modèle ; en couleur : celle que vous avez choisie.', 'Qui joue quoi'));
+    lbl.append('Parties', SS.helpTip('Chaque case est la partie d’un musicien dans un type de scène (les deux couplets jouent la même). Touchez une case pour la changer, le nom d’une scène pour l’écouter en boucle ; 🎲 tire au hasard d’autres motifs pour tous ses musiciens (sauf les parties retouchées) ; ↶ en haut revient en arrière. ↯ : le break de fin de la batterie. En clair : la partie du modèle ; en couleur : celle que vous avez choisie.', 'Qui joue quoi'));
     $('#phBody').prepend(lbl);
   }
 
@@ -694,7 +691,7 @@
     top(`${m.label} · ${P.sceneType(sc, S.recipe).label}`);
     const scBars = P.barsOf(sc, S.recipe);
     const copyBtn = P.sceneTypes(S.recipe).length > 1 ? '<button class="ph-copy" data-act="copy" aria-label="Copier vers une autre scène">⧉</button>' : '';
-    $('#phTop .ph-title').insertAdjacentHTML('afterend', `<span class="ph-scbars">${scBars} mesure${scBars > 1 ? 's' : ''}</span>${copyBtn}`);
+    $('#phTop .ph-title').insertAdjacentHTML('afterend', `<span class="ph-scbars">${scBars} mes.</span>${copyBtn}`);
     S.page = Math.min(S.page, PPB() * loopN() - 1);
     const solo = m.kind === 'solo' || (m.kind === 'horns' && P.hornOf(mu, S.recipe).solo); // Soliste, Cuivres soliste : une note à la fois, au clavier de pads
     const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
@@ -748,8 +745,8 @@
     const all = P.motifs(mu, r).filter((id) => !stars.includes(id));
     return [
       edited ? `<button class="ph-mo on" data-act="tab" data-tab="pas"><span class="t">✎ Ma version (${esc(P.partLabel(r, mu, sc).name)} retouché)</span></button>` : '',
-      // une ligne : le modèle, Varier (un motif au hasard), Ne joue pas, et ↶ (le motif d'avant Varier)
-      `<div class="ph-trio"><button class="${cur === null ? 'on' : ''}" data-act="motif" data-id=""${plan.id ? '' : ' disabled'}>Modèle<small>${esc(plan.id ? plan.name : '—')}</small></button><button class="ph-vary" data-act="vary"${P.motifs(mu, r).length > 1 ? '' : ' disabled'}>🎲 Varier</button><button class="${cur === 'off' ? 'on' : ''}" data-act="motif" data-id="off">Ne joue pas</button><button class="ph-undo" data-act="unvary" aria-label="Revenir au motif d’avant"${(S.vary[varyKey(mu, sc)] || []).length ? '' : ' disabled'}>↶</button></div>`,
+      // une ligne : le modèle, Varier (un motif au hasard), Ne joue pas (↶ en haut revient en arrière)
+      `<div class="ph-trio"><button class="${cur === null ? 'on' : ''}" data-act="motif" data-id=""${plan.id ? '' : ' disabled'}>Modèle<small>${esc(plan.id ? plan.name : '—')}</small></button><button class="ph-vary" data-act="vary"${P.motifs(mu, r).length > 1 ? '' : ' disabled'}>🎲 Varier</button><button class="${cur === 'off' ? 'on' : ''}" data-act="motif" data-id="off">Ne joue pas</button></div>`,
       P.kindOf(mu) === 'drums' && cur !== 'off' ? breakHtml(r, sc) : '',
       stars.length ? '<div class="ph-lbl">★ Pour cette scène</div>' : '',
       ...stars.map((id) => row(id, P.motifName(mu, id, r), { star: true, svg: motifSvg(mu, id) })),
@@ -761,7 +758,6 @@
   }
 
   /** Clé des retours en arrière de Varier (musicien, type de scène). */
-  const varyKey = (mu, sc) => `${mu}|${sc}`;
   /** Batterie : la ligne du break de fin (choix dans une feuille), Crash, ▶ le passage vers la scène suivante. */
   function breakHtml(r, sc) {
     const b = P.breakOf(r, sc);
@@ -806,7 +802,7 @@
       const el = document.createElement('div');
       el.className = 'ph-veil';
       el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Varier"><h3>Remplacer ma version ?</h3>
-        <div class="ph-meta">${esc(P.playerInfo(mu, r).label)} prendra un motif au hasard. ↶ ramène votre version.</div>
+        <div class="ph-meta">${esc(P.playerInfo(mu, r).label)} prendra un motif au hasard. ↶ en haut ramène votre version.</div>
         <button class="ph-next" data-act="varyok">🎲 Varier</button><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
       el.addEventListener('click', (e) => e.target === el && closeSheet());
       document.body.appendChild(el);
@@ -814,16 +810,10 @@
     }
     const id = P.varyPick(r, mu, sc);
     if (!id) return;
-    pushVary(mu, sc);
     P.setPart(r, mu, sc, id);
     if (!P.stars(mu, sc, r).includes(id)) S.allOpen = true; // le motif tiré se voit dans la liste
     renderPart();
     playDraft(sc); // la scène en boucle avec ce motif
-  }
-  /** Range l'état d'avant Varier (20 retours au plus par case). */
-  function pushVary(mu, sc) {
-    const k = varyKey(mu, sc);
-    S.vary[k] = [...(S.vary[k] || []), P.partState(S.recipe, mu, sc)].slice(-20);
   }
   /** Qui joue quoi : 🎲 fait varier tous les musiciens de la scène (sauf les parties retouchées). */
   function varyScene(sc) {
@@ -831,7 +821,6 @@
     P.varyPlayers(r, sc).forEach((mu) => {
       const id = P.varyPick(r, mu, sc);
       if (!id) return;
-      pushVary(mu, sc);
       P.setPart(r, mu, sc, id);
     });
     renderParts();
@@ -1511,7 +1500,7 @@
     auto.dataset.act = 'mxauto';
     auto.textContent = 'Mix auto';
     auto.disabled = !r.mixer;
-    $('#phTop').insertBefore(auto, $('#phTop .ph-dots'));
+    $('#phTop').insertBefore(auto, $('#phTop .ph-ur'));
     const strips = P.players(r).map((m) => {
       const x = P.mixerOf(r, m.id);
       const ms = (kind, l, aria) => `<button class="ph-ms ${kind}${S.mix[kind].includes(m.id) ? ' on' : ''}" data-act="mxms" data-kind="${kind}" data-id="${m.id}" aria-pressed="${S.mix[kind].includes(m.id)}" aria-label="${aria} : ${esc(m.label)}">${l}</button>`;
@@ -1672,7 +1661,7 @@
   async function loadSongs() {
     try {
       const list = await SS.store.list();
-      S.songs = await Promise.all(list.map(async (s) => {
+      S.songs = await Promise.all(list.filter((s) => !S.delPending || s.id !== S.delPending.id).map(async (s) => {
         const edit = await recipeOf(s.id);
         return { ...s, edit, phone: edit && edit.phone ? edit.recipe : null };
       }));
@@ -1790,7 +1779,7 @@
     const { mu, sc } = S.cell;
     const to = S.copySel || [];
     if (!to.length) return;
-    const undo = P.copyPart(r, mu, sc, to);
+    P.copyPart(r, mu, sc, to);
     closeSheet();
     S.padProj = null;
     if (to.length === 1) {
@@ -1799,12 +1788,12 @@
     }
     render();
     if (play && play.id === DRAFT) playDraft(S.cell.sc);
-    copyToast(to.length === 1 ? `Copiée depuis ${P.sceneType(sc, r).label}` : `Copiée vers ${to.length} scènes`, { r, mu, sc, to, undo });
+    S.copyFrom = { mu, sc }; // pour l'historique : ↶ ramène sur la scène copiée
+    copyToast(to.length === 1 ? `Copiée depuis ${P.sceneType(sc, r).label}` : `Copiée vers ${to.length} scènes`);
   }
-  function copyToast(txt, c) {
+  function copyToast(txt) {
     document.querySelectorAll('.ph-toast').forEach((x) => x.remove());
     clearTimeout(S.toastT);
-    S.lastCopy = c;
     const el = document.createElement('div');
     el.className = 'ph-toast';
     el.setAttribute('role', 'status');
@@ -1813,40 +1802,200 @@
     S.toastT = setTimeout(() => el.remove(), 6000);
   }
   function copyUndo() {
-    const c = S.lastCopy;
     document.querySelectorAll('.ph-toast').forEach((x) => x.remove());
-    S.lastCopy = null;
-    if (!c || c.r !== S.recipe) return; // une autre chanson ouverte entre-temps : rien à annuler
-    P.undoCopy(S.recipe, c.mu, c.undo);
-    S.padProj = null;
-    if (view() === 'partie' && S.cell.mu === c.mu && c.to.includes(S.cell.sc)) S.cell = { ...S.cell, sc: c.sc };
-    render();
-    if (play && play.id === DRAFT) playDraft(view() === 'partie' ? S.cell.sc : null);
+    const top = hist.undo[hist.undo.length - 1];
+    if (top && top.kind === 'copy') doUndo(); // sinon, autre chose a été fait depuis : ↶ reste là pour ça
   }
-  /** Confirmation avant de supprimer une chanson (et ses versions) de ce téléphone. */
-  function delSheet(s) {
+  /*
+   * Annuler / Rétablir (js/phonehist.js) : ↶ dans la barre du haut de tous les écrans de la chanson en cours, ↷ seulement
+   * après un ↶. Après chaque geste (toucher, fin de glissé, curseur lâché), un point d'arrêt garde l'état d'avant si la
+   * recette a changé. Doigt tenu sur ↶ : l'historique. Il repart à zéro à chaque chanson ouverte.
+   */
+  const H = SS.phoneHist;
+  const HIST_NAMES = {
+    mu: (id, r) => (P.playerInfo(id, r) || { label: id }).label,
+    sc: (id, r) => (P.sceneType(id, r) || { label: id }).label,
+    key: (r) => P.keyLabel(r),
+  };
+  let hist = H.create(null, HIST_NAMES);
+  function histReset() {
+    hist = H.create(S.recipe, HIST_NAMES);
+    S.recTook = false;
+    hideToast();
+    updateUR();
+  }
+  function urHtml() {
+    const u = hist.undo.length;
+    return `<button class="ph-urb" data-act="undo" aria-label="Annuler"${u ? '' : ' disabled'}>↶</button>${hist.redo.length ? '<button class="ph-urb" data-act="redo" aria-label="Rétablir">↷</button>' : ''}`;
+  }
+  function updateUR() {
+    const el = $('#phTop .ph-ur');
+    if (el) el.innerHTML = urHtml();
+  }
+  /** Ce que le geste a fait, pour l'historique (le libellé par défaut vient de ce qui a changé dans la recette). */
+  function histInfo(act) {
+    const v = view();
+    const r = S.recipe;
+    if (S.recTook) return { label: 'Prise enregistrée (●)' };
+    if (act === 'clear') return { label: 'Effacer' };
+    if (act === 'reset') return { label: 'Revenir au motif' };
+    if (act === 'len') return { label: 'Longueur de la piste' };
+    if (act === 'motif' && S.cell) {
+      const pl = P.partLabel(r, S.cell.mu, S.cell.sc);
+      return { label: pl.id === 'off' ? 'Ne joue pas' : `Motif : ${pl.name}` };
+    }
+    if ((act === 'vary' || act === 'varyok') && S.cell) return { label: `🎲 Varier : ${P.partLabel(r, S.cell.mu, S.cell.sc).name}` };
+    if (act === 'mxvary') return { label: '🎲 Varier la scène' };
+    if (act === 'brkset') return { label: 'Break' };
+    if (act === 'crash') return { label: 'Crash' };
+    if (act === 'copyok') return { label: 'Copie vers une autre scène', kind: 'copy', cell: S.copyFrom };
+    if (act === 'tempo' || act === 'tap' || act === 'slider') return { merge: 'tempo' };
+    if (act === 'rep') return { merge: 'rep', label: 'Répétitions' };
+    if (act === 'scbars') return { merge: 'bars', label: 'Mesures de la scène' };
+    if (act === 'chlen') return { label: 'Longueur des accords' };
+    if (act === 'tenue') return { label: 'Tenue' };
+    if (act === 'flanger' || act === 'flangerk') return { label: 'Flanger' };
+    if (v === 'partie' && S.tab === 'pas') return { label: 'Pas', group: 'pas' };
+    if (v === 'partie' && S.tab === 'jouer') return { label: 'Jouer' };
+    return {};
+  }
+  /** Point d'arrêt après un geste ; rien pendant une prise ● (elle compte pour une étape, quand elle s'arrête). */
+  function checkpoint(act) {
+    if (!S.recipe) {
+      if (hist.cur !== null) hist = H.create(null, HIST_NAMES);
+      return;
+    }
+    if (S.rec) {
+      S.recTook = S.recTook || hist.cur !== JSON.stringify(S.recipe);
+      return;
+    }
+    const info = histInfo(act);
+    S.recTook = false;
+    S.copyFrom = null;
+    if (H.mark(hist, S.recipe, info)) {
+      const top = hist.undo[hist.undo.length - 1];
+      if (top && info.kind) top.kind = info.kind;
+    }
+    updateUR();
+  }
+  /** Remet la recette d'une étape : l'écran ouvert reste, sauf s'il montre ce qui n'existe plus. */
+  function histApply(res, way) {
+    if (!res) return;
+    S.recipe = res.recipe;
+    P.useMeter(S.recipe);
+    S.padProj = null;
+    S.warm = null;
+    clearTimeout(relTimer);
+    const r = S.recipe;
+    const v = view();
+    if (v === 'partie' && way === 'undo' && res.entry.cell) S.cell = { ...res.entry.cell }; // copie annulée : retour sur la scène copiée
+    const has = (mu, sc) => P.players(r).some((m) => m.id === mu) && r.scenes.includes(sc);
+    if (v === 'partie' && !has(S.cell.mu, S.cell.sc)) history.replaceState(null, '', '#parties');
+    if (v === 'accords' && !r.scenes.includes(S.chSc)) history.replaceState(null, '', '#scenes');
+    if (S.scSel != null && S.scSel >= r.scenes.length) S.scSel = null;
+    if (S.muSel && !(r.mus[S.muSel] && r.mus[S.muSel].on)) S.muSel = null;
+    render();
+    const e = res.entry;
+    toast(`${way === 'undo' ? '↶' : '↷'} ${e.label} ${way === 'undo' ? 'annulé' : 'rétabli'}`, null, e.sub);
+    if (play && play.id === DRAFT) {
+      const vv = view();
+      playDraft(vv === 'partie' || vv === 'accords' ? loopSc() : play.scene || null);
+    }
+  }
+  const doUndo = () => histApply(H.undo(hist), 'undo');
+  const doRedo = () => histApply(H.redo(hist), 'redo');
+  /** Bulle en bas : un texte, un détail (Musicien · Scène) et, si act, un bouton « Annuler ». */
+  function toast(txt, act, sub = '') {
+    hideToast();
+    const el = document.createElement('div');
+    el.className = 'ph-toast';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<span class="ph-toastt">${esc(txt)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}${act ? `<button data-act="${act}">Annuler</button>` : ''}`;
+    document.body.appendChild(el);
+    S.toastT = setTimeout(() => el.remove(), act ? DEL_MS : 2500);
+  }
+  function hideToast() {
+    clearTimeout(S.toastT);
+    document.querySelectorAll('.ph-toast').forEach((x) => x.remove());
+  }
+  /** Doigt tenu sur ↶ : l'historique ; toucher une ligne y revient (les lignes grisées peuvent être rétablies). */
+  function histSheet() {
     closeSheet();
+    const rows = H.rows(hist);
+    if (!rows.length) return;
+    const ago = (t) => {
+      const m = Math.round((Date.now() - t) / 60000);
+      return m < 1 ? 'à l’instant' : `${m} min`;
+    };
+    const color = (mu) => (mu && P.playerInfo(mu, S.recipe) ? P.playerInfo(mu, S.recipe).color : 'var(--c-muted)');
+    const line = (x) => {
+      const label = x.group && x.n > 1 ? `${x.n} pas changés` : x.label;
+      const n = x.state === 'now' ? null : x.steps;
+      return `<button class="ph-hi ${x.state}"${n == null ? ' disabled' : ` data-act="histgo" data-n="${n}"`} style="--mc:${color(x.mu)}"><i></i><span class="t">${esc(label)}${x.sub ? `<small>${esc(x.sub)}</small>` : ''}</span><span class="w">${ago(x.at)}</span></button>`;
+    };
     const el = document.createElement('div');
     el.className = 'ph-veil';
-    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Supprimer"><h3>Supprimer « ${esc(s.title)} » ?</h3>
-      <div class="ph-meta">Elle disparaît de ce téléphone, avec ses versions. Exportez-la d’abord pour la garder.</div>
-      <button class="ph-next ph-danger" data-act="delok" data-id="${esc(s.id)}">Supprimer</button><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
+    el.innerHTML = `<div class="ph-sheet ph-hist" role="dialog" aria-label="Historique"><h3>Historique</h3><div class="ph-hilist">${rows.map(line).join('')}
+      <button class="ph-hi origin" data-act="histgo" data-n="${hist.undo.length}"${hist.undo.length ? '' : ' disabled'}><span class="t">Ouverture de la chanson</span></button></div></div>`;
     el.addEventListener('click', (e) => e.target === el && closeSheet());
     document.body.appendChild(el);
   }
-  async function remove(id) {
-    closeSheet();
-    if (play && play.id === id) stopPlay();
-    try {
-      await SS.store.remove(id);
-    } catch (e) {
-      console.warn('suppression', e);
+  let urHold = null;
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.ph-urb[data-act="undo"]');
+    if (!b) return;
+    clearTimeout(urHold);
+    urHold = setTimeout(() => {
+      urHold = 'held';
+      histSheet();
+    }, 500);
+  });
+  const urLift = () => urHold !== 'held' && clearTimeout(urHold);
+  document.addEventListener('pointerup', urLift);
+  document.addEventListener('pointercancel', urLift);
+  document.addEventListener('contextmenu', (e) => e.target.closest('.ph-urb') && e.preventDefault());
+  // le toucher qui a ouvert l'historique ne compte pas comme ↶
+  document.addEventListener('click', (e) => {
+    if (urHold === 'held' && e.target.closest('.ph-urb')) {
+      urHold = null;
+      e.stopImmediatePropagation();
+      e.preventDefault();
     }
-    const i = S.songs.findIndex((x) => x.id === id);
-    if (S.sel === id) S.sel = (S.songs[i + 1] || S.songs[i - 1] || {}).id || null; // la voisine est sélectionnée
-    await loadSongs();
+  }, true);
+
+  /*
+   * Supprimer une chanson : elle quitte la liste tout de suite, et une bulle propose « Annuler » pendant 6 s.
+   * Elle n'est vraiment effacée (avec ses versions) qu'à la fin de ce délai, ou quand on quitte la page.
+   */
+  const DEL_MS = 6000;
+  function delLater(s) {
+    delNow(); // une suppression précédente encore en attente part tout de suite
+    if (play && play.id === s.id) stopPlay();
+    const i = S.songs.findIndex((x) => x.id === s.id);
+    S.delPending = { id: s.id, sel: S.sel, timer: setTimeout(delNow, DEL_MS) };
+    if (S.sel === s.id) S.sel = (S.songs[i + 1] || S.songs[i - 1] || {}).id || null; // la voisine est sélectionnée
+    S.songs = S.songs.filter((x) => x.id !== s.id);
+    renderHome();
     renderFoot();
+    toast(`« ${s.title} » supprimée`, 'delundo');
   }
+  function delNow() {
+    const d = S.delPending;
+    if (!d) return;
+    clearTimeout(d.timer);
+    S.delPending = null;
+    SS.store.remove(d.id).catch((e) => console.warn('suppression', e));
+  }
+  function delUndo() {
+    const d = S.delPending;
+    hideToast();
+    if (!d) return;
+    clearTimeout(d.timer);
+    S.delPending = null;
+    S.sel = d.id;
+    loadSongs();
+  }
+  window.addEventListener('pagehide', delNow);
   function closeSheet() {
     if (S.exp) S.exp.abort(); // un calcul d'audio en cours s'arrête avec sa feuille
     S.exp = null;
@@ -1869,7 +2018,6 @@
     S.recipe = null;
     S.editId = null;
     S.mix = { mute: [], solo: [] };
-    S.vary = {}; // retours en arrière de Varier : oubliés avec la chanson
     S.cell = null;
     history.go(-(STEPS.length - STEPS.indexOf(S.entry))); // une entrée par étape depuis la première ouverte : retour à l'accueil
     await loadSongs();
@@ -2208,9 +2356,9 @@
       S.recipe = P.fresh();
       S.scSel = null;
       S.mix = { mute: [], solo: [] };
-      S.vary = {}; // retours en arrière de Varier : oubliés avec la chanson
       S.editId = null;
       S.entry = 'style';
+      histReset();
       return go('style');
     }
     if (act === 'edit' || act === 'editok') {
@@ -2222,8 +2370,8 @@
       S.scSel = null;
       S.entry = 'tempo';
       S.mix = { mute: [], solo: [] };
-      S.vary = {}; // retours en arrière de Varier : oubliés avec la chanson
       S.editId = s.id;
+      histReset();
       return go('tempo');
     }
     if (act === 'sheetno') return closeSheet();
@@ -2255,9 +2403,15 @@
     }
     if (act === 'del' && view() === 'home') {
       const s = S.songs.find((x) => x.id === b.dataset.id);
-      return s && delSheet(s);
+      return s && delLater(s);
     }
-    if (act === 'delok') return void remove(b.dataset.id);
+    if (act === 'delundo') return delUndo();
+    if (act === 'undo') return doUndo();
+    if (act === 'redo') return doRedo();
+    if (act === 'histgo') {
+      closeSheet();
+      return histApply(H.jump(hist, +b.dataset.n), +b.dataset.n > 0 ? 'undo' : 'redo');
+    }
     if (act === 'play') return play && play.id === b.dataset.id ? stopPlay() : startPlay(b.dataset.id);
     if (act === 'stop') return stopPlay();
     if (act === 'send') {
@@ -2314,7 +2468,6 @@
       S.recipe = P.fresh(b.dataset.id); // un autre style : la chanson repart de son modèle
       S.scSel = null;
       S.mix = { mute: [], solo: [] };
-      S.vary = {}; // retours en arrière de Varier : oubliés avec la chanson
       return go('tempo');
     }
     if (act === 'chords') {
@@ -2506,14 +2659,6 @@
       closeSheet();
       return vary(act === 'varyok');
     }
-    if (act === 'unvary') {
-      const { mu, sc } = S.cell;
-      const list = S.vary[varyKey(mu, sc)] || [];
-      if (!list.length) return;
-      P.restorePart(r, mu, sc, list.pop());
-      renderPart();
-      return playDraft(sc);
-    }
     if (act === 'mxvary') return varyScene(b.dataset.sc);
     if (act === 'brk') return breakSheet();
     if (act === 'brkset' || act === 'crash') {
@@ -2556,6 +2701,16 @@
     renderScenes();
     renderFoot();
   });
+
+  // points d'arrêt de l'historique, après les gestes (ces écouteurs passent après ceux des boutons)
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    const act = b ? b.dataset.act : '';
+    if (['undo', 'redo', 'histgo', 'copyundo', 'delundo'].includes(act)) return;
+    checkpoint(act);
+  });
+  document.addEventListener('change', (e) => checkpoint(e.target.id === 'phTempo' ? 'slider' : ''));
+  document.addEventListener('pointerup', () => setTimeout(() => checkpoint(''), 0));
 
   // un écran de création ouvert sans chanson en cours (rechargement de la page) : retour à l'accueil
   if (location.hash && view() === 'home') history.replaceState(null, '', location.pathname);
