@@ -485,3 +485,21 @@ button { cursor: pointer; }
 .ph-hi.now { background: var(--c-amber-bg); outline: 1px solid var(--c-amber); }
 .ph-hi.future { opacity: 0.45; }
 .ph-hi.origin { background: none; color: var(--c-muted); font-size: var(--fs-sm); padding: 6px 11px; }
+
+/* Jouer : clavier MIDI branché (bouton à côté de Pencher, feuille d'état) */
+.ph-midibtn { display: flex; align-items: center; gap: 6px; max-width: 46%; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel); color: var(--c-muted); padding: 6px 10px; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
+.ph-midibtn span { overflow: hidden; text-overflow: ellipsis; }
+.ph-midibtn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.ph-midibtn.on { background: var(--c-amber-bg); border-color: var(--c-amber); color: var(--c-amber); }
+.ph-midibtn.none { border-style: dashed; }
+.ph-midibtn .led { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--c-green); box-shadow: 0 0 6px var(--c-green); }
+.ph-pad { position: relative; }
+.ph-padkey { position: absolute; right: 8px; bottom: 6px; font-size: var(--fs-xs); font-weight: 600; opacity: .7; }
+.ph-midisheet h3 { display: flex; align-items: center; gap: 6px; }
+.ph-midirow { display: flex; align-items: center; width: 100%; background: var(--c-panel-2); border: 0; border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; color: var(--c-text); font-size: var(--fs-md); text-align: left; }
+.ph-midirow.dim { color: var(--c-muted); }
+.ph-midisw i { margin-left: auto; width: 38px; height: 22px; flex: none; border-radius: 11px; background: var(--c-line); position: relative; }
+.ph-midisw i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--c-text); }
+.ph-midisw i.on { background: var(--c-amber); }
+.ph-midisw i.on::after { left: auto; right: 3px; background: var(--c-amber-bg); }
+.ph-midisheet .ph-btns2 { grid-template-columns: 1fr; }

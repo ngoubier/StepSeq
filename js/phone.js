@@ -1083,11 +1083,11 @@
     if (t) SS.audio.preview(t, n, dur);
   }
   /** Pose la note n au pas i : Basse, une note par pas (la note d'avant s'arrête là) ; Clavier et Guitariste, ajoute ou retire (6 au plus). */
-  function putNote(list, i, n, { toggle = true } = {}) {
+  function putNote(list, i, n, { toggle = true, vel = null } = {}) {
     const kind = P.kindOf(S.cell.mu);
     const at = list.filter((x) => x[0] === i);
     const len0 = at.length ? at[0][1] : kind === 'bass' || kind === 'horns' || kind === 'solo' ? 2 : 4;
-    const vel0 = at.length ? at[0][3] : 0.75;
+    const vel0 = vel != null ? vel : at.length ? at[0][3] : 0.75; // clavier MIDI : la force de la touche
     if (kind === 'keys' || kind === 'guitar') {
       if (at.some((x) => x[2] === n)) return toggle ? list.filter((x) => !(x[0] === i && x[2] === n)) : list;
       if (at.length >= P.ABS_MAX[kind]) return list;
@@ -1098,10 +1098,10 @@
     return [...out, [i, Math.max(1, Math.min(len0, next - i)), n, vel0]];
   }
   /** Pad touché dans l'écran Pas : la note se pose sur le pas choisi ; à la Basse, le pas suivant est choisi. */
-  function tapKey(n) {
+  function tapKey(n, vel = null) {
     const kind = P.kindOf(S.cell.mu);
     previewNote(n, 0.45);
-    saveAbs(putNote(absNow(), S.pst, n));
+    saveAbs(putNote(absNow(), S.pst, n, { vel }));
     if ((kind === 'bass' || kind === 'horns' || kind === 'solo') && S.pst < LS() - 1) {
       S.pst++;
       S.page = Math.floor(S.pst / PG());
@@ -1114,7 +1114,7 @@
     const gauge = P.canBend(S.recipe, S.cell.mu) ? '<div class="ph-bendg"><span id="phBendG">Bend</span><div class="bar"><i id="phBendNow"></i></div></div>' : '';
     const ten = P.tenueOf(S.recipe, S.cell.mu);
     const tenue = `<div class="ph-tenue"><div class="ph-lbl" id="phTenueLbl">Tenue</div><div class="ph-seg">${P.TENUES.map(([k, l]) => `<button data-act="tenue" data-k="${k}" class="${ten === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
-    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chordrow"><div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${tiltBtnHtml()}</div>${tiltHtml()}${tenue}${gauge}
+    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chordrow"><div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${tiltBtnHtml()}${midiBtnHtml()}</div>${tiltHtml()}${tenue}${gauge}
       <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false })}${countHtml()}</div>
       <div class="ph-row">${recBtns()}<button class="ph-pedal${pedal.down || pedal.latch ? ' on' : ''}" data-pedal aria-pressed="${pedal.down || pedal.latch}">Pédale${pedal.latch ? ' ▼' : ''}</button><button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
   }
@@ -1261,21 +1261,29 @@
     e.preventDefault();
     const n = +b.dataset.kn;
     if (S.tab === 'pas') return tapKey(n);
-    // Jouer : la note part tout de suite et tient tant que le doigt reste posé (jeu en direct du moteur)
-    b.classList.add('hit');
+    if (P.canBend(S.recipe, S.cell.mu)) b.setPointerCapture && b.setPointerCapture(e.pointerId); // guitare électrique : le doigt qui monte pousse la corde
+    keyDown(e.pointerId, n, { b, y0: e.clientY });
+  });
+  /**
+   * Jouer : la note part tout de suite et tient tant que le doigt (ou la touche du clavier MIDI) reste posé (jeu en
+   * direct du moteur) ; avec ●, elle se pose sur le pas entendu. key : le doigt (pointerId) ou « midi:note ».
+   * vel : force de la touche MIDI (null au doigt : 0,8 entendu, force du pas gardée).
+   */
+  function keyDown(key, n, { b = null, y0 = 0, vel = null } = {}) {
+    if (b) b.classList.add('hit');
     keysAwake = Date.now();
     const t = noteTrack();
     SS.audio.ensureCtx();
-    const held = { b, t, n, h: t ? SS.audio.liveNoteOn(t, n, 0.8) : null, st: null, y0: e.clientY, bend: 0, top: 0 };
-    if (P.canBend(S.recipe, S.cell.mu)) b.setPointerCapture && b.setPointerCapture(e.pointerId); // guitare électrique : le doigt qui monte pousse la corde
-    liveKeys.set(e.pointerId, held);
-    if (!S.rec) return;
+    const held = { b, t, n, h: t ? SS.audio.liveNoteOn(t, n, vel == null ? 0.8 : vel) : null, st: null, y0, bend: 0, top: 0 };
+    liveKeys.set(key, held);
+    if (!S.rec) return held;
     const st = heardStep();
-    if (st == null) return;
+    if (st == null) return held;
     held.st = Math.round(st) % LS();
-    saveAbs(putNote(absNow(), held.st, n, { toggle: false }), { relaunch: false });
+    saveAbs(putNote(absNow(), held.st, n, { toggle: false, vel }), { relaunch: false });
     S.recDirty = true;
-  });
+    return held;
+  }
   /** Guitare électrique, Jouer : le doigt qui monte sur le pad tenu pousse la corde (40 px = 1 ton, 3 tons au plus). */
   document.addEventListener('pointermove', (e) => {
     const held = liveKeys.get(e.pointerId);
@@ -1333,11 +1341,12 @@
   document.addEventListener('pointercancel', pedalLift);
   /** Doigt levé : la note s'arrête ; en enregistrement, sa durée devient le temps tenu (en pas). */
   const liveKeys = new Map(); // doigt (pointerId) → note tenue
-  function liftKey(e) {
-    const held = liveKeys.get(e.pointerId);
+  const liftKey = (e) => liftHeld(e.pointerId);
+  function liftHeld(key) {
+    const held = liveKeys.get(key);
     if (!held) return;
-    liveKeys.delete(e.pointerId);
-    held.b.classList.remove('hit');
+    liveKeys.delete(key);
+    if (held.b && ![...liveKeys.values()].some((x) => x.b === held.b)) held.b.classList.remove('hit'); // le pad reste éclairé tant qu'une touche le tient
     if ($('#phBendNow')) $('#phBendNow').style.width = '0';
     if (held.t && held.h) {
       if (pedal.down || pedal.latch) pedal.notes.push(held); // pédale enfoncée : la note sonne jusqu'à ce qu'on la lâche
@@ -1363,6 +1372,182 @@
   document.addEventListener('pointerup', liftKey);
   document.addEventListener('pointercancel', liftKey);
 
+  /*
+   * Clavier MIDI branché (Jouer et Pas ; js/midiin.js, Chrome sur Android). Les touches jouent le musicien ouvert comme
+   * les doigts sur les pads, avec leur force ; la pédale de sustain (CC 64) tient le bouton Pédale ; pitch = bend
+   * (±1 ton, jusqu'à 3 tons vers le haut sur la guitare électrique), mod (CC 1) = vibrato : entendus, pas enregistrés
+   * (sauf le bend de la guitare électrique, comme au doigt). Batterie : carte General MIDI. Ailleurs, le clavier se tait.
+   * Allumé ou éteint d'une fois sur l'autre sur ce téléphone (localStorage), pas dans la chanson.
+   */
+  const MIDI_KEY = 'ss.phone.midi';
+  const MIDI_LAST = 'ss.phone.midi.last';
+  const MIDI_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="2"/><path d="M7 7v6M11 7v6M15 7v6M19 7v6M6 13h2M10 13h2M14 13h2"/></svg>';
+  const GM_KEY = { bd: 36, sd: 38, cp: 39, hh: 42, oh: 46 }; // la touche montrée sur chaque pad de batterie
+  const midi = { mod: 0, bend: 0, pedal: false };
+  const store = (k, v) => {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      localStorage.setItem(k, v);
+    } catch (e) {
+      /* stockage refusé : le réglage ne dure que le temps de la page */
+    }
+    return null;
+  };
+  const midiWanted = () => store(MIDI_KEY) !== '0';
+  /** Le clavier joue : accord donné, allumé, au moins un clavier branché. */
+  const midiLive = () => !!SS.midiIn && SS.midiIn.granted() && midiWanted() && SS.midiIn.inputs().length > 0;
+  /** Bouton MIDI de Jouer : absent sans Web MIDI (iPhone), éclairé avec le nom du clavier, en pointillé sans clavier. */
+  function midiBtnHtml() {
+    if (!SS.midiIn || !SS.midiIn.supported()) return '';
+    const names = SS.midiIn.inputs();
+    if (midiLive()) return `<button class="ph-midibtn on" data-act="midi" aria-label="Clavier MIDI : ${esc(names[0])}"><i class="led"></i><span>${esc(shortMidi(names[0]))}</span></button>`;
+    const none = SS.midiIn.granted() && midiWanted();
+    return `<button class="ph-midibtn${none ? ' none' : ''}" data-act="midi" aria-label="Clavier MIDI">${MIDI_ICON}MIDI</button>`;
+  }
+  /** Nom court d'un clavier (« Arturia MiniFreak » → « MiniFreak »). */
+  const shortMidi = (n) => String(n).replace(/^(Arturia|Novation|Akai|Roland|Korg|Yamaha|M-Audio|Native Instruments)\s+/i, '').replace(/\s+MIDI(\s+\d+)?$/i, '') || 'MIDI';
+  /** Le dernier clavier vu, pour la feuille quand il est débranché. */
+  function midiRemember() {
+    const names = SS.midiIn ? SS.midiIn.inputs() : [];
+    if (names.length) store(MIDI_LAST, names[0]);
+  }
+  function midiShow() {
+    if (SS.midiIn && !SS.midiIn.inputs().length) midiAllOff(); // clavier débranché : ses notes tenues s'arrêtent
+    if (keysMode() === 'drums' && S.tab === 'jouer' && !document.querySelector('.ph-veil')) renderPart(); // la touche sur les pads
+    else document.querySelectorAll('[data-act="midi"]').forEach((b) => (b.outerHTML = midiBtnHtml()));
+    midiRemember();
+    if (document.querySelector('.ph-midisheet')) midiSheet();
+  }
+  /** Premier toucher : Chrome demande l'accord ; ensuite, la feuille d'état. */
+  function midiTap() {
+    if (SS.midiIn.granted()) return midiSheet();
+    SS.midiIn.start(onMidi).then((ok) => {
+      if (!ok) return;
+      store(MIDI_KEY, '1');
+      midiRemember();
+      if (view() === 'partie') renderPart();
+    });
+  }
+  function midiSwitch() {
+    store(MIDI_KEY, midiWanted() ? '0' : '1');
+    midiAllOff();
+    if (view() === 'partie') renderPart();
+    midiSheet();
+  }
+  function midiSheet() {
+    closeSheet();
+    const names = SS.midiIn.inputs();
+    const last = store(MIDI_LAST);
+    const rows = names.length ? names.map((n) => `<div class="ph-midirow">${esc(n)}</div>`).join('') : `<div class="ph-midirow">Aucun clavier branché</div>${last ? `<div class="ph-midirow dim">Dernier clavier : ${esc(shortMidi(last))}</div>` : ''}`;
+    const on = midiWanted();
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    el.innerHTML = `<div class="ph-sheet ph-midisheet" role="dialog" aria-label="Clavier MIDI"><h3>Clavier MIDI</h3>${rows}
+      <button class="ph-midirow ph-midisw" data-act="midion" role="switch" aria-checked="${on}">Jouer avec le clavier<i class="${on ? 'on' : ''}"></i></button>
+      <div class="ph-btns2"><button class="ph-next" data-act="sheetno">OK</button></div></div>`;
+    el.addEventListener('click', (e) => e.target === el && closeSheet());
+    el.querySelector('h3').appendChild(SS.helpTip('Branchez un clavier MIDI en USB (Chrome sur Android). Ses touches jouent le musicien ouvert dans Jouer, avec leur force, et s’enregistrent avec ● ; dans Pas, elles posent la note sur le pas choisi. Pédale de sustain : comme le bouton Pédale. Pitch : la note monte ou descend ; mod : vibrato (entendus, pas enregistrés, sauf le bend de la guitare électrique). Batterie : la touche est écrite sur chaque pad. Le clavier joue aussi son propre son : baissez son volume ou passez-le en « Local Off ».', 'Clavier MIDI'));
+    document.body.appendChild(el);
+  }
+  /** Ce que fait le clavier de pads du musicien ouvert : notes (abs), batterie, ou rien (Nappe, section de Cuivres). */
+  function keysMode() {
+    const mu = S.cell && S.cell.mu;
+    if (!mu || view() !== 'partie' || S.tab === 'motifs') return null;
+    const kind = P.kindOf(mu);
+    if (kind === 'drums') return 'drums';
+    const solo = kind === 'solo' || (kind === 'horns' && P.hornOf(mu, S.recipe).solo);
+    return kind === 'bass' || kind === 'keys' || kind === 'guitar' || solo ? 'abs' : null;
+  }
+  /** Hauteur du pitch du clavier en demi-tons : ±2, la guitare électrique monte jusqu'à 3 tons (et ne descend pas). */
+  const midiSemis = () => (P.canBend(S.recipe, S.cell.mu) ? Math.max(0, midi.bend) * 6 : midi.bend * 2);
+  const midiHeld = () => [...liveKeys].filter(([k]) => typeof k === 'string').map(([, h]) => h);
+  /** Pitch et mod du moment sur une note qui vient de partir (sa voix arrive juste après). */
+  function midiExpress(held) {
+    if (!held || !held.h || (!midi.bend && !midi.mod)) return;
+    setTimeout(() => {
+      if (midi.bend) SS.audio.liveBend(held.h, midiSemis());
+      if (midi.mod) SS.audio.liveVibrato(held.h, midi.mod);
+    }, 40);
+  }
+  function midiAllOff() {
+    [...liveKeys.keys()].filter((k) => typeof k === 'string').forEach(liftHeld);
+    if (midi.pedal) {
+      midi.pedal = false;
+      pedalUp();
+    }
+  }
+  /** Un message du clavier (SS.midiIn.parse). */
+  function onMidi(m) {
+    if (!midiWanted()) return;
+    if (m.type === 'off') return midiOff(m);
+    const mode = keysMode();
+    if (m.type === 'on') {
+      if (!mode) return;
+      const vel = 0.2 + 0.8 * (m.vel / 127);
+      if (mode === 'drums') {
+        const lane = P.drumLanes(S.recipe, S.cell.mu).find(([, snd]) => snd === SS.midiIn.GM_DRUMS[m.note]);
+        if (!lane) return;
+        if (S.tab === 'jouer') hitPad(lane[0], document.querySelector(`[data-pad="${lane[0]}"]`), vel);
+        else previewPad(lane[0], null, vel); // Pas : la batterie s'écrit au doigt sur sa grille
+        return midiMark();
+      }
+      if (S.tab === 'pas') {
+        tapKey(m.note, vel);
+        return midiMark();
+      }
+      midiOff(m); // la même touche encore tenue (message perdu) : on la relâche d'abord
+      midiExpress(keyDown(midiId(m), m.note, { b: document.querySelector(`.ph-kbwrap.jouer [data-kn="${m.note}"]`), vel }));
+      return midiMark();
+    }
+    if (m.type === 'cc' && m.cc === 64) {
+      const down = m.val >= 64;
+      if (down === midi.pedal) return;
+      midi.pedal = down;
+      if (down) {
+        if (mode !== 'abs' || S.tab !== 'jouer') return void (midi.pedal = false);
+        pedal.down = true;
+        pedal.mu = S.cell.mu;
+        keysAwake = Date.now();
+        return pedalShow();
+      }
+      if (pedal.id == null) pedalUp(); // le pouce n'est pas sur le bouton Pédale de l'écran
+      return;
+    }
+    if (m.type === 'cc' && m.cc === 1) {
+      midi.mod = m.val / 127;
+      return [...midiHeld(), ...pedal.notes].forEach((h) => SS.audio.liveVibrato(h.h, midi.mod));
+    }
+    if (m.type === 'cc' && (m.cc === 123 || m.cc === 120)) return midiAllOff(); // toutes les notes coupées
+    if (m.type === 'bend') {
+      midi.bend = m.bend;
+      if (mode !== 'abs') return;
+      const semis = midiSemis();
+      midiHeld().forEach((held) => {
+        SS.audio.liveBend(held.h, semis);
+        if (P.canBend(S.recipe, S.cell.mu)) {
+          held.bend = semis;
+          held.top = Math.max(held.top, semis);
+        }
+      });
+      const g = $('#phBendNow');
+      if (g && P.canBend(S.recipe, S.cell.mu)) g.style.width = `${(Math.max(0, semis) / 6) * 100}%`;
+    }
+  }
+  /** Touche tenue : son canal et sa note (deux claviers, ou deux canaux, peuvent tenir la même note). */
+  const midiId = (m) => `midi:${m.ch}:${m.note}`;
+  function midiOff(m) {
+    if (liveKeys.has(midiId(m))) liftHeld(midiId(m));
+  }
+  /** Après une note du clavier : point d'arrêt de l'historique (comme après un toucher). */
+  function midiMark() {
+    setTimeout(() => checkpoint(''), 0);
+  }
+  if (SS.midiIn) {
+    SS.midiIn.onChange(midiShow);
+    // accord déjà donné une autre fois : le clavier se rebranche sans rien demander
+    if (store(MIDI_KEY) === '1') SS.midiIn.wasGranted().then((ok) => ok && SS.midiIn.start(onMidi).then(midiShow));
+  }
+
   /* ---------- Jouer : des pads au doigt ---------- */
   const PADS = {
     bass: P.BASS_ROWS.map((v) => [String(v), P.rowName(v)]),
@@ -1370,8 +1555,10 @@
   };
   function jouerHtml(m) {
     const chord = curChord();
-    const head = m.kind === 'drums' ? '' : `<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>`;
-    return `${m.kind === 'drums' ? lenHtml() + mapHtml(drumHas(cellEdit()), { pick: false }) : ''}${head}<div class="ph-pads ${m.kind}" style="--mc:${m.color}">${(m.kind === 'drums' ? P.drumLanes(S.recipe, S.cell.mu).map(([k, , name]) => [k, name]) : PADS[m.kind]).map(([id, name]) => `<button class="ph-pad" data-pad="${esc(id)}">${esc(name)}</button>`).join('')}${countHtml()}</div>
+    const mb = m.kind === 'drums' ? midiBtnHtml() : '';
+    const head = m.kind === 'drums' ? (mb ? `<div class="ph-chordrow"><div class="ph-chord"></div>${mb}</div>` : '') : `<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>`;
+    const key = (snd) => (midiLive() && GM_KEY[snd] != null ? `<small class="ph-padkey">${esc(SS.noteNameFr(GM_KEY[snd]))}</small>` : ''); // touche du clavier MIDI
+    return `${m.kind === 'drums' ? lenHtml() + mapHtml(drumHas(cellEdit()), { pick: false }) : ''}${head}<div class="ph-pads ${m.kind}" style="--mc:${m.color}">${(m.kind === 'drums' ? P.drumLanes(S.recipe, S.cell.mu).map(([k, snd, name]) => [k, name, snd]) : PADS[m.kind]).map(([id, name, snd]) => `<button class="ph-pad" data-pad="${esc(id)}">${esc(name)}${key(snd)}</button>`).join('')}${countHtml()}</div>
       <div class="ph-row">${recBtns()}<button class="ph-more" data-act="clear">Effacer</button></div>`;
   }
   /** Pas de la scène qu'on entend (depuis son début, en boucle), ou null si rien ne joue. */
@@ -1446,7 +1633,7 @@
   }
   const DRUM_SND = Object.fromEntries(P.DRUM_LANES.map(([k, snd]) => [k, snd]));
   /** Fait entendre un pad : un coup de batterie, une note de basse ou un accord du clavier sur l'accord du pas. */
-  function previewPad(id, step = null) {
+  function previewPad(id, step = null, vel = null) {
     const { sc } = S.cell;
     const mu = P.kindOf(S.cell.mu);
     const tracks = padTracks();
@@ -1454,6 +1641,7 @@
     quietLater();
     if (mu === 'drums') {
       const t = tracks.find((x) => x.type === 'drum' && x.band && x.band.key === 'drums:' + DRUM_SND[id]);
+      if (t && vel != null) return SS.audio.liveNoteOn(t, null, vel); // clavier MIDI : la force de la touche
       return t && SS.audio.preview(t, null);
     }
     const chord = step == null ? curChord() : P.chordAt(S.recipe, sc, step);
@@ -1479,10 +1667,12 @@
     }, 4000);
   }
   /** Pad touché : il sonne, et avec ● il est posé sur le pas le plus proche de ce qu'on entend. */
-  function hitPad(id, el) {
-    el.classList.add('hit');
-    setTimeout(() => el.classList.remove('hit'), 120);
-    previewPad(id);
+  function hitPad(id, el, vel = null) {
+    if (el) {
+      el.classList.add('hit');
+      setTimeout(() => el.classList.remove('hit'), 120);
+    }
+    previewPad(id, null, vel);
     if (!S.rec) return;
     const st = heardStep();
     if (st == null) return;
@@ -2634,6 +2824,8 @@
       return renderPart();
     }
     if (act === 'tilt') return tiltToggle();
+    if (act === 'midi') return midiTap();
+    if (act === 'midion') return midiSwitch();
     if (act === 'tiltk') {
       tiltReset(); // l'autre effet repart de zéro
       P.setTilt(S.recipe, S.cell.mu, b.dataset.k);

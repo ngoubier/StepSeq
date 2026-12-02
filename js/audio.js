@@ -1909,14 +1909,17 @@ SS.audio = (() => {
       }
     });
   }
-  /** Jeu en direct : la note tenue est poussée de semis demi-tons (0 : relâchée, 6 au plus, soit 3 tons), en un éclair. */
+  /**
+   * Jeu en direct : la note tenue est poussée de semis demi-tons (0 : relâchée, 6 au plus, soit 3 tons ; négatif : elle
+   * descend, pitch d'un clavier MIDI), en un éclair.
+   */
   function liveBend(h, semis) {
     const v = h && h.voice;
     if (!ctx || !v || !v.alive || !v.detunes) return;
     const now = ctx.currentTime;
     v.detunes.forEach(({ param, offset }) => {
       param.cancelScheduledValues(now);
-      param.setTargetAtTime(offset + Math.max(0, Math.min(6, semis)) * 100, now, 0.015);
+      param.setTargetAtTime(offset + Math.max(-6, Math.min(6, semis || 0)) * 100, now, 0.015);
     });
   }
 
