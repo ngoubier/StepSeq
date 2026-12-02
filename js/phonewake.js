@@ -8,12 +8,15 @@
   let want = false;
   let lock = null;
   let asking = false;
+  let again = false; // la page est revenue pendant une demande : redemander si elle échoue
 
   async function grab() {
     const nav = typeof navigator !== 'undefined' ? navigator : null;
-    if (!want || lock || asking || !nav || !nav.wakeLock) return;
+    if (asking) return void (again = true);
+    if (!want || lock || !nav || !nav.wakeLock) return;
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
     asking = true;
+    again = false;
     try {
       const l = await nav.wakeLock.request('screen');
       if (!want) l.release().catch(() => {});
@@ -26,6 +29,7 @@
     } finally {
       asking = false;
     }
+    if (again) return grab();
   }
 
   /** hold(true) pendant l'écoute, hold(false) à l'arrêt. */

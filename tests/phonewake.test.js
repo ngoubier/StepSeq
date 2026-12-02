@@ -42,3 +42,16 @@ test("redemandé au retour sur la page si l'écoute continue, pas après l'arrê
   assert.equal(asked, n);
   assert.equal(W.held(), false);
 });
+
+test("une demande refusée pendant que la page se cachait est refaite au retour sur la page", async () => {
+  const req = navigator.wakeLock.request;
+  let fail;
+  navigator.wakeLock.request = () => new Promise((_, rej) => (fail = rej));
+  const p = W.hold(true);
+  navigator.wakeLock.request = req;
+  listeners.visibilitychange(); // retour sur la page pendant la demande
+  fail(new Error('page cachée'));
+  await p;
+  assert.equal(W.held(), true);
+  W.hold(false);
+});
