@@ -827,3 +827,30 @@ test('Flanger de la Nappe par scène : une piste « · Flanger » qui joue dans 
   P.setFlanger(r, 'pad', 'chorus', null);
   assert.equal(r.flanger, undefined);
 });
+
+test('copier la partie d’un musicien vers une autre scène : copie indépendante, modèle nommé, annulable', () => {
+  const r = { ...P.fresh(), scenes: ['intro', 'verse', 'chorus', 'outro'] };
+  // une partie retouchée sur 2 mesures, copiée vers le refrain et la fin
+  P.setPart(r, 'bass', 'verse', P.motifs('bass', r)[1]);
+  P.setLoop(r, 'bass', 'verse', 2);
+  const undo = P.copyPart(r, 'bass', 'verse', ['chorus', 'outro', 'verse']);
+  assert.deepEqual(Object.keys(undo), ['chorus', 'outro']);
+  assert.deepEqual(P.editOf(r, 'bass', 'chorus'), P.editOf(r, 'bass', 'verse'));
+  assert.equal(P.partLabel(r, 'bass', 'chorus').id, P.motifs('bass', r)[1]);
+  P.editOf(r, 'bass', 'chorus').abs.push([3, 1, 40, 0.8]);
+  assert.notDeepEqual(P.editOf(r, 'bass', 'chorus'), P.editOf(r, 'bass', 'verse'), 'pas de lien entre les deux');
+  P.undoCopy(r, 'bass', undo);
+  assert.equal(P.editOf(r, 'bass', 'chorus'), null);
+  assert.equal(P.partLabel(r, 'bass', 'chorus').id, null);
+  // le modèle d'une scène arrive nommé dans l'autre ; « Ne joue pas » aussi
+  const plan = P.planPart('keys', 'chorus', r).id;
+  P.copyPart(r, 'keys', 'chorus', 'intro');
+  assert.equal(P.partLabel(r, 'keys', 'intro').id, plan === P.planPart('keys', 'intro', r).id ? null : plan);
+  P.setPart(r, 'drums', 'outro', 'off');
+  P.copyPart(r, 'drums', 'outro', 'verse');
+  assert.equal(P.partLabel(r, 'drums', 'verse').plays, false);
+  // la batterie du modèle (sans motif écrit) arrive comme partie écrite
+  P.copyPart(r, 'drums', 'chorus', 'intro');
+  assert.ok(P.partLabel(r, 'drums', 'intro').plays);
+  assert.equal(P.clean(r).edits.chorus, undefined, 'la scène copiée ne change pas');
+});
