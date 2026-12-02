@@ -43,6 +43,8 @@
     page: 0, // page de l'écran Pas : 0 (pas 1–8), 1 (pas 9–16)… (6 pas par page hors 4/4)
     rec: false, // ● Jouer : enregistrement en cours
     recDirty: false, // des notes ont été enregistrées depuis le début de la boucle
+    counting: false, // ● touché : la mesure de décompte passe, la prise n'a pas commencé
+    clic: clicSaved(), // Clic (métronome) de Jouer : retenu sur ce téléphone, pas dans la chanson
     padProj: null, // chanson qui donne le son des pads quand rien ne joue
     entry: 'style', // première étape ouverte : style (nouvelle chanson) ou tempo (chanson modifiée)
     chSc: null, // type de scène ouvert à l'écran Accords (#accords)
@@ -67,12 +69,21 @@
   }
   window.addEventListener('popstate', render);
 
+  /** Clic allumé ou éteint, d'une fois sur l'autre (allumé la première fois). */
+  function clicSaved() {
+    try {
+      return localStorage.getItem('ss.phone.clic') !== '0';
+    } catch (e) {
+      return true;
+    }
+  }
   function render() {
     const v = view();
     if (S.recipe) P.useMeter(S.recipe); // la mesure de la chanson en cours (pas par mesure de l'écran Pas, motifs)
     if (play && play.id === DRAFT && v !== 'parties' && v !== 'mix' && v !== 'partie' && v !== 'accords') stopPlay(); // écoute de la chanson en cours : on la quitte
     if (v !== 'partie') {
       S.rec = false;
+      S.counting = false;
       pedalUp(true);
       tiltOff();
     }
@@ -709,7 +720,7 @@
     }
     const tip = S.tab === 'pas'
       ? (solo ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Choisissez un pas, puis touchez une note : elle tient jusqu’à la suivante. Les notes restent celles que vous tapez.` : m.kind === 'bass' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.`   : m.kind === 'guitar' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Choisissez un pas, puis touchez des notes : une seule pour une ligne ou un solo, plusieurs pour un accord (6 au plus). Les notes restent celles que vous tapez, même là où le motif était un solo.` : m.kind === 'keys' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.` : `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.`)
-      : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● la scène tourne en boucle et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat.' : '';
+      : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● une mesure de décompte passe (« 1, 2, 3, 4 »), puis la scène tourne en boucle depuis son début et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat (pendant le décompte, ● l’annule). Le bouton métronome allume ou éteint le clic pendant que la scène tourne ; il ne s’entend que sur le téléphone.' : '';
     if (tip) $('#phTip').appendChild(SS.helpTip(tip, S.tab === 'pas' ? 'Pas' : 'Jouer'));
     if ($('#phLenLbl')) $('#phLenLbl').appendChild(SS.helpTip('Le nombre de mesures de la piste, parmi ceux qui tombent juste dans la scène : la piste se répète jusqu’à la fin de la scène. Rallonger recopie ce qui est écrit ; raccourcir garde les mesures en trop, qui reviennent si on rallonge. En dessous, une case par mesure, coupée en pages (pas 1–8 et 9–16 en 4/4, un temps de 6 pas en 6/8 et 12/8) : touchez-en une pour l’ouvrir.', 'Longueur'));
     if ($('#phBendLbl')) $('#phBendLbl').appendChild(SS.helpTip('La corde poussée pendant que la note sonne : elle monte d’un demi-ton à trois tons après l’attaque. « Monte et revient » la fait redescendre sur la fin ; « Vibrato » la fait onduler. La note écrite est celle de départ.', 'Bend'));
@@ -1104,9 +1115,20 @@
     const ten = P.tenueOf(S.recipe, S.cell.mu);
     const tenue = `<div class="ph-tenue"><div class="ph-lbl" id="phTenueLbl">Tenue</div><div class="ph-seg">${P.TENUES.map(([k, l]) => `<button data-act="tenue" data-k="${k}" class="${ten === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
     return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chordrow"><div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${tiltBtnHtml()}</div>${tiltHtml()}${tenue}${gauge}
-      <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false })}</div>
-      <div class="ph-row"><button class="ph-rec${S.rec ? ' on' : ''}" data-act="rec" aria-label="${S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer'}">●</button><button class="ph-pedal${pedal.down || pedal.latch ? ' on' : ''}" data-pedal aria-pressed="${pedal.down || pedal.latch}">Pédale${pedal.latch ? ' ▼' : ''}</button><button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
+      <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false })}${countHtml()}</div>
+      <div class="ph-row">${recBtns()}<button class="ph-pedal${pedal.down || pedal.latch ? ' on' : ''}" data-pedal aria-pressed="${pedal.down || pedal.latch}">Pédale${pedal.latch ? ' ▼' : ''}</button><button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
   }
+  /*
+   * ● et Clic de Jouer. Pendant le décompte, ● montre le chiffre du temps (et l'arrête si on le touche) ; le Clic
+   * s'éclaire à chaque tic (js/phoneclick.js).
+   */
+  const CLIC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8l-2.5-17h-3z"/><path d="M12 15l5-8"/></svg>';
+  function recBtns() {
+    const lab = S.counting ? 'Arrêter le décompte' : S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer';
+    return `<button class="ph-rec${S.rec && !S.counting ? ' on' : ''}${S.counting ? ' cnt' : ''}" data-act="rec" aria-label="${lab}" id="phRec">${S.counting ? countNow() : '●'}</button><button class="ph-clic${S.clic ? ' on' : ''}" data-act="clic" id="phClic" aria-pressed="${S.clic}" aria-label="Clic">${CLIC_ICON}</button>`;
+  }
+  /** Surimpression du décompte sur les pads. */
+  const countHtml = () => `<div class="ph-count" id="phCount"${S.counting ? '' : ' hidden'}><b id="phCountN">${S.counting ? countNow() : ''}</b></div>`;
   /*
    * Pencher le téléphone (Jouer) : un effet par musicien (P.tiltOf), Filtre en penchant vers soi ou au loin, Vibrato
    * à gauche ou à droite (js/phonetilt.js). Le geste s'entend pendant qu'on joue, il n'est pas enregistré.
@@ -1349,18 +1371,60 @@
   function jouerHtml(m) {
     const chord = curChord();
     const head = m.kind === 'drums' ? '' : `<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>`;
-    return `${m.kind === 'drums' ? lenHtml() + mapHtml(drumHas(cellEdit()), { pick: false }) : ''}${head}<div class="ph-pads ${m.kind}" style="--mc:${m.color}">${(m.kind === 'drums' ? P.drumLanes(S.recipe, S.cell.mu).map(([k, , name]) => [k, name]) : PADS[m.kind]).map(([id, name]) => `<button class="ph-pad" data-pad="${esc(id)}">${esc(name)}</button>`).join('')}</div>
-      <div class="ph-row"><button class="ph-rec${S.rec ? ' on' : ''}" data-act="rec" aria-label="${S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer'}">●</button><button class="ph-more" data-act="clear">Effacer</button></div>`;
+    return `${m.kind === 'drums' ? lenHtml() + mapHtml(drumHas(cellEdit()), { pick: false }) : ''}${head}<div class="ph-pads ${m.kind}" style="--mc:${m.color}">${(m.kind === 'drums' ? P.drumLanes(S.recipe, S.cell.mu).map(([k, , name]) => [k, name]) : PADS[m.kind]).map(([id, name]) => `<button class="ph-pad" data-pad="${esc(id)}">${esc(name)}</button>`).join('')}${countHtml()}</div>
+      <div class="ph-row">${recBtns()}<button class="ph-more" data-act="clear">Effacer</button></div>`;
   }
   /** Pas de la scène qu'on entend (depuis son début, en boucle), ou null si rien ne joue. */
   function heardStep() {
     if (!play || play.id !== DRAFT || play.calc != null) return null;
     const ps = play.live ? null : player().pos();
     const st = play.live ? (SS.audio.isPlaying() ? SS.audio.stepAt(SS.audio.heardTime()) : null) : ps && ps.step;
+    if (st == null && !play.live && play.scene) return beforeOne() <= 0.5 ? 0 : null; // juste avant le 1 du décompte : posé sur le 1
     if (st == null || !play.proj) return null;
     const sc = play.proj.scenes.find((x) => x.id === play.scene);
     const len = (sc ? sc.bars : 4) * P.STEPS;
     return ((st % len) + len) % len;
+  }
+  /** Pas qui restent avant d'entendre le pas 0 de la scène (décompte), Infinity si rien n'est prévu. */
+  function beforeOne() {
+    const c = play && play.id === DRAFT && !play.live ? player().clock() : null;
+    if (!c || !(c.step > 0)) return Infinity;
+    const left = (c.when - (player().ctx.currentTime - c.lat)) / c.step;
+    return left > 0 ? left : Infinity;
+  }
+  /** Chiffre du décompte entendu (1, 2, 3, 4 ; en ternaire, le temps de la croche), « · » pendant le calcul. */
+  function countNow() {
+    const left = beforeOne();
+    if (left === Infinity) return '·';
+    const pt = SS.phoneClick.pattern(P.meterOf(S.recipe));
+    const k = pt.ticks - Math.ceil(left / pt.every); // tic entendu : 0 … ticks-1
+    return k < 0 ? '·' : SS.phoneClick.countLabel(P.meterOf(S.recipe), k);
+  }
+  /** Décompte : chiffre sur les pads et dans ●, Clic éclairé à chaque tic ; au 1, la prise commence. */
+  let clicFlash = -1;
+  function countTick() {
+    const btn = $('#phClic');
+    const c = play && play.id === DRAFT && !play.live && play.scene ? player().clock() : null;
+    if (btn && c && c.step > 0) {
+      const pt = SS.phoneClick.pattern(P.meterOf(S.recipe));
+      const pos = (player().ctx.currentTime - c.lat - c.when) / (c.step * pt.every); // tics depuis le 1
+      const k = Math.floor(pos);
+      const lit = pos - k < 0.35 && (S.counting ? pos >= -pt.ticks && pos < 0 : S.clic && S.tab === 'jouer');
+      if (lit !== btn.classList.contains('beat') || (lit && k !== clicFlash)) {
+        btn.classList.toggle('beat', lit);
+        btn.classList.toggle('one', lit && ((k % pt.ticks) + pt.ticks) % pt.ticks === 0);
+        clicFlash = k;
+      }
+    }
+    if (!S.counting) return;
+    if (c && beforeOne() === Infinity) {
+      S.counting = false; // le 1 : la prise commence
+      renderPlayer();
+      return renderPart();
+    }
+    const n = countNow();
+    if ($('#phCountN') && $('#phCountN').textContent !== n) $('#phCountN').textContent = n;
+    if ($('#phRec') && $('#phRec').textContent !== n) $('#phRec').textContent = n;
   }
   /** Accord en cours : celui qu'on entend, sinon le premier de la scène. */
   function curChord() {
@@ -1448,6 +1512,7 @@
     let lastChordStep = -2;
     const tick = () => {
       if (!on()) return;
+      countTick();
       const st = heardStep();
       if (view() === 'accords') {
         const lens = P.chordGrid(S.recipe, S.chSc).map((c) => c.len);
@@ -1633,7 +1698,7 @@
     if (v === 'parties' || v === 'mix') return renderFoot();
     if (v === 'partie' || v === 'accords') {
       const on = !!play;
-      $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc(), S.recipe).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
+      $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc(), S.recipe).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : S.counting ? '<div class="ph-meta">Décompte…</div>' : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
       return;
     }
     if (STEPS.includes(v)) return;
@@ -2229,6 +2294,8 @@
   const player = () => pl || (pl = SS.phonePlayer.create());
   function stopPlay() {
     S.rec = false;
+    S.counting = false;
+    if (metro) metro.stop();
     if (!play) return;
     if (play.ctrl) play.ctrl.abort();
     player().stop();
@@ -2237,11 +2304,25 @@
     if (SS.phoneWake) SS.phoneWake.hold(false);
     render();
   }
-  async function startPlay(id, built = null, scene = null) {
+  /*
+   * Clic (js/phoneclick.js) : il suit la scène en boucle de Jouer. Les tics d'avant le 1 (k < 0) sont ceux du décompte ;
+   * ensuite il sonne si le Clic est allumé et qu'on est dans Jouer.
+   */
+  let metro = null;
+  function startClic(me) {
+    metro = metro || SS.phoneClick.create(player().ctx);
+    const pt = () => SS.phoneClick.pattern(P.meterOf(S.recipe));
+    metro.run(
+      () => (play === me ? player().clock() : null),
+      (k) => (k < 0 ? me.count && k >= -pt().ticks : S.clic && view() === 'partie' && S.tab === 'jouer'),
+      () => P.meterOf(S.recipe)
+    );
+  }
+  async function startPlay(id, built = null, scene = null, { count = false } = {}) {
     stopPlay();
     const s = S.songs.find((x) => x.id === id);
     const sec = built && scene ? (built.scenes.find((x) => x.id === scene) || {}).sec : null; // type de la scène en boucle
-    const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: 0, scene, sec, calc: 0, ctrl: new AbortController(), live: false });
+    const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: 0, scene, sec, calc: 0, ctrl: new AbortController(), live: false, count });
     player().resume(); // dans le geste de l'utilisateur (politique autoplay)
     if (SS.phoneWake) SS.phoneWake.hold(true); // écran allumé pendant l'écoute
     render();
@@ -2270,7 +2351,9 @@
       if (started || play !== me || me.ctrl.signal.aborted) return;
       started = true;
       me.calc = null;
-      player().play(backing, { blocks: scene ? 0 : proj.song.length, onBlock, onEnd });
+      const stepSec = backing.timeOf(0, 0, 1) - backing.timeOf(0, 0, 0);
+      player().play(backing, { blocks: scene ? 0 : proj.song.length, onBlock, onEnd, lead: count && scene ? stepSec * P.STEPS : 0 }); // décompte : une mesure de silence (et de tics)
+      if (scene) startClic(me);
       renderPlayer();
     };
     // calcul impossible : lecture en direct par le moteur complet (comme avant)
@@ -2278,6 +2361,10 @@
       started = true;
       me.calc = null;
       me.live = true;
+      if (S.counting) {
+        S.counting = false; // lecture en direct : pas de décompte, la prise commence tout de suite
+        if (view() === 'partie') renderPart();
+      }
       const opts = scene ? {} : { song: { index: 0, onBlock: (i) => proj.song[i] && proj.song[i].scene !== proj.current && SS.loadScene(proj, proj.song[i].scene, { commit: false }), onBlockVisible: onBlock, onEnd } };
       SS.audio.start(() => proj, () => {}, opts);
       renderPlayer();
@@ -2321,11 +2408,11 @@
     play.passage = sc;
     if (view() === 'partie') renderPart();
   }
-  function playDraft(sceneType) {
+  function playDraft(sceneType, opts) {
     const proj = P.listenMix(P.build(S.recipe, { id: 'telephone', title: 'Écoute' }), S.mix);
     if (!proj) return;
     const sc = sceneType ? proj.scenes.find((x) => x.sec === sceneType) : null;
-    startPlay(DRAFT, proj, sc ? sc.id : null);
+    startPlay(DRAFT, proj, sc ? sc.id : null, opts);
   }
 
   /* ---------- Gestes ---------- */
@@ -2615,14 +2702,28 @@
       return renderPart();
     }
     if (act === 'rec') {
+      if (S.counting) {
+        stopPlay(); // ● pendant le décompte : on s'arrête là, rien n'est posé
+        return renderPart();
+      }
       if (S.rec) {
         S.rec = false;
         if (S.recDirty) playDraft(S.cell.sc); // la boucle reprend avec ce qui a été joué
         return renderPart();
       }
-      if (!(play && play.id === DRAFT && play.scene)) playDraft(S.cell.sc);
-      S.rec = true;
+      playDraft(S.cell.sc, { count: true }); // la scène repart de son début après une mesure de décompte
+      S.rec = !!play;
+      S.counting = !!play;
       S.recDirty = false;
+      return renderPart();
+    }
+    if (act === 'clic') {
+      S.clic = !S.clic;
+      try {
+        localStorage.setItem('ss.phone.clic', S.clic ? '1' : '0');
+      } catch (err) {
+        /* stockage indisponible : le Clic vaut pour cette visite */
+      }
       return renderPart();
     }
     if (act === 'mxms') {

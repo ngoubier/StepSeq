@@ -9,6 +9,8 @@
  *   pl.fed()                                     // un nouveau morceau du rendu est arrivé
  *   pl.pos()                                     // { sec, block, step } entendus, ou null ; pl.stop()
  *   pl.layers(back, stem)                        // scène en boucle, téléphone penché : le musicien à part (tone, vib)
+ *   pl.play(backing, { lead })                   // lead : secondes de silence avant le départ (décompte de ●)
+ *   pl.clock()                                   // { when, step, lat } : heure du pas 0, durée d'un pas, latence
  *
  * Un morceau qui arrive en retard ne fait pas sauter la musique : la lecture l'attend (petit silence) puis reprend là où
  * elle en était.
@@ -95,13 +97,13 @@ SS.phonePlayer = (() => {
     }
 
     /** Joue un backing (js/prelisten.js) depuis son début. blocks : nombre de blocs de la chanson (0 : scène en boucle). */
-    function play(b, { blocks = 0, onBlock = null, onEnd = null } = {}) {
+    function play(b, { blocks = 0, onBlock = null, onEnd = null, lead = 0 } = {}) {
       stop();
       if (ctx.state === 'suspended') ctx.resume();
       const gain = ctx.createGain();
       gain.connect(ctx.destination);
       const offset = b.timeOf(0, 0, 0);
-      const p = (cur = { b, gain, srcs: [], next: 0, when: ctx.currentTime + LEAD, offset, looped: false, blocks, onBlock, onEnd, block: 0 });
+      const p = (cur = { b, gain, srcs: [], next: 0, when: ctx.currentTime + LEAD + Math.max(0, lead), offset, looped: false, blocks, onBlock, onEnd, block: 0 });
       if (b.buffer && !b.chunks) b.chunks = [{ start: 0, buf: b.buffer }]; // déjà calculé (cache) : un seul morceau
       feed(p);
       // bloc entendu (frise) et fin de la chanson
@@ -192,8 +194,16 @@ SS.phonePlayer = (() => {
       };
     }
 
+    /** Heure (contexte audio) où sort le pas 0 de la lecture, durée d'un pas (s) et latence de sortie ; null à l'arrêt. */
+    function clock() {
+      const p = cur;
+      if (!p) return null;
+      return { when: p.when, step: p.b.timeOf(0, 0, 1) - p.offset, lat: ctx.outputLatency || ctx.baseLatency || 0 };
+    }
+
     return {
       ctx,
+      clock,
       layers,
       play,
       stop,

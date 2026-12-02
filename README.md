@@ -73,6 +73,12 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   retouche ; **Effacer**, **Revenir au motif**) et **Jouer** (de grands pads qui sonnent au doigt sur l'accord en cours ;
   **●** fait tourner la scène et pose ce que l'on joue sur le pas le plus proche). Une partie retouchée est marquée ✎ dans
   le tableau ; la batterie retouchée voyage avec la chanson.
+- **Décompte et Clic** (Jouer) : ● lance d'abord une mesure de décompte (« 1, 2, 3, 4 » ; 3 tics en 3/4, 6 croches en 6/8,
+  12 en 12/8, le temps plus marqué), le chiffre en grand sur les pads et dans ●, puis la scène repart de son début et la
+  prise commence ; un coup joué juste avant le 1 est posé sur le 1, ● pendant le décompte l'annule. Le bouton métronome à
+  côté de ● allume le **Clic** pendant que la scène tourne dans Jouer (retenu sur le téléphone, jamais dans la chanson ni
+  l'export). Le décompte n'ajoute aucune étape à Annuler. Tics joués dans le contexte du lecteur (`js/phoneclick.js`,
+  `clock()` et `lead` de js/phoneplayer.js).
 - **Basse et Clavier : clavier de pads** (à la façon du Novation Circuit Tracks). Dans **Pas**, on choisit un pas en haut
   puis on touche une note sur deux rangées de 8 pads : deux octaves de la gamme de la chanson, la tonique en violet,
   l'octave affichée (Do2) avec ‹ › pour monter ou descendre. La Basse joue une note par pas et passe au pas suivant ; le
