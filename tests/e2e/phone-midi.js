@@ -89,6 +89,12 @@ const FAKE = () => {
   await page.evaluate(() => window.__midi([0x90, 30, 40]));
   ok((await page.evaluate(() => window.__on))[1][1] < 0.5, 'touche douce : note douce (même hors des pads)');
   await page.evaluate(() => window.__midi([0x80, 30, 0]));
+  // même note sur deux canaux : relâcher l'une ne coupe pas l'autre
+  const held = () => page.evaluate(() => document.querySelectorAll('.ph-kbwrap.jouer [data-kn].hit').length);
+  await page.evaluate((n) => (window.__midi([0x90, n, 90]), window.__midi([0x91, n, 90]), window.__midi([0x80, n, 0])), +pad);
+  ok((await page.evaluate(() => window.__on.length)) === 4 && (await held()) === 1, 'même note sur deux canaux : la 2e tient encore');
+  await page.evaluate((n) => window.__midi([0x81, n, 0]), +pad);
+  ok((await held()) === 0, 'relâchée sur son canal');
 
   // Pas : la note se pose sur le pas choisi, avec sa force
   await page.click('[data-act="tab"][data-tab="pas"]');
@@ -113,8 +119,17 @@ const FAKE = () => {
   ok((await page.evaluate(() => window.__drum))[0] === 'drums:sd', 'Ré2 (note 38) joue la caisse claire');
   await shot(page, '2-batterie.png');
 
-  // débranché : bouton en pointillé, feuille d'état
+  // débranché : bouton en pointillé, feuille d'état ; une note tenue s'arrête
+  await page.evaluate(() => {
+    window.__offs = 0;
+    const f = SS.audio.liveNoteOff;
+    SS.audio.liveNoteOff = (t, h) => (window.__offs++, f(t, h));
+  });
+  await page.goBack();
+  await cell(page, 'bass');
+  await page.evaluate(() => window.__midi([0x90, 48, 100]));
   await page.evaluate(() => window.__unplug());
+  ok((await page.evaluate(() => window.__offs)) === 1, 'débranché pendant une note tenue : la note s’arrête');
   await page.waitForSelector('.ph-midibtn.none');
   ok(true, 'clavier débranché : bouton en pointillé');
   await page.click('[data-act="midi"]');

@@ -1346,7 +1346,7 @@
     const held = liveKeys.get(key);
     if (!held) return;
     liveKeys.delete(key);
-    if (held.b) held.b.classList.remove('hit');
+    if (held.b && ![...liveKeys.values()].some((x) => x.b === held.b)) held.b.classList.remove('hit'); // le pad reste éclairé tant qu'une touche le tient
     if ($('#phBendNow')) $('#phBendNow').style.width = '0';
     if (held.t && held.h) {
       if (pedal.down || pedal.latch) pedal.notes.push(held); // pédale enfoncée : la note sonne jusqu'à ce qu'on la lâche
@@ -1412,6 +1412,7 @@
     if (names.length) store(MIDI_LAST, names[0]);
   }
   function midiShow() {
+    if (SS.midiIn && !SS.midiIn.inputs().length) midiAllOff(); // clavier débranché : ses notes tenues s'arrêtent
     if (keysMode() === 'drums' && S.tab === 'jouer' && !document.querySelector('.ph-veil')) renderPart(); // la touche sur les pads
     else document.querySelectorAll('[data-act="midi"]').forEach((b) => (b.outerHTML = midiBtnHtml()));
     midiRemember();
@@ -1478,7 +1479,7 @@
   /** Un message du clavier (SS.midiIn.parse). */
   function onMidi(m) {
     if (!midiWanted()) return;
-    if (m.type === 'off') return midiOff(m.note);
+    if (m.type === 'off') return midiOff(m);
     const mode = keysMode();
     if (m.type === 'on') {
       if (!mode) return;
@@ -1494,8 +1495,8 @@
         tapKey(m.note, vel);
         return midiMark();
       }
-      midiOff(m.note); // la même touche encore tenue (message perdu) : on la relâche d'abord
-      midiExpress(keyDown('midi:' + m.note, m.note, { b: document.querySelector(`.ph-kbwrap.jouer [data-kn="${m.note}"]`), vel }));
+      midiOff(m); // la même touche encore tenue (message perdu) : on la relâche d'abord
+      midiExpress(keyDown(midiId(m), m.note, { b: document.querySelector(`.ph-kbwrap.jouer [data-kn="${m.note}"]`), vel }));
       return midiMark();
     }
     if (m.type === 'cc' && m.cc === 64) {
@@ -1532,8 +1533,10 @@
       if (g && P.canBend(S.recipe, S.cell.mu)) g.style.width = `${(Math.max(0, semis) / 6) * 100}%`;
     }
   }
-  function midiOff(n) {
-    if (liveKeys.has('midi:' + n)) liftHeld('midi:' + n);
+  /** Touche tenue : son canal et sa note (deux claviers, ou deux canaux, peuvent tenir la même note). */
+  const midiId = (m) => `midi:${m.ch}:${m.note}`;
+  function midiOff(m) {
+    if (liveKeys.has(midiId(m))) liftHeld(midiId(m));
   }
   /** Après une note du clavier : point d'arrêt de l'historique (comme après un toucher). */
   function midiMark() {
