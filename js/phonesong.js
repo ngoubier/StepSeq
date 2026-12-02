@@ -374,10 +374,11 @@ SS.phoneSong = (() => {
     const b = r && r.breaks && r.breaks[sc];
     return { t: b && BREAKS.some(([k]) => k === b.t) ? b.t : 'auto', crash: !!(b && b.crash) };
   };
-  /** Breaks possibles avec le kit de la chanson (Clap × 4 seulement avec un clap). */
+  /** Breaks possibles avec le kit de la chanson (Clap × 4 seulement avec un clap, Charleston ouvert avec un charleston ouvert). */
+  const NEEDS = { clap4: 'cp', open: 'oh' };
   const breakChoices = (r) => {
     const have = kitSounds(r);
-    return BREAKS.filter(([k]) => k !== 'clap4' || have.has('cp'));
+    return BREAKS.filter(([k]) => !NEEDS[k] || have.has(NEEDS[k]));
   };
   /** La Crash n'est proposée qu'avec une cymbale crash dans le kit. */
   const canCrash = (r) => kitSounds(r).has('cr');
@@ -393,6 +394,7 @@ SS.phoneSong = (() => {
   /** Réglages du moteur pour le break d'une scène : { fill, fillType, crash } ou null (Auto). */
   function breakDrums(r, sc) {
     const b = breakOf(r, sc);
+    if (!breakChoices(r).some(([k]) => k === b.t)) b.t = 'auto'; // break que le kit ne peut pas jouer (autre kit choisi depuis)
     const o = {};
     if (b.t === 'off') o.fill = 'off';
     else if (b.t !== 'auto') Object.assign(o, { fill: 'end', fillType: b.t });
