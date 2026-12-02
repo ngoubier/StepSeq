@@ -20,9 +20,9 @@ button { cursor: pointer; }
 .ph-back { width: 40px; height: 40px; margin-left: -8px; border: 0; background: none; color: var(--c-text-2); font-size: 26px; line-height: 1; }
 .ph-sp { flex: 1; }
 .ph-full { color: var(--c-muted); font-size: var(--fs-sm); text-decoration: none; padding: 8px 4px; }
-.ph-dots { display: flex; gap: 5px; }
-.ph-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-panel-3); }
-.ph-dots i.on { background: var(--c-amber); }
+.ph-ur { display: flex; gap: 4px; flex: none; }
+.ph-urb { width: 36px; height: 32px; border: 0; border-radius: 9px; background: var(--c-panel-2); color: var(--c-text); font-size: var(--fs-xl); line-height: 1; touch-action: manipulation; -webkit-touch-callout: none; }
+.ph-urb:disabled { color: var(--c-panel-3); }
 
 /* Contenu */
 .ph-body {
@@ -435,3 +435,17 @@ button { cursor: pointer; }
 .ph-cpsc.me { opacity: 0.45; }
 .ph-toast { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 19; display: flex; align-items: center; gap: 10px; background: var(--c-panel-3); color: var(--c-text); border-radius: 12px; padding: 8px 8px 8px 14px; font-size: var(--fs-md); box-shadow: 0 6px 20px color-mix(in srgb, var(--c-bg-deep) 60%, transparent); }
 .ph-toast button { margin-left: auto; border: none; background: none; color: var(--c-amber); font-weight: 700; font-size: var(--fs-md); padding: 8px 10px; }
+.ph-toast .ph-toastt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-toast small { margin-left: auto; color: var(--c-muted); font-size: var(--fs-sm); white-space: nowrap; padding-right: 6px; }
+.ph-toast small + button { margin-left: 0; }
+
+/* Historique (doigt tenu sur ↶) */
+.ph-hilist { display: flex; flex-direction: column; gap: 6px; max-height: 60vh; overflow-y: auto; }
+.ph-hi { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; border-radius: 10px; background: var(--c-panel); color: var(--c-text); padding: 9px 11px; font-size: var(--fs-md); }
+.ph-hi i { width: 6px; align-self: stretch; border-radius: 3px; background: var(--mc); flex: none; }
+.ph-hi .t { flex: 1; }
+.ph-hi small { display: block; color: var(--c-muted); font-size: var(--fs-xs); }
+.ph-hi .w { color: var(--c-muted); font-size: var(--fs-xs); flex: none; }
+.ph-hi.now { background: var(--c-amber-bg); outline: 1px solid var(--c-amber); }
+.ph-hi.future { opacity: 0.45; }
+.ph-hi.origin { background: none; color: var(--c-muted); font-size: var(--fs-sm); padding: 6px 11px; }
