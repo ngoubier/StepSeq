@@ -3,7 +3,9 @@
  *   node tests/e2e/prerender.js
  * 1. Réglage actif : « Calcul de l'écoute… » puis lecture de l'enregistrement dès les premières secondes calculées
  *    (aucune note calculée en direct), le curseur avance, pause / reprise / arrêt.
- * 2. Automatique : le son décroche pendant une écoute → le réglage s'active et l'écoute repart pré-calculée.
+ *    Son déjà en cache (calcul fini sans « ready ») : la lecture part (elle restait bloquée sur « 0 % »).
+ * 2. Automatique : le son décroche pendant une écoute → le réglage s'active pour la prochaine écoute, sans relancer
+ *    celle en cours (elle repartait au début du bloc).
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -86,6 +88,21 @@ const OUT = process.env.SHOTS || '/tmp';
     await page.waitForFunction(() => SS.audio.isPlaying(), null, { timeout: 60000 });
     ok(Date.now() - t0 < 3000, `2e écoute rapide (${Date.now() - t0} ms)`);
     await page.evaluate(() => SS.band.stopListen());
+    // 3e écoute, son déjà en cache : le calcul se termine aussitôt, sans « ready » (simulé : les notes humanisées
+    // changent à chaque écoute du test, le vrai cache n'y sert pas). La lecture restait bloquée sur « 0 % ».
+    await page.evaluate(() => {
+      const o = SS.preListen.render;
+      SS.preListen.render = (proj, range, from, opts) => o(proj, range, from, { ...opts, ready: null });
+      window.__restorePre = () => (SS.preListen.render = o);
+    });
+    const t1 = Date.now();
+    await page.evaluate(() => StepSeq.assistantEcouter());
+    await page.waitForFunction(() => !document.querySelector('iframe[title="Rendu audio"]') && !/Calcul/.test(document.querySelector('#lcdTitle').textContent), null, { timeout: 180000 }).catch(() => null);
+    await page.waitForTimeout(300);
+    const cached = await page.evaluate(() => ({ playing: SS.audio.isPlaying(), title: document.querySelector('#lcdTitle').textContent }));
+    await page.evaluate(() => window.__restorePre());
+    ok(cached.playing && !/Calcul/.test(cached.title), `calcul fini sans « ready » (son en cache) : la lecture part (${Date.now() - t1} ms, « ${cached.title} »)`);
+    await page.evaluate(() => SS.band.stopListen());
 
     // 2. automatique : réglage absent, le son décroche
     await page.evaluate(() => localStorage.removeItem('ss.prerender'));
@@ -94,10 +111,13 @@ const OUT = process.env.SHOTS || '/tmp';
     await page.waitForTimeout(800);
     const live = await page.evaluate(() => SS.audio.probe().voices + SS.audio.probe().juno);
     ok(live > 0, `écoute en direct d'abord (${live} voix ou Juno)`);
+    const before = await page.evaluate(() => SS.audio.isPlaying());
     const switched = await page.evaluate(() => SS.band.slowListen());
-    ok(switched, 'décrochage : passage à l’écoute pré-calculée');
+    ok(!switched, 'décrochage : l’allègement habituel reste possible pour cette écoute');
     ok((await page.evaluate(() => localStorage.getItem('ss.prerender'))) === '1', 'réglage activé (Options › Son)');
-    await page.waitForFunction(() => SS.audio.isPlaying(), null, { timeout: 180000 });
+    await page.waitForTimeout(300);
+    const after = await page.evaluate(() => ({ playing: SS.audio.isPlaying(), title: document.querySelector('#lcdTitle').textContent }));
+    ok(before && after.playing && !/Calcul/.test(after.title), `l'écoute en cours continue sans relance (« ${after.title} »)`);
     ok(await page.evaluate(() => document.getElementById('optPrerender').checked), 'case cochée dans Options › Son');
     await page.evaluate(() => SS.band.stopListen());
     // réglage refusé : plus d'automatique
