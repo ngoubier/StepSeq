@@ -12322,8 +12322,10 @@ SS.band = (() => {
     };
     SS.preListen.render(proj, range, from, { signal: ctrl.signal, ready: go, onProgress })
       .then((backing) => {
-        if (preJob === ctrl) preJob = null;
+        // go() d'abord : il vérifie que ce calcul est toujours le bon (preJob === ctrl). L'inverse bloquait la
+        // lecture sur « Calcul de l'écoute… 0 % » quand le son venait du cache (aucun `ready` avant la fin).
         go(backing);
+        if (preJob === ctrl) preJob = null;
       })
       .catch((e) => {
         if (ctrl.signal.aborted || preJob !== ctrl) return;
@@ -12337,7 +12339,7 @@ SS.band = (() => {
       });
   }
 
-  /** Le son décroche pendant une écoute (js/audiowatch.js) : passe à l'écoute pré-calculée et relance. */
+  /** Le son décroche pendant une écoute (js/audiowatch.js) : la prochaine écoute sera pré-calculée (sans relancer celle-ci). */
   function slowListen() {
     if (!L.mode || L.junc || L.calc != null || prePref() !== null || !(L.mode === 'scene' || L.mode === 'song') || liveOnly()) return false;
     try {
@@ -12347,11 +12349,11 @@ SS.band = (() => {
     }
     const cb = document.getElementById('optPrerender');
     if (cb) cb.checked = true;
-    const { mode, scene, block } = L;
-    if (mode === 'scene') playScene(scene);
-    else listenSong(Math.max(0, block));
-    if (SS.ui && SS.ui.toast) SS.ui.toast('Le son décroche : sur cet appareil, l’écoute est maintenant calculée avant de jouer (Options › Son)', 9000);
-    return true;
+    // pas de relance : l'écoute en cours continue (la relancer la ramenait au début du bloc, en plein morceau) ;
+    // le calcul préalable vaut pour la prochaine lecture ; d'ici là, l'allègement habituel (js/audiowatch.js) prend
+    // le relais : on renvoie false pour le laisser agir
+    if (SS.ui && SS.ui.toast) SS.ui.toast('Le son décroche : sur cet appareil, la prochaine écoute sera calculée avant de jouer (Options › Son)', 9000);
+    return false;
   }
 
   /** La chanson a changé (autre mélodie…) pendant l'écoute : on reprend au même endroit avec les nouvelles notes. */
