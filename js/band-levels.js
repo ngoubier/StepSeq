@@ -67,6 +67,7 @@ SS.BAND_LEVELS = {
     "bass|syn_blbass|mono": [-20.5, -6.2],
     "bass|syn_bluemonday|mono": [-19.7, -11.4],
     "bass|syn_boogie|mono": [-17.3, -5.2],
+    "bass|syn_crockett|mono": [-22.8, -13],
     "bass|syn_dafunk|mono": [-21.6, -19],
     "bass|syn_dubbass|mono": [-15.4, -6.9],
     "bass|syn_evolbass|mono": [-18.2, -11.8],
