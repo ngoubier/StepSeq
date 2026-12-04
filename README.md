@@ -954,9 +954,8 @@ Le bouton à curseurs de l'en-tête ouvre la fenêtre de **sound design** (oscil
   (scie + sous-oscillateur, filtre 24 dB, légère), **SH-101 impulsion** (impulsion étroite qui sautille), **Moog doubles
   croches** (ladder saturé, gras mais précis) et **Moog qui claque** (ladder très résonant, pour les arpèges) ;
 - **basses SH-101 « dans l'esprit de »** (★ Sons célèbres, le son seulement, jamais la mélodie) : **Basse SH synthpop
-  géante** (We Close Our Eyes, Go West), **Basse SH acid house** (Voodoo Ray, A Guy Called Gerald), **Sub-basse SH
-  lourde** (Dextrous, Nightmares On Wax) et **Sub-basse SH sound system** (Ital's Anthem, Ital Rockers) ; filtre 24 dB,
-  donc légères ;
+  géante** (We Close Our Eyes, Go West), et **Basse SH acid house** (Voodoo Ray, A Guy Called Gerald) ; filtre 24 dB, donc légères
+  (la basse de Sweet Dreams, autre SH-101 célèbre, est déjà là : **Basse SH rebondissante**) ;
 - **bruit** (bloc Bruit de l'onglet VCO) : générateur de bruit blanc, rose ou brun mélangé à l'oscillateur, comme le mixeur d'un Minimoog ou d'un Juno ; « Niveau de l'oscillateur » à 0 pour n'entendre que le bruit (presets Noise Riser, Wind, Rumble). Les anciennes chansons avec une onde de bruit sont converties à l'ouverture (version 3 du format) ;
 - **force de l'accent** (section Sortie) : effet des notes accentuées.
 
