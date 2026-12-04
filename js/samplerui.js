@@ -84,6 +84,8 @@ window.SS = window.SS || {};
     let q = '';
     let listening = null; // clé du son en écoute dans la liste
     let pads = null; // partie Tranches (js/samplerpads.js)
+    let fx = null; // pads d'effets du mode Boucle (js/samplerfx.js)
+    let mic = null; // enregistrement au micro en cours
     const tr = () => SM().modeOf(track) === 'tranches';
     const MODE_TITLES = { boucle: '◉ Boucle', tranches: '▦ Tranches', instrument: '♪ Instrument' };
     /** Passage en Tranches d'une piste vide : découpe aux attaques, chaque tranche à sa place dans la scène. */
@@ -200,7 +202,10 @@ window.SS = window.SS || {};
       dlg.querySelectorAll('#smpMode button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
       dlg.querySelector('#smpTitle').textContent = MODE_TITLES[m];
       dlg.classList.toggle('smp-tranches', t);
-      dlg.classList.toggle('smp-withpads', m !== 'boucle');
+      dlg.classList.toggle('smp-withpads', true);
+      pads.pads.hidden = m === 'boucle';
+      fx.box.hidden = m !== 'boucle';
+      if (m === 'boucle') fx.render();
       dlg.querySelectorAll('.smp-loop').forEach((x) => (x.hidden = m !== 'boucle'));
       dlg.querySelectorAll('.smp-bars').forEach((x) => (x.hidden = m === 'instrument'));
       const pt = s.pitch || 0;
@@ -228,6 +233,7 @@ window.SS = window.SS || {};
             <input type="search" id="smpQ" placeholder="Chercher…" aria-label="Chercher un son">
             <div class="smp-list" id="smpLib" role="listbox" aria-label="Mes sons"></div>
             <label class="smp-drop" id="smpDrop" tabindex="0">＋ Importer un son<input type="file" id="smpFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff" multiple hidden></label>
+            <div class="smp-row smp-microw"><button type="button" class="btn smp-mic" id="smpMic">● Micro</button><span class="smp-val" id="smpMicT"></span></div>
           </section>
           <section class="smp-main">
             <div class="smp-head">
@@ -238,6 +244,7 @@ window.SS = window.SS || {};
               <button type="button" class="btn smp-need" id="smpNorm">Normaliser</button>
               <button type="button" class="btn smp-need" id="smpRev">À l’envers</button>
               <button type="button" class="btn smp-need" id="smpPlay">▷ Écouter</button>
+              <button type="button" class="btn smp-need" id="smpResample">● Rééchantillonner</button>
             </div>
             <div class="smp-wave"><canvas id="smpWave"></canvas></div>
             <div id="smpTr" class="smp-tr"></div>
@@ -259,15 +266,78 @@ window.SS = window.SS || {};
       $('.smp-lib h3').append(SS.helpTip('Les sons fournis avec StepSeq (libres de droits) et ceux que tu importes. Clic : la piste joue ce son. ▷ : écouter. Un son importé reste dans ce navigateur : il n’est jamais envoyé en ligne, et une chanson exportée ne garde que son nom.', 'Mes sons'));
       $('.smp-head .smp-bpm').after(SS.helpTip('Le nombre de mesures est deviné d’après la durée du son ; s’il est faux, la boucle va trop vite ou trop lentement : change-le avec − et ＋. Le tempo d’origine en découle.', 'Mesures'));
       SM().WARPS.forEach((w) => $('#smpWarp').append(el('button', null, { type: 'button', 'data-w': w.id, text: w.label, class: 'smp-need' })));
-      pads = SS.samplerPads.build({ track: () => track, S, changed, renderTrack: () => app.renderTrack && app.renderTrack(track), project: () => app.project(), redraw: () => wave() });
+      pads = SS.samplerPads.build({ track: () => track, S, changed, renderTrack: () => app.renderTrack && app.renderTrack(track), project: () => app.project(), redraw: () => wave(), lib: () => renderLib() });
+      fx = SS.samplerFx.build({ track: () => track, changed, renderTrack: () => app.renderTrack && app.renderTrack(track) });
       $('#smpTr').append(pads.chop, pads.seq);
-      $('#smpPadsCol').append(pads.pads);
+      $('#smpPadsCol').append(pads.pads, fx.box);
+      $('#smpResample').after(SS.helpTip('Resample de la MPC : la piste seule, telle qu’on l’entend dans la scène (motif, Warp, effets, filtre), devient un nouveau son de « Mes sons », calé sur les mesures de la scène.', 'Rééchantillonner'));
+      $('#smpMicT').after(SS.helpTip('Enregistre le micro (ou l’entrée de la carte son) dans « Mes sons » ; ● pour commencer, ■ pour arrêter (une minute au plus). Le son reste dans ce navigateur.', 'Micro'));
+      $('#smpResample').addEventListener('click', async (e) => {
+        const b = e.currentTarget;
+        if (b.disabled) return;
+        b.disabled = true;
+        b.textContent = '● Calcul…';
+        try {
+          const r = await SM().resample(app.project(), track, `${track.name} rééch. ${app.project().tempo}`);
+          if (!r) SS.ui.toast('Rien à rééchantillonner : la piste ne joue rien dans cette scène.');
+          else {
+            SS.ui.toast(`« ${r.src.name.replace(/\.wav$/, '')} » ajouté à Mes sons (${r.bars} mesure${r.bars > 1 ? 's' : ''}).`);
+            renderLib();
+          }
+        } catch (err) {
+          console.warn(err);
+          SS.ui.toast('Rééchantillonnage impossible : ' + err.message);
+        } finally {
+          b.disabled = !S().src;
+          b.textContent = '● Rééchantillonner';
+        }
+      });
+      $('#smpMic').addEventListener('click', async () => {
+        const b = $('#smpMic');
+        if (mic) {
+          const m = mic;
+          mic = null;
+          clearInterval(m.timer);
+          b.classList.remove('on');
+          b.textContent = '● Micro';
+          $('#smpMicT').textContent = '';
+          try {
+            const r = await m.rec.stop();
+            await choose(r.src, r.dur);
+            renderLib();
+          } catch (err) {
+            console.warn(err);
+            SS.ui.toast('Enregistrement illisible par le navigateur.');
+          }
+          return;
+        }
+        try {
+          const rec = await SM().micStart();
+          const t0 = Date.now();
+          mic = { rec, timer: null };
+          b.classList.add('on');
+          b.textContent = '■ Arrêter';
+          const tick = () => {
+            const s = Math.floor((Date.now() - t0) / 1000);
+            $('#smpMicT').textContent = `0:${String(s).padStart(2, '0')}`;
+            if (s >= 60) b.click();
+          };
+          tick();
+          mic.timer = setInterval(tick, 250);
+        } catch (err) {
+          console.warn(err);
+          SS.ui.toast('Micro indisponible : autorise-le dans le navigateur, ou branche une entrée son.');
+        }
+      });
       $('#smpMode').after(SS.helpTip('Boucle : le son entier, calé sur le tempo (Clip de la MPC). Tranches : le son découpé, une tranche par pad, que les notes de la piste jouent (programme Drum de la MPC). Instrument : le son joué à toutes les hauteurs par les notes de la piste, comme un clavier (Keygroup de la MPC).', 'Mode'));
       $('#smpMode').addEventListener('click', (e) => {
         const b = e.target.closest('button[data-m]');
         if (!b || !S().src) return;
         const d = data();
         pads.reset();
+        fx.stop();
+        // les effets enregistrés du mode Boucle (notes 0–7) ne veulent rien dire en Tranches ou en Instrument
+        if (b.dataset.m !== 'boucle' && (track.events || []).some((x) => SM().isFxEvent(x))) track.events = track.events.filter((x) => !SM().isFxEvent(x));
         if (b.dataset.m === 'tranches' || b.dataset.m === 'instrument') d.mode = b.dataset.m;
         else delete d.mode;
         // première fois en Tranches : découpe aux attaques et motif d'origine, la boucle se rejoue telle quelle
@@ -276,8 +346,8 @@ window.SS = window.SS || {};
         app.renderTrack && app.renderTrack(track);
         render();
       });
-      dlg.addEventListener('keydown', (e) => SM().modeOf(track) !== 'boucle' && pads.key(e) && e.preventDefault());
-      dlg.addEventListener('keyup', (e) => pads.keyUp(e));
+      dlg.addEventListener('keydown', (e) => (SM().modeOf(track) === 'boucle' ? fx.key(e) : pads.key(e)) && e.preventDefault());
+      dlg.addEventListener('keyup', (e) => (pads.keyUp(e), fx.keyUp(e)));
       const warpTip = SS.helpTip('Étirer : la boucle suit le tempo de la chanson sans changer de hauteur, d’un seul tenant (voix, accords, guitares). Rythmique : chaque double croche repart sur son temps, les attaques restent nettes (batterie). Platine : comme un vinyle accéléré, la hauteur suit la vitesse. Sans : vitesse d’origine, la boucle repart à chaque tour. − / ＋ : transposer en demi-tons sans changer la durée (sauf Platine).', 'Warp');
       warpTip.classList.add('smp-loop');
       $('#smpWarp').after(warpTip);
@@ -332,6 +402,15 @@ window.SS = window.SS || {};
       dlg.addEventListener('close', () => {
         SM().stopListen();
         pads.stop();
+        fx.stop();
+        if (mic) {
+          clearInterval(mic.timer);
+          mic.rec.cancel();
+          mic = null;
+          dlg.querySelector('#smpMic').classList.remove('on');
+          dlg.querySelector('#smpMic').textContent = '● Micro';
+          dlg.querySelector('#smpMicT').textContent = '';
+        }
         listening = null;
         window.removeEventListener('resize', wave);
       });
@@ -357,6 +436,7 @@ window.SS = window.SS || {};
       snap = { sampler: t.sampler ? JSON.stringify(t.sampler) : null, name: t.name, events: JSON.stringify(t.events || []) };
       if (!dlg) build();
       pads.reset();
+      fx.stop();
       dlg.querySelector('#smpQ').value = q;
       render();
       dlg.returnValue = '';
@@ -383,7 +463,8 @@ window.SS = window.SS || {};
       const w = (SM().WARPS.find((x) => x.id === s.warp) || {}).label;
       if (s.mode === 'instrument') return s.info ? `Instrument · ${s.info.nom} · ${SS.noteNameFr(s.root)}` : 'Instrument · aucun son';
       if (s.mode === 'tranches') return s.info ? `Tranches · ${s.info.nom}${s.slices ? ` · ${s.slices.length} pads` : ''}` : 'Tranches · aucun son';
-      return s.info ? `Boucle · ${s.info.nom} · ${barsLabel(s.bars)} · ${w}` : 'Boucle · aucun son';
+      const nfx = (track.events || []).filter((e) => SM().isFxEvent(e)).length;
+      return s.info ? `Boucle · ${s.info.nom} · ${barsLabel(s.bars)} · ${w}${nfx ? ` · ${nfx} effet${nfx > 1 ? 's' : ''}` : ''}` : 'Boucle · aucun son';
     }
 
     function build(track, grid, appApi) {

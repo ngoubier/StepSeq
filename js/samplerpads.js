@@ -189,6 +189,21 @@ SS.samplerPads = (() => {
     });
     const repRow = el('div', 'smp-row', {}, el('span', 'smp-lab', { text: 'Répétition' }), repSeg, SS.helpTip('Note Repeat : tant que tu tiens un pad (souris ou touche), il se répète à cette vitesse, calée sur le tempo de la chanson.', 'Répétition'));
     const pads = el('section', 'smp-padsbox', {}, el('div', 'smp-row', {}, el('h3', null, { text: 'Pads' }), bankSeg, SS.helpTip('16 pads par banque, comme la MPC. Tranches : une tranche par pad ; Instrument : une note par pad (pad 5 = note d’origine). Clic ou clavier : 1 2 3 4 / A Z E R / Q S D F / W X C V (pad 1 en bas à gauche). Dans la Grille, en Tranches, le pad 1 est la note Do1, le pad 2 Do♯1…', 'Pads')), lvRow, repRow, padGrid, insp);
+    const toSounds = el('button', 'btn', { type: 'button', text: 'Tranches → sons' });
+    toSounds.addEventListener('click', async () => {
+      toSounds.disabled = true;
+      try {
+        const made = await SM().slicesToSounds(ctx(), T());
+        if (made.length) SS.ui && SS.ui.toast(`${made.length} sons ajoutés à Mes sons.`);
+        host.lib && host.lib();
+      } catch (e) {
+        console.warn(e);
+      } finally {
+        toSounds.disabled = false;
+      }
+    });
+    const toRow = el('div', 'smp-row', {}, toSounds, SS.helpTip('Convert to new samples de la MPC : chaque tranche devient un son à part de « Mes sons » (un coup), à jouer sur une autre piste.', 'Tranches → sons'));
+    pads.append(toRow);
     /** 16 niveaux du pad choisi (how null : vide la banque affichée si c'en est une). */
     function levels(how) {
       const S = host.S();
@@ -276,6 +291,7 @@ SS.samplerPads = (() => {
       const ins = inst();
       bankSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.b === bank));
       lvRow.hidden = ins;
+      toRow.hidden = ins;
       const lv = bankLevels();
       lvSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.l === (lv || '')));
       repSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.r === rep));

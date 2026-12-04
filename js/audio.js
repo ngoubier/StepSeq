@@ -2724,7 +2724,7 @@ SS.audio = (() => {
       // les pads (plus bas, comme toute piste instrument)
       if (SS.isSampler && SS.isSampler(track) && SS.sampler.modeOf(track) === 'boucle') {
         const pos = seq.song ? seq.song.rep * SS.totalSteps(project) + tick : (seq.loops || 0) * seq.cycle(project, SS.totalSteps(project)) + tick;
-        SS.sampler.step({ ctx, project, track, pos, time: base, sd, dest: bus(track) });
+        SS.sampler.step({ ctx, project, track, pos, time: base, sd, dest: bus(track), at: step, rec: !seq.song }); // at : pas de la piste (pads d'effets)
         return;
       }
       if (track.type === 'drum') {

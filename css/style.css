@@ -6025,6 +6025,13 @@ dialog.smp-dialog.smp-withpads { width: min(1360px, calc(100vw - 32px)); }
 .smp-pad .cut { position: absolute; right: 6px; bottom: 12px; font-size: var(--fs-xs); color: var(--c-muted); }
 .smp-pad.sel { outline: 2px solid var(--c-amber); }
 .smp-pad.root .t { color: var(--c-amber-soft); }
+.smp-fx-grid { grid-template-columns: repeat(4, 1fr); }
+.smp-pad.smp-fx .t { font-size: var(--fs-sm); }
+.smp-pad.smp-fx.used .n { color: var(--pc); }
+.smp-dialog .btn.smp-rec.on, .smp-dialog .btn.smp-mic.on { background: var(--c-red-bg); border-color: var(--c-red); color: var(--c-red-soft); }
+.smp-fxbox > .smp-row { margin-top: 8px; gap: 6px; }
+.smp-fxbox h3 { margin: 0; font-size: var(--fs-lg); }
+.smp-microw { margin-top: 6px; }
 .smp-padsbox > .smp-row { margin-top: 8px; flex-wrap: nowrap; gap: 6px; }
 .smp-padsbox > .smp-row .smp-seg button { padding: 4px 7px; }
 .smp-padsbox > .smp-row .smp-lab { min-width: 74px; }
