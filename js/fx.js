@@ -1,5 +1,5 @@
 /*
- * Fenêtre « Effets » d'une piste : chorus, phaser, flanger, delay, reverb, sidechain et envois vers les bus partagés
+ * Fenêtre « Effets » d'une piste : distorsion, chorus, phaser, flanger, delay, reverb, sidechain et envois vers les bus partagés
  * (reverbs plate / hall et écho communs à tout le morceau, réglés dans project.returns).
  * Delay et reverb reprennent les paramètres de strudel.cc
  * (delay / delaytime / delayfeedback, room / roomsize / roomlp).
@@ -19,6 +19,9 @@ SS.fx = (() => {
   const pct = (v) => (v ? `${Math.round(v * 100)} %` : 'off');
 
   const SPECS = {
+    dist: { label: 'Mix', scale: lin(0, 1), fmt: pct, box: '#fxDistSliders' },
+    distDrive: { label: 'Quantité', scale: lin(0, 1), fmt: (v) => `${Math.round(v * 100)} %`, box: '#fxDistSliders' },
+    distTone: { label: 'Ton', scale: logf(500, 20000), fmt: (v) => (v < 1000 ? `${Math.round(v)} Hz` : `${(v / 1000).toFixed(1)} kHz`), box: '#fxDistSliders' },
     chorus: { label: 'Mix', scale: lin(0, 1), fmt: pct, box: '#fxChorusSliders' },
     chorusRate: { label: 'Vitesse', scale: logf(0.1, 6), fmt: (v) => `${v.toFixed(2)} Hz`, box: '#fxChorusSliders' },
     chorusDepth: { label: 'Profondeur', scale: lin(0, 1), fmt: (v) => `${Math.round(v * 100)} %`, box: '#fxChorusSliders' },
@@ -47,6 +50,13 @@ SS.fx = (() => {
   };
 
   const PRESETS = {
+    dist: [
+      { label: 'Chaude', v: { dist: 0.6, distMode: 'soft', distDrive: 0.4, distTone: 9000 } },
+      { label: 'Basse électro', v: { dist: 1, distMode: 'fuzz', distDrive: 0.75, distTone: 6000 } },
+      { label: 'Stabs saturés', v: { dist: 0.85, distMode: 'hard', distDrive: 0.6, distTone: 5000 } },
+      { label: 'Batterie écrasée', v: { dist: 0.7, distMode: 'bits', distDrive: 0.65, distTone: 11000 } },
+      { label: 'Off', v: { dist: 0 } },
+    ],
     chorus: [
       { label: 'Léger', v: { chorus: 0.3, chorusRate: 0.6, chorusDepth: 0.35 } },
       { label: 'Large', v: { chorus: 0.5, chorusRate: 0.9, chorusDepth: 0.6 } },
@@ -189,6 +199,7 @@ SS.fx = (() => {
         });
         $(box).append(b);
       });
+    seg('#fxDistMode', SS.DIST_MODES, 'distMode');
     seg('#fxPhaserSync', SS.MOD_SYNCS, 'phaserSync');
     seg('#fxFlangerSync', SS.MOD_SYNCS, 'flangerSync');
     seg('#fxPhaserStages', SS.PHASER_STAGES.map((n) => ({ id: n, label: String(n) })), 'phaserStages');
@@ -402,6 +413,10 @@ SS.fx = (() => {
       el.classList.toggle('on', on);
     };
     state('#fxChorusState', f.chorus > 0);
+    state('#fxDistState', f.dist > 0);
+    document.querySelectorAll('#fxDistMode button').forEach((b) => b.classList.toggle('active', b.dataset.v === f.distMode));
+    ['distDrive', 'distTone'].forEach((k) => inputs.get(k).input.closest('.sd-row').classList.toggle('dim', !f.dist));
+    $('#fxDistMode').closest('.sd-row').classList.toggle('dim', !f.dist);
     state('#fxPhaserState', f.phaser > 0);
     state('#fxFlangerState', f.flanger > 0);
     const tempo = app.project().tempo;
@@ -489,6 +504,7 @@ SS.fx = (() => {
     if (f.delay > 0)
       parts.push(`delay(${r(f.delay)})`, `delaytime(${r(SS.delaySeconds(f, app.project().tempo), 3)})`, `delayfeedback(${r(f.delayFeedback)})`);
     let code = parts.length ? '.' + parts.join('.') : '';
+    if (f.dist > 0) code += `  // + distorsion ${(SS.DIST_MODES.find((m) => m.id === f.distMode) || {}).label || ''} ${Math.round(f.distDrive * 100)} % (effet StepSeq)`;
     if (f.chorus > 0) code += `  // + chorus ${Math.round(f.chorus * 100)} % (effet StepSeq)`;
     if (f.phaser > 0) code += `  // + phaser ${Math.round(f.phaser * 100)} % (effet StepSeq)`;
     if (f.flanger > 0) code += `  // + flanger ${Math.round(f.flanger * 100)} % (effet StepSeq)`;

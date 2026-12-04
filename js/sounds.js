@@ -193,6 +193,11 @@ const SYNTHS = {
     synth('sh101pulse', 'SH-101 impulsion (synthé)', { wave: 'pulse', pw: 0.3, sub: 0.55, ftype: '24db', cutoff: 320, q: 7, env: 3, fattack: 0.002, fdecay: 0.09, fsustain: 0.05, frelease: 0.04, attack: 0.002, decay: 0.12, sustain: 0.3, release: 0.03, gain: 1.5, accent: 0.7 }, { sub: 'bass', desc: 'Impulsion étroite un peu nasale et sous-oscillateur, note très courte : la basse séquencée qui sautille.', styles: 'électro, new wave, synthpop' }),
     synth('moog16', 'Moog doubles croches (synthé)', { wave: 'sawtooth', voices: 2, detune: 4, sub: 0.4, ftype: 'ladder', fdrive: 0.8, cutoff: 200, q: 10, env: 3.2, fattack: 0.002, fdecay: 0.1, fsustain: 0.05, frelease: 0.04, attack: 0.002, decay: 0.12, sustain: 0.3, release: 0.03, drive: 0.3, gain: 1.5 }, { sub: 'bass', desc: 'Deux scies et un sous-oscillateur dans le ladder saturé, enveloppe courte et sans glide : grasse mais précise sur les notes rapides.', styles: 'techno mélodique, synthwave, disco, électro' }),
     synth('moogclac', 'Moog qui claque (synthé, arpèges)', { wave: 'sawtooth', ftype: 'ladder', fdrive: 0.9, cutoff: 300, q: 16, env: 3.6, fattack: 0.002, fdecay: 0.07, fsustain: 0, frelease: 0.03, attack: 0.002, decay: 0.09, sustain: 0.15, release: 0.025, drive: 0.25, gain: 1.8, accent: 0.8 }, { sub: 'bass', desc: 'Une scie, ladder très résonant qui claque à chaque note et retombe aussitôt : pour les arpèges et les séquences rapides.', styles: 'disco, italo, techno mélodique', fx: { dly: 0.15 } }),
+    // sons French touch / électro saturée / synthwave (maquettes/maquette-sons-french-touch.html)
+    synth('chainsaw', 'Basse tronçonneuse (synthé, fuzz)', { gain: 0.8, wave: 'sawtooth', voices: 2, detune: 14, sub: 0.6, ftype: '24db', cutoff: 260, q: 7, env: 3.3, fattack: 0.003, fdecay: 0.12, fsustain: 0.15, attack: 0.002, decay: 0.12, sustain: 0.8, release: 0.04 }, { sub: 'bass', styles: 'électro, french touch', desc: 'Scies et sous-oscillateur, filtre qui claque à chaque note, puis fuzz à fond : grasse, sale, très en avant. Avec un sidechain sur la grosse caisse, elle pompe.', fx: { dist: { mode: 'fuzz', drive: 0.8, tone: 6500 } } }),
+    synth('housebass', 'Basse filter house (synthé)', { gain: 0.9, wave: 'sawtooth', sub: 0.5, ftype: '24db', cutoff: 220, q: 10, env: 3.4, fattack: 0.003, fdecay: 0.1, fsustain: 0.1, attack: 0.002, decay: 0.15, sustain: 0.7, release: 0.05 }, { sub: 'bass', styles: 'house, french touch', desc: 'Octaves disco en croches, filtre résonant qui claque puis se referme : la basse élastique des boucles house filtrées.' }),
+    synth('octfuzz', 'Basse octaves saturée (synthé, fuzz)', { gain: 0.8, wave: 'sawtooth', cutoff: 400, q: 4, env: 2.9, fattack: 0.002, fdecay: 0.08, fsustain: 0.1, attack: 0.002, decay: 0.1, sustain: 0.6, release: 0.03 }, { sub: 'bass', styles: 'électro, french touch', desc: 'Faite pour sauter d’octave en doubles croches : courte, nerveuse, fuzz et passe-bas serré.', fx: { dist: { mode: 'fuzz', drive: 0.7, tone: 4000 } } }),
+    synth('slapsyn', 'Basse synthé « slap » (synthé)', { gain: 1, wave: 'square', sub: 0.3, cutoff: 300, q: 6, env: 3.5, fattack: 0.002, fdecay: 0.06, fsustain: 0.1, attack: 0.002, decay: 0.12, sustain: 0.5, release: 0.04, pitchFrom: 100, pitchTime: 0.04 }, { sub: 'bass', styles: 'funk, french touch', desc: 'L’attaque tombe d’un demi-ton, le filtre se referme aussitôt : une basse funk robotique qui rebondit.' }),
     // basses SH-101 « dans l'esprit de » morceaux connus (2026-12) : un oscillateur (scie, impulsion), sous-oscillateur
     // et filtre 4 pôles du 101, rendus par le 24 dB (pas de filtre émulé : légères). Le son seulement, jamais la mélodie.
     synth('wecloseeyes', 'Basse SH synthpop géante (synthé)', { wave: 'sawtooth', sub: 0.6, ftype: '24db', cutoff: 420, q: 5, env: 2.6, fattack: 0.003, fdecay: 0.22, fsustain: 0.25, frelease: 0.08, attack: 0.003, decay: 0.3, sustain: 0.6, release: 0.06, gain: 1.1 }, { sub: 'bass', song: 'We Close Our Eyes', artist: 'Go West, 1985', desc: 'Scie et sous-oscillateur à fond, filtre qui s’ouvre à chaque note : l’énorme riff de basse synthpop en octaves.', styles: 'synthpop, pop 80', fx: { cho: 0.25 } }),
@@ -230,6 +235,7 @@ const SYNTHS = {
     synth('arptrance', 'Arpège trance (synthé)', { wave: 'supersaw', voices: 5, detune: 16, cutoff: 2500, q: 2, env: 1.5, fdecay: 0.1, fsustain: 0.2, decay: 0.1, sustain: 0.2, release: 0.05 }, { sub: 'arp', desc: 'Supersaw coupé net, comme passé dans un gate.', styles: 'trance, edm', fx: { dly: 0.3, rev: 0.3 } }),
     synth('swpluck', 'Pluck synthwave (synthé)', { gain: 1.4, wave: 'sawtooth', voices: 2, detune: 8, cutoff: 300, q: 4, env: 4, fdecay: 0.15, fsustain: 0, decay: 0.4, sustain: 0, release: 0.3 }, { sub: 'pluck', desc: 'Deux scies, filtre qui se ferme en un éclair, longue queue dans l’écho.', styles: 'synthwave, pop', fx: { cho: 0.3, dly: 0.35, rev: 0.3 } }),
     synth('housestab', 'Stab house (synthé)', { gain: 1.8, wave: 'supersaw', voices: 5, detune: 14, cutoff: 600, q: 3, env: 3.5, fdecay: 0.12, fsustain: 0, decay: 0.25, sustain: 0, release: 0.12 }, { sub: 'pluck', desc: 'Accord supersaw court et mordant, pour les contretemps.', styles: 'house', fx: { rev: 0.25 } }),
+    synth('satstab', 'Stabs saturés (synthé, distorsion)', { gain: 0.7, wave: 'sawtooth', voices: 3, detune: 16, cutoff: 1800, q: 2, env: 1.5, fdecay: 0.15, fsustain: 0.3, attack: 0.002, decay: 0.15, sustain: 0.6, release: 0.06 }, { sub: 'pluck', styles: 'électro, french touch', desc: 'Pile de scies distordue ensemble : des accords courts, massifs, façon orgue électro saturé.', fx: { dist: { mode: 'hard', drive: 0.6, tone: 5000 }, rev: 0.35 } }),
     synth('synkalimba', 'Kalimba synthé (synthé)', { wave: 'sine', cutoff: 3000, q: 1, env: 1.5, fdecay: 0.03, fsustain: 0, attack: 0.002, decay: 0.35, sustain: 0, release: 0.3, noise: 0.12, noiseColor: 'pink' }, { sub: 'pluck', desc: 'Sinus et une pointe de bruit à l’attaque : bois et lamelle.', styles: 'afro, pop', fx: { rev: 0.3 } }),
     synth('synmarimba', 'Marimba synthé (synthé)', { wave: 'triangle', cutoff: 2500, q: 1, env: 1, fdecay: 0.05, fsustain: 0, attack: 0.002, decay: 0.25, sustain: 0, release: 0.2, sub: 0.3 }, { sub: 'pluck', desc: 'Triangle et sous-oscillateur, attaque sèche et très courte.', styles: 'pop, tropical', fx: { rev: 0.25 } }),
     synth('synharp', 'Harpe synthé (synthé)', { wave: 'sawtooth', cutoff: 500, q: 3, env: 3, fdecay: 0.5, fsustain: 0, attack: 0.002, decay: 1.2, sustain: 0, release: 0.8 }, { sub: 'pluck', desc: 'Note pincée qui résonne longtemps, filtre qui se referme doucement.', styles: 'film, ambient', fx: { cho: 0.2, rev: 0.5 } }),
@@ -240,6 +246,11 @@ const SYNTHS = {
     synth('luckyman', 'Solo Minimoog (synthé)', { wave: 'sawtooth', ftype: 'ladder', fdrive: 0.6, cutoff: 1200, q: 6, env: 1.5, fdecay: 0.4, fsustain: 0.6, decay: 0.4, sustain: 0.85, release: 0.15, sub: 0.3, glide: 0.15, glideMode: 'always', lfo1Dest: 'pitch', lfo1Shape: 'sine', lfo1Rate: 'hz', lfo1Hz: 5.5, lfo1Amt: 0.01, lfo1Fade: 0.6 }, { sub: 'lead', song: 'Lucky Man', artist: 'Emerson, Lake & Palmer, 1970', desc: 'Ladder rond, sous-oscillateur, long portamento entre toutes les notes.', styles: 'prog, 70s', fx: { dly: 0.2, rev: 0.3 } }),
     synth('popcorn', 'Lead rebondi (synthé)', { wave: 'square', cutoff: 1800, q: 4, env: 2, fdecay: 0.08, fsustain: 0.2, decay: 0.1, sustain: 0.3, release: 0.05 }, { sub: 'lead', song: 'Popcorn', artist: 'Hot Butter, 1972', desc: 'Carré filtré, attaque qui « poppe », note très courte.', styles: '70s, pop', fx: { rev: 0.2 } }),
     synth('oxygene4', 'Lead doux et chantant (synthé)', { wave: 'pulse', pw: 0.5, ftype: 'sem', fdrive: 0.3, cutoff: 1400, q: 3, env: 0.5, attack: 0.02, decay: 0.4, sustain: 0.85, release: 0.3, glide: 0.04, glideMode: 'legato', lfo1Dest: 'pitch', lfo1Shape: 'sine', lfo1Rate: 'hz', lfo1Hz: 5.5, lfo1Amt: 0.015, lfo1Fade: 0.3 }, { sub: 'lead', song: 'Oxygène (Part IV)', artist: 'Jean-Michel Jarre, 1976', desc: 'Impulsion ronde dans un SEM, vibrato et léger glide : une voix qui chante.', styles: 'électro, 70s', fx: { cho: 0.4, dly: 0.3, rev: 0.4 } }),
+    // sons French touch / électro saturée / synthwave (maquettes/maquette-sons-french-touch.html)
+    synth('guitsynth', 'Guitare synthé saturée (synthé)', { gain: 0.8, wave: 'sawtooth', voices: 2, detune: 9, cutoff: 3200, q: 1, env: 0.6, fdecay: 0.4, fsustain: 0.6, attack: 0.008, decay: 0.5, sustain: 0.85, release: 0.18, glide: 0.04, glideMode: 'legato', lfo1Dest: 'pitch', lfo1Shape: 'sine', lfo1Rate: 'hz', lfo1Hz: 5.6, lfo1Amt: 0.02, lfo1Fade: 0.6 }, { sub: 'lead', styles: 'synthwave, darksynth', desc: 'Deux scies dans une distorsion dure et un passe-bas de haut-parleur, vibrato qui arrive tard : le solo héroïque des fins de morceau.', fx: { dist: { mode: 'hard', drive: 0.7, tone: 3300 }, dly: 0.25, rev: 0.2 } }),
+    synth('talkbox', 'Talkbox qui chante (synthé, voyelles)', { gain: 0.9, wave: 'sawtooth', voices: 2, detune: 5, cutoff: 6000, q: 0.7, env: 0, attack: 0.01, decay: 0.3, sustain: 0.9, release: 0.08, glide: 0.06, glideMode: 'legato', vowel: 'aoae', vowelStep: 1, vowelOpen: 0.08 }, { sub: 'lead', styles: 'french touch, funk', desc: 'Un lead qui parle : chaque note ouvre la bouche (ou → a, o, é), avec un glissé entre les notes liées.', fx: { cho: 0.15, rev: 0.15 } }),
+    synth('robotlead', 'Lead robot filtré (synthé)', { gain: 0.9, wave: 'square', ftype: '24db', cutoff: 700, q: 12, env: 2.6, fattack: 0.03, fdecay: 0.12, fsustain: 0.2, attack: 0.003, decay: 0.2, sustain: 0.8, release: 0.08 }, { sub: 'lead', styles: 'french touch, house', desc: 'Carré au filtre résonant qui s’ouvre sur chaque note, un peu de Bits : le riff de synthé robotique.', fx: { dist: { mode: 'bits', drive: 0.35, mix: 0.5, tone: 9000 }, dly: 0.2 } }),
+    synth('outrunarp', 'Arpège Outrun (synthé)', { gain: 0.9, wave: 'sawtooth', voices: 2, detune: 8, cutoff: 1500, q: 3, env: 1.5, fattack: 0.002, fdecay: 0.1, fsustain: 0.2, attack: 0.002, decay: 0.1, sustain: 0.3, release: 0.05 }, { sub: 'arp', styles: 'synthwave', desc: 'Doubles croches de scies courtes avec un écho en croche pointée : la nuit sur l’autoroute. Ouvrir le filtre sur 4 mesures avec l’automation.', fx: { dly: 0.35, rev: 0.2 } }),
     synth('sandstorm', 'Supersaw martelée (synthé)', { wave: 'supersaw', voices: 7, detune: 20, cutoff: 3500, q: 1, env: 1, fdecay: 0.1, fsustain: 0.4, decay: 0.12, sustain: 0.4, release: 0.05, gain: 0.9 }, { sub: 'lead', song: 'Sandstorm', artist: 'Darude, 1999', desc: 'Supersaw coupée court, répétée en doubles croches.', styles: 'trance', fx: { dly: 0.2, rev: 0.3 } }),
     synth('chariotslead', 'Lead cuivré lent (synthé)', { wave: 'sawtooth', voices: 3, detune: 8, cutoff: 900, q: 2, env: 2, fattack: 0.2, fdecay: 0.8, fsustain: 0.6, attack: 0.08, decay: 0.6, sustain: 0.9, release: 0.8, lfo1Dest: 'pitch', lfo1Shape: 'sine', lfo1Rate: 'hz', lfo1Hz: 5, lfo1Amt: 0.012, lfo1Fade: 0.5, gain: 0.85 }, { sub: 'lead', song: 'Chariots of Fire', artist: 'Vangelis, 1981', desc: 'Trois scies, filtre qui s’ouvre doucement, vibrato tardif : majestueux.', styles: 'film', fx: { cho: 0.2, rev: 0.6 } }),
     synth('chase', 'Séquence disco pulsée (synthé)', { wave: 'sawtooth', ftype: 'ladder', fdrive: 0.6, cutoff: 600, q: 8, env: 2, fdecay: 0.08, fsustain: 0.2, decay: 0.1, sustain: 0.3, release: 0.05 }, { sub: 'arp', song: 'Chase', artist: 'Giorgio Moroder, 1978', desc: 'Ladder qui claque en doubles croches, un peu d’écho.', styles: 'disco, film', fx: { dly: 0.25 } }),
@@ -276,6 +287,7 @@ const SYNTHS = {
     synth('halcyon', 'Nappe aérienne lumineuse (synthé)', { wave: 'supersaw', voices: 5, detune: 15, filter: 'highpass', cutoff: 400, q: 1, env: 0, attack: 1, decay: 1, sustain: 0.9, release: 3, lfo1Dest: 'pan', lfo1Shape: 'sine', lfo1Rate: 'b4', lfo1Amt: 0.6 }, { sub: 'pad', song: 'Halcyon + On + On', artist: 'Orbital, 1993', desc: 'Supersaw passée dans un passe-haut, qui tourne lentement dans l’espace.', styles: 'électro, ambient', fx: { cho: 0.3, dly: 0.2, rev: 0.6 } }),
   ],
   fx: [
+    synth('riser', 'Montée saturée (synthé, 8 s)', { gain: 0.7, wave: 'sawtooth', voices: 3, detune: 20, noise: 0.5, cutoff: 300, q: 2, env: 4, fattack: 7, fdecay: 1, fsustain: 1, attack: 4, decay: 1, sustain: 1, release: 0.1, pitchFrom: -2400, pitchTime: 8 }, { styles: 'électro, french touch', desc: 'Bruit et scies qui montent de deux octaves en 8 secondes, filtre qui s’ouvre, saturés : la montée avant le refrain. Une note longue sur la dernière scène avant le refrain.', fx: { dist: { mode: 'hard', drive: 0.6, tone: 9000 } } }),
     synth('noiseriser', 'Noise Riser (synthé, bruit blanc)', { osc: 0, noise: 1, noiseColor: 'white', cutoff: 250, env: 5.5, q: 6, attack: 1.2, decay: 0.3, sustain: 1, release: 0.4, fattack: 2, fdecay: 0.5, fsustain: 1, frelease: 0.4 }),
     synth('wind', 'Wind (synthé, bruit rose)', { osc: 0, noise: 1, noiseColor: 'pink', cutoff: 700, env: 1.5, q: 8, attack: 0.8, decay: 1, sustain: 0.7, release: 1.2 }),
     synth('rumble', 'Rumble (synthé, bruit brun)', { osc: 0, noise: 1, noiseColor: 'brown', cutoff: 300, env: 0, q: 2, attack: 0.3, decay: 0.5, sustain: 0.9, release: 0.8 }),
@@ -294,6 +306,13 @@ const SYNTHS = {
     synth('lightmyfire', 'Orgue de combo (synthé)', { wave: 'square', sub: 0.3, cutoff: 4000, q: 0, env: 0, attack: 0.005, decay: 0.1, sustain: 1, release: 0.05, lfo1Dest: 'pitch', lfo1Shape: 'sine', lfo1Rate: 'hz', lfo1Hz: 6.5, lfo1Amt: 0.008, gain: 0.35 }, { sub: 'keys', song: 'Light My Fire', artist: 'The Doors, 1967', desc: 'Carré et sous-octave tenus, vibrato rapide.', styles: 'rock, 60s', fx: { rev: 0.3 } }),
     synth('goldenbrown', 'Clavecin synthé (synthé)', { wave: 'pulse', pw: 0.1, cutoff: 5000, q: 1, env: 0.5, fdecay: 0.3, fsustain: 0.2, attack: 0.002, decay: 0.7, sustain: 0, release: 0.2, gain: 0.45 }, { sub: 'keys', song: 'Golden Brown', artist: 'The Stranglers, 1981', desc: 'Impulsion très étroite, note qui s’éteint seule.', styles: 'new wave, baroque', fx: { rev: 0.3 } }),
     synth('baba', 'Orgue haché en boucle (synthé)', { wave: 'square', cutoff: 2500, q: 1, env: 0, decay: 0.1, sustain: 1, release: 0.05, lfo1Dest: 'amp', lfo1Shape: 'square', lfo1Rate: 'n16', lfo1Amt: 1, gain: 0.55 }, { sub: 'keys', song: 'Baba O’Riley', artist: 'The Who, 1971', desc: 'Accords tenus découpés en doubles croches par un LFO de volume carré.', styles: 'rock, 70s', fx: { rev: 0.25 } }),
+    synth('housekeys', 'Piano house à phaser (synthé)', { gain: 1.6, wave: 'triangle', cutoff: 4000, q: 0.5, env: 0.8, fdecay: 0.2, fsustain: 0.2, attack: 0.003, decay: 0.5, sustain: 0.2, release: 0.25 }, { styles: 'house, french touch', desc: 'Accords de piano électrique en contretemps, phaser lent et un peu de saturation douce : le tapis chaud des boucles house.', fx: { pha: 0.5, dist: { mode: 'soft', drive: 0.35, mix: 0.6, tone: 9000 } } }),
+  ],
+  strings: [
+    synth('discostrings', 'Cordes disco (synthé)', { gain: 0.6, wave: 'sawtooth', voices: 3, detune: 14, cutoff: 5000, q: 0.5, env: 0, attack: 0.08, decay: 0.5, sustain: 0.9, release: 0.25, lfo1Dest: 'pitch', lfo1Shape: 'sine', lfo1Rate: 'hz', lfo1Hz: 5.5, lfo1Amt: 0.006, lfo1Fade: 0.3 }, { styles: 'disco, french touch', desc: 'Ensemble de cordes disco en accords tenus, léger vibrato. À passer dans le Filtre DJ de la console Live pour une boucle filtrée.', fx: { cho: 0.4, rev: 0.25 } }),
+  ],
+  voices: [
+    synth('vocoder', 'Chœur robot vocodé (synthé, voyelles)', { gain: 0.9, wave: 'sawtooth', voices: 2, detune: 6, cutoff: 6000, q: 0.5, env: 0, attack: 0.06, decay: 0.4, sustain: 0.95, release: 0.3, vowel: 'oaoiuaea', vowelStep: 2, vowelOpen: 0.15 }, { styles: 'synthwave, french touch', desc: 'Accords de scies filtrés par des formants de voix qui changent de voyelle toutes les deux temps : la voix robot vocodée.', fx: { cho: 0.25, rev: 0.3 } }),
   ],
   brass: [
     synth('brass80', 'Cuivres synthé 80s (synthé)', { gain: 0.65, wave: 'sawtooth', voices: 2, detune: 7, cutoff: 500, q: 2, env: 2.5, fattack: 0.08, fdecay: 0.5, fsustain: 0.55, frelease: 0.25, attack: 0.02, decay: 0.4, sustain: 0.85, release: 0.25 }, { sub: 'brass', desc: 'Le filtre monte puis redescend à chaque accord : le « bwaa » des hits 80s.', styles: 'synthwave, pop', fx: { cho: 0.3, rev: 0.3 } }),
@@ -307,6 +326,8 @@ const SYNTHS = {
     synth('1999', 'Stabs cuivrés funky (synthé)', { wave: 'supersaw', voices: 5, detune: 12, cutoff: 800, q: 2, env: 2.5, fattack: 0.02, fdecay: 0.25, fsustain: 0.3, decay: 0.3, sustain: 0.4, release: 0.1, gain: 1 }, { sub: 'brass', song: '1999', artist: 'Prince, 1982', desc: 'Supersaw courte et mordante, pour ponctuer à contretemps.', styles: 'funk, 80s', fx: { rev: 0.2 } }),
     synth('chariotsbrass', 'Cuivres qui enflent (synthé)', { wave: 'sawtooth', voices: 3, detune: 8, cutoff: 500, q: 2, env: 2.6, fattack: 0.8, fdecay: 1, fsustain: 0.7, attack: 0.3, decay: 0.8, sustain: 1, release: 1.5, lfo1Dest: 'pitch', lfo1Shape: 'sine', lfo1Rate: 'hz', lfo1Hz: 5, lfo1Amt: 0.01, lfo1Fade: 1, gain: 0.6 }, { sub: 'brass', song: 'Chariots of Fire', artist: 'Vangelis, 1981', desc: 'Accords lents qui gonflent, vibrato qui arrive après une seconde.', styles: 'film', fx: { cho: 0.2, rev: 0.6 } }),
     synth('dontyouwant', 'Cuivres new wave (synthé)', { wave: 'pulse', pw: 0.3, voices: 2, detune: 5, cutoff: 1200, q: 2, env: 1.5, fattack: 0.03, fdecay: 0.3, fsustain: 0.5, attack: 0.01, decay: 0.3, sustain: 0.8, release: 0.2, gain: 0.45 }, { sub: 'brass', song: 'Don’t You Want Me', artist: 'The Human League, 1981', desc: 'Impulsions étroites, son plus froid et plus fin que les cuivres rock.', styles: 'new wave, synthpop', fx: { cho: 0.2, rev: 0.3 } }),
+    synth('discobrass', 'Cuivres disco courts (synthé)', { wave: 'sawtooth', voices: 2, detune: 8, cutoff: 600, q: 1, env: 2.4, fattack: 0.02, fdecay: 0.15, fsustain: 0.35, attack: 0.01, decay: 0.2, sustain: 0.6, release: 0.08 }, { styles: 'disco, french touch', desc: 'Stabs de cuivres disco qui claquent, faits pour être hachés et filtrés en boucle.', fx: { rev: 0.2 } }),
+    synth('housebrass', 'Stab cuivré filtré house (synthé)', { wave: 'sawtooth', voices: 2, detune: 9, cutoff: 700, q: 2, env: 2.6, fattack: 0.015, fdecay: 0.08, fsustain: 0.2, attack: 0.005, decay: 0.1, sustain: 0.6, release: 0.05 }, { styles: 'house, french touch', desc: 'Accord de cuivres synthé très court dont le filtre claque à chaque coup : le gimmick house en contretemps.', fx: { rev: 0.2 } }),
   ],
 };
 
@@ -690,6 +711,13 @@ SS.soundDefaults = (track) => {
       fdecay: p.fdecay ?? p.decay ?? 0.2,
       fsustain: p.fsustain ?? p.sustain ?? 0.7,
       frelease: p.frelease ?? p.release ?? 0.1,
+      // voyelles (formants) : talkbox, chœur robot ; '' = sans
+      vowel: p.vowel || '',
+      vowelStep: p.vowelStep ?? 1,
+      vowelOpen: p.vowelOpen ?? 0,
+      // enveloppe de hauteur : départ en cents, durée en secondes (0 = sans)
+      pitchFrom: p.pitchFrom ?? 0,
+      pitchTime: p.pitchTime ?? 0,
       ...(SS.modDefaults ? SS.modDefaults(p) : {}),
     };
   }
@@ -759,6 +787,23 @@ SS.FX_DEFAULTS = {
   phaser: 0, phaserRate: 0.3, phaserSync: 0, phaserDepth: 0.7, phaserCenter: 700, phaserFb: 0.4, phaserStages: 6,
   // flanger : mix 0..1, vitesse Hz (ou flangerSync en mesures), profondeur 0..1, retard ms, résonance −0,9..+0,9
   flanger: 0, flangerRate: 0.25, flangerSync: 0, flangerDepth: 0.6, flangerDelay: 3.5, flangerFb: 0.5,
+  // distorsion : mix 0..1 (0 = éteinte), mode (SS.DIST_MODES), quantité 0..1, ton (passe-bas après la saturation, Hz)
+  dist: 0, distMode: 'hard', distDrive: 0.5, distTone: 7000,
+};
+/** Modes de la distorsion de piste (js/audio.js distCurve). */
+SS.DIST_MODES = [
+  { id: 'soft', label: 'Douce' },
+  { id: 'hard', label: 'Dure' },
+  { id: 'fuzz', label: 'Fuzz' },
+  { id: 'bits', label: 'Bits' },
+];
+/** Voyelles du filtre de formants du synthé intégré (fréquences des trois formants, Hz). */
+SS.VOWELS = { a: [800, 1150, 2900], e: [450, 1800, 2600], i: [300, 2200, 3000], o: [480, 820, 2800], u: [330, 700, 2500] };
+/** Voyelle jouée à l'instant `beat` (en temps) : la suite `vowel` avance d'une lettre tous les `step` temps. */
+SS.vowelAt = (vowel, beat, step = 1) => {
+  const seq = String(vowel || '').toLowerCase().split('').filter((c) => SS.VOWELS[c]);
+  if (!seq.length) return null;
+  return seq[Math.floor(Math.max(0, beat) / Math.max(0.25, step) + 1e-6) % seq.length];
 };
 /** Périodes « au tempo » du phaser et du flanger, en mesures (0 = vitesse libre, en Hz). */
 SS.MOD_SYNCS = [
@@ -773,7 +818,7 @@ SS.PHASER_STAGES = [4, 6, 8, 12];
 /** Vitesse du balayage (Hz) : libre, ou une période de `sync` mesures au tempo. */
 SS.modRate = (rate, sync, tempo, beatsPerBar = 4) => (sync > 0 ? tempo / (60 * beatsPerBar * sync) : rate);
 /**
- * Effets suggérés par un preset du synthé intégré (meta fx : cho / dly / rev), en réglages de piste (track.fx) :
+ * Effets suggérés par un preset du synthé intégré (meta fx : cho / dly / rev / space / pha (phaser) / dist { mode, drive, mix, tone }), en réglages de piste (track.fx) :
  * chorus, écho à la croche pointée, envoi vers la reverb Hall partagée. null si le preset n'en suggère pas.
  */
 SS.presetFx = (family, instrument) => {
@@ -784,12 +829,14 @@ SS.presetFx = (family, instrument) => {
   if (f.dly) Object.assign(o, { delay: f.dly, delayTime: '3/16', delayFeedback: 0.38 });
   if (f.rev) o.sendHall = f.rev;
   if (f.space) o.sendSpace = f.space;
+  if (f.dist) Object.assign(o, { dist: f.dist.mix ?? 1, distMode: f.dist.mode || 'hard', distDrive: f.dist.drive ?? 0.5, distTone: f.dist.tone ?? 7000 });
+  if (f.pha) Object.assign(o, { phaser: f.pha, phaserRate: 0.25, phaserDepth: 0.7, phaserCenter: 800, phaserFb: 0.35, phaserStages: 6 });
   return Object.keys(o).length ? o : null;
 };
 SS.fxParams = (track) => ({ ...SS.FX_DEFAULTS, ...(track.fx || {}) });
 SS.fxActive = (track) => {
   const f = SS.fxParams(track);
-  return f.chorus > 0 || f.phaser > 0 || f.flanger > 0 || f.delay > 0 || f.room > 0 || f.sendPlate > 0 || f.sendHall > 0 || f.sendEcho > 0 || f.sendSpace > 0 || f.gated > 0 || (!!f.scSource && f.scDepth > 0);
+  return f.chorus > 0 || f.dist > 0 || f.phaser > 0 || f.flanger > 0 || f.delay > 0 || f.room > 0 || f.sendPlate > 0 || f.sendHall > 0 || f.sendEcho > 0 || f.sendSpace > 0 || f.gated > 0 || (!!f.scSource && f.scDepth > 0);
 };
 SS.delaySeconds = (fx, tempo) => {
   const d = SS.DELAY_TIMES.find((x) => x.id === fx.delayTime) || SS.DELAY_TIMES[3];
