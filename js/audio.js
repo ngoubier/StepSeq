@@ -2334,6 +2334,14 @@ SS.audio = (() => {
       oscs.push(so);
       detunes.push({ param: so.detune, offset: 0 });
     }
+    // enveloppe de hauteur : la note part de `pitchFrom` cents et rejoint sa hauteur en `pitchTime` s (chute d'un
+    // demi-ton de la basse « slap », montée de deux octaves du riser)
+    if (p.pitchFrom && p.pitchTime > 0)
+      oscs.forEach((o) => {
+        const f = o.frequency.value;
+        o.frequency.setValueAtTime(f * Math.pow(2, p.pitchFrom / 1200), t);
+        o.frequency.exponentialRampToValueAtTime(f, t + p.pitchTime);
+      });
     const mods = applyLfos(p, chain, { pitch: oscs.map((o) => o.detune), pw: pws });
     register([...oscs, ...sources, ...mods], chain.amp, chain.flt.dispose);
     const v = trackVoice([...oscs, ...sources], chain, midi, detunes);

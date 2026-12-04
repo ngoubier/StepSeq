@@ -1411,6 +1411,15 @@ Dans l'esprit de Kavinsky, Justice et Daft Punk (sons originaux du synthé inté
 **Guitare synthé saturée** (solo, vibrato tardif), **Talkbox qui chante** et **Chœur robot vocodé** (voyelles),
 **Stabs saturés**, **Piano house à phaser**, **Cordes disco** et **Cuivres disco courts** (à filtrer dans la console
 Live). Nightcall propose le chœur vocodé et la guitare saturée, Get Lucky le talkbox, le piano house et les cordes disco.
+- Deuxième série : **Basse filter house**, **Basse octaves saturée**, **Basse synthé « slap »** (l'attaque tombe d'un
+  demi-ton : enveloppe de hauteur `pitchFrom` en cents, `pitchTime` en secondes), **Lead robot filtré**, **Arpège
+  Outrun**, **Stab cuivré filtré house**, **Montée saturée** (deux octaves en 8 s). Kits **Électro qui tape** (909
+  saturée) et **House compressé** (909, pièce sur le clap) : distorsion et reverb posées par élément (`fx` du kit).
+- Modèle original **« Disque rayé »** (Funk & Disco, filter house, 123 BPM, La dorien) : une boucle de deux mesures
+  jouée comme un échantillon (cordes VSCO, trompette, guitare enregistrées), cachée puis révélée par le filtre DJ,
+  talkbox au drop. Pas d'échantillon de disque (droits) : on peut importer ses propres boucles avec « Ouvrir un
+  fichier… » (dossier .zip). Son mix **French touch** (`mix: 'frenchtouch'`, `js/bandmix.js`) : tout pompe sur la
+  grosse caisse sauf elle, saturation douce sur la basse, la grosse caisse et la caisse claire, salle courte.
 - **Voyelles** du synthé intégré (`vowel`, `vowelStep`, `vowelOpen`) : trois filtres de formants réglés sur une voyelle
   (a, e, i, o, u) ; la suite avance d'une lettre tous les `vowelStep` temps, et `vowelOpen` fait partir chaque note de
   « ou » vers la voyelle (bouche qui s'ouvre). `SS.VOWELS`, `SS.vowelAt` dans `js/sounds.js`.

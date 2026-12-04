@@ -133,6 +133,36 @@ window.SS = window.SS || {};
       },
       fx: { sd: { gated: 0.7 }, cp: { gated: 0.55 }, lt: { gated: 0.5 }, mt: { gated: 0.5 }, ht: { gated: 0.5 } },
     },
+    // kits French touch / électro saturée : boîtes à rythmes avec distorsion et pièce par élément (`fx`)
+    ElectroPunch: {
+      label: 'Électro qui tape (909 saturée)',
+      year: 2007,
+      source: 'tdm',
+      map: {
+        bd: 'RolandTR909', sd: 'RolandTR909', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
+        lt: 'RolandTR909', mt: 'RolandTR909', ht: 'RolandTR909', cr: 'RolandTR909', rd: 'RolandTR909', cb: 'RolandTR808', tb: 'RolandTR707', sh: 'RolandTR808', perc: 'RolandTR808',
+      },
+      fx: {
+        bd: { dist: 0.8, distMode: 'soft', distDrive: 0.65, distTone: 9000 },
+        sd: { dist: 0.6, distMode: 'hard', distDrive: 0.45, distTone: 8000 },
+        cp: { dist: 0.5, distMode: 'hard', distDrive: 0.4, distTone: 9000, room: 0.15, roomSize: 0.5 },
+        hh: { dist: 0.4, distMode: 'bits', distDrive: 0.3, distTone: 14000 },
+      },
+    },
+    HouseComp: {
+      label: 'House compressé (909 + pièce)',
+      year: 1997,
+      source: 'tdm',
+      map: {
+        bd: 'RolandTR909', sd: 'RolandTR909', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
+        lt: 'RolandTR909', mt: 'RolandTR909', ht: 'RolandTR909', cr: 'RolandTR909', rd: 'RolandTR909', cb: 'RolandTR808', tb: 'RolandTR707', sh: 'RolandTR808', perc: 'RolandTR808',
+      },
+      fx: {
+        bd: { dist: 0.4, distMode: 'soft', distDrive: 0.35, distTone: 12000 },
+        cp: { room: 0.25, roomSize: 0.6, roomLp: 7000 },
+        oh: { dist: 0.3, distMode: 'soft', distDrive: 0.3, distTone: 11000 },
+      },
+    },
     // batterie General MIDI (bibliothèque « gm ») : seul kit proposé en mode General MIDI
     gm: {
       label: 'Batterie General MIDI',
@@ -970,6 +1000,25 @@ window.SS = window.SS || {};
             m('keys', 'gm_epiano1 gm_clavinet syn_housekeys gm_epiano2 piano vcsl_fmpiano', { label: 'Clavier (Rhodes, clavinet)' }),
             m('strings', 'gm_string_ensemble_1 syn_discostrings gm_synth_strings_1 gm_string_ensemble_2 gm_tremolo_strings gm_violin', opt),
             m('vox', 'syn_talkbox syn_vocoder gm_lead_6_voice gm_synth_choir gm_voice_oohs j:A17', { label: 'Voix robot (talkbox, vocoder)' }),
+          ],
+        },
+        {
+          id: 'disque',
+          song: 'Disque rayé',
+          artist: 'Filter house française, fin des années 90 (esprit)',
+          year: '',
+          tempo: 123,
+          mix: 'frenchtouch',
+          desc: 'Filter house : une boucle disco de deux mesures (cordes, cuivres et guitare enregistrés) qui tourne derrière un filtre DJ, s’ouvre, se referme, et pompe sur la grosse caisse ; talkbox au refrain. Titre, boucle et mélodie originaux.',
+          musicians: [
+            kit('drums', 'bd sd cp hh oh cr', 'HouseComp ElectroPunch RolandTR909 RolandTR808 LinnDrum AkaiMPC60'),
+            m('bass', 'syn_housebass syn_slapsyn syn_octfuzz syn_chainsaw syn_moogbass gm_synth_bass_1', { label: 'Basse filter house', note: 'Octaves en croches, filtre qui claque' }),
+            m('strings', 'vsco_violins syn_discostrings gm_string_ensemble_1 gm_synth_strings_1 vsco_violas gm_string_ensemble_2', { label: 'Boucle : cordes', note: 'Enregistrées, derrière le filtre DJ' }),
+            m('brass', 'vsco_trumpet syn_housebrass syn_discobrass vsco_horn gm_brass_section gm_synth_brass_1', { label: 'Boucle : cuivres', note: 'Stabs courts sur les contretemps' }),
+            m('guitar', 'libre_guitar_jazz gm_electric_guitar_muted gm_electric_guitar_clean dirt_gtr gm_electric_guitar_jazz gm_acoustic_guitar_steel', { label: 'Boucle : guitare', note: 'Accords hachés en doubles' }),
+            m('keys', 'syn_housekeys gm_epiano1 gm_epiano2 piano vcsl_fmpiano gm_clavinet', { label: 'Piano house', note: 'Contretemps, phaser lent', optional: true }),
+            m('vox', 'syn_talkbox syn_vocoder syn_robotlead gm_lead_6_voice gm_synth_choir j:A17', { label: 'Talkbox', note: 'Le refrain qui chante' }),
+            m('fx', 'syn_riser syn_noiseriser syn_wind gm_reverse_cymbal gm_fx_atmosphere gm_fx_sci_fi', { note: 'Montée saturée avant la reprise' }),
           ],
         },
       ],

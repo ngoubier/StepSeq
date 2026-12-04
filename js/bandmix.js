@@ -178,6 +178,23 @@ SS.bandMix = (() => {
       loud: -9.5,
       drive: 7,
     },
+    // French touch / filter house : tout pompe sur la grosse caisse (sauf elle), saturation douce sur la basse et la
+    // batterie, salle courte ; choisi par le modèle (mix: 'frenchtouch' dans js/band-presets.js), quel que soit le style
+    frenchtouch: {
+      returns: { plate: { size: 0.9, predelay: 0.01, hp: 300, lp: 9000 }, hall: { size: 1.8, predelay: 0.02, hp: 350, lp: 6500 }, echo: { time: '3/16', feedback: 0.3, hp: 300, lp: 4500 } },
+      plate: 0.6,
+      hall: 0.7,
+      sc: { bass: 0.8, pad: 0.7, strings: 0.7, keys: 0.6, guitar: 0.6, brass: 0.6, arp: 0.5, lead: 0.35, vox: 0.4, fx: 0.5, perc: 0.4 },
+      lu: { bass: 2 },
+      dist: {
+        bass: { dist: 0.5, distMode: 'soft', distDrive: 0.45, distTone: 8000 },
+        'drums:bd': { dist: 0.6, distMode: 'soft', distDrive: 0.5, distTone: 10000 },
+        'drums:sd': { dist: 0.4, distMode: 'soft', distDrive: 0.4, distTone: 9000 },
+        'drums:cp': { dist: 0.4, distMode: 'soft', distDrive: 0.4, distTone: 9000 },
+      },
+      loud: -8.5,
+      drive: 8,
+    },
     // hip-hop et lo-fi : salle petite et sombre, écho en croche, plus de dynamique
     hiphop: {
       returns: { plate: { size: 1.2, predelay: 0.015, hp: 250, lp: 6500 }, hall: { size: 2.6, predelay: 0.03, hp: 300, lp: 5000 }, echo: { time: '1/8', feedback: 0.3, hp: 300, lp: 3500 } },
@@ -273,8 +290,15 @@ SS.bandMix = (() => {
    * Mixe les pistes créées par Band. `tracks` : pistes du projet (avec t.band) ; `levelKeys` : Map id -> clé de
    * mesure ; `style` : 'synthwave' | 'edm' | 'techno'. Modifie volume, mix, fx et nudge des pistes.
    */
+  /** Réglage de mix d'un modèle qui a le sien (preset.mix, ex. 'frenchtouch'), sinon celui du style. */
+  function mixStyleOf(tracks, style) {
+    const t = tracks.find((x) => x.band && x.band.preset);
+    const st = t && SS.Band && SS.Band.STYLES.find((y) => y.id === (t.band.style || style));
+    const pr = st && st.presets.find((y) => y.id === t.band.preset);
+    return pr && pr.mix && STYLE[pr.mix] ? pr.mix : style;
+  }
   function mixTracks(tracks, levelKeys, style) {
-    const S = STYLE[style] || STYLE.synthwave;
+    const S = STYLE[mixStyleOf(tracks, style)] || STYLE.synthwave;
     const roles = new Set(tracks.map((t) => t.band && t.band.key.split(':')[0]));
     const kick = tracks.find((t) => t.band && t.band.key === 'drums:bd');
     tracks.forEach((t) => {
@@ -310,9 +334,12 @@ SS.bandMix = (() => {
       const ch = (S.chorus && S.chorus[role]) || r.chorus;
       if (ch) Object.assign(fx, { chorus: ch[0], chorusRate: ch[1], chorusDepth: ch[2] });
       // effets qui font partie du son du preset (distorsion de la basse tronçonneuse, phaser du piano house…)
-      for (const k of Object.keys(fx)) if (k.startsWith('dist')) delete fx[k];
+      if (t.type === 'instrument') for (const k of Object.keys(fx)) if (k.startsWith('dist')) delete fx[k]; // batterie : celle du kit reste
       const pf = t.type === 'instrument' && SS.presetFx ? SS.presetFx(t.family, t.instrument) : null;
       if (pf) for (const [k, v] of Object.entries(pf)) if (k.startsWith('dist') || k.startsWith('phaser')) fx[k] = v;
+      // saturation du style (French touch) là où le son n'en a pas déjà une
+      const sd = S.dist && (S.dist[t.band.key] || S.dist[role]);
+      if (sd && !(fx.dist > 0)) Object.assign(fx, sd);
       const sc = S.sc[role];
       if (kick && sc) Object.assign(fx, { scSource: kick.id, scDepth: sc, scRelease: role === 'bass' ? 0.16 : 0.22 });
       else if (fx.scSource && !sc) delete fx.scSource;
@@ -332,7 +359,7 @@ SS.bandMix = (() => {
 
   /** Bus partagés et master du projet (chanson complète). `drive` : gain d'entrée du mastering (dB). */
   function mixMaster(project, style, drive) {
-    const S = STYLE[style] || STYLE.synthwave;
+    const S = STYLE[mixStyleOf(project.tracks || [], style)] || STYLE.synthwave;
     project.returns = SS.cleanReturns(S.returns);
     const master = JSON.parse(JSON.stringify(SS.MASTER_DEFAULTS));
     master.volume = 1;

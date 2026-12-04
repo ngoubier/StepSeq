@@ -747,6 +747,7 @@ SS.normalizeProject = (data) => {
         if (typeof def === 'number' && typeof v === 'number' && Number.isFinite(v)) track.fx[k] = v;
         if (k === 'delayTime' && SS.DELAY_TIMES.some((d) => d.id === v)) track.fx[k] = v;
         if (k === 'scSource' && typeof v === 'string' && v.length < 40) track.fx[k] = v;
+        if (k === 'distMode' && SS.DIST_MODES.some((d) => d.id === v)) track.fx[k] = v;
       }
     } else delete track.fx;
     track.volume = typeof t.volume === 'number' ? t.volume : 0.8;
