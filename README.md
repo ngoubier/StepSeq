@@ -454,7 +454,12 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    Pop-rock, Funk & Disco, Soul & Jazz, Hip-hop & Lo-fi, Électro, Drum & bass, Latin & Reggae, Film & ambient, plus
    Célèbres pour la basse et 3/4 · 6/8 hors 4/4 ; le style de la chanson en tête, les styles sans motif absents ; il
    revient au style de la chanson à chaque scène), le **dé** Surprends-moi et Avancé ; des cartes au même gabarit
-   (dessin, badge « Inspiration ») ; au pied **Scènes : Cette scène | Même type | Toutes**. Basse : **hauteur** C1 à C3,
+   (dessin, badge « Inspiration ») ; au pied **Scènes : Cette scène | Même type | Toutes**. Choisir une carte en bas de
+   la liste la laisse à sa place (`SS.motifPicker.keepScroll`). Basse French touch (motifs originaux, déc. 2026) : dans
+   l'esprit de Kavinsky (Synthwave & 80s : Autoroute de nuit, Néon pulsé, Chrome au galop, Pompe nocturne, Course de
+   nuit) et de Justice (Électro : Basse hachée, Saturée qui glisse, Disco saturée, Arrêts nets), doubles croches continues où la syncope vient des accents (Doubles 3-3-2,
+   Accent décalé, Doubles qui respirent, Doubles en clave, Vague ; dans ces deux styles), aussi dans Célèbres,
+   avec des nuances (temps appuyés, notes fantômes plus pâles sur le dessin). Basse : **hauteur** C1 à C3,
    **pédale** (aucune, tonique, dominante), note d'approche. Basse, **Avancé…** (maquette validée le 2026-11-26) : la
    fenêtre **Mon motif de basse** (`js/bassedit.js`) pour écrire son motif sur une ou deux mesures, en doubles-croches.
    Les lignes sont des degrés (quinte haute, octave, septième, sixte, quinte, quarte, tierce, seconde, fondamentale,
@@ -953,6 +958,14 @@ Le bouton à curseurs de l'en-tête ouvre la fenêtre de **sound design** (oscil
 - **basses courtes et mordantes** pour les doubles croches et les arpèges (même famille, sans glide) : **SH-101 piquée**
   (scie + sous-oscillateur, filtre 24 dB, légère), **SH-101 impulsion** (impulsion étroite qui sautille), **Moog doubles
   croches** (ladder saturé, gras mais précis) et **Moog qui claque** (ladder très résonant, pour les arpèges) ;
+- **basses SH-101 « dans l'esprit de »** (★ Sons célèbres, le son seulement, jamais la mélodie) : **Basse SH synthpop
+  géante** (We Close Our Eyes, Go West), et **Basse SH acid house** (Voodoo Ray, A Guy Called Gerald) ; filtre 24 dB, donc légères
+  (la basse de Sweet Dreams, autre SH-101 célèbre, est déjà là : **Basse SH rebondissante**) ;
+- **basses célèbres du guide « VCO, VCF, VCA »** (★ Sons célèbres) : **Basse SH impulsion qui rebondit** (The Walk,
+  Eurythmics), **Basse SH qui évolue** (Decompression, Mathew Jonson : ampli et filtre lent), **Basse Moog « wow » funk**
+  (Flash Light, Parliament), **Basse Moog carrée funk** (One Nation Under a Groove, Funkadelic), **Basse Moog de
+  doublure** (Cars, Gary Numan), **Basse Moog sombre et précise** (Baby Be Mine, Michael Jackson) ; Sweet Dreams et I Feel
+  Love réglés d'après les mêmes recettes ;
 - **bruit** (bloc Bruit de l'onglet VCO) : générateur de bruit blanc, rose ou brun mélangé à l'oscillateur, comme le mixeur d'un Minimoog ou d'un Juno ; « Niveau de l'oscillateur » à 0 pour n'entendre que le bruit (presets Noise Riser, Wind, Rumble). Les anciennes chansons avec une onde de bruit sont converties à l'ouverture (version 3 du format) ;
 - **force de l'accent** (section Sortie) : effet des notes accentuées.
 

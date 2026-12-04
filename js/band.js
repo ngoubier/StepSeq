@@ -7427,7 +7427,9 @@ SS.band = (() => {
     const prev = $('#bwParts');
     const top = prev && prev.dataset.ins === T.id && prev.dataset.kind === T.kind ? prev.scrollTop : 0; // un clic bas dans la liste ne la remonte pas
     const content = h('div', { class: 'bwc bwp', id: 'bwParts', 'data-kind': T.kind, 'data-ins': T.id, style: `--c:${KIND_COLOR[T.kind]}` }, ...body);
-    splitView(sceneNav(res, sc, (x) => withAutoBadge(T.kind === 'bass' ? bassSceneSub(x, T) : instSub(T, x), x, T)), trackbar(T), content);
+    // un clic en bas d'une liste de motifs ne la remonte pas (même musicien, même liste affichée)
+    const same = prev && prev.dataset.ins === T.id && prev.dataset.kind === T.kind;
+    SS.motifPicker.keepScroll(() => (same ? $('#bwParts') : null), () => splitView(sceneNav(res, sc, (x) => withAutoBadge(T.kind === 'bass' ? bassSceneSub(x, T) : instSub(T, x), x, T)), trackbar(T), content));
     content.scrollTop = top;
     syncAutoScroll(content);
   }
