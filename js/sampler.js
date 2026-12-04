@@ -36,6 +36,13 @@ SS.sampler = (() => {
     { id: 'off', label: 'Sans' },
   ];
   const MAX_BARS = 32;
+  const MAX_PADS = 64; // 4 banques de 16 pads (A, B, C, D)
+  const PAD_NOTE = 36; // pad 1 = Do1 (note 36), comme une MPC ou un kit General MIDI
+  const CHOPS = [
+    { id: 'attaques', label: 'Aux attaques' },
+    { id: 'egales', label: 'Parts égales' },
+    { id: 'temps', label: 'Au temps' },
+  ];
   const FADE = 0.004; // fondu des tranches (s)
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const LIB_KEY = 'stepseq-mes-sons';
@@ -139,7 +146,35 @@ SS.sampler = (() => {
     if (r.norm === true) o.norm = true;
     if (Number.isFinite(r.dj) && Math.abs(r.dj) >= 0.005) o.dj = Math.round(clamp(r.dj, -1, 1) * 1000) / 1000;
     if (Number.isFinite(r.dur) && r.dur > 0) o.dur = Math.round(r.dur * 1000) / 1000; // durée du son importé (pour deviner les mesures)
+    // mode Tranches (PR 2) : la découpe, les débuts des tranches (s) et les réglages de chaque pad
+    if (r.mode === 'tranches') o.mode = 'tranches';
+    const ch = r.chop && typeof r.chop === 'object' ? r.chop : null;
+    if (ch && CHOPS.some((c) => c.id === ch.how)) {
+      o.chop = { how: ch.how };
+      if (ch.how === 'attaques') o.chop.seuil = Number.isFinite(ch.seuil) ? clamp(Math.round(ch.seuil * 100) / 100, 0, 1) : 0.5;
+      if (ch.how === 'egales') o.chop.n = [4, 8, 16, 32].includes(ch.n) ? ch.n : 16;
+      if (ch.how === 'temps') o.chop.div = [4, 8, 16].includes(ch.div) ? ch.div : 8;
+    }
+    if (Array.isArray(r.slices)) {
+      const sl = r.slices.filter((x) => Number.isFinite(x) && x >= 0).map((x) => Math.round(x * 10000) / 10000);
+      o.slices = [...new Set(sl)].sort((a, b) => a - b).slice(0, MAX_PADS);
+      if (!o.slices.length) delete o.slices;
+    }
+    if (Array.isArray(r.pads)) {
+      const pads = r.pads.slice(0, MAX_PADS).map((x) => cleanPad(x));
+      if (pads.some((x) => x)) o.pads = pads;
+    }
     return o;
+  }
+  /** Réglages d'un pad : { tune (demi-tons), vol (0–1,5), cut (groupe de coupure 1–3), rev } ; null : par défaut. */
+  function cleanPad(x) {
+    if (!x || typeof x !== 'object') return null;
+    const o = {};
+    if (Number.isFinite(x.tune) && x.tune) o.tune = clamp(Math.round(x.tune * 10) / 10, -24, 24);
+    if (Number.isFinite(x.vol) && x.vol !== 1) o.vol = clamp(Math.round(x.vol * 100) / 100, 0, 1.5);
+    if ([1, 2, 3].includes(x.cut)) o.cut = x.cut;
+    if (x.rev === true) o.rev = true;
+    return Object.keys(o).length ? o : null;
   }
   /**
    * Nombre de mesures deviné d'après la durée : celui qui donne un tempo le plus proche de `near` (110 BPM par
@@ -168,6 +203,89 @@ SS.sampler = (() => {
     S.info = info;
     return S;
   }
+  /* ================================================================== */
+  /* Découpe en tranches (pure)                                          */
+  /* ================================================================== */
+  /**
+   * Attaques d'un son (pure) : débuts (s) des coups. data : échantillons (mono), sr : fréquence. seuil 0 (tout) … 1
+   * (seulement les coups nets). Deux enveloppes par fenêtres de 256 échantillons : les graves (grosse caisse, basse)
+   * et la dérivée (les aigus d'une attaque) ; force = hausse de leur logarithme sur la moyenne des 6 fenêtres d'avant.
+   * Une attaque = un pic de force au-dessus du seuil, à 60 ms au moins de la précédente.
+   */
+  function detectOnsets(data, sr, seuil = 0.5, max = MAX_PADS) {
+    const hop = 256;
+    const n = Math.floor(data.length / hop);
+    if (n < 4) return [0];
+    const A = new Float32Array(n), B = new Float32Array(n);
+    let lp = 0;
+    const kLp = 1 - Math.exp((-2 * Math.PI * 350) / sr);
+    for (let k = 0; k < n; k++) {
+      let a = 0, b = 0;
+      for (let i = k * hop + 1; i < (k + 1) * hop; i++) {
+        lp += kLp * (data[i] - lp);
+        a += lp * lp;
+        const d = data[i] - data[i - 1];
+        b += d * d;
+      }
+      A[k] = Math.sqrt(a / hop);
+      B[k] = Math.sqrt(b / hop);
+    }
+    let pa = 0, pb = 0;
+    for (let k = 0; k < n; k++) (pa = Math.max(pa, A[k])), (pb = Math.max(pb, B[k]));
+    if (!(pa > 0 || pb > 0)) return [0];
+    const S = new Float32Array(n);
+    for (let k = 1; k < n; k++) {
+      let ma = 0, mb = 0;
+      const k0 = Math.max(0, k - 6);
+      for (let j = k0; j < k; j++) (ma += A[j]), (mb += B[j]);
+      ma /= k - k0;
+      mb /= k - k0;
+      const sa = Math.log((A[k] + pa * 0.01) / (ma + pa * 0.01));
+      const sb = Math.log((B[k] + pb * 0.01) / (mb + pb * 0.01));
+      S[k] = Math.max(0, sa) + Math.max(0, sb);
+    }
+    const th = 0.3 + 1.1 * clamp(seuil, 0, 1);
+    const gap = Math.round((0.06 * sr) / hop);
+    let hits = [];
+    let last = -Infinity;
+    for (let k = 1; k < n - 1; k++) {
+      if (S[k] > th && S[k] >= S[k - 1] && S[k] >= S[k + 1] && k - last >= gap) {
+        hits.push({ t: ((k - 0.5) * hop) / sr, s: S[k] }); // un peu avant la fenêtre : le début du coup est gardé
+        last = k;
+      }
+    }
+    if (hits.length > max) hits = hits.sort((a, b) => b.s - a.s).slice(0, max).sort((a, b) => a.t - b.t);
+    const times = hits.map((x) => Math.round(x.t * 10000) / 10000);
+    if (!times.length || times[0] > 0.03) times.unshift(0);
+    else times[0] = 0;
+    return times.slice(0, max);
+  }
+  /** Débuts des tranches d'une découpe (pure) : dur (s), bars, beats (temps par mesure), data/sr pour « attaques ». */
+  function chopTimes(chop, { dur, bars = 1, beats = 4, data = null, sr = 44100 } = {}) {
+    const c = chop || { how: 'egales', n: 16 };
+    if (c.how === 'attaques' && data) return detectOnsets(data, sr, c.seuil ?? 0.5);
+    const n = c.how === 'temps' ? Math.min(MAX_PADS, Math.round((bars * beats * (c.div || 8)) / 4)) : c.n || 16;
+    return Array.from({ length: n }, (_, i) => Math.round(((i * dur) / n) * 10000) / 10000);
+  }
+  /** Tranche i : { start, end } (s), d'après les débuts et la durée du son. */
+  const sliceSpan = (slices, i, dur) => ({ start: slices[i], end: i + 1 < slices.length ? slices[i + 1] : dur });
+  /**
+   * Motif « D'origine » (pure) : chaque tranche sur le pas où elle tombe dans la boucle (notes 36, 37…), longue
+   * jusqu'à la suivante. Renvoie des événements de la Grille { step, len, notes, vel }.
+   */
+  function originalPattern(slices, dur, steps) {
+    const sps = dur / steps; // secondes du son par pas
+    return slices
+      .map((t, i) => {
+        const step = Math.round(t / sps);
+        const end = i + 1 < slices.length ? Math.round(slices[i + 1] / sps) : steps;
+        return { step, len: Math.max(1, end - step), notes: [PAD_NOTE + i], vel: 0.9 };
+      })
+      .filter((e, i, a) => e.step < steps && (i === 0 || e.step > a[i - 1].step))
+      .map((e) => ({ ...e, len: Math.min(e.len, steps - e.step) }));
+  }
+  const padOfNote = (midi) => midi - PAD_NOTE;
+
   /** Pas de la grille occupés par une boucle de `bars` mesures. */
   const loopSteps = (project, bars) => Math.max(1, bars * SS.stepsPerBar(project));
 
@@ -428,8 +546,87 @@ SS.sampler = (() => {
       outs.delete(id);
     }
   }
+  /* ---------- mode Tranches : une tranche par pad, jouée par les notes de la piste ---------- */
+  const sliceCache = new WeakMap(); // AudioBuffer -> Map(découpe -> débuts)
+  /** Débuts des tranches de la piste : ceux enregistrés, sinon calculés d'après sa découpe (16 parts égales par défaut). */
+  function slicesOf(ctx, S) {
+    if (S.slices && S.slices.length) return S.slices;
+    const buf = bufferFor(ctx, S);
+    if (!buf) return null;
+    const chop = S.chop || { how: 'attaques', seuil: 0.5 };
+    const k = JSON.stringify(chop) + '|' + S.bars;
+    let m = sliceCache.get(buf);
+    if (!m) sliceCache.set(buf, (m = new Map()));
+    if (!m.has(k)) {
+      const info = S.info || {};
+      m.set(k, chopTimes(chop, { dur: buf.duration, bars: S.bars, beats: info.beats || 4, data: chop.how === 'attaques' ? buf.getChannelData(0) : null, sr: buf.sampleRate }));
+    }
+    return m.get(k);
+  }
+  const choke = new Map(); // trackId|groupe -> { src, g } : la dernière tranche jouée du groupe de coupure
+  /**
+   * Joue le pad d'une note (PAD_NOTE = pad 1) : sa tranche entière (« one shot »), à sa hauteur, son volume, dans son
+   * sens ; un pad d'un groupe de coupure coupe le pad du même groupe qui sonne encore (charleston ouvert / fermé).
+   */
+  function hit(ctx, track, midi, time, dur, vel, out) {
+    const S = settings(track);
+    const buf = bufferFor(ctx, S);
+    if (!buf) return prepare(ctx, track);
+    const sl = slicesOf(ctx, S);
+    const i = padOfNote(midi);
+    if (!sl || i < 0 || i >= sl.length) return;
+    const pad = (S.pads && S.pads[i]) || {};
+    const { start, end } = sliceSpan(sl, i, buf.duration);
+    const len = Math.max(0.005, end - start);
+    const rate = Math.pow(2, (pad.tune || 0) / 12);
+    const now = ctx.currentTime;
+    const t = Math.max(time, now);
+    const src = ctx.createBufferSource();
+    src.buffer = pad.rev ? reversed(ctx, buf) : buf;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    const lvl = (pad.vol ?? 1) * Math.max(0.05, Math.min(1, vel));
+    const real = len / rate;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(lvl, t + 0.001);
+    g.gain.setValueAtTime(lvl, t + Math.max(0.002, real - FADE));
+    g.gain.linearRampToValueAtTime(0, t + real);
+    src.connect(g).connect(out);
+    src.start(t, pad.rev ? buf.duration - end : start, len + 0.002);
+    src.onended = () => g.disconnect();
+    if (pad.cut) {
+      const key = track.id + '|' + pad.cut;
+      const prev = choke.get(key);
+      if (prev && prev.src !== src) {
+        try {
+          prev.g.gain.cancelScheduledValues(t);
+          prev.g.gain.setTargetAtTime(0, t, 0.004);
+          prev.src.stop(t + 0.03);
+        } catch (e) {
+          /* déjà finie */
+        }
+      }
+      choke.set(key, { src, g });
+    }
+    let l = slices.get(track.id);
+    if (!l) slices.set(track.id, (l = []));
+    l.push({ src, end: t + real });
+  }
+  const revCache = new WeakMap();
+  function reversed(ctx, buf) {
+    if (revCache.has(buf)) return revCache.get(buf);
+    const out = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const d = buf.getChannelData(c), o = out.getChannelData(c), n = d.length;
+      for (let i = 0; i < n; i++) o[i] = d[n - 1 - i];
+    }
+    revCache.set(buf, out);
+    return out;
+  }
+
   /** Bouton Écouter de la piste : le début de la boucle, tel quel. */
-  function note(ctx, track, time, dur, out) {
+  function note(ctx, track, time, dur, out, midi = null) {
+    if (track.sampler && track.sampler.mode === 'tranches' && midi != null) return hit(ctx, track, midi, time, dur, 0.9, out);
     const S = settings(track);
     const buf = bufferFor(ctx, S);
     if (!buf) return prepare(ctx, track);
@@ -517,5 +714,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { BASE, WARPS, MAX_BARS, beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
+  return { hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, modeOf: (t) => (t && t.sampler && t.sampler.mode === 'tranches' ? 'tranches' : 'boucle'), beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
 })();

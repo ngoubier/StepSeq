@@ -742,7 +742,15 @@ la scène ; la boucle repart au début de chaque bloc de l'arrangement ; Muet pa
 Figer et Exporter fonctionnent comme sur toute piste. Un son glissé sur la Grille, ou ouvert par **Ouvrir un
 fichier…** (WAV, MP3, AIFF, FLAC, OGG, M4A), devient une piste Boucle. Un son importé reste dans le navigateur
 (IndexedDB « stepseq-sounds », liste « Mes sons » dans localStorage) : la chanson ne garde que sa clé et son nom.
-Outils Claude : `boucle`, `mesSons`. Tests : `node --test tests/sampler.test.js`, `node tests/e2e/sampler.js`.
+**Mode Tranches** (bouton Boucle | Tranches en haut de la fenêtre, `js/samplerpads.js`) : le son est découpé et chaque
+tranche va sur un **pad** (programme Drum de la MPC). **Découper** : Aux attaques (seuil), en Parts égales (4, 8, 16, 32)
+ou Au temps (1/4, 1/8, 1/16). Les pads (4 banques de 16, pad 1 en bas à gauche) se jouent au clic ou au clavier
+(1 2 3 4 / A Z E R / Q S D F / W X C V) ; chacun a sa Hauteur, son Volume, son groupe de **Coupure** (un pad coupe ceux
+du même groupe) et son Sens. Le **Motif des tranches** est fait des notes de la piste (pad 1 = Do1, note 36) : on le
+dessine dans la fenêtre ou dans la Grille ; **D'origine** remet chaque tranche à sa place (la boucle se rejoue telle
+quelle, et suit le tempo de la chanson), **Mélanger** les redistribue, **Effacer** vide la scène. En Tranches, la piste
+a ses cases et son piano roll comme toute piste instrument.
+Outils Claude : `boucle` (dont `mode: "tranches"`, `decoupe`, `motif`), `pad`, `mesSons`. Tests : `node --test tests/sampler.test.js`, `node tests/e2e/sampler.js`.
 
 ### Pistes génératives (`js/ambient.js`, `js/ambientpanel.js`, `js/ambientlane.js`)
 

@@ -98,3 +98,43 @@ test('relecture d’un projet : la piste Boucle garde son son, jamais d’octets
   assert.deepEqual(t.sampler, { src: { lib: 'depart', id: 'bt_shuffle' }, bars: 2, warp: 'platine' });
   assert.ok(SS.isSampler(t));
 });
+
+test('Tranches : réglages de la découpe et des pads relus et bornés', () => {
+  const c = M.clean({ src: { lib: 'depart', id: 'bt_funk' }, mode: 'tranches', chop: { how: 'egales', n: 7 }, slices: [0.5, 0, 0.5, -1, 'x', 0.25], pads: [{ tune: 40, vol: 2, cut: 9, rev: true }, null, { vol: 1 }] });
+  assert.equal(c.mode, 'tranches');
+  assert.deepEqual(c.chop, { how: 'egales', n: 16 });
+  assert.deepEqual(c.slices, [0, 0.25, 0.5]);
+  assert.deepEqual(c.pads, [{ tune: 24, vol: 1.5, rev: true }, null, null]);
+  assert.equal(M.clean({ mode: 'autre' }).mode, undefined);
+  assert.equal(M.modeOf({ sampler: { mode: 'tranches' } }), 'tranches');
+  assert.equal(M.modeOf({}), 'boucle');
+});
+
+test('Tranches : découpes en parts égales et au temps', () => {
+  assert.deepEqual(M.chopTimes({ how: 'egales', n: 4 }, { dur: 2 }), [0, 0.5, 1, 1.5]);
+  // 2 mesures en 4/4 à la croche : 16 tranches
+  assert.equal(M.chopTimes({ how: 'temps', div: 8 }, { dur: 4, bars: 2, beats: 4 }).length, 16);
+  assert.deepEqual(M.sliceSpan([0, 0.5, 1.2], 2, 2), { start: 1.2, end: 2 });
+});
+
+test('Tranches : attaques trouvées sur des coups réguliers, le seuil en garde moins', () => {
+  const sr = 22050;
+  const d = new Float32Array(sr * 2);
+  const hits = [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75];
+  hits.forEach((t, i) => {
+    const a = i % 2 ? 0.25 : 1; // un coup fort, un coup faible
+    for (let j = 0; j < 2000; j++) d[Math.round(t * sr) + j] += a * Math.sin(j * 0.3) * Math.exp(-j / 400);
+  });
+  for (let i = 0; i < d.length; i++) d[i] += (Math.random() - 0.5) * 0.002;
+  const all = M.detectOnsets(d, sr, 0.1);
+  assert.equal(all.length, 8);
+  all.forEach((t, i) => assert.ok(Math.abs(t - hits[i]) < 0.02, `attaque ${i} : ${t}`));
+  assert.ok(M.detectOnsets(d, sr, 1).length <= all.length);
+});
+
+test('Tranches : motif d’origine, chaque tranche sur son pas', () => {
+  // 4 tranches dans 2 s, boucle de 16 pas
+  const ev = M.originalPattern([0, 0.5, 1, 1.5], 2, 16);
+  assert.deepEqual(ev.map((e) => [e.step, e.len, e.notes[0]]), [[0, 4, 36], [4, 4, 37], [8, 4, 38], [12, 4, 39]]);
+  assert.equal(M.padOfNote(37), 1);
+});

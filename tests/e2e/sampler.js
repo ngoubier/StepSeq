@@ -95,9 +95,28 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Boucle', tempo: 120, ba
     const off = await renderWarp('sans');
     check(off.aligned < st.aligned, `Sans : vitesse d’origine, pas calée (${Math.round(off.aligned * 100)} %)`);
 
+    // mode Tranches : la fenêtre découpe aux attaques et pose chaque tranche à sa place ; un pad au clavier
+    await page.click('.smp-lane');
+    await page.waitForSelector('dialog.smp-dialog[open]');
+    await page.click('#smpMode button[data-m="tranches"]');
+    await page.waitForSelector('.smp-pad');
+    const tr = await page.evaluate(() => ({ pads: document.querySelectorAll('.smp-pad:not(.empty)').length, steps: document.querySelectorAll('.smp-step.full').length }));
+    check(tr.pads >= 8 && tr.steps >= 8, `Tranches : ${tr.pads} pads, ${tr.steps} pas du motif d’origine`);
+    await page.keyboard.press('x');
+    check(await page.evaluate(() => document.querySelector('.smp-pad.sel .n').textContent === '2'), 'clavier : X joue le pad 2');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'tranches-fenetre.png') });
+    await page.click('dialog.smp-dialog button[value="ok"]');
+    const head = await page.$eval('.track .th-name small', (e) => e.textContent);
+    check(/^Tranches · Batterie rock · \d+ pads/.test(head), 'Grille : ' + head);
+    // rendu du motif d'origine : les coups tombent sur la grille de la chanson (les tranches sont jouées par les notes)
+    const tz = await renderWarp('sans');
+    check(tz.n >= 8 && tz.aligned > 0.9, `Tranches, motif d’origine : attaques sur la grille (${Math.round(tz.aligned * 100)} %)`);
+    await page.evaluate(() => StepSeq.boucle({ piste: 'Batterie rock', mode: 'boucle', warp: 'sans' }));
+    await page.waitForTimeout(400);
+
     // relecture : la piste garde son son et son Warp
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('stepseq.autosave')).tracks.map((t) => t.sampler));
-    check(saved.length === 1 && saved[0].src.id === 'bt_rock' && saved[0].warp === 'off', 'projet : ' + JSON.stringify(saved[0]));
+    check(saved.length === 1 && saved[0].src.id === 'bt_rock' && saved[0].warp === 'off' && !saved[0].mode && saved[0].slices.length >= 8, 'projet : ' + JSON.stringify(saved[0]));
     check(!errs.length, 'pas d’erreur : ' + errs.join(' | '));
   } catch (e) {
     ko++;
