@@ -438,7 +438,7 @@ SS.ui = (() => {
     return h(
       'span',
       { class: 'th-modes' },
-      h('button', { type: 'button', class: 'th-mode on', title: 'Boucle : clic pour choisir le son, ses mesures et son Warp', onclick: (e) => { e.stopPropagation(); if (!frozenGuard(track)) SS.samplerPanel.open(track); } }, '◉ BOUCLE')
+      h('button', { type: 'button', class: 'th-mode on', title: 'Échantillonneur : clic pour choisir le son, sa découpe et ses pads', onclick: (e) => { e.stopPropagation(); if (!frozenGuard(track)) SS.samplerPanel.open(track); } }, SS.sampler.modeOf(track) === 'tranches' ? '▦ TRANCHES' : '◉ BOUCLE')
     );
   }
 
@@ -1285,7 +1285,7 @@ SS.ui = (() => {
     const ref = { el: null, cells: [], roll: new Map() };
     refs.set(track.id, ref);
 
-    const loop = SS.isSampler(track); // piste Boucle : la forme d'onde du son à la place des cases (js/samplerui.js)
+    const loop = SS.isSampler(track) && SS.sampler.modeOf(track) === 'boucle'; // piste Boucle : la forme d'onde du son à la place des cases (js/samplerui.js)
     const amb = SS.isAmbient(track) || loop; // piste générative : pas de notes à écrire, une bande de présence (js/ambientlane.js)
     const isOpen = !amb && app.state.openRolls.has(track.id);
     const autoOpen = openAutos().has(track.id);
@@ -1325,7 +1325,7 @@ SS.ui = (() => {
         { class: 'th-name', title: 'Double-clic pour renommer', ondblclick: (e) => rename(track, e.currentTarget) },
         h('b', {}, track.name),
         h('small', {}, gmBadge(track), trackSubtitle(track)),
-        SS.isAmbient(track) ? ambientChip(track) : loop ? samplerChip(track) : instr ? modeToggles(track) : null
+        SS.isAmbient(track) ? ambientChip(track) : SS.isSampler(track) ? samplerChip(track) : instr ? modeToggles(track) : null
       ),
       h(
         'div',

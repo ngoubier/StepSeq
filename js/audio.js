@@ -2267,7 +2267,9 @@ SS.audio = (() => {
       return;
     }
     if (inst.kind === 'sampler') {
-      SS.sampler.note(ctx, track, Math.max(time, ctx.currentTime), dur, out); // piste Boucle : le début de la boucle
+      // piste Boucle : le début de la boucle ; en mode Tranches, le pad de la note
+      if (SS.sampler.modeOf(track) === 'tranches') SS.sampler.hit(ctx, track, midi, Math.max(time, ctx.currentTime), dur, vel, out);
+      else SS.sampler.note(ctx, track, Math.max(time, ctx.currentTime), dur, out);
       return;
     }
     if (inst.kind === 'ambient') {
@@ -2719,8 +2721,9 @@ SS.audio = (() => {
         return;
       }
       // piste Boucle (js/sampler.js) : le son enregistré, calé sur la grille ; il repart au début de chaque bloc de
-      // l'arrangement (Chanson) ou suit la lecture (Scène)
-      if (SS.isSampler && SS.isSampler(track)) {
+      // l'arrangement (Chanson) ou suit la lecture (Scène). En mode Tranches, ce sont les notes de la piste qui jouent
+      // les pads (plus bas, comme toute piste instrument)
+      if (SS.isSampler && SS.isSampler(track) && SS.sampler.modeOf(track) === 'boucle') {
         const pos = seq.song ? seq.song.rep * SS.totalSteps(project) + tick : (seq.loops || 0) * seq.cycle(project, SS.totalSteps(project)) + tick;
         SS.sampler.step({ ctx, project, track, pos, time: base, sd, dest: bus(track) });
         return;
