@@ -941,6 +941,10 @@ Le bouton à curseurs de l'en-tête ouvre la fenêtre de **sound design** (oscil
   (sauf PWM) ;
 - enveloppes longues pour les nappes et drones : attaque et decay jusqu'à 10 s, release jusqu'à 20 s ;
 - **sous-oscillateur** : un carré une ou deux octaves sous la note (niveau et octave), qui suit le glide ;
+- **basses Moog grasses** (famille Basse, aussi dans la feuille « Son de … » du téléphone) : **Minimoog grasse** (trois scies
+  légèrement désaccordées + sous-oscillateur dans le filtre ladder saturé, glissés entre notes liées), **Moog ronde et
+  chaude** (filtre plus fermé qui s'ouvre doucement, pour les notes tenues) et **Moog saturée qui mord** (ladder et
+  saturation à fond, enveloppe courte) ;
 - **bruit** (bloc Bruit de l'onglet VCO) : générateur de bruit blanc, rose ou brun mélangé à l'oscillateur, comme le mixeur d'un Minimoog ou d'un Juno ; « Niveau de l'oscillateur » à 0 pour n'entendre que le bruit (presets Noise Riser, Wind, Rumble). Les anciennes chansons avec une onde de bruit sont converties à l'ouverture (version 3 du format) ;
 - **force de l'accent** (section Sortie) : effet des notes accentuées.
 
