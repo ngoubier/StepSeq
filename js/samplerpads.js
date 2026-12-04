@@ -7,8 +7,13 @@
  *     aussi) ; D'origine (chaque tranche à sa place : la boucle se rejoue telle quelle), Mélanger, Effacer ;
  *   - Pads : 4 banques de 16 (A–D), pad 1 en bas à gauche, au clavier 1 2 3 4 / A Z E R / Q S D F / W X C V (du haut
  *     vers le bas) ; réglages du pad choisi : Hauteur, Volume, Coupure (groupe 1–3), Sens.
- * SS.samplerPads.build(host) -> { chop, seq, pads, render, key } ; host : { track(), S(), set(k, v), changed(),
- * renderTrack(), project(), redraw() }.
+ *   - 16 niveaux (PR 4) : le pad choisi est copié sur les 16 pads d'une banque libre, de plus en plus fort, ouvert ou
+ *     aigu (copies enregistrées dans track.sampler.pads : { slice, lv, vol | lp | tune }) ;
+ *   - Répétition (Note Repeat) : un pad tenu (souris ou clavier) se répète en 1/8, 1/16, 1/16 T ou 1/32 du tempo ;
+ *   - mode Instrument : un pad = une note (pad 5 = note d'origine, les banques montent d'une octave et un tiers),
+ *     réglages Note d'origine et Jeu (Tenue / Entier).
+ * SS.samplerPads.build(host) -> { chop, seq, pads, render, key, keyUp, marks, stop, reset } ; host : { track(), S(),
+ * changed(), renderTrack(), project(), redraw() }.
  */
 window.SS = window.SS || {};
 
@@ -44,6 +49,10 @@ SS.samplerPads = (() => {
     const ctx = () => SS.audio.ensureCtx();
     const T = () => host.track();
     const slices = () => SM().slicesOf(ctx(), host.S()) || [];
+    const inst = () => SM().modeOf(T()) === 'instrument';
+    /** Note jouée par le pad i : Tranches, le pad (36 = pad 1) ; Instrument, pad 5 = note d'origine. */
+    const noteOf = (i) => (inst() ? host.S().root - 4 + i : SM().PAD_NOTE + i);
+    let rep = 0; // répétition de note : coups par temps (0 : non)
 
     /* ---------- découpe ---------- */
     const chopSeg = el('span', 'smp-seg', { role: 'group', 'aria-label': 'Découper' });
@@ -163,36 +172,140 @@ SS.samplerPads = (() => {
     );
     const padGrid = el('div', 'smp-pads-grid');
     const insp = el('div', 'smp-insp');
-    const pads = el('section', 'smp-padsbox', {}, el('div', 'smp-row', {}, el('h3', null, { text: 'Pads' }), bankSeg, SS.helpTip('16 pads par banque, comme la MPC ; une tranche par pad. Clic ou clavier : 1 2 3 4 / A Z E R / Q S D F / W X C V (pad 1 en bas à gauche). Dans la Grille, le pad 1 est la note Do1, le pad 2 Do♯1…', 'Pads')), padGrid, insp);
-    function hitPad(i) {
-      const t = T();
-      SS.audio.preview(t, SM().PAD_NOTE + i, 0.3);
-      const b = padGrid.querySelector(`[data-p="${i}"]`);
-      if (b) {
-        b.classList.add('hit');
-        setTimeout(() => b.classList.remove('hit'), 120);
+    const lvSeg = el('span', 'smp-seg', { role: 'group', 'aria-label': '16 niveaux' });
+    [{ id: '', label: 'Non' }, ...SM().LEVELS].forEach((l) => lvSeg.append(el('button', null, { type: 'button', 'data-l': l.id, text: l.label })));
+    lvSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-l]');
+      if (b) levels(b.dataset.l || null);
+    });
+    const lvRow = el('div', 'smp-row', {}, el('span', 'smp-lab', { text: '16 niveaux' }), lvSeg, SS.helpTip('16 Levels de la MPC : le pad choisi est copié sur les 16 pads d’une banque libre, du plus doux au plus fort, du plus fermé au plus ouvert (filtre), ou du plus grave au plus aigu (pad 5 : sa hauteur). Les copies restent dans la piste, le motif peut les jouer. Non : vide la banque affichée.', '16 niveaux'));
+    const repSeg = el('span', 'smp-seg', { role: 'group', 'aria-label': 'Répétition' });
+    SM().REPEATS.forEach((r) => repSeg.append(el('button', null, { type: 'button', 'data-r': r.id, text: r.label })));
+    repSeg.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-r]');
+      if (!b) return;
+      rep = +b.dataset.r;
+      repSeg.querySelectorAll('button').forEach((x) => x.classList.toggle('on', +x.dataset.r === rep));
+    });
+    const repRow = el('div', 'smp-row', {}, el('span', 'smp-lab', { text: 'Répétition' }), repSeg, SS.helpTip('Note Repeat : tant que tu tiens un pad (souris ou touche), il se répète à cette vitesse, calée sur le tempo de la chanson.', 'Répétition'));
+    const pads = el('section', 'smp-padsbox', {}, el('div', 'smp-row', {}, el('h3', null, { text: 'Pads' }), bankSeg, SS.helpTip('16 pads par banque, comme la MPC. Tranches : une tranche par pad ; Instrument : une note par pad (pad 5 = note d’origine). Clic ou clavier : 1 2 3 4 / A Z E R / Q S D F / W X C V (pad 1 en bas à gauche). Dans la Grille, en Tranches, le pad 1 est la note Do1, le pad 2 Do♯1…', 'Pads')), lvRow, repRow, padGrid, insp);
+    /** 16 niveaux du pad choisi (how null : vide la banque affichée si c'en est une). */
+    function levels(how) {
+      const S = host.S();
+      const n = slices().length;
+      if (!how) {
+        if (!bankLevels()) return;
+        T().sampler.pads = SM().applyLevels(S.pads, n, sel, null, bank).pads;
+      } else {
+        if (!SM().padOn(S, sel, n)) return SS.ui && SS.ui.toast('Choisis d’abord un pad qui joue une tranche.');
+        const r = SM().applyLevels(S.pads, n, sel, how, bankLevels() ? bank : null); // une banque de niveaux affichée : refaite sur place
+        if (r.bank < 0) return SS.ui && SS.ui.toast('Plus de banque libre pour 16 niveaux : vide une banque avec Non.');
+        T().sampler.pads = r.pads;
+        bank = r.bank;
       }
+      if (!T().sampler.pads.length) delete T().sampler.pads;
+      host.changed();
+      renderPads();
+      host.redraw();
+    }
+    function flash(i, at) {
+      setTimeout(() => {
+        const b = padGrid.querySelector(`[data-p="${i}"]`);
+        if (!b) return;
+        b.classList.add('hit');
+        setTimeout(() => b.classList.remove('hit'), 90);
+      }, Math.max(0, (at - ctx().currentTime) * 1000));
+    }
+    /** Un coup du pad i à l'instant `at` ; en mode Instrument une note tenue (rend sa voix, à relâcher). */
+    function trigger(i, at, len) {
+      const t = T();
+      const out = SS.audio.ensureBus(t);
+      flash(i, at);
+      if (inst()) return SM().play(ctx(), t, noteOf(i), at, len, 0.85, out);
+      SM().hit(ctx(), t, noteOf(i), at, len, 0.9, out);
+      return null;
+    }
+    let held = null; // { i, timer, voice } : pad tenu
+    function release() {
+      if (!held) return;
+      clearInterval(held.timer);
+      if (held.voice) SM().release(held.voice, ctx().currentTime);
+      held = null;
+    }
+    /** Pad enfoncé : un coup, puis la répétition tant qu'il reste tenu. */
+    function hold(i) {
+      release();
+      const c = ctx();
+      const now = c.currentTime + 0.01;
+      const every = SM().repeatEvery(host.project().tempo, rep);
+      if (!every) {
+        held = { i, timer: null, voice: trigger(i, now, inst() ? 60 : 0.3) };
+        return;
+      }
+      let next = now;
+      const tick = () => {
+        while (next < c.currentTime + 0.08) {
+          trigger(i, next, every * 0.8);
+          next += every;
+        }
+      };
+      held = { i, timer: setInterval(tick, 20), voice: null };
+      tick();
+    }
+    const hitPad = (i) => {
+      trigger(i, ctx().currentTime + 0.01, inst() ? 0.4 : 0.3);
+    };
+    /** Texte d'un pad : sa tranche, ou pour une copie des 16 niveaux sa tranche et son niveau. */
+    function padText(i, p, on) {
+      if (inst()) return SS.noteNameFr(noteOf(i));
+      if (!on) return '—';
+      if (!p.lv) return `Tranche ${i + 1}`;
+      const lvl = p.lv === 'force' ? `${Math.round((p.vol ?? 1) * 100)} %` : p.lv === 'filtre' ? (p.lp ? `${p.lp >= 1000 ? (p.lp / 1000).toFixed(1).replace('.', ',') + ' k' : p.lp}Hz` : 'ouvert') : `${p.tune > 0 ? '+' : ''}${p.tune || 0}`;
+      return `T${p.slice + 1} · ${lvl}`;
+    }
+    /** La banque affichée est-elle une banque de 16 niveaux (son type, sinon null) ? */
+    function bankLevels() {
+      const P = host.S().pads || [];
+      for (let i = bank * 16; i < bank * 16 + 16; i++) if (P[i] && P[i].lv) return P[i].lv;
+      return null;
     }
     function renderPads() {
       const n = slices().length;
-      const P = host.S().pads || [];
+      const S = host.S();
+      const P = S.pads || [];
+      const ins = inst();
       bankSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.b === bank));
+      lvRow.hidden = ins;
+      const lv = bankLevels();
+      lvSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.l === (lv || '')));
+      repSeg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.r === rep));
       const cells = [];
       for (let row = 3; row >= 0; row--)
         for (let col = 0; col < 4; col++) {
           const j = row * 4 + col;
           const i = bank * 16 + j;
-          const p = P[i] || {};
-          const b = el('button', 'smp-pad' + (i >= n ? ' empty' : '') + (i === sel ? ' sel' : ''), { type: 'button', 'data-p': i, 'aria-label': `Pad ${i + 1}` }, el('span', 'n', { text: String(i + 1) }), el('span', 'k', { text: keyOf(j) }), el('span', 't', { text: i < n ? `Tranche ${i + 1}` : '—' }), el('span', 'bar'));
-          if (i < n) b.style.setProperty('--pc', colorOf(i));
+          const p = (!ins && P[i]) || {};
+          const on = ins || SM().padOn(S, i, n);
+          const b = el('button', 'smp-pad' + (on ? '' : ' empty') + (i === sel ? ' sel' : '') + (ins && noteOf(i) === S.root ? ' root' : ''), { type: 'button', 'data-p': i, 'aria-label': `Pad ${i + 1}` }, el('span', 'n', { text: String(i + 1) }), el('span', 'k', { text: keyOf(j) }), el('span', 't', { text: padText(i, p, on) }), el('span', 'bar'));
+          if (ins) b.style.setProperty('--pc', noteOf(i) === S.root ? 'var(--c-amber)' : SS.isBlackKey(noteOf(i)) ? 'var(--c-violet)' : 'var(--c-blue)');
+          else if (on) b.style.setProperty('--pc', colorOf(p.slice ?? i));
           if (p.cut) b.append(el('span', 'cut', { text: `✂${p.cut}` }));
           b.addEventListener('pointerdown', (e) => {
             e.preventDefault();
+            try {
+              b.setPointerCapture(e.pointerId);
+            } catch (err) {
+              /* pas de capture */
+            }
             sel = i;
-            if (i < n) hitPad(i);
-            renderPads();
+            if (on) hold(i);
+            padGrid.querySelectorAll('.smp-pad.sel').forEach((x) => x.classList.remove('sel'));
+            b.classList.add('sel');
+            renderInsp();
             host.redraw();
           });
+          b.addEventListener('pointerup', release);
+          b.addEventListener('pointercancel', release);
           cells.push(b);
         }
       padGrid.replaceChildren(...cells);
@@ -207,7 +320,31 @@ SS.samplerPads = (() => {
       host.changed();
       renderPads();
     }
+    function setS(k, v) {
+      const d = (T().sampler = T().sampler || {});
+      if (v == null) delete d[k];
+      else d[k] = v;
+      host.changed();
+      renderPads();
+    }
     function renderInsp() {
+      if (inst()) {
+        const S = host.S();
+        const st = el('span', 'smp-stepper');
+        st.append(
+          el('button', null, { type: 'button', text: '−', 'aria-label': 'Un demi-ton plus bas', onclick: () => setS('root', Math.max(SM().ROOT_MIN, S.root - 1)) }),
+          el('span', null, { text: SS.noteNameFr(S.root) }),
+          el('button', null, { type: 'button', text: '＋', 'aria-label': 'Un demi-ton plus haut', onclick: () => setS('root', Math.min(SM().ROOT_MAX, S.root + 1)) })
+        );
+        const jeu = el('span', 'smp-seg');
+        [['tenue', 'Tenue'], ['entier', 'Entier']].forEach(([v, lab]) => jeu.append(el('button', (S.jeu || 'tenue') === v ? 'on' : null, { type: 'button', text: lab, onclick: () => setS('jeu', v === 'entier' ? 'entier' : null) })));
+        insp.replaceChildren(
+          el('div', 'smp-insp-title', { text: `Pad ${sel + 1} · ${SS.noteNameFr(noteOf(sel))}` }),
+          el('span', 'smp-lab', {}, 'Note d’origine', SS.helpTip('La note que le son joue tel quel. Si le son est en La, mets La : les notes de la piste tombent alors juste. Les autres notes le jouent plus vite (plus aigu) ou plus lentement (plus grave).', 'Note d’origine')), st, el('span'),
+          el('span', 'smp-lab', {}, 'Jeu', SS.helpTip('Tenue : le son s’arrête avec la note (nappe, basse). Entier : le son va jusqu’au bout, quelle que soit la note (coup, accord, voix).', 'Jeu')), jeu, el('span')
+        );
+        return;
+      }
       const p = (host.S().pads || [])[sel] || {};
       const tune = el('input', null, { type: 'range', min: -24, max: 24, step: 1, 'aria-label': 'Hauteur' });
       tune.value = p.tune || 0;
@@ -243,22 +380,34 @@ SS.samplerPads = (() => {
       const j = keyPad(e.key);
       if (j < 0) return false;
       const i = bank * 16 + j;
-      if (i >= slices().length) return true;
+      if (!inst() && !SM().padOn(host.S(), i, slices().length)) return true;
       sel = i;
-      hitPad(i);
+      hold(i);
       renderPads();
       host.redraw();
       return true;
     }
+    /** Touche relâchée : le pad tenu s'arrête (répétition, note tenue). */
+    function keyUp(e) {
+      const j = keyPad(e.key);
+      if (j >= 0 && held && held.i === bank * 16 + j) release();
+    }
     /** Tranches à dessiner sur la forme d'onde : [{ from, to (0–1), color, label, sel }]. */
     function marks() {
+      if (inst()) return null;
       const S = host.S();
       const buf = SM().bufferFor(ctx(), S);
       if (!buf) return null;
       const sl = slices();
       return sl.map((t, i) => ({ from: t / buf.duration, to: (i + 1 < sl.length ? sl[i + 1] : buf.duration) / buf.duration, color: colorOf(i), label: String(i + 1), sel: i === sel }));
     }
-    return { chop, seq, pads, render, key, marks };
+    /** Autre piste ou autre mode : banque A, pad 1, rien de tenu. */
+    function reset() {
+      release();
+      bank = 0;
+      sel = 0;
+    }
+    return { chop, seq, pads, render, key, keyUp, marks, stop: release, reset };
   }
   return { build, keyPad };
 })();

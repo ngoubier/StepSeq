@@ -85,6 +85,7 @@ window.SS = window.SS || {};
     let listening = null; // clé du son en écoute dans la liste
     let pads = null; // partie Tranches (js/samplerpads.js)
     const tr = () => SM().modeOf(track) === 'tranches';
+    const MODE_TITLES = { boucle: '◉ Boucle', tranches: '▦ Tranches', instrument: '♪ Instrument' };
     /** Passage en Tranches d'une piste vide : découpe aux attaques, chaque tranche à sa place dans la scène. */
     function firstTranches() {
       const s = S();
@@ -172,7 +173,7 @@ window.SS = window.SS || {};
             return row;
           }),
         ]),
-        groups.length ? null : el('div', 'smp-empty', { text: 'Aucun son' })
+        ...(groups.length ? [] : [el('div', 'smp-empty', { text: 'Aucun son' })])
       );
     }
 
@@ -194,15 +195,18 @@ window.SS = window.SS || {};
       dlg.querySelector('#smpDjV').textContent = djLabel(s.dj || 0);
       dlg.querySelector('#smpTrack').textContent = `Piste « ${track.name} » · tempo de la chanson ${app.project().tempo} BPM`;
       dlg.querySelectorAll('.smp-need').forEach((b) => (b.disabled = !s.src));
-      const t = tr();
-      dlg.querySelectorAll('#smpMode button').forEach((b) => b.classList.toggle('on', b.dataset.m === (t ? 'tranches' : 'boucle')));
-      dlg.querySelector('#smpTitle').textContent = t ? '▦ Tranches' : '◉ Boucle';
+      const m = SM().modeOf(track);
+      const t = m === 'tranches';
+      dlg.querySelectorAll('#smpMode button').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+      dlg.querySelector('#smpTitle').textContent = MODE_TITLES[m];
       dlg.classList.toggle('smp-tranches', t);
-      dlg.querySelectorAll('.smp-loop').forEach((x) => (x.hidden = t));
+      dlg.classList.toggle('smp-withpads', m !== 'boucle');
+      dlg.querySelectorAll('.smp-loop').forEach((x) => (x.hidden = m !== 'boucle'));
+      dlg.querySelectorAll('.smp-bars').forEach((x) => (x.hidden = m === 'instrument'));
       const pt = s.pitch || 0;
       dlg.querySelector('#smpPitchV').textContent = pt ? `${pt > 0 ? '+' : '−'}${Math.abs(pt)} demi-ton${Math.abs(pt) > 1 ? 's' : ''}` : 'Hauteur d’origine';
-      dlg.querySelector('#smpPitch').hidden = t || s.warp === 'platine';
-      if (t && pads) pads.render();
+      dlg.querySelector('#smpPitch').hidden = m !== 'boucle' || s.warp === 'platine';
+      if (m !== 'boucle' && pads) pads.render();
     }
     function wave() {
       const s = S();
@@ -211,13 +215,13 @@ window.SS = window.SS || {};
       const pk = s.src ? SM().peaks(ctx, s, 1200) : null;
       const P = app.project();
       const perBar = SS.stepsPerBar(P) / SS.stepsPerBeat(P);
-      drawWave(cv, pk, { beats: s.bars * perBar, perBar, color: cssVar('--c-amber'), marks: tr() ? pads.marks() : null });
+      drawWave(cv, pk, { beats: SM().modeOf(track) === 'instrument' ? 0 : s.bars * perBar, perBar, color: cssVar('--c-amber'), marks: tr() ? pads.marks() : null });
     }
 
     function build() {
       dlg = el('dialog', 'smp-dialog', { 'aria-labelledby': 'smpTitle' });
       dlg.innerHTML = `<form method="dialog">
-        <div class="smp-top"><h2 id="smpTitle">◉ Boucle</h2><span class="smp-seg" id="smpMode"><button type="button" data-m="boucle">Boucle</button><button type="button" data-m="tranches">Tranches</button></span><span class="spacer"></span></div>
+        <div class="smp-top"><h2 id="smpTitle">◉ Boucle</h2><span class="smp-seg" id="smpMode"><button type="button" data-m="boucle">Boucle</button><button type="button" data-m="tranches">Tranches</button><button type="button" data-m="instrument">Instrument</button></span><span class="spacer"></span></div>
         <div class="smp-body">
           <section class="smp-lib">
             <h3>Mes sons</h3>
@@ -228,8 +232,8 @@ window.SS = window.SS || {};
           <section class="smp-main">
             <div class="smp-head">
               <span class="smp-name" id="smpName"></span>
-              <span class="smp-stepper"><button type="button" id="smpBarsM" class="smp-need" aria-label="Une mesure de moins">−</button><span id="smpBars"></span><button type="button" id="smpBarsP" class="smp-need" aria-label="Une mesure de plus">＋</button></span>
-              <span class="smp-bpm" id="smpBpm"></span>
+              <span class="smp-stepper smp-bars"><button type="button" id="smpBarsM" class="smp-need" aria-label="Une mesure de moins">−</button><span id="smpBars"></span><button type="button" id="smpBarsP" class="smp-need" aria-label="Une mesure de plus">＋</button></span>
+              <span class="smp-bpm smp-bars" id="smpBpm"></span>
               <span class="spacer"></span>
               <button type="button" class="btn smp-need" id="smpNorm">Normaliser</button>
               <button type="button" class="btn smp-need" id="smpRev">À l’envers</button>
@@ -258,12 +262,13 @@ window.SS = window.SS || {};
       pads = SS.samplerPads.build({ track: () => track, S, changed, renderTrack: () => app.renderTrack && app.renderTrack(track), project: () => app.project(), redraw: () => wave() });
       $('#smpTr').append(pads.chop, pads.seq);
       $('#smpPadsCol').append(pads.pads);
-      $('#smpMode').after(SS.helpTip('Boucle : le son entier, calé sur le tempo (Clip de la MPC). Tranches : le son découpé, une tranche par pad, que les notes de la piste jouent (programme Drum de la MPC).', 'Mode'));
+      $('#smpMode').after(SS.helpTip('Boucle : le son entier, calé sur le tempo (Clip de la MPC). Tranches : le son découpé, une tranche par pad, que les notes de la piste jouent (programme Drum de la MPC). Instrument : le son joué à toutes les hauteurs par les notes de la piste, comme un clavier (Keygroup de la MPC).', 'Mode'));
       $('#smpMode').addEventListener('click', (e) => {
         const b = e.target.closest('button[data-m]');
         if (!b || !S().src) return;
         const d = data();
-        if (b.dataset.m === 'tranches') d.mode = 'tranches';
+        pads.reset();
+        if (b.dataset.m === 'tranches' || b.dataset.m === 'instrument') d.mode = b.dataset.m;
         else delete d.mode;
         // première fois en Tranches : découpe aux attaques et motif d'origine, la boucle se rejoue telle quelle
         if (d.mode === 'tranches' && !(track.events || []).length) firstTranches();
@@ -271,7 +276,8 @@ window.SS = window.SS || {};
         app.renderTrack && app.renderTrack(track);
         render();
       });
-      dlg.addEventListener('keydown', (e) => tr() && pads.key(e) && e.preventDefault());
+      dlg.addEventListener('keydown', (e) => SM().modeOf(track) !== 'boucle' && pads.key(e) && e.preventDefault());
+      dlg.addEventListener('keyup', (e) => pads.keyUp(e));
       const warpTip = SS.helpTip('Étirer : la boucle suit le tempo de la chanson sans changer de hauteur, d’un seul tenant (voix, accords, guitares). Rythmique : chaque double croche repart sur son temps, les attaques restent nettes (batterie). Platine : comme un vinyle accéléré, la hauteur suit la vitesse. Sans : vitesse d’origine, la boucle repart à chaque tour. − / ＋ : transposer en demi-tons sans changer la durée (sauf Platine).', 'Warp');
       warpTip.classList.add('smp-loop');
       $('#smpWarp').after(warpTip);
@@ -317,7 +323,7 @@ window.SS = window.SS || {};
         e.target.value = 0;
         set('dj', 0);
       });
-      $('#smpPlay').addEventListener('click', () => SS.audio.preview(track, 60, Math.min(8, SM().duration(SS.audio.ensureCtx(), S()) || 4)));
+      $('#smpPlay').addEventListener('click', () => SS.audio.preview(track, SM().modeOf(track) === 'instrument' ? S().root : 60, Math.min(8, SM().duration(SS.audio.ensureCtx(), S()) || 4)));
       $('#smpCancel').addEventListener('click', () => {
         restore();
         dlg.close();
@@ -325,6 +331,7 @@ window.SS = window.SS || {};
       dlg.addEventListener('cancel', () => restore());
       dlg.addEventListener('close', () => {
         SM().stopListen();
+        pads.stop();
         listening = null;
         window.removeEventListener('resize', wave);
       });
@@ -349,6 +356,7 @@ window.SS = window.SS || {};
       track = t;
       snap = { sampler: t.sampler ? JSON.stringify(t.sampler) : null, name: t.name, events: JSON.stringify(t.events || []) };
       if (!dlg) build();
+      pads.reset();
       dlg.querySelector('#smpQ').value = q;
       render();
       dlg.returnValue = '';
@@ -373,6 +381,7 @@ window.SS = window.SS || {};
     function subtitle(track) {
       const s = SM().settings(track);
       const w = (SM().WARPS.find((x) => x.id === s.warp) || {}).label;
+      if (s.mode === 'instrument') return s.info ? `Instrument · ${s.info.nom} · ${SS.noteNameFr(s.root)}` : 'Instrument · aucun son';
       if (s.mode === 'tranches') return s.info ? `Tranches · ${s.info.nom}${s.slices ? ` · ${s.slices.length} pads` : ''}` : 'Tranches · aucun son';
       return s.info ? `Boucle · ${s.info.nom} · ${barsLabel(s.bars)} · ${w}` : 'Boucle · aucun son';
     }

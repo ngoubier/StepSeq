@@ -660,7 +660,7 @@ SS.claudeTools = (() => {
    * Piste Boucle (échantillonneur, js/sampler.js) : crée une piste qui joue un son enregistré calé sur le tempo, ou
    * règle celle donnée (piste). son : id ou bout de nom d'un son de « Mes sons » (voir mesSons()).
    */
-  async function boucle({ piste: ref, son, nom, mesures, warp, hauteur, envers, normaliser, filtre, mode, decoupe, seuil, parts, division, motif } = {}) {
+  async function boucle({ piste: ref, son, nom, mesures, warp, hauteur, envers, normaliser, filtre, mode, decoupe, seuil, parts, division, motif, racine, jeu } = {}) {
     const p = P();
     const M = SS.sampler;
     let t = ref ? findTrack(ref) : null;
@@ -678,7 +678,10 @@ SS.claudeTools = (() => {
     if (hauteur != null && !(Number.isInteger(+hauteur) && Math.abs(+hauteur) <= M.PITCH_MAX)) fail(`hauteur : demi-tons entiers de -${M.PITCH_MAX} à ${M.PITCH_MAX}`);
     if (mesures != null && !(Number.isInteger(+mesures) && +mesures >= 1 && +mesures <= M.MAX_BARS)) fail(`mesures : un entier de 1 à ${M.MAX_BARS}`);
     if (filtre != null && !(Math.abs(+filtre) <= 1)) fail('filtre : de -1 (passe-bas) à 1 (passe-haut), 0 ouvert');
-    if (mode != null && !['boucle', 'tranches'].includes(fold(mode))) fail('mode : boucle ou tranches');
+    if (mode != null && !['boucle', 'tranches', 'instrument'].includes(fold(mode))) fail('mode : boucle, tranches ou instrument');
+    const root = racine == null ? null : Number.isFinite(+racine) ? +racine : SS.parseNote(String(racine).replace('♯', '#').replace('♭', 'b'));
+    if (racine != null && !(Number.isInteger(root) && root >= M.ROOT_MIN && root <= M.ROOT_MAX)) fail('racine : la note d’origine du son, "A3" ou 57');
+    if (jeu != null && !['tenue', 'entier'].includes(fold(jeu))) fail('jeu : tenue ou entier');
     if (decoupe != null && !M.CHOPS.some((c) => c.id === fold(decoupe))) fail('decoupe : attaques, egales ou temps');
     if (motif != null && !['origine', 'melanger', 'effacer'].includes(fold(motif))) fail('motif : origine, melanger ou effacer');
     const made = !t;
@@ -696,7 +699,9 @@ SS.claudeTools = (() => {
     if (envers != null) t.sampler.rev = !!envers || undefined;
     if (normaliser != null) t.sampler.norm = !!normaliser || undefined;
     if (filtre != null) t.sampler.dj = +filtre;
-    if (mode != null) t.sampler.mode = fold(mode) === 'tranches' ? 'tranches' : undefined;
+    if (mode != null) t.sampler.mode = fold(mode) === 'boucle' ? undefined : fold(mode);
+    if (racine != null) t.sampler.root = root;
+    if (jeu != null) t.sampler.jeu = fold(jeu) === 'entier' ? 'entier' : undefined;
     t.sampler = M.clean(t.sampler);
     // mode Tranches : découpe (débuts des tranches rangés dans la piste) et motif des notes de la scène
     if (t.sampler.mode === 'tranches' && (decoupe != null || motif != null || !t.sampler.slices)) {
@@ -725,16 +730,28 @@ SS.claudeTools = (() => {
     refresh();
     SS.audio.prepareTrack(t);
     const S = M.settings(t);
-    const txt = S.mode === 'tranches' ? `${S.info ? S.info.nom : 'aucun son'} en tranches, ${(S.slices || []).length} pads, ${(t.events || []).length} notes dans la scène` : `${S.info ? S.info.nom : 'aucun son'}, ${S.bars} mesure(s), ${M.WARPS.find((w) => w.id === S.warp).label}${S.pitch ? `, ${S.pitch > 0 ? '+' : ''}${S.pitch} demi-tons` : ''}${S.rev ? ', à l’envers' : ''}${S.norm ? ', normalisé' : ''}${S.dj ? `, filtre ${S.dj}` : ''}`;
+    const txt = S.mode === 'instrument' ? `${S.info ? S.info.nom : 'aucun son'} en instrument, note d’origine ${SS.noteName(S.root)}, jeu ${S.jeu || 'tenue'} (notes de la piste : ecrireNotes)` : S.mode === 'tranches' ? `${S.info ? S.info.nom : 'aucun son'} en tranches, ${(S.slices || []).length} pads, ${(t.events || []).length} notes dans la scène` : `${S.info ? S.info.nom : 'aucun son'}, ${S.bars} mesure(s), ${M.WARPS.find((w) => w.id === S.warp).label}${S.pitch ? `, ${S.pitch > 0 ? '+' : ''}${S.pitch} demi-tons` : ''}${S.rev ? ', à l’envers' : ''}${S.norm ? ', normalisé' : ''}${S.dj ? `, filtre ${S.dj}` : ''}`;
     changedNow(made ? `piste Boucle « ${t.name} » ajoutée (${txt})` : `boucle « ${t.name} » : ${txt}`);
     return { message: `Boucle « ${t.name} » : ${txt}`, id: t.id };
   }
   /** Réglages d'un pad d'une piste en mode Tranches : hauteur, volume, groupe de coupure, sens. */
-  function pad({ piste: ref, pad: num, hauteur, volume, coupure, envers } = {}) {
+  function pad({ piste: ref, pad: num, hauteur, volume, coupure, envers, niveaux } = {}) {
     const t = findTrack(ref);
     if (!SS.isSampler(t) || SS.sampler.modeOf(t) !== 'tranches') fail(`« ${t.name} » n’est pas une piste en mode Tranches (boucle({ piste, mode: "tranches" }))`);
     const i = Number(num) - 1;
     if (!(Number.isInteger(i) && i >= 0 && i < SS.sampler.MAX_PADS)) fail('pad : un numéro de 1 à 64');
+    if (niveaux != null) {
+      const how = fold(niveaux);
+      if (!SS.sampler.LEVELS.some((l) => l.id === how)) fail('niveaux : force, filtre ou hauteur');
+      const n = (t.sampler.slices || []).length;
+      if (!SS.sampler.padOn(t.sampler, i, n)) fail(`le pad ${i + 1} ne joue aucune tranche`);
+      const r = SS.sampler.applyLevels(t.sampler.pads, n, i, how);
+      if (r.bank < 0) fail('plus de banque libre pour 16 niveaux');
+      t.sampler = SS.sampler.clean({ ...t.sampler, pads: r.pads });
+      refresh();
+      changedNow(`16 niveaux (${how}) du pad ${i + 1} de « ${t.name} »`);
+      return { message: `16 niveaux (${how}) du pad ${i + 1} sur les pads ${r.bank * 16 + 1} à ${r.bank * 16 + 16} (notes ${SS.noteName(36 + r.bank * 16)} à ${SS.noteName(51 + r.bank * 16)})`, banque: 'ABCD'[r.bank] };
+    }
     const list = (t.sampler.pads || []).slice();
     while (list.length <= i) list.push(null);
     const cur = list[i] || {};
@@ -1824,8 +1841,8 @@ SS.claudeTools = (() => {
     { nom: 'son', description: 'Change le son d’une piste (batterie : le kit).', params: { piste: PISTE, son: S('texte', 'id ou bout de nom (voir sons()), "j:A48", ou un kit pour la batterie', true) }, faire: son },
     { nom: 'figer', description: 'Fige une piste instrument en audio (bouton ❄) : elle est jouée depuis un enregistrement et ne fait presque plus calculer le moteur audio (son qui décroche avec plusieurs synthés). figer: false la dégèle.', params: { piste: PISTE, figer: S('booléen', 'false : dégeler') }, faire: figer },
     { nom: 'mix', description: 'Volume, muet, solo d’une piste.', params: { piste: PISTE, volume: S('nombre', '0 à 1'), muet: S('booléen', ''), solo: S('booléen', '') }, faire: mix },
-    { nom: 'boucle', description: 'Piste Boucle (échantillonneur) : sans piste, en crée une qui joue un son enregistré calé sur le tempo ; avec piste, la règle. Warp : etirer (suit le tempo, même hauteur), rythmique (tranches, pour la batterie), platine (vitesse et hauteur), sans. Mode tranches : le son découpé sur des pads. Asynchrone : await.', params: { piste: S('texte', 'id ou nom d’une piste Boucle à régler (sinon : nouvelle piste)'), son: S('texte', 'id ou bout de nom d’un son (voir mesSons())'), nom: S('texte', 'nom de la piste'), mesures: S('nombre', 'longueur de la boucle en mesures (1–32)'), warp: S('texte', 'etirer (continu, voix/accords), rythmique (tranches, batterie), platine ou sans'), hauteur: S('nombre', 'transposition en demi-tons (-12 à 12), durée gardée'), envers: S('booléen', 'à l’envers'), normaliser: S('booléen', 'normaliser le volume'), filtre: S('nombre', 'filtre DJ : -1 passe-bas … 0 ouvert … 1 passe-haut'), mode: S('texte', 'boucle (le son entier calé sur le tempo) ou tranches (découpé, un pad par tranche, joué par les notes de la piste : pad 1 = note 36)'), decoupe: S('texte', 'tranches : attaques, egales ou temps'), seuil: S('nombre', 'découpe aux attaques : 0 (tout) … 1 (coups nets)'), parts: S('nombre', 'parts égales : 4, 8, 16 ou 32'), division: S('nombre', 'au temps : 4 (noires), 8 (croches), 16'), motif: S('texte', 'notes de la scène : origine (la boucle telle quelle), melanger, effacer') }, faire: boucle },
-    { nom: 'pad', description: 'Pad d’une piste Boucle en mode Tranches : hauteur (demi-tons), volume (0–1,5), coupure (groupe 1–3, 0 = aucun), envers. Sans réglage : le lit.', params: { piste: PISTE, pad: S('nombre', 'numéro du pad (1–64)', true), hauteur: S('nombre', 'demi-tons, -24 à 24'), volume: S('nombre', '0 à 1,5'), coupure: S('nombre', 'groupe de coupure 1–3, 0 aucun'), envers: S('booléen', 'tranche jouée à l’envers') }, faire: pad },
+    { nom: 'boucle', description: 'Piste Boucle (échantillonneur) : sans piste, en crée une qui joue un son enregistré calé sur le tempo ; avec piste, la règle. Warp : etirer (suit le tempo, même hauteur), rythmique (tranches, pour la batterie), platine (vitesse et hauteur), sans. Mode tranches : le son découpé sur des pads ; mode instrument : le son joué à toutes les hauteurs. Asynchrone : await.', params: { piste: S('texte', 'id ou nom d’une piste Boucle à régler (sinon : nouvelle piste)'), son: S('texte', 'id ou bout de nom d’un son (voir mesSons())'), nom: S('texte', 'nom de la piste'), mesures: S('nombre', 'longueur de la boucle en mesures (1–32)'), warp: S('texte', 'etirer (continu, voix/accords), rythmique (tranches, batterie), platine ou sans'), hauteur: S('nombre', 'transposition en demi-tons (-12 à 12), durée gardée'), envers: S('booléen', 'à l’envers'), normaliser: S('booléen', 'normaliser le volume'), filtre: S('nombre', 'filtre DJ : -1 passe-bas … 0 ouvert … 1 passe-haut'), mode: S('texte', 'boucle (le son entier calé sur le tempo), tranches (découpé, un pad par tranche, joué par les notes de la piste : pad 1 = note 36) ou instrument (le son joué à la hauteur des notes de la piste, comme un clavier)'), racine: S('texte', 'instrument : note d’origine du son, "A3" ou 57 (devinée d’après le son sinon)'), jeu: S('texte', 'instrument : tenue (s’arrête avec la note) ou entier'), decoupe: S('texte', 'tranches : attaques, egales ou temps'), seuil: S('nombre', 'découpe aux attaques : 0 (tout) … 1 (coups nets)'), parts: S('nombre', 'parts égales : 4, 8, 16 ou 32'), division: S('nombre', 'au temps : 4 (noires), 8 (croches), 16'), motif: S('texte', 'notes de la scène : origine (la boucle telle quelle), melanger, effacer') }, faire: boucle },
+    { nom: 'pad', description: 'Pad d’une piste Boucle en mode Tranches : hauteur (demi-tons), volume (0–1,5), coupure (groupe 1–3, 0 = aucun), envers ; niveaux : 16 niveaux du pad (force, filtre ou hauteur) copiés sur une banque libre. Sans réglage : le lit.', params: { piste: PISTE, pad: S('nombre', 'numéro du pad (1–64)', true), hauteur: S('nombre', 'demi-tons, -24 à 24'), volume: S('nombre', '0 à 1,5'), coupure: S('nombre', 'groupe de coupure 1–3, 0 aucun'), envers: S('booléen', 'tranche jouée à l’envers'), niveaux: S('texte', '16 niveaux : force, filtre ou hauteur') }, faire: pad },
     { nom: 'mesSons', description: 'Sons de « Mes sons » pour les pistes Boucle : sons de départ (libres de droits) et sons importés, par groupe.', params: { cherche: S('texte', 'filtre sur le nom, le groupe ou la tonalité') }, faire: mesSons },
     { nom: 'presence', description: 'Piste générative (Jardin, Paysage, Fresque) : sa présence dans une scène, comme la bande de la Grille (ses notes viennent du module, pas de la grille). Sans valeur : la lit.', params: { piste: PISTE, scene: SCENE, valeur: S('nombre', 'présence constante 0–1'), debut: S('nombre', 'rampe : présence au début de la scène 0–1'), fin: S('nombre', 'rampe : présence à la fin de la scène 0–1') }, faire: presence },
     { nom: 'effets', description: 'Règle les effets d’une piste (comme la fenêtre Effets). Seuls les réglages donnés changent.', params: { piste: PISTE, chorus: S('nombre', 'mix 0–1'), chorusVitesse: S('nombre', 'Hz 0.1–6'), chorusProfondeur: S('nombre', '0–1'), phaser: S('nombre', 'mix 0–1 (0 = éteint)'), phaserVitesse: S('nombre', 'Hz 0.03–10 (vitesse libre)'), phaserMesures: S('nombre', 'période au tempo : 0 (libre), 0.25 (un temps), 1, 2, 4, 8 mesures'), phaserProfondeur: S('nombre', '0–1'), phaserCentre: S('nombre', 'Hz 200–4000'), phaserResonance: S('nombre', '0–0.9'), phaserEtages: S('nombre', '4, 6, 8 ou 12'), flanger: S('nombre', 'mix 0–1 (0 = éteint)'), flangerVitesse: S('nombre', 'Hz 0.03–10'), flangerMesures: S('nombre', 'comme phaserMesures'), flangerProfondeur: S('nombre', '0–1'), flangerRetard: S('nombre', 'ms 0.5–10'), flangerResonance: S('nombre', '−0.9–0.9 (négatif : son creusé)'), delay: S('nombre', 'mix de l’écho 0–1'), delayTemps: S('texte', '"1/16", "1/8", "3/16" (croche pointée), "1/4"…'), delayRepetitions: S('nombre', 'feedback 0–0.9'), reverb: S('nombre', 'mix 0–1'), reverbTaille: S('nombre', 'secondes 0.2–10'), reverbBrillance: S('nombre', 'Hz 500–20000'), sidechainSource: S('texte', 'piste qui fait pomper celle-ci (souvent le kick) ; "" pour retirer'), sidechainProfondeur: S('nombre', '0–1'), sidechainRelachement: S('nombre', 'secondes 0.03–1'), envoiPlate: S('nombre', 'envoi vers la reverb Plate commune (batterie) 0–1'), envoiHall: S('nombre', 'envoi vers la reverb Hall commune (instruments) 0–1'), envoiEcho: S('nombre', 'envoi vers l’écho à bande commun 0–1'), envoiCosmos: S('nombre', 'envoi vers Cosmos, reverb longue ambient 0–1'), aucun: S('booléen', 'retirer tous les effets d’abord') }, faire: effets },

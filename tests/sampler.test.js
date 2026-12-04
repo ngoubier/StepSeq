@@ -173,3 +173,54 @@ test('Rythmique transposée : la tranche dure moins, le pas reste comblé', () =
   assert.equal(M.clean({ pitch: 30 }).pitch, 12);
   assert.equal(M.clean({ pitch: 0 }).pitch, undefined);
 });
+
+test('mode Instrument : réglages relus, note d’origine devinée', () => {
+  const c = M.clean({ src: { lib: 'depart', id: 'gt_note_folk' }, mode: 'instrument', root: 200, jeu: 'entier' });
+  assert.equal(c.mode, 'instrument');
+  assert.equal(c.root, M.ROOT_MAX);
+  assert.equal(c.jeu, 'entier');
+  assert.equal(M.clean({ jeu: 'bidon', mode: 'clavier' }).jeu, undefined);
+  assert.equal(M.clean({ mode: 'clavier' }).mode, undefined);
+  assert.equal(M.modeOf({ sampler: { mode: 'instrument' } }), 'instrument');
+  assert.equal(M.rootGuess({ tonalite: 'Mi3' }), 52);
+  assert.equal(M.rootGuess({ tonalite: 'La1' }), 33);
+  assert.equal(M.rootGuess({ tonalite: 'Si♭ mineur' }), 70);
+  assert.equal(M.rootGuess({ tonalite: 'Ré♭', famille: 'basse' }), 37);
+  assert.equal(M.rootGuess(null), 60);
+  assert.equal(M.settings({ sampler: { src: { lib: 'depart', id: 'bs_note_electrique' }, mode: 'instrument' } }).root, 28);
+  assert.equal(M.settings({ sampler: { src: { lib: 'depart', id: 'bs_note_electrique' }, mode: 'instrument', root: 40 } }).root, 40);
+});
+
+test('16 niveaux : copies du pad sur une banque libre', () => {
+  const base = [{ tune: 2, vol: 0.8 }];
+  const f = M.applyLevels(base, 5, 0, 'force');
+  assert.equal(f.bank, 1); // la banque A a des tranches
+  assert.equal(f.pads.length, 32);
+  const lv = f.pads.slice(16);
+  assert.ok(lv.every((p) => p.slice === 0 && p.lv === 'force' && p.tune === 2));
+  assert.ok(lv[0].vol < lv[8].vol && lv[8].vol < lv[15].vol);
+  assert.equal(lv[15].vol, 0.8);
+  const h = M.applyLevels(base, 5, 0, 'hauteur', 1);
+  assert.equal(h.pads[16 + 4].tune, 2); // pad 5 : hauteur du pad d'origine
+  assert.equal(h.pads[16].tune, -2);
+  const fl = M.applyLevels([], 5, 3, 'filtre').pads.slice(16);
+  assert.equal(fl[0].lp, 120);
+  assert.ok(fl[15].lp === undefined && fl[15].slice === 3); // ouvert
+  // une banque de copies peut être refaite ; une deuxième va sur la banque suivante
+  assert.equal(M.levelsBank(f.pads, 5), 1);
+  assert.equal(M.levelsBank(f.pads.concat(Array(16).fill({ tune: 1 })), 5), 1);
+  // copies jouées : padOn, relecture
+  const S = M.clean({ pads: f.pads });
+  assert.ok(M.padOn(S, 20, 5) && M.padOn(S, 2, 5) && !M.padOn(S, 6, 5));
+  assert.equal(S.pads[20].slice, 0);
+  // Non : la banque est vidée
+  assert.equal(M.applyLevels(f.pads, 5, 0, null, 1).pads.length, 1);
+  // aucune banque libre
+  assert.equal(M.applyLevels([], 64, 0, 'force').bank, -1);
+});
+
+test('répétition de note : durée d’un coup', () => {
+  assert.equal(M.repeatEvery(120, 4), 0.125);
+  assert.equal(M.repeatEvery(120, 0), 0);
+  assert.ok(Math.abs(M.repeatEvery(120, 6) - 1 / 12) < 1e-9);
+});

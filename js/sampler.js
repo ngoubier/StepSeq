@@ -46,6 +46,21 @@ SS.sampler = (() => {
     { id: 'temps', label: 'Au temps' },
   ];
   const FADE = 0.004; // fondu des tranches (s)
+  const ROOT_MIN = 12, ROOT_MAX = 108; // note d'origine du mode Instrument (Do0 … Do8)
+  const RELEASE = 0.12; // relâchement d'une note tenue du mode Instrument (s)
+  const LEVELS = [
+    { id: 'force', label: 'Force' },
+    { id: 'filtre', label: 'Filtre' },
+    { id: 'hauteur', label: 'Hauteur' },
+  ];
+  // répétition de note (Note Repeat) : pas par temps
+  const REPEATS = [
+    { id: 0, label: 'Non' },
+    { id: 2, label: '1/8' },
+    { id: 4, label: '1/16' },
+    { id: 6, label: '1/16 T' },
+    { id: 8, label: '1/32' },
+  ];
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const LIB_KEY = 'stepseq-mes-sons';
 
@@ -119,7 +134,7 @@ SS.sampler = (() => {
     if (!src) return null;
     if (src.lib === 'depart') {
       const x = departList().find((s) => s.id === src.id);
-      return x ? { nom: x.nom, duree: x.duree, bpm: x.bpm || null, bars: x.mesures || null, beats: beatsOfMeter(x.mesure), boucle: !!x.bpm, fichier: x.fichier, credit: x.credit || null } : null;
+      return x ? { nom: x.nom, duree: x.duree, bpm: x.bpm || null, bars: x.mesures || null, beats: beatsOfMeter(x.mesure), boucle: !!x.bpm, fichier: x.fichier, credit: x.credit || null, tonalite: x.tonalite || null, famille: x.famille } : null;
     }
     if (src.lib === 'user') {
       const u = users.find((x) => x.key === src.key);
@@ -150,7 +165,10 @@ SS.sampler = (() => {
     if (Number.isFinite(r.pitch) && Math.round(r.pitch)) o.pitch = clamp(Math.round(r.pitch), -PITCH_MAX, PITCH_MAX); // transposition (demi-tons), durée gardée
     if (Number.isFinite(r.dur) && r.dur > 0) o.dur = Math.round(r.dur * 1000) / 1000; // durée du son importé (pour deviner les mesures)
     // mode Tranches (PR 2) : la découpe, les débuts des tranches (s) et les réglages de chaque pad
-    if (r.mode === 'tranches') o.mode = 'tranches';
+    if (r.mode === 'tranches' || r.mode === 'instrument') o.mode = r.mode;
+    // mode Instrument (PR 4) : la note d'origine du son et la façon de jouer (tenue avec la note, ou en entier)
+    if (Number.isFinite(r.root)) o.root = clamp(Math.round(r.root), ROOT_MIN, ROOT_MAX);
+    if (r.jeu === 'entier') o.jeu = 'entier';
     const ch = r.chop && typeof r.chop === 'object' ? r.chop : null;
     if (ch && CHOPS.some((c) => c.id === ch.how)) {
       o.chop = { how: ch.how };
@@ -169,10 +187,17 @@ SS.sampler = (() => {
     }
     return o;
   }
-  /** Réglages d'un pad : { tune (demi-tons), vol (0–1,5), cut (groupe de coupure 1–3), rev } ; null : par défaut. */
+  /**
+   * Réglages d'un pad : { tune (demi-tons), vol (0–1,5), cut (groupe de coupure 1–3), rev, slice (tranche jouée, si
+   * ce n'est pas celle du pad : copies des 16 niveaux), lp (filtre passe-bas, Hz), lv (niveau : force|filtre|hauteur) } ;
+   * null : par défaut.
+   */
   function cleanPad(x) {
     if (!x || typeof x !== 'object') return null;
     const o = {};
+    if (Number.isInteger(x.slice) && x.slice >= 0 && x.slice < MAX_PADS) o.slice = x.slice;
+    if (Number.isFinite(x.lp) && x.lp >= 20 && x.lp < 20000) o.lp = Math.round(x.lp);
+    if (LEVELS.some((l) => l.id === x.lv)) o.lv = x.lv;
     if (Number.isFinite(x.tune) && x.tune) o.tune = clamp(Math.round(x.tune * 10) / 10, -24, 24);
     if (Number.isFinite(x.vol) && x.vol !== 1) o.vol = clamp(Math.round(x.vol * 100) / 100, 0, 1.5);
     if ([1, 2, 3].includes(x.cut)) o.cut = x.cut;
@@ -194,6 +219,58 @@ SS.sampler = (() => {
     });
     return best;
   }
+  /**
+   * Note d'origine devinée d'après la fiche du son (pure) : « Mi3 » -> 52 ; une tonalité sans octave (« La mineur »)
+   * -> sa tonique à l'octave 4, ou 2 pour une basse ; sinon Do4 (60).
+   */
+  function rootGuess(info) {
+    const m = info && /^(do|ré|re|mi|fa|sol|la|si)([♯#♭b]?)(-?\d)?/i.exec(String(info.tonalite || ''));
+    if (!m) return 60;
+    const pc = SS.LETTER_PC[SS.FR_LETTER[m[1].toLowerCase()]] + (/[♯#]/.test(m[2]) ? 1 : /[♭b]/.test(m[2]) ? -1 : 0);
+    const oct = m[3] != null ? +m[3] : info.famille === 'basse' ? 2 : 4;
+    return clamp(pc + (oct + 1) * 12, ROOT_MIN, ROOT_MAX);
+  }
+  /* ---------- 16 niveaux (pure) ---------- */
+  /** Réglages du niveau k (0–15) d'un pad copié : de plus en plus fort, ouvert ou aigu (pad 5 = hauteur d'origine). */
+  function levelPad(base, slice, how, k) {
+    const b = { ...(base || {}) };
+    delete b.lv;
+    delete b.lp;
+    const o = { ...b, slice: b.slice ?? slice, lv: how };
+    if (how === 'force') o.vol = Math.round((b.vol ?? 1) * Math.pow((k + 1) / 16, 1.3) * 100) / 100 || 0.01;
+    if (how === 'filtre') o.lp = Math.min(20000, Math.round(120 * Math.pow(2, k * 0.5)));
+    if (how === 'hauteur') o.tune = (b.tune || 0) + k - 4;
+    return cleanPad(o);
+  }
+  /** Banque libre pour 16 niveaux : aucune tranche, seulement des pads vides ou des copies (-1 : aucune). */
+  function levelsBank(pads, nSlices) {
+    for (let b = 0; b < MAX_PADS / 16; b++) {
+      let ok = true;
+      for (let i = b * 16; i < b * 16 + 16 && ok; i++) ok = i >= nSlices && (!(pads || [])[i] || !!pads[i].lv);
+      if (ok) return b;
+    }
+    return -1;
+  }
+  /**
+   * 16 niveaux (16 Levels de la MPC, pure) : le pad `from` est copié sur les 16 pads d'une banque libre (ou de
+   * `bank`), du plus doux au plus fort, du plus fermé au plus ouvert, ou du plus grave au plus aigu. how null : la
+   * banque est vidée. -> { pads, bank } (bank -1 : pas de banque libre).
+   */
+  function applyLevels(pads, nSlices, from, how, bank = null) {
+    const list = (pads || []).slice();
+    const b = bank != null ? bank : levelsBank(list, nSlices);
+    if (b < 0 || b * 16 < nSlices) return { pads: list, bank: -1 };
+    const base = list[from] || {};
+    const slice = base.slice ?? from;
+    while (list.length < b * 16 + 16) list.push(null);
+    for (let k = 0; k < 16; k++) list[b * 16 + k] = how ? levelPad(base, slice, how, k) : null;
+    while (list.length && !list[list.length - 1]) list.pop();
+    return { pads: list, bank: b };
+  }
+  /** Le pad i joue-t-il quelque chose (sa tranche, ou une copie d'une tranche) ? */
+  const padOn = (S, i, nSlices) => i < nSlices || !!((S.pads || [])[i] && S.pads[i].slice != null && S.pads[i].slice < nSlices);
+  /** Durée d'un pas de répétition de note (s) : `per` coups par temps. */
+  const repeatEvery = (tempo, per) => (per > 0 ? 60 / tempo / per : 0);
   /** Tempo d'origine d'une boucle de `bars` mesures qui dure `dur` secondes. */
   const srcBpm = (dur, bars, beats = 4) => (dur > 0 ? Math.round(((bars * beats * 60) / dur) * 10) / 10 : null);
   /** Réglages complets de la piste (valeurs par défaut comprises). */
@@ -203,6 +280,7 @@ SS.sampler = (() => {
     const d = (info && info.duree) || S.dur;
     if (!S.bars) S.bars = info && info.bars ? info.bars : d ? guessBars(d, (info && info.beats) || 4) : 1;
     if (track && track.sampler && !track.sampler.warp && info && !info.boucle) S.warp = 'off'; // un coup : vitesse d'origine
+    if (S.root == null) S.root = rootGuess(info);
     S.info = info;
     return S;
   }
@@ -689,9 +767,11 @@ SS.sampler = (() => {
     if (!buf) return prepare(ctx, track);
     const sl = slicesOf(ctx, S);
     const i = padOfNote(midi);
-    if (!sl || i < 0 || i >= sl.length) return;
+    if (!sl || i < 0 || i >= MAX_PADS) return;
     const pad = (S.pads && S.pads[i]) || {};
-    const { start, end } = sliceSpan(sl, i, buf.duration);
+    const si = pad.slice ?? i; // une copie (16 niveaux) joue la tranche d'un autre pad
+    if (si >= sl.length) return;
+    const { start, end } = sliceSpan(sl, si, buf.duration);
     const len = Math.max(0.005, end - start);
     const rate = Math.pow(2, (pad.tune || 0) / 12);
     const now = ctx.currentTime;
@@ -706,9 +786,20 @@ SS.sampler = (() => {
     g.gain.linearRampToValueAtTime(lvl, t + 0.001);
     g.gain.setValueAtTime(lvl, t + Math.max(0.002, real - FADE));
     g.gain.linearRampToValueAtTime(0, t + real);
-    src.connect(g).connect(out);
+    let lp = null;
+    if (pad.lp) {
+      lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = pad.lp;
+      lp.Q.value = 1.2;
+      src.connect(lp).connect(g);
+    } else src.connect(g);
+    g.connect(out);
     src.start(t, pad.rev ? buf.duration - end : start, len + 0.002);
-    src.onended = () => g.disconnect();
+    src.onended = () => {
+      g.disconnect();
+      if (lp) lp.disconnect();
+    };
     if (pad.cut) {
       const key = track.id + '|' + pad.cut;
       const prev = choke.get(key);
@@ -725,8 +816,62 @@ SS.sampler = (() => {
     }
     let l = slices.get(track.id);
     if (!l) slices.set(track.id, (l = []));
+    if (l.length > 64) slices.set(track.id, (l = l.filter((x) => x.end > now)));
     l.push({ src, end: t + real });
   }
+  /* ---------- mode Instrument : le son joué à toutes les hauteurs (Keygroup de la MPC) ---------- */
+  /**
+   * Joue le son à la hauteur de la note (la note d'origine le joue tel quel ; une octave plus haut : deux fois plus
+   * vite). Tenue : le son s'arrête avec la note (relâchement court) ; Entier : il va jusqu'au bout.
+   */
+  function play(ctx, track, midi, time, dur, vel, out) {
+    const S = settings(track);
+    const base = bufferFor(ctx, S);
+    if (!base) return prepare(ctx, track);
+    const buf = base;
+    const rate = Math.pow(2, (midi - S.root) / 12);
+    const t = Math.max(time, ctx.currentTime);
+    const full = buf.duration / rate;
+    const real = S.jeu === 'entier' ? full : Math.min(full, Math.max(0.02, dur) + RELEASE);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const g = ctx.createGain();
+    const lvl = Math.max(0.05, Math.min(1, vel));
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(lvl, t + 0.002);
+    if (real < full) {
+      g.gain.setValueAtTime(lvl, t + Math.max(0.003, real - RELEASE));
+      g.gain.setTargetAtTime(0, t + Math.max(0.003, real - RELEASE), RELEASE / 4);
+    } else {
+      g.gain.setValueAtTime(lvl, t + Math.max(0.003, real - FADE));
+      g.gain.linearRampToValueAtTime(0, t + real);
+    }
+    src.connect(g).connect(out);
+    src.start(t, 0);
+    src.stop(t + real + 0.01);
+    src.onended = () => g.disconnect();
+    let l = slices.get(track.id);
+    if (!l) slices.set(track.id, (l = []));
+    const now = ctx.currentTime;
+    if (l.length > 64) slices.set(track.id, (l = l.filter((x) => x.end > now)));
+    const v = { src, g, end: t + real, lvl, entier: S.jeu === 'entier' };
+    l.push(v);
+    return v;
+  }
+  /** Note tenue relâchée (pad du mode Instrument) : le son s'éteint, sauf en jeu Entier. */
+  function release(v, at) {
+    if (!v || v.entier || at >= v.end) return;
+    try {
+      v.g.gain.cancelScheduledValues(at);
+      v.g.gain.setValueAtTime(v.lvl, at);
+      v.g.gain.setTargetAtTime(0, at, RELEASE / 4);
+      v.src.stop(at + RELEASE + 0.02);
+    } catch (e) {
+      /* déjà finie */
+    }
+  }
+  const modeOf = (t) => (t && t.sampler && (t.sampler.mode === 'tranches' || t.sampler.mode === 'instrument') ? t.sampler.mode : 'boucle');
   const revCache = new WeakMap();
   function reversed(ctx, buf) {
     if (revCache.has(buf)) return revCache.get(buf);
@@ -740,8 +885,10 @@ SS.sampler = (() => {
   }
 
   /** Bouton Écouter de la piste : le début de la boucle, tel quel. */
-  function note(ctx, track, time, dur, out, midi = null) {
-    if (track.sampler && track.sampler.mode === 'tranches' && midi != null) return hit(ctx, track, midi, time, dur, 0.9, out);
+  function note(ctx, track, time, dur, out, midi = null, vel = 0.9) {
+    const m = modeOf(track);
+    if (m === 'tranches' && midi != null) return hit(ctx, track, midi, time, dur, vel, out);
+    if (m === 'instrument' && midi != null) return play(ctx, track, midi, time, dur, vel, out);
     const S = settings(track);
     const buf = bufferFor(ctx, S);
     if (!buf) return prepare(ctx, track);
@@ -830,5 +977,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, modeOf: (t) => (t && t.sampler && t.sampler.mode === 'tranches' ? 'tranches' : 'boucle'), beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
+  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, modeOf, play, release, rootGuess, levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
 })();
