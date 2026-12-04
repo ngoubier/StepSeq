@@ -2867,6 +2867,20 @@ SS.bandSong = (() => {
     hades: [[2, 1, 0, 0.9], [6, 1, 0, 0.9], [10, 1, 0, 0.9], [14, 1, 0, 0.9]],
     mythos: [[1, 1, 0, 0.66], [2, 1, 0, 0.9], [5, 1, 0, 0.66], [6, 1, 12, 0.9], [7, 1, 0, 0.66], [9, 1, 0, 0.66], [10, 1, 12, 0.9], [13, 1, 0, 0.66], [14, 1, 12, 0.9], [15, 1, 0, 0.66]],
     thebes: [[1, 1, 0, 0.66], [2, 1, 0, 0.9], [3, 1, 0, 0.66], [5, 1, 0, 0.66], [6, 1, 0, 0.9], [7, 1, 0, 0.66], [9, 1, 0, 0.66], [10, 1, 0, 0.9], [11, 1, 0, 0.66], [13, 1, 0, 0.66], [14, 1, 0, 0.9], [15, 1, 0, 0.66]],
+    // déc. 2026 : basses French touch, motifs originaux (jamais la ligne d'un morceau) ; les nuances font le groove :
+    // temps appuyés (0,9 et plus), contretemps moyens, notes fantômes (0,35 à 0,45) ; 'g' = glissé depuis la note d'avant.
+    // Dans l'esprit de Kavinsky (synthwave de nuit) : doubles qui pulsent, accent sur le temps, octave en relance
+    kv_nuit: Array.from({ length: 16 }, (_, s) => [s, 1, s === 14 ? 12 : 0, s % 4 === 0 ? (s % 8 ? 0.88 : 0.96) : s % 2 ? 0.4 : 0.68]),
+    kv_neon: [0, 4, 8, 12].flatMap((s) => [[s, 1, 0, s % 8 ? 0.86 : 0.95], [s + 1, 1, 0, 0.4], [s + 2, 1, 12, 0.74], [s + 3, 1, s === 12 ? 'a' : 0, s === 12 ? 0.66 : 0.44]]),
+    kv_chrome: [[0, 2, 0, 0.95], [2, 1, 0, 0.45], [3, 1, 0, 0.62], [4, 2, 0, 0.86], [6, 1, 0, 0.45], [7, 1, 12, 0.62], [8, 2, 0, 0.92], [10, 1, 0, 0.45], [11, 1, 0, 0.62], [12, 2, 12, 0.88], [14, 1, 7, 0.5], [15, 1, 'a', 0.72]],
+    kv_pompe: [0, 4, 8, 12].flatMap((s) => [[s, 1, 0, 0.38], [s + 2, 2, s === 12 ? 12 : 0, s % 8 ? 0.84 : 0.92]]),
+    kv_course: [...Array.from({ length: 12 }, (_, s) => [s, 1, 0, s % 4 ? (s % 2 ? 0.4 : 0.66) : 0.94]), [12, 2, 12, 0.86], [14, 1, 7, 0.5], [15, 1, 0, 0.62],
+      ...Array.from({ length: 8 }, (_, s) => [16 + s, 1, 0, s % 4 ? (s % 2 ? 0.4 : 0.66) : 0.94]), [24, 2, 't', 0.84], [26, 1, 't', 0.42], [27, 1, 7, 0.7], [28, 2, 12, 0.88], [30, 1, 7, 0.55], [31, 1, 'a', 0.8]],
+    // Dans l'esprit de Justice (électro saturée) : coups secs et décalés, octaves, septième en dessous, glissés, silences
+    jt_hache: [[0, 1, 0, 0.98], [3, 1, 0, 0.82], [4, 1, 12, 0.45], [6, 1, 0, 0.92], [8, 1, 0, 0.4], [10, 1, 0, 0.95], [11, 1, 12, 0.55], [13, 1, -2, 0.78], [14, 2, 0, 0.88]],
+    jt_glisse: [[0, 3, 0, 0.96], [3, 2, 12, 0.84, 'g'], [6, 1, 0, 0.42], [7, 1, 0, 0.8], [10, 2, 10, 0.88], [12, 1, 0, 0.42], [13, 1, 0, 0.72], [14, 2, 12, 0.9, 'g']],
+    jt_disco: [[0, 1, 0, 0.98], [2, 1, 12, 0.8], [3, 1, 0, 0.38], [5, 1, 0, 0.74], [6, 1, 12, 0.86], [8, 1, 0, 0.95], [10, 1, 12, 0.8], [11, 1, 0, 0.38], [12, 1, 7, 0.84], [13, 1, 7, 0.4], [14, 1, 12, 0.88], [15, 1, 'a', 0.7]],
+    jt_arret: [[0, 2, 0, 0.98], [2, 1, 0, 0.4], [6, 1, 0, 0.92], [7, 1, 12, 0.62], [11, 1, 0, 0.9], [12, 1, 0, 0.38], [14, 2, 'a', 0.86]],
     // nov. 2026 : motifs « célèbres » = des procédés de bassistes et de genres connus, rejoués avec des notes originales
     // (jamais la ligne d'un morceau) ; 14 = neuvième, 10 = septième mineure, 9 = sixte, -5 = quinte sous la fondamentale
     cel_chic: [[0, 2, 0, 0.92], [3, 1, 0, 0.45], [4, 1, 12, 0.8], [6, 2, 0, 0.85], [8, 1, 0, 0.9], [10, 1, 12, 0.78], [11, 1, 0, 0.4], [12, 2, 7, 0.8], [14, 1, 12, 0.75], [15, 1, 'a', 0.7]],
@@ -3040,6 +3054,16 @@ SS.bandSong = (() => {
     ['hades', 'Hades', 'Une double sur chaque « et », piquée : la basse house (aussi Prometheus, Epoch)', rhythmDraw('hades')],
     ['mythos', 'Mythos', 'Doubles grave, octave sur les « et » des temps 2 à 4 : tech house', rhythmDraw('mythos')],
     ['thebes', 'Thebes', 'Trois doubles après chaque kick, le « et » appuyé : basse roulante', rhythmDraw('thebes')],
+    // déc. 2026 : French touch (motifs originaux)
+    ['kv_nuit', 'Autoroute de nuit', 'Dans l’esprit de Kavinsky : seize doubles qui pulsent, le temps appuyé, les « e » et « a » fantômes, octave en relance', rhythmDraw('kv_nuit')],
+    ['kv_neon', 'Néon pulsé', 'Dans l’esprit de Kavinsky : grave, fantôme, octave, fantôme à chaque temps ; approche de l’accord suivant', rhythmDraw('kv_neon')],
+    ['kv_chrome', 'Chrome au galop', 'Dans l’esprit de Kavinsky : galop croche-deux doubles, la première double fantôme, octave sur le 4', rhythmDraw('kv_chrome')],
+    ['kv_pompe', 'Pompe nocturne', 'Dans l’esprit de Kavinsky : le temps effleuré, le contretemps appuyé, comme écrasé par le kick', rhythmDraw('kv_pompe')],
+    ['kv_course', 'Course de nuit', 'Dans l’esprit de Kavinsky, sur deux mesures : doubles qui pulsent, puis la ligne monte vers l’accord suivant', rhythmDraw('kv_course')],
+    ['jt_hache', 'Basse hachée', 'Dans l’esprit de Justice : coups secs et décalés, octave fantôme, septième en dessous ; avec de la distorsion', rhythmDraw('jt_hache')],
+    ['jt_glisse', 'Saturée qui glisse', 'Dans l’esprit de Justice : grave appuyé qui glisse à l’octave, septième, fantômes ; avec de la distorsion', rhythmDraw('jt_glisse')],
+    ['jt_disco', 'Disco saturée', 'Dans l’esprit de Justice : octaves disco en doubles, fantômes entre les coups, quinte sur le 4', rhythmDraw('jt_disco')],
+    ['jt_arret', 'Arrêts nets', 'Dans l’esprit de Justice : trois coups décalés et des silences, l’accord suivant annoncé', rhythmDraw('jt_arret')],
     // nov. 2026 : ★ Célèbres (procédés de bassistes connus, notes originales)
     ['cel_chic', 'Octaves new-yorkaises', 'Dans l’esprit de la disco de Bernard Edwards : syncopes, octaves, notes fantômes', rhythmDraw('cel_chic')],
     ['cel_hitsville', 'Hitsville', 'Dans l’esprit de James Jamerson (Motown) : un doigt, approches chromatiques, fantômes', rhythmDraw('cel_hitsville')],

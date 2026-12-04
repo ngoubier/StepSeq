@@ -580,6 +580,9 @@ SS.ui = (() => {
       );
     menuEl = h('div', { class: 'ctx-menu fol-menu mot-menu mot-modal mot-pick', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Motif de basse' });
     function render() {
+      SS.motifPicker.keepScroll(menuEl, draw); // un clic en bas de la liste ne la remonte pas
+    }
+    function draw() {
       const on = SS.playsMotif(track);
       const f = cur();
       const now = SS.bassMotifOf({ follow: f }, sc);

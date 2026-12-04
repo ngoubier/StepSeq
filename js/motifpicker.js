@@ -126,8 +126,20 @@ SS.motifPicker = (() => {
       );
     };
     const shown = o.fams || stars.length ? visible(o.ids, { fam: f, stars, familyOf: o.familyOf }) : o.ids;
-    const cards = el('div', { class: 'mot-cards', role: 'radiogroup', 'aria-label': o.label || 'Motifs' }, shown.map(card), f === 'mine' && o.addCard ? o.addCard : null);
+    // data-sig : la liste affichée ; keepScroll garde le défilement tant qu'elle ne change pas
+    const cards = el('div', { class: 'mot-cards', role: 'radiogroup', 'aria-label': o.label || 'Motifs', 'data-sig': (o.label || '') + '|' + shown.join(',') }, shown.map(card), f === 'mine' && o.addCard ? o.addCard : null);
     return [bar, cards].filter(Boolean);
+  }
+  /**
+   * Redessine (fn) sans remonter les listes de motifs : choisir une carte en bas de la liste la laisse à sa place. Une
+   * liste qui a changé (autre style, autre famille) repart du haut.
+   */
+  function keepScroll(root, fn) {
+    const q = (r) => (r ? [...r.querySelectorAll('.mot-cards')] : []);
+    const before = new Map(q(typeof root === 'function' ? root() : root).map((c) => [c.dataset.sig, c.scrollTop]));
+    const out = fn();
+    q(typeof root === 'function' ? root() : root).forEach((c) => before.get(c.dataset.sig) && (c.scrollTop = before.get(c.dataset.sig)));
+    return out;
   }
   /** Dé de Surprends-moi. */
   const DICE = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" style="fill:none;stroke:currentColor;stroke-width:1.4"/><circle cx="5" cy="5" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="11" r="1.1" fill="currentColor"/></svg>';
@@ -187,5 +199,5 @@ SS.motifPicker = (() => {
     );
   }
 
-  return { STYLES, STYLE_IDS, SCOPES, styleOfSong, styleName, matches, famShown, visible, styleMenuItems, render, scopeSeg, el };
+  return { STYLES, STYLE_IDS, SCOPES, styleOfSong, styleName, matches, famShown, visible, styleMenuItems, render, scopeSeg, keepScroll, el };
 })();
