@@ -59,10 +59,13 @@ SS.audio = (() => {
       return 'auto';
     }
   }
+  // Page téléphone (js/phone.js) : le moteur ne sert qu'au jeu en direct (l'écoute a son propre lecteur), il garde la
+  // fréquence de la carte son : sans rééchantillonnage, Android peut lui donner sa sortie à faible latence.
+  let touchRate = TOUCH_RATE;
   /** Fréquence choisie par « auto » : 24 kHz sur un appareil tactile (téléphone, tablette), sinon null (carte son). */
   function autoRate() {
     try {
-      return window.matchMedia && matchMedia('(pointer: coarse)').matches ? TOUCH_RATE : null;
+      return window.matchMedia && matchMedia('(pointer: coarse)').matches ? touchRate : null;
     } catch (e) {
       return null;
     }
@@ -3560,6 +3563,8 @@ SS.audio = (() => {
     reliefState,
     /** Latence : préférence enregistrée, latence du moteur en cours (null avant la première lecture). */
     latency: () => ({ pref: latencyPref(), active: ctxLatency }),
+    /** Fréquence d'« auto » sur appareil tactile (null : celle de la carte son), avant la création du moteur. */
+    setTouchRate: (r) => (touchRate = r),
     /** Échantillonnage de lecture : préférence ('auto' ou Hz), valeur d'auto (Hz ou null), fréquence du moteur en cours. */
     rate: () => ({ pref: ratePref(), auto: autoRate(), wanted: wantedRate(), active: ctx ? ctx.sampleRate : null, pending: !!ctx && ctxRate !== wantedRate() }),
     rates: RATES,

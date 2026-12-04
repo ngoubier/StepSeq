@@ -21,11 +21,13 @@
  * La recette et la chanson viennent de js/phonesong.js ; la chanson est enregistrée dans « Mes chansons » (js/store.js)
  * comme un projet ordinaire. L'écoute est toujours pré-calculée (js/prelisten.js), à fréquence réduite (RATE : moitié
  * moins de calcul), et jouée par le lecteur léger (js/phoneplayer.js) : le moteur complet (js/audio.js) ne sert qu'aux
- * pads, et se met en veille quand on ne les touche plus.
+ * pads, et se met en veille quand on quitte Jouer (un moteur endormi met du temps à repartir au premier pad).
  * Le bouton Retour du téléphone suit les écrans (une entrée d'historique par écran).
  */
 (() => {
   const P = SS.phoneSong;
+  // Le moteur complet ne sert qu'au jeu en direct : il garde la fréquence de la carte son (sortie rapide d'Android)
+  if (SS.audio && SS.audio.setTouchRate) SS.audio.setTouchRate(null);
   const $ = (q) => document.querySelector(q);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const STEPS = ['style', 'tempo', 'musiciens', 'scenes', 'parties', 'mix'];
@@ -1047,7 +1049,9 @@
     const t = noteTrack();
     if (!t) return;
     const { top, bottom } = padsOf(kind);
-    SS.audio.preparePreview(t, [...top, ...bottom].map((p) => p.n)).catch(() => {});
+    // clavier MIDI : toutes ses touches peuvent jouer, pas seulement les 16 pads (un son pas encore chargé reste muet)
+    const all = midiLive() ? Array.from({ length: 61 }, (_, i) => 36 + i) : [];
+    SS.audio.preparePreview(t, [...new Set([...top, ...bottom].map((p) => p.n).concat(all))]).catch(() => {});
   }
   /** Fait entendre les notes d'un pas avec leur bend (au moins une demi-seconde). */
   function previewBend(notes) {
@@ -1271,9 +1275,9 @@
    */
   function keyDown(key, n, { b = null, y0 = 0, vel = null } = {}) {
     if (b) b.classList.add('hit');
-    keysAwake = Date.now();
     const t = noteTrack();
     SS.audio.ensureCtx();
+    quietLater();
     const held = { b, t, n, h: t ? SS.audio.liveNoteOn(t, n, vel == null ? 0.8 : vel) : null, st: null, y0, bend: 0, top: 0 };
     liveKeys.set(key, held);
     if (!S.rec) return held;
@@ -1328,7 +1332,6 @@
     pedal.id = e.pointerId;
     pedal.at = Date.now();
     pedal.mu = S.cell.mu;
-    keysAwake = Date.now();
     pedalShow();
   });
   function pedalLift(e) {
@@ -1352,7 +1355,6 @@
       if (pedal.down || pedal.latch) pedal.notes.push(held); // pédale enfoncée : la note sonne jusqu'à ce qu'on la lâche
       else SS.audio.liveNoteOff(held.t, held.h);
     }
-    keysAwake = Date.now();
     if (held.st == null || !S.rec) return;
     const now = heardStep();
     if (now == null) return;
@@ -1383,7 +1385,7 @@
   const MIDI_LAST = 'ss.phone.midi.last';
   const MIDI_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="2"/><path d="M7 7v6M11 7v6M15 7v6M19 7v6M6 13h2M10 13h2M14 13h2"/></svg>';
   const GM_KEY = { bd: 36, sd: 38, cp: 39, hh: 42, oh: 46 }; // la touche montrée sur chaque pad de batterie
-  const midi = { mod: 0, bend: 0, pedal: false };
+  const midi = { mod: 0, bend: 0, pedal: false, lag: [] }; // lag : attente des dernières notes avant d'être jouées (ms)
   const store = (k, v) => {
     try {
       if (v === undefined) return localStorage.getItem(k);
@@ -1434,11 +1436,21 @@
     if (view() === 'partie') renderPart();
     midiSheet();
   }
+  /**
+   * Délai mesuré (état, pour savoir d'où vient un retard) : la sortie du son du téléphone, et l'attente des notes du
+   * clavier avant que la page ne les joue (médiane des dernières).
+   */
+  function midiDelayRow() {
+    const c = SS.audio.ensureCtx();
+    const out = Math.round(((c.baseLatency || 0) + (c.outputLatency || 0)) * 1000);
+    const lag = [...midi.lag].sort((x, y) => x - y)[midi.lag.length >> 1];
+    return `<div class="ph-midirow dim">Délai : son ${out} ms${lag == null ? '' : ` · clavier ${Math.max(0, Math.round(lag))} ms`}</div>`;
+  }
   function midiSheet() {
     closeSheet();
     const names = SS.midiIn.inputs();
     const last = store(MIDI_LAST);
-    const rows = names.length ? names.map((n) => `<div class="ph-midirow">${esc(n)}</div>`).join('') : `<div class="ph-midirow">Aucun clavier branché</div>${last ? `<div class="ph-midirow dim">Dernier clavier : ${esc(shortMidi(last))}</div>` : ''}`;
+    const rows = names.length ? names.map((n) => `<div class="ph-midirow">${esc(n)}</div>`).join('') + midiDelayRow() : `<div class="ph-midirow">Aucun clavier branché</div>${last ? `<div class="ph-midirow dim">Dernier clavier : ${esc(shortMidi(last))}</div>` : ''}`;
     const on = midiWanted();
     const el = document.createElement('div');
     el.className = 'ph-veil';
@@ -1482,6 +1494,8 @@
     if (m.type === 'off') return midiOff(m);
     const mode = keysMode();
     if (m.type === 'on') {
+      const lag = performance.now() - m.at;
+      if (m.at > 0 && lag >= 0 && lag < 10000) midi.lag = [...midi.lag, lag].slice(-8);
       if (!mode) return;
       const vel = 0.2 + 0.8 * (m.vel / 127);
       if (mode === 'drums') {
@@ -1507,7 +1521,6 @@
         if (mode !== 'abs' || S.tab !== 'jouer') return void (midi.pedal = false);
         pedal.down = true;
         pedal.mu = S.cell.mu;
-        keysAwake = Date.now();
         return pedalShow();
       }
       if (pedal.id == null) pedalUp(); // le pouce n'est pas sur le bouton Pédale de l'écran
@@ -1654,14 +1667,17 @@
     const notes = id === 'B' ? [48 + root] : id === 'O' ? [36 + root, 48 + root] : [60 + root, 60 + root + third, 60 + root + 7].map((n) => (n > 72 ? n - 12 : n));
     return SS.audio.preview(t, notes, id === 'c' ? 0.18 : 0.7);
   }
-  /** Le moteur complet (pads) se met en veille 4 s après le dernier pad : il ne calcule plus rien pendant l'écoute. */
+  /**
+   * Le moteur complet (pads) se met en veille 4 s après le dernier pad, hors de Jouer : il ne calcule plus rien pendant
+   * l'écoute. Dans Jouer (ou clavier MIDI branché), il reste éveillé : réveillé par une touche, il ne rend le son
+   * qu'après avoir rouvert la sortie du téléphone (jusqu'à une seconde sur Android).
+   */
   let quietTimer = null;
-  let keysAwake = 0; // dernier pad du clavier touché dans Jouer
   function quietLater() {
     clearTimeout(quietTimer);
     quietTimer = setTimeout(() => {
       if (play && play.live) return; // lecture en direct : c'est lui qui joue
-      if (liveKeys.size || (view() === 'partie' && S.tab === 'jouer' && Date.now() - keysAwake < 60000)) return quietLater(); // on joue : le moteur reste éveillé (1 min après le dernier pad)
+      if (liveKeys.size || (view() === 'partie' && (S.tab === 'jouer' || midiLive()))) return quietLater(); // on joue : le moteur reste éveillé
       const c = SS.audio.ensureCtx();
       if (c.state === 'running') c.suspend();
     }, 4000);
@@ -2799,7 +2815,6 @@
       if (S.tab === 'jouer') {
         padTracks(); // les sons des pads se chargent tout de suite
         SS.audio.ensureCtx(); // et le moteur se réveille dans ce geste : le premier pad sonne sans attendre
-        keysAwake = Date.now();
         quietLater();
       }
       return renderPart();
