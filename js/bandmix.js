@@ -309,6 +309,10 @@ SS.bandMix = (() => {
       if (r.echo) fx.sendEcho = r.echo;
       const ch = (S.chorus && S.chorus[role]) || r.chorus;
       if (ch) Object.assign(fx, { chorus: ch[0], chorusRate: ch[1], chorusDepth: ch[2] });
+      // effets qui font partie du son du preset (distorsion de la basse tronçonneuse, phaser du piano house…)
+      for (const k of Object.keys(fx)) if (k.startsWith('dist')) delete fx[k];
+      const pf = t.type === 'instrument' && SS.presetFx ? SS.presetFx(t.family, t.instrument) : null;
+      if (pf) for (const [k, v] of Object.entries(pf)) if (k.startsWith('dist') || k.startsWith('phaser')) fx[k] = v;
       const sc = S.sc[role];
       if (kick && sc) Object.assign(fx, { scSource: kick.id, scDepth: sc, scRelease: role === 'bass' ? 0.16 : 0.22 });
       else if (fx.scSource && !sc) delete fx.scSource;

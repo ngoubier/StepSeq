@@ -1357,6 +1357,60 @@ SS.audio = (() => {
     l.lfo.start();
     return l;
   }
+  /*
+   * ---- Distorsion de piste : première étape après le panoramique, seulement si elle est allumée ----
+   * Quatre courbes (Douce = tanh, Dure = écrêtage net, Fuzz = asymétrique très poussée, Bits = amplitude en
+   * marches d'escalier), un passe-bas « Ton » après la saturation, et un gain de rattrapage calculé avec la courbe
+   * pour que le volume reste à peu près le même quand on monte la quantité. Mélange au son direct (Mix).
+   */
+  const distCurves = new Map();
+  function distCurve(mode, drive) {
+    const key = mode + ':' + Math.round(drive * 50);
+    if (!distCurves.has(key)) {
+      const n = 2048;
+      const c = new Float32Array(n);
+      const a = Math.round(drive * 50) / 50;
+      const f = (x) => {
+        if (mode === 'soft') return Math.tanh(x * (1 + a * 5)) / Math.tanh(1 + a * 5);
+        if (mode === 'fuzz') {
+          const k = x * (1 + a * 40);
+          return Math.tanh(k + 0.35 * Math.abs(k)) * 0.9 - 0.1 * Math.tanh(Math.abs(k));
+        }
+        if (mode === 'bits') {
+          const steps = Math.max(2, Math.round(24 - a * 21));
+          return Math.round(Math.tanh(x * (1.5 + a * 2)) * steps) / steps;
+        }
+        return Math.max(-1, Math.min(1, x * (1 + a * 18))); // hard
+      };
+      for (let i = 0; i < n; i++) c[i] = f((i / (n - 1)) * 2 - 1);
+      // rattrapage : rapport des niveaux efficaces d'une sinusoïde à −6 dB avant et après la courbe
+      let si = 0, so = 0;
+      for (let i = 0; i < 512; i++) {
+        const x = 0.5 * Math.sin((2 * Math.PI * i) / 512);
+        const y = f(x);
+        si += x * x;
+        so += y * y;
+      }
+      distCurves.set(key, { curve: c, makeup: Math.min(1.5, Math.sqrt(si / Math.max(1e-6, so))) });
+    }
+    return distCurves.get(key);
+  }
+  function buildDist() {
+    const d = { in: ctx.createGain(), out: ctx.createGain(), dry: ctx.createGain(), wet: ctx.createGain(), ws: ctx.createWaveShaper(), tone: ctx.createBiquadFilter(), hp: ctx.createBiquadFilter(), key: '' };
+    d.ws.oversample = '2x';
+    d.tone.type = 'lowpass';
+    d.tone.Q.value = 0.7;
+    d.hp.type = 'highpass';
+    d.hp.frequency.value = 25; // retire la composante continue de la fuzz asymétrique
+    d.wet.gain.value = 0;
+    d.in.connect(d.dry).connect(d.out);
+    d.in.connect(d.ws).connect(d.hp).connect(d.tone).connect(d.wet).connect(d.out);
+    return d;
+  }
+  function disposeDist(d) {
+    if (!d) return;
+    [d.in, d.out, d.ws, d.hp, d.tone, d.wet, d.dry].forEach((n) => n.disconnect());
+  }
   function disposeMod(m) {
     if (!m) return;
     try {
@@ -1367,11 +1421,11 @@ SS.audio = (() => {
     }
     [m.in, m.out, m.fb, m.lfo].forEach((n) => n.disconnect());
   }
-  /** panoramique -> [filtre du téléphone penché] -> [phaser] -> [flanger] -> fader */
+  /** panoramique -> [distorsion] -> [filtre du téléphone penché] -> [phaser] -> [flanger] -> fader */
   function wireMod(b) {
     b.pan.disconnect();
     let prev = b.pan;
-    for (const m of [b.tilt, b.phaser, b.flanger]) {
+    for (const m of [b.dist, b.tilt, b.phaser, b.flanger]) {
       if (!m) continue;
       m.out.disconnect();
       prev.connect(m.in);
@@ -1487,7 +1541,29 @@ SS.audio = (() => {
       b.flanger = null;
       rewire = true;
     }
+    if (f.dist > 0 && !b.dist) {
+      b.dist = buildDist();
+      rewire = true;
+    } else if (!(f.dist > 0) && b.dist) {
+      disposeDist(b.dist);
+      b.dist = null;
+      rewire = true;
+    }
     if (rewire) wireMod(b);
+    if (b.dist) {
+      const d = b.dist;
+      const mode = SS.DIST_MODES.some((m) => m.id === f.distMode) ? f.distMode : 'hard';
+      const dc = distCurve(mode, Math.max(0, Math.min(1, f.distDrive)));
+      const key = mode + ':' + Math.round(f.distDrive * 50);
+      if (d.key !== key) {
+        d.ws.curve = dc.curve;
+        d.key = key;
+      }
+      const mix = Math.max(0, Math.min(1, f.dist));
+      ramp(d.wet.gain, mix * dc.makeup);
+      ramp(d.dry.gain, 1 - mix);
+      ramp(d.tone.frequency, Math.max(300, Math.min(20000, f.distTone)));
+    }
     const mov = b.movNow == null ? 1 : b.movNow;
     if (b.phaser) {
       const p = b.phaser;
@@ -1664,6 +1740,28 @@ SS.audio = (() => {
       ws.oversample = '2x';
       last.connect(ws);
       last = ws;
+    }
+
+    // voyelles (formants) : trois passe-bande en parallèle réglés sur la voyelle du moment ; « Ouverture » part de
+    // « ou » et glisse vers la voyelle (bouche qui s'ouvre, talkbox)
+    const vow = p.vowel ? SS.vowelAt(p.vowel, (t * currentTempo) / 60, p.vowelStep) : null;
+    if (vow) {
+      const sum = ctx.createGain();
+      sum.gain.value = 1.7; // rattrape l'énergie retirée par les passe-bande étroits
+      const open = Math.max(0, p.vowelOpen || 0);
+      SS.VOWELS[vow].forEach((hz, k) => {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = [8, 10, 13][k];
+        if (open > 0) {
+          bp.frequency.setValueAtTime(SS.VOWELS.u[k], t);
+          bp.frequency.setTargetAtTime(hz, t + 0.01, open / 3);
+        } else bp.frequency.setValueAtTime(hz, t);
+        const g = ctx.createGain();
+        g.gain.value = [1.4, 1, 0.55][k];
+        last.connect(bp).connect(g).connect(sum);
+      });
+      last = sum;
     }
 
     // VCA (ADSR)
@@ -3645,7 +3743,7 @@ SS.audio = (() => {
     _modState: (id) => {
       const b = buses.get(id);
       if (!b) return null;
-      return { phaser: b.phaser ? b.phaser.stages : null, flanger: !!b.flanger, phaserAmt: b.phaser ? b.phaser.amt.gain.value : null, phaserDepth: b.phaser ? b.phaser.depth : null, mov: b.movNow == null ? 1 : b.movNow };
+      return { phaser: b.phaser ? b.phaser.stages : null, flanger: !!b.flanger, phaserAmt: b.phaser ? b.phaser.amt.gain.value : null, phaserDepth: b.phaser ? b.phaser.depth : null, mov: b.movNow == null ? 1 : b.movNow, dist: b.dist ? b.dist.key : null };
     },
     /** Tests : écart appliqué par la console Live aux voix tenues d'une piste (cents du cutoff), ou null. */
     _liveOffsets: (id) => [...(heldVoices.get(id) || [])].filter((v) => v.src.cut).map((v) => v.src.cut.offset.value),

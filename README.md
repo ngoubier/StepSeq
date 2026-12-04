@@ -1371,8 +1371,8 @@ ajoutés à l'automation de la scène (`scheduleAuto` dans `js/audio.js`).
 ### Console Live : jouer les réglages pendant la lecture
 
 Le bouton **Live** de la barre du haut (écran des pistes) ouvre un bandeau en bas de l'écran : une tranche par piste,
-avec un bouton rotatif par réglage (cutoff, résonance, enveloppe, decay, écho, reverb, volume ; batterie et Juno-106 :
-filtre DJ, écho, reverb, volume). On tourne en glissant vers le haut ou le bas (Maj : réglage fin), double-clic = retour
+avec un bouton rotatif par réglage (cutoff, résonance, enveloppe, decay, filtre DJ, écho, reverb, volume ; batterie et
+Juno-106 : filtre DJ, écho, reverb, volume). Le filtre DJ sur un synthé ou des cordes fait les boucles filtrées de la house. On tourne en glissant vers le haut ou le bas (Maj : réglage fin), double-clic = retour
 à la courbe. Un pavé **Cutoff × Résonance** joue les deux à la fois sur la piste choisie, et la courbe du réglage choisi
 s'affiche sur toute la chanson sous les tranches. Le geste s'entend aussitôt, y compris sur une note tenue (drone, nappe).
 - Sans enregistrement, le réglage reste où on le laisse jusqu'à l'arrêt.
@@ -1392,6 +1392,28 @@ creux). Préréglages : phaser Lent (nappe), Disco 70, Psyché, Piano électriqu
 - Dans la tranche de la piste, avant le volume ; un effet éteint est débranché. Code : `js/audio.js` (`buildPhaser`,
   `buildFlanger`), `SS.modRate` dans `js/sounds.js`, fenêtre `js/fx.js`. Courbe par temps : **Mouvement** (`mov`).
 - Outil Claude : `effets` (`phaser`, `phaserMesures`, `phaserEtages`, `flanger`…). Test : `tests/e2e/phaser-flanger.js`.
+
+### Distorsion
+
+Premier onglet de la fenêtre **Effets** d'une piste. Quatre modes : **Douce** (chaleur à lampes), **Dure** (écrêtage
+net), **Fuzz** (très poussée et sale, basses électro saturées), **Bits** (son écrasé en marches d'escalier, batteries).
+Réglages Mix, Quantité et **Ton** (passe-bas après la saturation) ; le volume est rattrapé quand on monte la quantité.
+Préréglages : Chaude, Basse électro, Stabs saturés, Batterie écrasée.
+- Dans la tranche, juste après le panoramique et avant le phaser ; éteinte, elle est débranchée. Code : `js/audio.js`
+  (`distCurve`, `buildDist`), `SS.DIST_MODES` dans `js/sounds.js`. Outil Claude : `effets` (`distorsion`,
+  `distorsionMode`, `distorsionQuantite`, `distorsionTon`). Test : `tests/e2e/distortion.js`.
+- Un preset du synthé peut la suggérer (`fx: { dist: { mode, drive } }`) : elle est posée à la création de la piste,
+  et dans l'assistant elle fait partie du son (`js/bandmix.js`).
+
+### Sons French touch, électro saturée, synthwave
+
+Dans l'esprit de Kavinsky, Justice et Daft Punk (sons originaux du synthé intégré) : **Basse tronçonneuse** (fuzz),
+**Guitare synthé saturée** (solo, vibrato tardif), **Talkbox qui chante** et **Chœur robot vocodé** (voyelles),
+**Stabs saturés**, **Piano house à phaser**, **Cordes disco** et **Cuivres disco courts** (à filtrer dans la console
+Live). Nightcall propose le chœur vocodé et la guitare saturée, Get Lucky le talkbox, le piano house et les cordes disco.
+- **Voyelles** du synthé intégré (`vowel`, `vowelStep`, `vowelOpen`) : trois filtres de formants réglés sur une voyelle
+  (a, e, i, o, u) ; la suite avance d'une lettre tous les `vowelStep` temps, et `vowelOpen` fait partir chaque note de
+  « ou » vers la voyelle (bouche qui s'ouvre). `SS.VOWELS`, `SS.vowelAt` dans `js/sounds.js`.
 ### Conditions de déclenchement
 
 Inspirées des « trig conditions » des machines Elektron (et de la probabilité des notes d'Ableton Live) : une note

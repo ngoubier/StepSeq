@@ -45,7 +45,7 @@ const ok = (c, m) => {
   ok(await page.locator('#liveDock').isVisible(), 'bouton Live : la console s’ouvre');
   ok((await page.locator('.lv-strip').count()) === 3, 'une tranche par piste');
   const knobs = (i) => page.locator('.lv-strip').nth(i).locator('.lv-knob');
-  ok((await knobs(0).count()) === 7, 'basse : cutoff, résonance, enveloppe, decay, écho, reverb, volume');
+  ok((await knobs(0).count()) === 8, 'basse : cutoff, résonance, enveloppe, decay, filtre DJ, écho, reverb, volume');
   ok((await knobs(2).count()) === 4, 'batterie : filtre DJ, écho, reverb, volume');
 
   // lecture de la chanson (4 passages), prise au toucher sur le cutoff de la basse
