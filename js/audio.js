@@ -548,6 +548,7 @@ SS.audio = (() => {
       const inst = instOf(track);
       if (inst.kind === 'analog') await SS.juno.load(ctx);
       else if (inst.kind === 'ambient') await SS.ambient.prepare(ctx, track);
+      else if (inst.kind === 'sampler') await SS.sampler.prepare(ctx, track);
       else if (inst.kind === 'sf') await loadSoundfont(SS.sfFile(inst, track)).promise;
       else if (inst.kind === 'dirt') await loadBuffer(await dirtUrl(SS.sfFile(inst, track))).promise;
       else if (inst.kind === 'multi') {
@@ -1285,6 +1286,7 @@ SS.audio = (() => {
     glides.delete(id);
     if (SS.juno) SS.juno.remove(id);
     if (SS.ambient) SS.ambient.remove(id);
+    if (SS.sampler) SS.sampler.remove(id);
   }
 
   /* ---- Chorus : deux lignes à retard modulées en opposition (gauche / droite) ---- */
@@ -1573,6 +1575,7 @@ SS.audio = (() => {
     if (!ctx) return;
     if (SS.juno) SS.juno.allOff();
     if (SS.ambient) SS.ambient.stopAll();
+    if (SS.sampler) SS.sampler.stopAll();
     const now = ctx.currentTime;
     // les pistes « sidechainées » reviennent à plein volume
     buses.forEach((b) => {
@@ -2263,6 +2266,10 @@ SS.audio = (() => {
       SS.juno.play({ ctx, noise: noiseBuffer, register }, track, midi, Math.max(time, ctx.currentTime), dur, vel, out);
       return;
     }
+    if (inst.kind === 'sampler') {
+      SS.sampler.note(ctx, track, Math.max(time, ctx.currentTime), dur, out); // piste Boucle : le début de la boucle
+      return;
+    }
     if (inst.kind === 'ambient') {
       SS.ambient.note(ctx, track, midi, Math.max(time, ctx.currentTime), dur, vel, out); // piste Ambient : une cloche
       return;
@@ -2709,6 +2716,13 @@ SS.audio = (() => {
       // scène, horloge en secondes) ; les notes de la grille ne sont pas jouées
       if (SS.isAmbient && SS.isAmbient(track)) {
         SS.ambient.step({ ctx, project, track, tick, time, sd, dest: bus(track), song: seq.song ? { index: seq.song.index, rep: seq.song.rep } : null });
+        return;
+      }
+      // piste Boucle (js/sampler.js) : le son enregistré, calé sur la grille ; il repart au début de chaque bloc de
+      // l'arrangement (Chanson) ou suit la lecture (Scène)
+      if (SS.isSampler && SS.isSampler(track)) {
+        const pos = seq.song ? seq.song.rep * SS.totalSteps(project) + tick : (seq.loops || 0) * seq.cycle(project, SS.totalSteps(project)) + tick;
+        SS.sampler.step({ ctx, project, track, pos, time: base, sd, dest: bus(track) });
         return;
       }
       if (track.type === 'drum') {

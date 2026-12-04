@@ -12602,6 +12602,7 @@ SS.band = (() => {
   }
   function gridType(p, t) {
     if (SS.isAmbient(t)) return 'ambient'; // piste générative (Jardin, Paysage, Fresque) : un musicien Ambient
+    if (SS.isSampler && SS.isSampler(t)) return null; // piste Boucle (échantillonneur) : pas de musicien, elle reste dans la Grille
     const role = t.band && typeof t.band.key === 'string' ? t.band.key.split(':')[0] : null;
     if (role && B().ROLES[role]) return role === 'fx' ? null : role === 'perc' || role === 'drums' ? 'drums' : BG().typeOfRole(role);
     if (t.type === 'drum') return 'drums';
