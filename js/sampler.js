@@ -31,10 +31,12 @@ SS.isSampler = (t) => !!t && t.type === 'instrument' && t.family === 'sampler';
 SS.sampler = (() => {
   const BASE = 'samples/depart/';
   const WARPS = [
-    { id: 'stretch', label: 'Étirer' },
+    { id: 'stretch', label: 'Étirer' }, // étirement continu (WSOLA, précalculé) : voix, accords, guitares
+    { id: 'beats', label: 'Rythmique' }, // une tranche par double croche, attaques intactes : batterie
     { id: 'platine', label: 'Platine' },
     { id: 'off', label: 'Sans' },
   ];
+  const PITCH_MAX = 12;
   const MAX_BARS = 32;
   const MAX_PADS = 64; // 4 banques de 16 pads (A, B, C, D)
   const PAD_NOTE = 36; // pad 1 = Do1 (note 36), comme une MPC ou un kit General MIDI
@@ -145,6 +147,7 @@ SS.sampler = (() => {
     if (r.rev === true) o.rev = true;
     if (r.norm === true) o.norm = true;
     if (Number.isFinite(r.dj) && Math.abs(r.dj) >= 0.005) o.dj = Math.round(clamp(r.dj, -1, 1) * 1000) / 1000;
+    if (Number.isFinite(r.pitch) && Math.round(r.pitch)) o.pitch = clamp(Math.round(r.pitch), -PITCH_MAX, PITCH_MAX); // transposition (demi-tons), durée gardée
     if (Number.isFinite(r.dur) && r.dur > 0) o.dur = Math.round(r.dur * 1000) / 1000; // durée du son importé (pour deviner les mesures)
     // mode Tranches (PR 2) : la découpe, les débuts des tranches (s) et les réglages de chaque pad
     if (r.mode === 'tranches') o.mode = 'tranches';
@@ -294,18 +297,87 @@ SS.sampler = (() => {
    * lecture. Renvoie des morceaux [{ at (s depuis le pas), off (s dans le son), len (s) }] : la tranche, puis, si le
    * pas est plus long que la tranche, des reprises de sa seconde moitié.
    */
-  function slicePlan(pos, srcStep, sd) {
+  function slicePlan(pos, srcStep, sd, rate = 1) {
     const off = pos * srcStep;
-    if (srcStep >= sd) return [{ at: 0, off, len: sd }];
-    const parts = [{ at: 0, off, len: srcStep }];
-    const tl = srcStep / 2;
-    let at = srcStep;
+    const real = srcStep / rate; // durée de la tranche jouée à la vitesse `rate` (transposition)
+    if (real >= sd) return [{ at: 0, off, len: sd }];
+    const parts = [{ at: 0, off, len: real }];
+    const tl = real / 2;
+    let at = real;
     while (at < sd - 0.001 && parts.length < 16) {
       const len = Math.min(tl, sd - at);
-      parts.push({ at, off: off + srcStep - tl, len });
+      parts.push({ at, off: off + srcStep - tl * rate, len });
       at += len;
     }
     return parts;
+  }
+
+  /**
+   * Étirement sans changer la hauteur (WSOLA, pure) : chs = canaux (Float32Array), alpha = durée voulue / durée.
+   * Fenêtres de Hann de N échantillons posées tous les N/2 en sortie ; chacune est prise dans le son près de sa place
+   * nominale, au décalage (± N/8) qui prolonge le mieux la fenêtre précédente (corrélation sur un signal réduit) :
+   * pas de grain ni de déphasage. Générateur : rend la main toutes les `chunk` fenêtres (calcul étalé pendant la
+   * lecture) ; la valeur finale est la liste des canaux étirés.
+   */
+  function* wsolaGen(chs, alpha, { N = 2048, chunk = 24 } = {}) {
+    const len = chs[0].length;
+    const outLen = Math.max(1, Math.round(len * alpha));
+    const out = chs.map(() => new Float32Array(outLen + N));
+    const Hs = N / 2;
+    const Ha = Hs / alpha;
+    const tol = N / 8; // ± 5,8 ms à 44,1 kHz : les attaques restent à leur place
+    const win = new Float32Array(N);
+    for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
+    // signal de recherche : la somme des canaux
+    const mono = new Float32Array(len);
+    chs.forEach((c) => {
+      for (let i = 0; i < len; i++) mono[i] += c[i];
+    });
+    const at = (i) => (i >= 0 && i < len ? mono[i] : 0);
+    let prev = 0; // début (dans le son) de la fenêtre précédente
+    const frames = Math.ceil(outLen / Hs) + 1;
+    for (let k = 0; k < frames; k++) {
+      const nominal = Math.round(k * Ha);
+      let pos = nominal;
+      if (k > 0) {
+        const nat = prev + Hs; // ce qui suivrait naturellement la fenêtre précédente
+        let best = -Infinity;
+        for (let d = -tol; d <= tol; d += 4) {
+          const c0 = nominal + d;
+          let sum = 0;
+          for (let i = 0; i < Hs; i += 8) sum += at(nat + i) * at(c0 + i);
+          if (sum > best) (best = sum), (pos = c0);
+        }
+        // affinage autour du meilleur
+        const p0 = pos;
+        for (let d = -3; d <= 3; d++) {
+          if (!d) continue;
+          let sum = 0;
+          for (let i = 0; i < Hs; i += 2) sum += at(nat + i) * at(p0 + d + i);
+          let ref = 0;
+          for (let i = 0; i < Hs; i += 2) ref += at(nat + i) * at(pos + i);
+          if (sum > ref) pos = p0 + d;
+        }
+      }
+      const o = k * Hs;
+      for (let c = 0; c < chs.length; c++) {
+        const src = chs[c], dst = out[c];
+        for (let i = 0; i < N; i++) {
+          const j = pos + i;
+          if (j >= 0 && j < len && o + i < dst.length) dst[o + i] += src[j] * win[i];
+        }
+      }
+      prev = pos;
+      if (chunk && k % chunk === chunk - 1) yield k / frames;
+    }
+    return out.map((d) => d.subarray(0, outLen));
+  }
+  /** WSOLA d'un seul tenant (tests, rendu hors temps réel). */
+  function wsola(chs, alpha, opts) {
+    const g = wsolaGen(chs, alpha, { ...opts, chunk: 0 });
+    let r = g.next();
+    while (!r.done) r = g.next();
+    return r.value;
   }
 
   /* ================================================================== */
@@ -445,12 +517,12 @@ SS.sampler = (() => {
       /* déjà arrêtée */
     }
   }
-  function playPart(ctx, buf, out, t, off, len, id, fadeIn) {
+  function playPart(ctx, buf, out, t, off, len, id, fadeIn, rate = 1) {
     if (off >= buf.duration || len <= 0) return;
     const now = ctx.currentTime;
     if (t + len <= now) return;
     if (t < now) {
-      off += now - t;
+      off += (now - t) * rate;
       len -= now - t;
       t = now;
     }
@@ -462,14 +534,48 @@ SS.sampler = (() => {
     g.gain.linearRampToValueAtTime(1, t + (fadeIn ? 0.0015 : 0.0005)); // attaque de la tranche gardée ; la précédente s'efface en FADE
     g.gain.setValueAtTime(1, t + len);
     g.gain.linearRampToValueAtTime(0, end);
+    src.playbackRate.value = rate;
     src.connect(g).connect(out);
-    src.start(t, off, len + FADE);
+    src.start(t, off, (len + FADE) * rate);
     src.onended = () => g.disconnect();
     let l = slices.get(id);
     if (!l) slices.set(id, (l = []));
     const keep = l.filter((x) => x.end > now);
     keep.push({ src, end });
     slices.set(id, keep);
+  }
+
+  // sons étirés (Étirer), par contexte : clé (son, réglages, durée voulue) -> AudioBuffer | 'calcul'
+  const stretched = new WeakMap();
+  function stretchedFor(ctx, S, buf, seconds) {
+    let m = stretched.get(ctx);
+    if (!m) stretched.set(ctx, (m = new Map()));
+    const key = `${srcKey(S.src)}|${S.rev ? 'r' : ''}${S.norm ? 'n' : ''}|${seconds.toFixed(3)}`;
+    const v = m.get(key);
+    if (v && v !== 'calcul') return v;
+    if (v === 'calcul') return null;
+    const chs = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+    const alpha = seconds / buf.duration;
+    const finish = (data) => {
+      const out = ctx.createBuffer(data.length, data[0].length, buf.sampleRate);
+      data.forEach((d, c) => out.getChannelData(c).set(d));
+      if (m.size > 12) m.delete(m.keys().next().value); // quelques tempos gardés, pas plus
+      m.set(key, out);
+      return out;
+    };
+    // rendu hors temps réel (export, Figer) : calcul tout de suite, le temps ne presse pas
+    if (typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext) return finish(wsola(chs, alpha));
+    m.set(key, 'calcul');
+    const g = wsolaGen(chs, alpha);
+    const run = () => {
+      const t0 = performance.now();
+      let r = g.next();
+      while (!r.done && performance.now() - t0 < 8) r = g.next();
+      if (r.done) finish(r.value);
+      else setTimeout(run, 0);
+    };
+    setTimeout(run, 0);
+    return null;
   }
 
   /**
@@ -485,24 +591,33 @@ SS.sampler = (() => {
     const out = outFor(ctx, track, dest, S.dj);
     const srcStep = buf.duration / L;
     let mode = S.warp;
-    if (mode === 'stretch' && Math.abs(srcStep / sd - 1) < 0.003) mode = 'platine'; // tempo d'origine : d'un seul tenant
-    if (mode === 'stretch') {
+    const pr = Math.pow(2, (S.pitch || 0) / 12); // transposition : vitesse de lecture, durée gardée par l'étirement
+    let play = buf;
+    let rate = mode === 'platine' ? srcStep / sd : mode === 'off' ? pr : 1;
+    if ((mode === 'stretch' || mode === 'beats') && !S.pitch && Math.abs(srcStep / sd - 1) < 0.003) mode = 'platine'; // tempo d'origine : d'un seul tenant
+    else if (mode === 'stretch') {
+      // le son étiré à la longueur de la boucle (× la transposition), joué d'un seul tenant ; Rythmique en attendant
+      const st = stretchedFor(ctx, S, buf, L * sd * pr);
+      if (st) (play = st), (rate = pr), (mode = 'stretched');
+      else mode = 'beats';
+    }
+    if (mode === 'beats') {
       stopLive(track.id, time);
-      slicePlan(p, srcStep, sd).forEach((x, i) => playPart(ctx, buf, out, time + x.at, x.off, x.len, track.id, i > 0 || p > 0));
+      slicePlan(p, srcStep, sd, pr).forEach((x, i) => playPart(ctx, buf, out, time + x.at, x.off, x.len, track.id, i > 0 || p > 0, pr));
       return;
     }
-    const rate = mode === 'platine' ? srcStep / sd : 1;
+    if (mode === 'platine') rate = srcStep / sd;
     const loopStart = time - p * sd;
-    const key = `${srcKey(S.src)}|${S.rev}|${S.norm}|${mode}|${rate.toFixed(4)}|${S.bars}`;
+    const key = `${srcKey(S.src)}|${S.rev}|${S.norm}|${mode}|${rate.toFixed(4)}|${S.bars}|${play.length}`;
     const lv = lives.get(track.id);
     if (lv && lv.key === key && Math.abs(lv.loopStart - loopStart) < sd / 2) return;
     if (lv) stopLive(track.id, time);
     const off = p * sd * rate;
-    if (off >= buf.duration - 0.005) return; // Sans : le son est fini avant la fin de la boucle
+    if (off >= play.duration - 0.005) return; // Sans : le son est fini avant la fin de la boucle
     const now = ctx.currentTime;
     const t = Math.max(time, now);
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = play;
     src.playbackRate.value = rate;
     const g = ctx.createGain();
     const end = loopStart + L * sd;
@@ -685,7 +800,8 @@ SS.sampler = (() => {
     const info = findSound(src);
     const d = (info && info.duree) || dur;
     const bars = info && info.bars ? info.bars : guessBars(d, (info && info.beats) || 4, tempo);
-    const o = { src: cleanSrc(src), bars, warp: info && !info.boucle ? 'off' : 'stretch' };
+    const drums = src.lib === 'depart' && /^bt_/.test(src.id); // boucles de batterie : Rythmique garde les attaques
+    const o = { src: cleanSrc(src), bars, warp: info && !info.boucle ? 'off' : drums ? 'beats' : 'stretch' };
     if (src.lib === 'user' && d) o.dur = Math.round(d * 1000) / 1000;
     return o;
   }
@@ -714,5 +830,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, modeOf: (t) => (t && t.sampler && t.sampler.mode === 'tranches' ? 'tranches' : 'boucle'), beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
+  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, modeOf: (t) => (t && t.sampler && t.sampler.mode === 'tranches' ? 'tranches' : 'boucle'), beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
 })();

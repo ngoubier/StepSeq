@@ -736,8 +736,10 @@ clic sur sa bande dans la Grille) : à gauche **Mes sons**, les 102 sons de dép
 `js/depart.js`) et les sons importés (▷ pour écouter, **Importer un son** ou fichier glissé dans la fenêtre) ; à droite
 le son choisi, sa longueur en **mesures** (devinée d'après la durée, − / ＋ si elle est fausse ; le tempo d'origine en
 découle), **Normaliser**, **À l'envers**, **Écouter**, sa forme d'onde, le **Warp** (**Étirer** : suit le tempo sans
-changer de hauteur, chaque double croche repart sur son temps ; **Platine** : la vitesse et la hauteur suivent le
-tempo ; **Sans** : vitesse d'origine) et le **filtre DJ**. Dans la Grille, la bande montre la forme d'onde répétée sur
+changer de hauteur, d'un seul tenant (étirement WSOLA calculé à l'avance, pour les voix, accords, guitares) ;
+**Rythmique** : chaque double croche repart sur son temps, attaques intactes (batterie, choisi d'office pour les boucles
+de batterie) ; **Platine** : la vitesse et la hauteur suivent le
+tempo ; **Sans** : vitesse d'origine), la **Hauteur** (− / ＋ en demi-tons, durée gardée) et le **filtre DJ**. Dans la Grille, la bande montre la forme d'onde répétée sur
 la scène ; la boucle repart au début de chaque bloc de l'arrangement ; Muet par scène, volume, effets, automation,
 Figer et Exporter fonctionnent comme sur toute piste. Un son glissé sur la Grille, ou ouvert par **Ouvrir un
 fichier…** (WAV, MP3, AIFF, FLAC, OGG, M4A), devient une piste Boucle. Un son importé reste dans le navigateur
