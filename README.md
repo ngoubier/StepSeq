@@ -175,7 +175,11 @@ choix, `SS.harmony.suggestKeys`, avec une petite ligne d'émotion), puis des **a
 Accords (`SS.harmony.harmonize`, la basse désigne la fondamentale) : **↻ Autre grille**, **Annuler** (la piste revient
 comme avant) ou **Garder** (accords normaux, tonalité de la scène réglée, Ctrl+Z). Test : `node tests/e2e/chord-auto.js`.
 
-Le bouton **Écouter** permet d'entendre le son avant de valider.
+Le bouton **Écouter** permet d'entendre le son avant de valider : deux mesures au tempo du projet (La mineur puis Fa),
+jouées selon le rôle du son (`js/previewphrase.js`) : riff de basse (ou le motif choisi), accords et mélodie au piano et à
+l'orgue, rythmique grattée à la guitare, accord tenu pour les cordes, nappes et chœurs, mélodie pour les cuivres, bois et
+leads, arpège pour les arpèges, plucks et mallets, note longue pour les effets ; avec l'arpégiateur, un accord. Un nouveau
+clic arrête la phrase en cours. « ▶ Écouter une phrase » du sound design joue la même phrase. Test : `node tests/e2e/preview-phrase.js`.
 
 ### Styles et groupe de l'assistant
 

@@ -515,6 +515,8 @@ SS.ui = (() => {
   let motifGroup = 'all';
   let motifFam = 'all';
   let motifTimers = [];
+  // écoutes en cours (motif, phrase d'essai) : minuteries, ou { abort } pour les notes déjà parties
+  const stopMotifTimers = () => motifTimers.forEach((t) => (t && t.abort ? t.abort() : clearTimeout(t)));
   function openMotifMenu(track, x, y) {
     closeChordMenu();
     if (frozenGuard(track)) return;
@@ -538,7 +540,7 @@ SS.ui = (() => {
     };
     // écoute : les deux premières mesures du motif, au tempo de la scène (coupée par une nouvelle écoute)
     const preview = () => {
-      motifTimers.forEach(clearTimeout);
+      stopMotifTimers();
       motifTimers = [];
       if (SS.audio.isPlaying()) return;
       const sd = 60 / SS.tempoOf(p) / 4;
@@ -4555,7 +4557,7 @@ SS.ui = (() => {
       const res = ok ? { ...dlg.s, name: dlg.s.name.trim() } : null;
       if (res && res.motif && !res.editingId && dlg.role === 'bass' && res.type !== 'drum') res.follow = { play: 'motif', motif: res.motif };
       if (res) delete res.motif;
-      motifTimers.forEach(clearTimeout);
+      stopMotifTimers();
       dlg.resolve && dlg.resolve(res);
       dlg.resolve = null;
     });
@@ -4984,7 +4986,7 @@ SS.ui = (() => {
       const sd = 60 / SS.tempoOf(app.project()) / 4;
       const bl = SS.stepsPerBar(app.project()); // pas par mesure du morceau (12 en 3/4 et 6/8)
       const sp = [{ step: 0, len: bl, bar: 0, chord: { rootPc: 9, type: 'min', tok: 'Am' } }, { step: bl, len: bl, bar: 1, chord: { rootPc: 5, type: 'maj', tok: 'F' } }];
-      motifTimers.forEach(clearTimeout);
+      stopMotifTimers();
       motifTimers = SS.bandSong.bassEvents(sp, id, () => 0.5, [9, 11, 0, 2, 4, 5, 7], { spb: bl, beat: SS.bandSong.beatOf(app.project().timeSig) }).map((e) => setTimeout(() => SS.audio.preview(fake, e.notes[0], Math.max(0.08, e.len * sd * 0.9), { velocity: e.vel }), (e.step + (e.shift || 0)) * sd * 1000));
     }
   }
@@ -5071,11 +5073,41 @@ SS.ui = (() => {
     const synth = s.type === 'synth';
     const family = synth ? 'analog' : s.family;
     const fake = dialogFake();
-    if (s.type === 'drum') SS.audio.preview(fake);
-    else {
+    if (s.type === 'drum') return SS.audio.preview(fake);
+    if (s.arpOn) {
+      // l'arpégiateur joue l'accord : on lui donne l'accord
       const root = (SS.findFamily(family).octave + 1) * 12;
-      SS.audio.preview(fake, s.arpOn || s.follow ? SS.chordNotes(root, 'min') : root);
+      return SS.audio.preview(fake, SS.chordNotes(root, 'min'));
     }
+    if (dlg.role === 'bass' && s.motif && SS.bassMotifs) return setDlgMotif(s.motif); // le motif choisi
+    playDialogPhrase(fake);
+  }
+
+  /**
+   * Phrase d'essai adaptée au rôle du son (js/previewphrase.js) : riff de basse, accords, grattage, nappe tenue,
+   * mélodie, arpège… au tempo du projet. Chaque clic arrête la phrase précédente.
+   */
+  function playDialogPhrase(fake) {
+    const P = SS.previewPhrase;
+    const role = dlg.role || 'synth';
+    const inst = dlg.s.type === 'instrument' && SS.findInstrument(dlg.s.family, dlg.s.instrument);
+    const kind = P.kindOf(role, inst && inst.sub);
+    const fam = (SS.catalog.ROLE[role] || {}).families || [];
+    const octave = SS.findFamily(fam[0] || fake.family).octave;
+    const sd = 60 / SS.tempoOf(app.project()) / 4;
+    const notes = P.notes(kind, (octave + 1) * 12, sd);
+    stopMotifTimers();
+    const ctl = new AbortController();
+    motifTimers = [{ abort: () => ctl.abort() }];
+    // les notes d'un même instant partent ensemble (accord : une voix par note, le glide relie les rangs)
+    const groups = new Map();
+    notes.forEach((n) => (groups.get(n.at) || groups.set(n.at, []).get(n.at)).push(n));
+    SS.audio.preparePreview(fake, [...new Set(notes.map((n) => n.midi))]).then(() => {
+      if (ctl.signal.aborted) return;
+      groups.forEach((g, at) =>
+        motifTimers.push(setTimeout(() => SS.audio.preview(fake, g.map((n) => n.midi), g[0].dur, { velocity: g[0].vel, signal: ctl.signal }), at * 1000))
+      );
+    });
   }
 
   /* ---------- Mode General MIDI (project.gm) ---------- */
