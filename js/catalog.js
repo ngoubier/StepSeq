@@ -33,6 +33,7 @@ window.SS = window.SS || {};
     { id: 'world', label: 'Instruments du monde', color: '#a0784a', families: ['world'] },
     { id: 'fx', label: 'Effets & ambiances', color: '#7a8a99', families: ['fx'] },
     { id: 'ambient', label: 'Génératif', color: '#6fe3c8', families: ['ambient'] },
+    { id: 'sampler', label: 'Échantillonneur', color: '#e8b04a', families: ['sampler'] },
   ];
   const ROLE = Object.fromEntries(ROLES.map((r) => [r.id, r]));
   const FAMILY_ROLE = {};
@@ -66,8 +67,9 @@ window.SS = window.SS || {};
     gm: { label: 'General MIDI', color: '#6fa8c9' },
     juno: { label: 'Juno-106', color: '#13c2a3' },
     amb: { label: 'Moteur génératif', color: '#6fe3c8' },
+    ech: { label: 'Échantillonneur', color: '#e8b04a' },
   };
-  const SOURCE_ORDER = ['syn', 'smp', 'dirt', 'gm', 'juno', 'amb'];
+  const SOURCE_ORDER = ['syn', 'smp', 'dirt', 'gm', 'juno', 'amb', 'ech'];
 
   const roleOfFamily = (fam) => FAMILY_ROLE[fam] || 'synth';
   const roleOfJuno = (patch) => JUNO_ROLE[patch] || 'synth';
@@ -75,6 +77,7 @@ window.SS = window.SS || {};
   function sourceOf(inst) {
     if (inst.kind === 'synth') return 'syn';
     if (inst.kind === 'ambient') return 'amb';
+    if (inst.kind === 'sampler') return 'ech';
     if (inst.kind === 'sf') return 'gm';
     if (inst.kind === 'dirt' || inst.bank === 'dirt') return 'dirt';
     return 'smp';

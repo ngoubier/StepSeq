@@ -336,6 +336,13 @@ const FAMILY_DEFS = [
       { id: 'fresque', label: 'Fresque (bande qui s’use, nappe spectrale, couches)', kind: 'ambient', fx: { space: 0.45 } },
     ],
   },
+  // échantillonneur (js/sampler.js) : un son enregistré calé sur le tempo ; le son se choisit dans sa fenêtre
+  {
+    id: 'sampler',
+    label: 'Échantillonneur',
+    octave: 4,
+    extra: [{ id: 'boucle', label: 'Boucle (son enregistré calé sur le tempo)', kind: 'sampler' }],
+  },
 ];
 
 const LIB = SS.LIB || { gm: [], vcsl: [] };

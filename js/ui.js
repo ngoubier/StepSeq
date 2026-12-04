@@ -220,6 +220,7 @@ SS.ui = (() => {
       const t = SS.DRUM_TYPES.find((d) => d.id === track.sound);
       return `${track.machine} · ${t ? t.label : track.sound} ${(track.variant || 0) + 1}`;
     }
+    if (SS.isSampler(track)) return SS.samplerLane.subtitle(track); // piste Boucle : le son et sa longueur
     const mode = modeLabel(track);
     const cat = mode ? { label: mode } : null;
     const sep = cat ? ' · ' : '';
@@ -429,6 +430,15 @@ SS.ui = (() => {
       'span',
       { class: 'th-modes' },
       h('button', { type: 'button', class: 'th-mode on', title: `Module génératif « ${m.label} » : clic pour ouvrir ses réglages`, onclick: (e) => { e.stopPropagation(); if (!frozenGuard(track)) SS.ambientPanel.open(track); } }, `${m.icon} ${m.label.toUpperCase()}`)
+    );
+  }
+
+  /** Piste Boucle (js/sampler.js) : à la place des interrupteurs ARP / ACCORDS ; clic : sa fenêtre. */
+  function samplerChip(track) {
+    return h(
+      'span',
+      { class: 'th-modes' },
+      h('button', { type: 'button', class: 'th-mode on', title: 'Boucle : clic pour choisir le son, ses mesures et son Warp', onclick: (e) => { e.stopPropagation(); if (!frozenGuard(track)) SS.samplerPanel.open(track); } }, '◉ BOUCLE')
     );
   }
 
@@ -1275,7 +1285,8 @@ SS.ui = (() => {
     const ref = { el: null, cells: [], roll: new Map() };
     refs.set(track.id, ref);
 
-    const amb = SS.isAmbient(track); // piste générative : pas de notes à écrire, une bande de présence (js/ambientlane.js)
+    const loop = SS.isSampler(track); // piste Boucle : la forme d'onde du son à la place des cases (js/samplerui.js)
+    const amb = SS.isAmbient(track) || loop; // piste générative : pas de notes à écrire, une bande de présence (js/ambientlane.js)
     const isOpen = !amb && app.state.openRolls.has(track.id);
     const autoOpen = openAutos().has(track.id);
     const instr = track.type === 'instrument';
@@ -1314,7 +1325,7 @@ SS.ui = (() => {
         { class: 'th-name', title: 'Double-clic pour renommer', ondblclick: (e) => rename(track, e.currentTarget) },
         h('b', {}, track.name),
         h('small', {}, gmBadge(track), trackSubtitle(track)),
-        SS.isAmbient(track) ? ambientChip(track) : instr ? modeToggles(track) : null
+        SS.isAmbient(track) ? ambientChip(track) : loop ? samplerChip(track) : instr ? modeToggles(track) : null
       ),
       h(
         'div',
@@ -1382,7 +1393,7 @@ SS.ui = (() => {
               class: 'th-btn th-sd',
               title: SS.isAnalog(track) ? `Sound design : façade du ${SS.findAnalog(track.instrument).label}` : 'Sound design',
               html: ICONS.sliders,
-              onclick: () => frozenGuard(track) || (SS.isAnalog(track) ? SS.junoPanel.open(track) : SS.isAmbient(track) ? SS.ambientPanel.open(track) : SS.soundDesign.open(track)),
+              onclick: () => frozenGuard(track) || (SS.isAnalog(track) ? SS.junoPanel.open(track) : SS.isAmbient(track) ? SS.ambientPanel.open(track) : SS.isSampler(track) ? SS.samplerPanel.open(track) : SS.soundDesign.open(track)),
             })
           : h('button', { class: 'th-btn th-sd', disabled: true, title: 'Sound design : pas sur une piste de batterie (le son se choisit avec ⚙)', html: ICONS.sliders }),
         h('button', {
@@ -1548,7 +1559,7 @@ SS.ui = (() => {
       SS.freeze.wave(track, grid);
     }
     // piste générative : la présence dans la scène, les accords suivis et les notes jouées, à la place des cases
-    if (amb && !(SS.freeze && SS.freeze.isOn(track))) SS.ambientLane.build(track, grid, app);
+    if (amb && !(SS.freeze && SS.freeze.isOn(track))) (loop ? SS.samplerLane : SS.ambientLane).build(track, grid, app);
     SS.audio.setTrackGain(track, track.volume);
     paint(track);
     return el;
@@ -1917,7 +1928,7 @@ SS.ui = (() => {
           type: 'button',
           class: 'roll-sd',
           title: SS.isAnalog(track) ? `Sound design : façade du ${SS.findAnalog(track.instrument).label}` : 'Sound design : oscillateur, filtre, enveloppe',
-          onclick: () => (SS.isAnalog(track) ? SS.junoPanel.open(track) : SS.isAmbient(track) ? SS.ambientPanel.open(track) : SS.soundDesign.open(track)),
+          onclick: () => (SS.isAnalog(track) ? SS.junoPanel.open(track) : SS.isAmbient(track) ? SS.ambientPanel.open(track) : SS.isSampler(track) ? SS.samplerPanel.open(track) : SS.soundDesign.open(track)),
         },
         h('span', { html: ICONS.sliders }),
         'Sound design'
@@ -2414,6 +2425,7 @@ SS.ui = (() => {
     if (!ref) return;
     applyLen(track, ref);
     if (SS.isAmbient(track)) SS.ambientLane.refresh(track);
+    if (SS.isSampler(track)) SS.samplerLane.refresh(track);
     if (track.type === 'drum') {
       ref.cells.forEach((c, s) => {
         const v = track.steps[s] || 0;
@@ -3990,6 +4002,7 @@ SS.ui = (() => {
     nowStep = step;
     const p = app.project();
     SS.ambientLane.at(step);
+    SS.samplerLane.at(step);
     if (step < 0) {
       litCells.forEach((el) => el.classList.remove('now'));
       litCells = [];

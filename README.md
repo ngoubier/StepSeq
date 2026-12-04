@@ -120,7 +120,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   d'un triangle vert, le curseur et la case jouée avancent avec la lecture (« Scène : Refrain · 3/16 », temps / durée).
   Clic : éditer la scène et partir d'ici ; double-clic : sa fiche ; clic droit : répétition de plus ou de moins, nouvelle
   scène (copie ou vide), ouvrir l'Arrangement, retirer le bloc. Au bout, la lecture **Chanson | Scène**.
-- **En-tête** : icône de l'application (menu **Nouvelle chanson…** (assistant sur une chanson vide), **Mes chansons…**, **Ouvrir un fichier…** (projet .json, MIDI .mid ou partition, Ctrl+O), **Lire une partition…** (image, PDF ou MusicXML → pistes MIDI : lecture par Claude dans Chrome, par Audiveris ou MusicXML exact ; mesures à vérifier en orange ; Enregistrer le .mid ou Importer dans StepSeq), **Enregistrer** (Ctrl+S), **Ouvrir depuis Drive…** et **Enregistrer sur Drive** (dossier StepSeq de Google Drive), **Exporter…** (audio WAV ou MIDI, Ctrl+E), **Fermer** (ferme la chanson, dans la Grille comme dans l'assistant ; elle reste dans « Mes chansons » et l'on repart d'une chanson vide ; Enregistrer / Ne pas enregistrer / Annuler seulement si « Mes chansons » est indisponible), **Options…** ; l'assistant sur le projet en cours s'ouvre par le bouton **✦ Assistant**), titre du projet, tempo (BPM), un bouton ∿ à icône seule dont la bulle (au survol, au clic ou au clavier)
+- **En-tête** : icône de l'application (menu **Nouvelle chanson…** (assistant sur une chanson vide), **Mes chansons…**, **Ouvrir un fichier…** (projet .json, MIDI .mid, partition, ou un son qui devient une piste Boucle, Ctrl+O), **Lire une partition…** (image, PDF ou MusicXML → pistes MIDI : lecture par Claude dans Chrome, par Audiveris ou MusicXML exact ; mesures à vérifier en orange ; Enregistrer le .mid ou Importer dans StepSeq), **Enregistrer** (Ctrl+S), **Ouvrir depuis Drive…** et **Enregistrer sur Drive** (dossier StepSeq de Google Drive), **Exporter…** (audio WAV ou MIDI, Ctrl+E), **Fermer** (ferme la chanson, dans la Grille comme dans l'assistant ; elle reste dans « Mes chansons » et l'on repart d'une chanson vide ; Enregistrer / Ne pas enregistrer / Annuler seulement si « Mes chansons » est indisponible), **Options…** ; l'assistant sur le projet en cours s'ouvre par le bouton **✦ Assistant**), titre du projet, tempo (BPM), un bouton ∿ à icône seule dont la bulle (au survol, au clic ou au clavier)
   regroupe le chiffrage de mesure (4/4 par défaut, x/4 ou x/8), le nombre de mesures et le groove (swing, humanisation), **Lecture** et **Stop**, puis les fenêtres regroupées
   **Tonalité** (la tonalité de la scène en sous-titre ; un clic ouvre un petit menu tonique / mode, proposé d'après les notes ;
   la composition à partir d'une émotion, les grilles de référence, les essais A/B et la vérification sont dans l'assistant « Nouvelle chanson »), **Arrangement** (fenêtre Arrangement : scènes en colonne avec ▶ et ⋯ ; chanson en blocs larges comme leur durée, à glisser
@@ -727,6 +727,22 @@ Le bouton **🎓 Tutoriel** de la carte de scène du film ouvre un coach à droi
 consigne courte, éclaire le contrôle à utiliser, fait écouter, puis vérifie le geste toute seule. Les leçons travaillent
 sur une scène d'exercice et n'écrivent rien dans la chanson. La progression est gardée dans le navigateur. Aujourd'hui
 3 leçons (L'intention, Repérer et synchroniser, Le tempo calé) ; les suivantes s'ajoutent dans `SS.tutorial.LESSONS`.
+
+### Échantillonneur : pistes Boucle (`js/sampler.js`, `js/samplerui.js`)
+
+Une piste **Boucle** (famille « Échantillonneur » de la fenêtre Nouvelle piste ; `sampler` dans le code) joue un son
+enregistré calé sur le tempo de la chanson, comme un Clip de la MPC. Sa fenêtre (étiquette ◉ BOUCLE de l'en-tête, ou
+clic sur sa bande dans la Grille) : à gauche **Mes sons**, les 102 sons de départ libres de droits (`samples/depart`,
+`js/depart.js`) et les sons importés (▷ pour écouter, **Importer un son** ou fichier glissé dans la fenêtre) ; à droite
+le son choisi, sa longueur en **mesures** (devinée d'après la durée, − / ＋ si elle est fausse ; le tempo d'origine en
+découle), **Normaliser**, **À l'envers**, **Écouter**, sa forme d'onde, le **Warp** (**Étirer** : suit le tempo sans
+changer de hauteur, chaque double croche repart sur son temps ; **Platine** : la vitesse et la hauteur suivent le
+tempo ; **Sans** : vitesse d'origine) et le **filtre DJ**. Dans la Grille, la bande montre la forme d'onde répétée sur
+la scène ; la boucle repart au début de chaque bloc de l'arrangement ; Muet par scène, volume, effets, automation,
+Figer et Exporter fonctionnent comme sur toute piste. Un son glissé sur la Grille, ou ouvert par **Ouvrir un
+fichier…** (WAV, MP3, AIFF, FLAC, OGG, M4A), devient une piste Boucle. Un son importé reste dans le navigateur
+(IndexedDB « stepseq-sounds », liste « Mes sons » dans localStorage) : la chanson ne garde que sa clé et son nom.
+Outils Claude : `boucle`, `mesSons`. Tests : `node --test tests/sampler.test.js`, `node tests/e2e/sampler.js`.
 
 ### Pistes génératives (`js/ambient.js`, `js/ambientpanel.js`, `js/ambientlane.js`)
 

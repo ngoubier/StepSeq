@@ -814,6 +814,9 @@ SS.normalizeProject = (data) => {
         delete track.juno;
         delete track.junoPatch;
       }
+      // piste Boucle (js/sampler.js) : le son (clé ou id), ses mesures et son Warp ; jamais les octets du son
+      if (track.family === 'sampler') track.sampler = SS.sampler ? SS.sampler.clean(t.sampler) : t.sampler || {};
+      else delete track.sampler;
     }
     return track;
   });
@@ -883,8 +886,10 @@ SS.files = (() => {
   const isMidi = (file) => /\.(mid|midi|kar|als|zip)$/i.test(file.name); // un projet Ableton (.als, ou son dossier en .zip) passe par la même fenêtre d'import
   // une partition (image, PDF, MusicXML) : { score: File } pour la fenêtre « Lire une partition » (js/scorepanel.js)
   const isScore = (file) => /\.(pdf|png|jpe?g|gif|webp|bmp|musicxml|xml|mxl)$/i.test(file.name);
+  // un son (WAV, MP3…) : { audio: File } pour une piste Boucle (js/sampler.js)
+  const isAudio = (file) => /\.(wav|wave|mp3|m4a|aac|ogg|oga|opus|flac|aif|aiff)$/i.test(file.name);
   const midiOf = async (file) => ({ midi: { name: file.name, buf: new Uint8Array(await file.arrayBuffer()) } });
-  const openTypes = [{ description: 'Projet StepSeq, fichier MIDI, projet Ableton ou partition', accept: { 'application/json': ['.json'], 'audio/midi': ['.mid', '.midi', '.kar'], 'application/octet-stream': ['.als'], 'application/zip': ['.zip'], 'application/pdf': ['.pdf'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'], 'application/vnd.recordare.musicxml': ['.musicxml', '.xml', '.mxl'] } }];
+  const openTypes = [{ description: 'Projet StepSeq, fichier MIDI, projet Ableton, partition ou son', accept: { 'application/json': ['.json'], 'audio/midi': ['.mid', '.midi', '.kar'], 'application/octet-stream': ['.als'], 'application/zip': ['.zip'], 'application/pdf': ['.pdf'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'], 'application/vnd.recordare.musicxml': ['.musicxml', '.xml', '.mxl'], 'audio/*': ['.wav', '.mp3', '.m4a', '.ogg', '.flac', '.aif', '.aiff'] } }];
   async function open() {
     if (window.showOpenFilePicker) {
       try {
@@ -892,6 +897,7 @@ SS.files = (() => {
         const file = await h.getFile();
         if (isMidi(file)) return midiOf(file);
         if (isScore(file)) return { score: file };
+        if (isAudio(file)) return { audio: file };
         const project = SS.normalizeProject(JSON.parse(await file.text()));
         handle = h;
         return project;
@@ -903,13 +909,14 @@ SS.files = (() => {
     return new Promise((resolve, reject) => {
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.json,application/json,.mid,.midi,.kar,audio/midi,audio/x-midi,.als,.zip,.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.musicxml,.xml,.mxl,image/*,application/pdf';
+      input.accept = '.json,application/json,.mid,.midi,.kar,audio/midi,audio/x-midi,.als,.zip,.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.musicxml,.xml,.mxl,image/*,application/pdf,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,audio/*';
       input.onchange = async () => {
         const file = input.files[0];
         if (!file) return resolve(null);
         try {
           if (isMidi(file)) return resolve(await midiOf(file));
           if (isScore(file)) return resolve({ score: file });
+          if (isAudio(file)) return resolve({ audio: file });
           handle = null;
           resolve(SS.normalizeProject(JSON.parse(await file.text())));
         } catch (e) {

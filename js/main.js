@@ -739,6 +739,37 @@
       const el = document.querySelector(`.track[data-id="${track.id}"]`);
       el && el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
+    if (SS.isSampler(track)) SS.samplerPanel.open(track); // piste Boucle : on choisit tout de suite son son
+  }
+
+  /**
+   * Sons importés (Ouvrir un fichier…, fichiers glissés sur la Grille) : une piste Boucle par son, rangé dans
+   * « Mes sons » (le son reste dans le navigateur). Une seule étape Ctrl+Z.
+   */
+  async function addLoopTracks(files) {
+    const list = [...files].filter((f) => SS.sampler.isAudioFile(f));
+    if (!list.length) return [];
+    const made = [];
+    for (const f of list) {
+      try {
+        const { src, dur } = await SS.sampler.importFile(f);
+        const used = project.tracks.map((t) => t.color);
+        const color = SS.COLORS.find((c) => !used.includes(c)) || SS.COLORS[project.tracks.length % SS.COLORS.length];
+        const track = SS.newTrack({ type: 'instrument', family: 'sampler', instrument: 'boucle', name: SS.sampler.findSound(src).nom, color }, project);
+        track.sampler = SS.sampler.settingsFor(src, { dur, tempo: project.tempo });
+        project.tracks.push(track);
+        made.push(track);
+      } catch (e) {
+        console.warn(e);
+        SS.ui.toast(`« ${f.name} » : son illisible par le navigateur.`);
+      }
+    }
+    if (!made.length) return made;
+    SS.ui.renderAll();
+    made.forEach((t) => SS.audio.prepareTrack(t));
+    changed();
+    SS.ui.toast(made.length > 1 ? `${made.length} pistes Boucle ajoutées (sons rangés dans « Mes sons »).` : `Piste Boucle « ${made[0].name} » ajoutée.`, 3000, { label: 'Régler', run: () => SS.samplerPanel.open(made[0]) });
+    return made;
   }
 
   /** Fenêtre Band : crée d'un coup les pistes du groupe (vierges de notes). */
@@ -1109,6 +1140,7 @@
       if (!p) return;
       if (p.midi) return SS.midiPanel.openWith(p.midi.name, p.midi.buf); // fichier MIDI : la fenêtre « Importer MIDI »
       if (p.score) return SS.scorePanel.open(p.score); // partition : la fenêtre « Lire une partition »
+      if (p.audio) return addLoopTracks([p.audio]); // un son : une piste Boucle dans la chanson en cours
       const handle = SS.files.current();
       // la même chanson déjà dans la bibliothèque : son état actuel reste dans ses versions
       if (SS.autosave.libraryAvailable()) await SS.store.keepVersion(p.id).catch(() => {});
@@ -1208,6 +1240,28 @@
   SS.soundDesign.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
   SS.junoPanel.init({ changed, renderTrack: (t) => SS.ui.renderTrack(t) });
   SS.ambientPanel.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
+  SS.samplerPanel.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
+  // sons glissés sur la Grille : une piste Boucle chacun (js/sampler.js)
+  (() => {
+    const ws = $('#workspace');
+    if (!ws) return;
+    const hasFiles = (e) => [...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files');
+    ws.addEventListener('dragover', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      ws.classList.add('smp-drop-hot');
+    });
+    ws.addEventListener('dragleave', (e) => e.target === ws && ws.classList.remove('smp-drop-hot'));
+    ws.addEventListener('drop', (e) => {
+      ws.classList.remove('smp-drop-hot');
+      if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      const files = [...e.dataTransfer.files];
+      if (!files.some((f) => SS.sampler.isAudioFile(f))) return SS.ui.toast('Glisse un son (WAV, MP3, AIFF, FLAC, OGG, M4A) : il devient une piste Boucle.');
+      addLoopTracks(files);
+    });
+  })();
   SS.live.init({ project: () => project, changed, play });
   SS.liveConsole.init({ project: () => project, changed });
   SS.liveConsolePanel.init({ project: () => project, changed, play });
