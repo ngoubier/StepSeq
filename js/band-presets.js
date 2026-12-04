@@ -160,7 +160,6 @@ window.SS = window.SS || {};
       fx: {
         bd: { dist: 0.4, distMode: 'soft', distDrive: 0.35, distTone: 12000 },
         cp: { room: 0.25, roomSize: 0.6, roomLp: 7000 },
-        oh: { dist: 0.3, distMode: 'soft', distDrive: 0.3, distTone: 11000 },
       },
     },
     // batterie General MIDI (bibliothèque « gm ») : seul kit proposé en mode General MIDI

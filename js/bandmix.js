@@ -185,7 +185,9 @@ SS.bandMix = (() => {
       plate: 0.6,
       hall: 0.7,
       sc: { bass: 0.8, pad: 0.7, strings: 0.7, keys: 0.6, guitar: 0.6, brass: 0.6, arp: 0.5, lead: 0.35, vox: 0.4, fx: 0.5, perc: 0.4 },
-      lu: { bass: 2 },
+      // la grosse caisse devant, charleston discret, la boucle (cordes, guitare) bien présente, talkbox posé dedans
+      // (mesuré au drop de « Disque rayé », 2026-12-04)
+      lu: { 'drums:bd': 6, 'drums:sd': -3, 'drums:cp': -1, 'drums:hh': -4, 'drums:oh': -5, bass: 2.5, strings: 3, brass: 0, guitar: 6, vox: -4 },
       dist: {
         bass: { dist: 0.5, distMode: 'soft', distDrive: 0.45, distTone: 8000 },
         'drums:bd': { dist: 0.6, distMode: 'soft', distDrive: 0.5, distTone: 10000 },
@@ -306,8 +308,10 @@ SS.bandMix = (() => {
       if (!r) return;
       const role = t.band.key.split(':')[0];
       const m = measured(levelKeys.get(t.id), t.type === 'drum');
-      if (m != null) t.volume = round(clamp(dbToGain(r.lu + ((S.lu && S.lu[role]) || 0) + HEADROOM - m), 0.01, 2));
-      else if (r.vol && r.vol[t.instrument] != null) t.volume = round(dbToGain(r.vol[t.instrument] + ((S.lu && S.lu[role]) || 0)));
+      // décalage du style : par élément (« drums:bd ») ou par rôle
+      const off = (S.lu && (S.lu[t.band.key] ?? S.lu[role])) || 0;
+      if (m != null) t.volume = round(clamp(dbToGain(r.lu + off + HEADROOM - m), 0.01, 2));
+      else if (r.vol && r.vol[t.instrument] != null) t.volume = round(dbToGain(r.vol[t.instrument] + off));
       // piano et guitare de part et d'autre ; sans guitare, le piano reste plus près du centre
       let pan = (S.pan && S.pan[t.band.key]) ?? (r.pan || 0);
       if (role === 'keys' && !roles.has('guitar')) pan = 0.12;
