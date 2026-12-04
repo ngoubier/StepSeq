@@ -1433,6 +1433,10 @@ Live). Nightcall propose le chœur vocodé et la guitare saturée, Get Lucky le 
   talkbox au drop. Pas d'échantillon de disque (droits) : on peut importer ses propres boucles avec « Ouvrir un
   fichier… » (dossier .zip). Son mix **French touch** (`mix: 'frenchtouch'`, `js/bandmix.js`) : tout pompe sur la
   grosse caisse sauf elle, saturation douce sur la basse, la grosse caisse et la caisse claire, salle courte.
+- Modèle original **« Court-circuit »** (Funk & Disco, électro saturée, 120 BPM, Fa♯ mineur) : riff de stabs saturés
+  en doubles décalées sur Fa♯m Fa♯m Ré Mi, basse à la fuzz qui pompe, lead de guitare synthé au drop, coupure aux
+  cordes disco et au chœur robot. Mix **électro saturée** (`mix: 'electrosat'`) : la French touch avec la grosse caisse
+  et la caisse claire plus en avant.
 - **Voyelles** du synthé intégré (`vowel`, `vowelStep`, `vowelOpen`) : trois filtres de formants réglés sur une voyelle
   (a, e, i, o, u) ; la suite avance d'une lettre tous les `vowelStep` temps, et `vowelOpen` fait partir chaque note de
   « ou » vers la voyelle (bouche qui s'ouvre). `SS.VOWELS`, `SS.vowelAt` dans `js/sounds.js`.

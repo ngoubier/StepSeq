@@ -776,6 +776,44 @@ SS.BandSongs = {
     };
   })(),
 
+  // Électro saturée (modèle original « Court-circuit », esprit électro française des années 2000) : en Fa♯ mineur, un riff de
+  // stabs saturés en doubles décalées sur quatre accords, basse hachée passée à la fuzz, lead de guitare synthé au drop ;
+  // la coupure laisse la place aux cordes disco et à un chœur robot, avant la reprise
+  court: (() => {
+    const CYC = 4 * 16;
+    const cycle = (bars, part) => Array.from({ length: Math.ceil(bars / 4) }, (_, k) => part.map(([st, len, notes, vel]) => ({ step: k * CYC + st, len, notes, vel })))
+      .flat().filter((e) => e.step < bars * 16);
+    // Fa♯m (Do♯ Fa♯ La), Ré (Ré Fa♯ La), Mi (Mi Sol♯ Si) : voicings serrés qui bougent peu
+    const FM = [61, 66, 69], D = [62, 66, 69], E = [64, 68, 71];
+    const RIFF_R = [[0, 2, 0.95], [3, 1, 0.66], [6, 1, 0.86], [8, 2, 0.92], [11, 1, 0.58], [12, 1, 0.8], [14, 2, 0.9]];
+    const RIFF = [FM, FM, D, E].flatMap((ch, b) => RIFF_R.map(([st, len, vel]) => [b * 16 + st, len, ch, vel]));
+    // lead : phrase de quatre mesures, syncopée, notes de l'accord sur les temps
+    const HOOK = [[0, 3, [73]], [3, 3, [76]], [6, 2, [73]], [8, 4, [69]], [12, 2, [71]], [14, 2, [73]], [16, 6, [73]], [22, 2, [71]], [24, 4, [69]], [28, 4, [66]],
+      [32, 3, [74]], [35, 3, [78]], [38, 2, [74]], [40, 4, [69]], [44, 4, [66]], [48, 3, [71]], [51, 3, [68]], [54, 2, [71]], [56, 8, [76]]].map(([st, len, n]) => [st, len, n, 0.85]);
+    // coupure : Ré | Mi | Fa♯m | Fa♯m, cordes tenues et chœur une octave au-dessus
+    const STR = [[0, 16, [62, 66, 69], 0.7], [16, 16, [64, 68, 71], 0.74], [32, 32, [61, 66, 69], 0.78]];
+    const CHOIR = [[0, 16, [69, 74, 78], 0.62], [16, 16, [68, 71, 76], 0.66], [32, 32, [69, 73, 78], 0.72]];
+    const open = (a, b, q = 0.3) => ({ filter: [[0, a], [1, b]], res: [[0, q]] });
+    return {
+      key: 'F♯ minor', groove: 'four', emotion: 'suspense',
+      sections: {
+        intro: { bars: 16, chords: 'i | i | VI | VII', drums: 'hats', bass: 'jt_arret', fill: false, name: 'Intro',
+          auto: { bass: open(-0.8, -0.35, 0.5) } },
+        build: { bars: 16, chords: 'i | i | VI | VII', drums: 'main', bass: 'jt_arret', keys: 'stabs', fx: 'riser', name: 'Montée',
+          notes: { keys: cycle(16, RIFF) }, auto: { keys: open(-0.7, 0, 0.45), bass: open(-0.35, 0, 0.35) } },
+        drop: { bars: 16, chords: 'i | i | VI | VII', drums: 'full', bass: 'jt_disco', keys: 'stabs', lead: 'hook', name: 'Drop',
+          notes: { keys: cycle(16, RIFF), lead: cycle(16, HOOK) } },
+        break: { bars: 8, chords: 'VI | VII | i | i', drums: 'break', strings: 'sustain', vox: 'long', fx: 'riser', name: 'Coupure',
+          notes: { strings: cycle(8, STR), vox: cycle(8, CHOIR) }, auto: { strings: open(-0.5, 0, 0.2) } },
+        drop2: { bars: 16, chords: 'i | i | VI | VII', drums: 'full', bass: 'jt_disco', keys: 'stabs', lead: 'hook', strings: 'sustain', name: 'Reprise',
+          notes: { keys: cycle(16, RIFF), lead: cycle(16, HOOK), strings: cycle(16, [[0, 32, [61, 66, 69], 0.6], [32, 16, [62, 66, 69], 0.6], [48, 16, [64, 68, 71], 0.62]]) } },
+        outro: { bars: 8, chords: 'i | i | VI | VII', drums: 'main', bass: 'jt_arret', keys: 'stabs', fill: false, name: 'Fin',
+          notes: { keys: cycle(8, RIFF) }, auto: { keys: open(0, -0.85, 0.5), bass: { filter: [[0, 0], [1, -0.7]], volume: [[0, 1], [0.7, 1], [1, 0]] } } },
+      },
+      form: 'intro build drop break drop2 outro',
+    };
+  })(),
+
   // Disco-funk en dorien : une seule boucle de quatre accords, l'énergie vient de l'arrangement
   getlucky: {
     key: 'B dorian', groove: 'disco', emotion: 'joie',

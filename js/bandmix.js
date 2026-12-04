@@ -237,6 +237,9 @@ SS.bandMix = (() => {
       drive: 5,
     },
   };
+  // électro saturée (modèle « Court-circuit ») : même traitement que la French touch, mais caisse claire et grosse caisse
+  // plus en avant, riff de stabs et lead posés derrière (mesuré au drop, 2026-12-04)
+  STYLE.electrosat = { ...STYLE.frenchtouch, lu: { ...STYLE.frenchtouch.lu, 'drums:bd': 8, 'drums:sd': 0, 'drums:cp': 0, keys: -2, lead: -5 } };
   // clichés (pop de Noël) : le « mur de son » des années 60 revu en 90, grande salle claire, pas de sidechain
   STYLE.cliches = {
     returns: { plate: { size: 1.8, predelay: 0.02, hp: 250, lp: 9000 }, hall: { size: 3.6, predelay: 0.035, hp: 280, lp: 7500 }, echo: { time: '1/8', feedback: 0.2, hp: 300, lp: 4500 } },

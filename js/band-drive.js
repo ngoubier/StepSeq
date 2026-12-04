@@ -52,6 +52,7 @@ SS.BAND_DRIVE = {
   pluie: 10.2,
   getlucky: 11.9,
   disque: 2,
+  court: 1.8,
   feather: 11.1,
   lk: 11.5,
   despacito: 9.9,

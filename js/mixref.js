@@ -17,7 +17,7 @@ window.SS = window.SS || {};
 SS.mixRef = (() => {
   const GROUPS = {
     synthwave: { name: 'Pop / synthwave', styles: ['synthwave', 'pop', 'funk', 'latin', 'zero'], loud: -9.5, lufs: -12.5, tp: -1, plr: [8, 13], lra: [3, 9], desc: 'dense mais dynamique' },
-    edm: { name: 'Électro', styles: ['edm', 'techno', 'dnb', 'frenchtouch'], loud: -8.5, lufs: -12, tp: -1, plr: [7, 12], lra: [3, 9], desc: 'fort et serré' },
+    edm: { name: 'Électro', styles: ['edm', 'techno', 'dnb', 'frenchtouch', 'electrosat'], loud: -8.5, lufs: -12, tp: -1, plr: [7, 12], lra: [3, 9], desc: 'fort et serré' },
     cliches: { name: 'Clichés', styles: ['cliches'], loud: -10, lufs: -13, tp: -1, plr: [8, 13], lra: [3, 9], desc: 'mur de son, grande salle' },
     soul: { name: 'Hip-hop / soul', styles: ['hiphop', 'soul'], loud: -11, lufs: -14, tp: -1, plr: [9, 14], lra: [4, 10], desc: 'souple, de la place pour la voix' },
     ambient: { name: 'Ambient', styles: ['ambient'], loud: -13, lufs: -16, tp: -1, plr: [10, 18], lra: [5, 14], desc: 'calme et ouvert' },
