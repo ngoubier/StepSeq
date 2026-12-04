@@ -438,7 +438,7 @@ SS.ui = (() => {
     return h(
       'span',
       { class: 'th-modes' },
-      h('button', { type: 'button', class: 'th-mode on', title: 'Échantillonneur : clic pour choisir le son, sa découpe et ses pads', onclick: (e) => { e.stopPropagation(); if (!frozenGuard(track)) SS.samplerPanel.open(track); } }, SS.sampler.modeOf(track) === 'tranches' ? '▦ TRANCHES' : '◉ BOUCLE')
+      h('button', { type: 'button', class: 'th-mode on', title: 'Échantillonneur : clic pour choisir le son, sa découpe et ses pads', onclick: (e) => { e.stopPropagation(); if (!frozenGuard(track)) SS.samplerPanel.open(track); } }, { tranches: '▦ TRANCHES', instrument: '♪ INSTRUMENT' }[SS.sampler.modeOf(track)] || '◉ BOUCLE')
     );
   }
 

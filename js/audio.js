@@ -2267,9 +2267,8 @@ SS.audio = (() => {
       return;
     }
     if (inst.kind === 'sampler') {
-      // piste Boucle : le début de la boucle ; en mode Tranches, le pad de la note
-      if (SS.sampler.modeOf(track) === 'tranches') SS.sampler.hit(ctx, track, midi, Math.max(time, ctx.currentTime), dur, vel, out);
-      else SS.sampler.note(ctx, track, Math.max(time, ctx.currentTime), dur, out);
+      // piste Boucle : le début de la boucle ; en mode Tranches, le pad de la note ; en mode Instrument, le son à sa hauteur
+      SS.sampler.note(ctx, track, Math.max(time, ctx.currentTime), dur, out, midi, vel); // Tranches : le pad ; Instrument : la note
       return;
     }
     if (inst.kind === 'ambient') {

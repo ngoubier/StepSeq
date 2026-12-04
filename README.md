@@ -744,15 +744,24 @@ la scène ; la boucle repart au début de chaque bloc de l'arrangement ; Muet pa
 Figer et Exporter fonctionnent comme sur toute piste. Un son glissé sur la Grille, ou ouvert par **Ouvrir un
 fichier…** (WAV, MP3, AIFF, FLAC, OGG, M4A), devient une piste Boucle. Un son importé reste dans le navigateur
 (IndexedDB « stepseq-sounds », liste « Mes sons » dans localStorage) : la chanson ne garde que sa clé et son nom.
-**Mode Tranches** (bouton Boucle | Tranches en haut de la fenêtre, `js/samplerpads.js`) : le son est découpé et chaque
+**Mode Tranches** (bouton Boucle | Tranches | Instrument en haut de la fenêtre, `js/samplerpads.js`) : le son est découpé et chaque
 tranche va sur un **pad** (programme Drum de la MPC). **Découper** : Aux attaques (seuil), en Parts égales (4, 8, 16, 32)
 ou Au temps (1/4, 1/8, 1/16). Les pads (4 banques de 16, pad 1 en bas à gauche) se jouent au clic ou au clavier
 (1 2 3 4 / A Z E R / Q S D F / W X C V) ; chacun a sa Hauteur, son Volume, son groupe de **Coupure** (un pad coupe ceux
 du même groupe) et son Sens. Le **Motif des tranches** est fait des notes de la piste (pad 1 = Do1, note 36) : on le
 dessine dans la fenêtre ou dans la Grille ; **D'origine** remet chaque tranche à sa place (la boucle se rejoue telle
 quelle, et suit le tempo de la chanson), **Mélanger** les redistribue, **Effacer** vide la scène. En Tranches, la piste
-a ses cases et son piano roll comme toute piste instrument.
-Outils Claude : `boucle` (dont `mode: "tranches"`, `decoupe`, `motif`), `pad`, `mesSons`. Tests : `node --test tests/sampler.test.js`, `node tests/e2e/sampler.js`.
+a ses cases et son piano roll comme toute piste instrument. **16 niveaux** (16 Levels de la MPC) : le pad choisi est
+copié sur les 16 pads d'une banque libre, du plus doux au plus fort (Force), du plus fermé au plus ouvert (Filtre) ou du
+plus grave au plus aigu (Hauteur, pad 5 = sa hauteur) ; les copies restent dans la piste, le motif peut les jouer ;
+**Non** vide la banque affichée. **Répétition** (Note Repeat) : un pad tenu (souris ou touche) se répète en 1/8, 1/16,
+1/16 T ou 1/32 du tempo de la chanson.
+**Mode Instrument** (Keygroup de la MPC) : le son est joué à la hauteur des notes de la piste, comme un clavier (piano
+roll de la Grille). **Note d'origine** : la note que le son joue tel quel (devinée d'après la tonalité du son, ex. « Mi3 »,
+sinon Do4) ; **Jeu** : Tenue (le son s'arrête avec la note) ou Entier (jusqu'au bout). Les 16 pads jouent les notes de
+la note d'origine − 4 (pad 5 = note d'origine) à + 11, une banque plus haut à chaque lettre ; la répétition marche aussi.
+Outils Claude : `boucle` (dont `mode: "tranches"` ou `"instrument"`, `decoupe`, `motif`, `racine`, `jeu`), `pad` (dont
+`niveaux`), `mesSons`. Tests : `node --test tests/sampler.test.js`, `node tests/e2e/sampler.js`.
 
 ### Pistes génératives (`js/ambient.js`, `js/ambientpanel.js`, `js/ambientlane.js`)
 

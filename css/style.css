@@ -6001,10 +6001,10 @@ dialog.smp-dialog { width: min(1080px, calc(100vw - 32px)); border-top: 3px soli
 .smp-seg button:last-child { border-right: 0; }
 .smp-seg button.on { background: var(--c-amber); color: var(--c-bg-deep); }
 .smp-seg button:disabled { opacity: .4; cursor: default; }
-dialog.smp-dialog.smp-tranches { width: min(1360px, calc(100vw - 32px)); }
-.smp-tranches .smp-body { grid-template-columns: 230px minmax(0, 1fr) 330px; height: min(640px, calc(100vh - 190px)); }
+dialog.smp-dialog.smp-withpads { width: min(1360px, calc(100vw - 32px)); }
+.smp-withpads .smp-body { grid-template-columns: 230px minmax(0, 1fr) 330px; height: min(640px, calc(100vh - 190px)); }
 .smp-padscol { display: none; }
-.smp-tranches .smp-padscol { display: block; background: var(--c-surface-1); border: 1px solid var(--c-line); border-radius: 10px; padding: 10px; overflow: auto; min-height: 0; }
+.smp-withpads .smp-padscol { display: block; background: var(--c-surface-1); border: 1px solid var(--c-line); border-radius: 10px; padding: 10px; overflow: auto; min-height: 0; }
 .smp-tr { display: none; }
 .smp-tranches .smp-tr { display: flex; flex-direction: column; gap: 8px; }
 .smp-tranches .smp-wave { min-height: 120px; flex: 0 0 150px; }
@@ -6024,6 +6024,10 @@ dialog.smp-dialog.smp-tranches { width: min(1360px, calc(100vw - 32px)); }
 .smp-pad .bar { height: 4px; border-radius: 2px; background: var(--pc, var(--c-line)); }
 .smp-pad .cut { position: absolute; right: 6px; bottom: 12px; font-size: var(--fs-xs); color: var(--c-muted); }
 .smp-pad.sel { outline: 2px solid var(--c-amber); }
+.smp-pad.root .t { color: var(--c-amber-soft); }
+.smp-padsbox > .smp-row { margin-top: 8px; flex-wrap: nowrap; gap: 6px; }
+.smp-padsbox > .smp-row .smp-seg button { padding: 4px 7px; }
+.smp-padsbox > .smp-row .smp-lab { min-width: 74px; }
 .smp-pad.hit { filter: brightness(1.8); }
 .smp-pad.empty { opacity: .4; }
 .smp-insp { margin-top: 12px; border-top: 1px solid var(--c-line); padding-top: 10px; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; }
@@ -6032,7 +6036,7 @@ dialog.smp-dialog.smp-tranches { width: min(1360px, calc(100vw - 32px)); }
 .smp-insp .smp-val { min-width: 0; }
 .smp-insp .smp-seg { justify-self: start; }
 .smp-dialog [hidden] { display: none !important; }
-@media (max-width: 1100px) { .smp-tranches .smp-body { grid-template-columns: 1fr; height: auto; } }
+@media (max-width: 1100px) { .smp-withpads .smp-body { grid-template-columns: 1fr; height: auto; } }
 @media (max-width: 760px) { .smp-body { grid-template-columns: 1fr; height: auto; } .smp-list { max-height: 240px; } .smp-wave { min-height: 110px; } }
 .amb-lane.smp-lane { cursor: pointer; }
 .amb-lane.smp-lane:focus-visible { outline: 2px solid var(--c-amber); }

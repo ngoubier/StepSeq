@@ -107,6 +107,28 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Boucle', tempo: 120, ba
     await page.keyboard.press('x');
     check(await page.evaluate(() => document.querySelector('.smp-pad.sel .n').textContent === '2'), 'clavier : X joue le pad 2');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'tranches-fenetre.png') });
+    // 16 niveaux : le pad 2 copié sur une banque libre, du plus doux au plus fort
+    await page.click('.smp-padsbox button[data-l="force"]');
+    const lv = await page.evaluate(() => ({ bank: document.querySelector('.smp-padsbox button[data-b].on').textContent, pads: [...document.querySelectorAll('.smp-pad:not(.empty) .t')].map((e) => e.textContent) }));
+    check(lv.bank === 'B' && lv.pads.length === 16 && lv.pads.every((t) => /^T2 · \d+ %$/.test(t)), `16 niveaux (Force) : banque ${lv.bank}, ${lv.pads[0]} … ${lv.pads[15]}`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'seize-niveaux.png') });
+    // répétition 1/16 : pad tenu 0,6 s à 120 BPM -> 5 coups environ (un toutes les 0,125 s)
+    await page.click('.smp-padsbox button[data-r="4"]');
+    const reps = await page.evaluate(async () => {
+      let n = 0;
+      const h = SS.sampler.hit;
+      SS.sampler.hit = (...a) => (n++, h(...a));
+      const pad = document.querySelector('.smp-pad:not(.empty)');
+      pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+      await new Promise((r) => setTimeout(r, 600));
+      pad.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
+      await new Promise((r) => setTimeout(r, 300));
+      SS.sampler.hit = h;
+      return n;
+    });
+    check(reps >= 4 && reps <= 7, `répétition 1/16 : ${reps} coups en 0,6 s, puis arrêt`);
+    await page.click('.smp-padsbox button[data-l=""]');
+    await page.click('.smp-padsbox button[data-r="0"]');
     await page.click('dialog.smp-dialog button[value="ok"]');
     const head = await page.$eval('.track .th-name small', (e) => e.textContent);
     check(/^Tranches · Batterie rock · \d+ pads/.test(head), 'Grille : ' + head);
@@ -116,13 +138,47 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Boucle', tempo: 120, ba
     await page.evaluate(() => StepSeq.boucle({ piste: 'Batterie rock', mode: 'boucle', warp: 'sans' }));
     await page.waitForTimeout(400);
 
+    // mode Instrument : une note de guitare jouée à toutes les hauteurs par les notes de la piste
+    const ins = await page.evaluate(async () => {
+      const r = await StepSeq.boucle({ son: 'gt_note_folk', nom: 'Guitare note', mode: 'instrument' });
+      StepSeq.ecrireNotes({ piste: 'Guitare note', notes: [{ pas: 0, note: 'E3', dur: 4 }, { pas: 8, note: 'E4', dur: 4 }] });
+      await new Promise((r) => setTimeout(r, 400));
+      const p = SS.normalizeProject(JSON.parse(localStorage.getItem('stepseq.autosave')));
+      p.tracks.forEach((t) => (t.mute = t.name !== 'Guitare note'));
+      const pm = SS.render.prepare(p, { loops: 1 });
+      const sr = 44100;
+      const R = await SS.render.renderOnce(pm.json, { seconds: 1.6, sampleRate: sr, seed: 1 });
+      // hauteur fondamentale par autocorrélation (60–1000 Hz) dans la tenue de chaque note
+      const f0 = (a) => {
+        const s0 = Math.round(a * sr), n = 4096;
+        let best = 0, lag = 0;
+        for (let L = Math.round(sr / 1000); L < sr / 60; L++) {
+          let c = 0;
+          for (let i = 0; i < n; i++) c += R.left[s0 + i] * R.left[s0 + i + L];
+          if (c > best) (best = c), (lag = L);
+        }
+        return sr / lag;
+      };
+      return { msg: r.message, low: Math.round(f0(0.15)), high: Math.round(f0(1.15)) };
+    });
+    check(/note d’origine E3/.test(ins.msg), 'Instrument : ' + ins.msg);
+    check(Math.abs(ins.high / ins.low - 2) < 0.08, `Instrument : E4 sonne une octave au-dessus de E3 (${ins.low} → ${ins.high} Hz)`);
+    await page.click('.th-mode:has-text("INSTRUMENT")');
+    await page.waitForSelector('dialog.smp-dialog[open]');
+    const ip = await page.evaluate(() => ({ title: document.querySelector('#smpTitle').textContent, p5: document.querySelector('.smp-pad[data-p="4"] .t').textContent, tr: getComputedStyle(document.querySelector('#smpTr')).display }));
+    check(ip.title === '♪ Instrument' && ip.p5 === 'Mi3' && ip.tr === 'none', `fenêtre Instrument : ${ip.title}, pad 5 = ${ip.p5}`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'instrument-fenetre.png') });
+    await page.click('dialog.smp-dialog button[value="ok"]');
+    await page.evaluate(() => StepSeq.supprimerPiste({ piste: 'Guitare note' }));
+    await page.waitForTimeout(400);
+
     // relecture : la piste garde son son et son Warp
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('stepseq.autosave')).tracks.map((t) => t.sampler));
     check(saved.length === 1 && saved[0].src.id === 'bt_rock' && saved[0].warp === 'off' && !saved[0].mode && saved[0].slices.length >= 8, 'projet : ' + JSON.stringify(saved[0]));
     check(!errs.length, 'pas d’erreur : ' + errs.join(' | '));
   } catch (e) {
     ko++;
-    console.log('FAIL', e.message);
+    console.log('FAIL', e.message, e.stack.split('\n').find((l) => l.includes('sampler.js')));
   } finally {
     await browser.close();
     server.close();
