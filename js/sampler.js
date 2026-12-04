@@ -53,6 +53,22 @@ SS.sampler = (() => {
     { id: 'filtre', label: 'Filtre' },
     { id: 'hauteur', label: 'Hauteur' },
   ];
+  /*
+   * Pads d'effets du mode Boucle (Flex Beat de la MPC) : tenus pendant la lecture, ils changent ce que joue la boucle ;
+   * enregistrés, ils deviennent des notes de la piste (note = n° de l'effet, 0–7), invisibles dans la Grille (la bande
+   * de la boucle) mais propres à chaque scène, comme les notes de toute piste.
+   */
+  const FX = [
+    { id: 'begaie', label: 'Bégaie 1/16' },
+    { id: 'begaie8', label: 'Bégaie 1/8' },
+    { id: 'envers', label: 'À l’envers' },
+    { id: 'scratch', label: 'Scratch' },
+    { id: 'coupure', label: 'Coupure' },
+    { id: 'filtre', label: 'Filtre' },
+    { id: 'arret', label: 'Arrêt' },
+    { id: 'silence', label: 'Silence' },
+  ];
+  const FX_NOTES = FX.length; // notes 0–7 : effets (mode Boucle) ; les pads des Tranches commencent à 36
   // répétition de note (Note Repeat) : pas par temps
   const REPEATS = [
     { id: 0, label: 'Non' },
@@ -109,7 +125,7 @@ SS.sampler = (() => {
     const groups = [];
     const mine = users
       .filter((u) => hit(`${u.name} mes sons importé`))
-      .map((u) => ({ src: { lib: 'user', key: u.key, name: u.name }, nom: u.name.replace(/\.[a-z0-9]{2,5}$/i, ''), meta: u.dur ? `${u.dur.toFixed(1).replace('.', ',')} s` : '', duree: u.dur || 0, boucle: true }));
+      .map((u) => ({ src: { lib: 'user', key: u.key, name: u.name }, nom: u.name.replace(/\.[a-z0-9]{2,5}$/i, ''), meta: u.bpm ? `${u.bpm} · ${u.bars} mes.` : u.coup ? 'coup' : u.dur ? `${u.dur.toFixed(1).replace('.', ',')} s` : '', duree: u.dur || 0, bars: u.bars || null, bpm: u.bpm || null, boucle: !u.coup }));
     if (mine.length) groups.push({ id: 'mes-sons', nom: 'Importés', sons: mine });
     const fams = (SS.DEPART && SS.DEPART.familles) || [];
     fams.forEach((f) => {
@@ -138,7 +154,7 @@ SS.sampler = (() => {
     }
     if (src.lib === 'user') {
       const u = users.find((x) => x.key === src.key);
-      return { nom: (src.name || (u && u.name) || 'Son importé').replace(/\.[a-z0-9]{2,5}$/i, ''), duree: (u && u.dur) || 0, bpm: null, bars: null, beats: 4, boucle: true };
+      return { nom: (src.name || (u && u.name) || 'Son importé').replace(/\.[a-z0-9]{2,5}$/i, ''), duree: (u && u.dur) || 0, bpm: (u && u.bpm) || null, bars: (u && u.bars) || null, beats: 4, boucle: !(u && u.coup) };
     }
     return null;
   }
@@ -269,6 +285,49 @@ SS.sampler = (() => {
   }
   /** Le pad i joue-t-il quelque chose (sa tranche, ou une copie d'une tranche) ? */
   const padOn = (S, i, nSlices) => i < nSlices || !!((S.pads || [])[i] && S.pads[i].slice != null && S.pads[i].slice < nSlices);
+  /**
+   * Effet joué au pas `step` d'après les notes de la piste (pure) : { id, from (premier pas de l'effet), len } ou null.
+   */
+  function fxAt(events, step) {
+    for (const e of events || []) {
+      const n = e.notes && e.notes[0];
+      if (!(n >= 0 && n < FX_NOTES)) continue;
+      const len = Math.max(1, e.len || 1);
+      if (step >= e.step && step < e.step + len) return { id: FX[n].id, from: e.step, len };
+    }
+    return null;
+  }
+  /** Les notes d'effets de la piste (mode Boucle) ; `without` : les autres. */
+  const isFxEvent = (e) => !!e && e.notes && e.notes.length === 1 && e.notes[0] >= 0 && e.notes[0] < FX_NOTES;
+  /**
+   * Enregistre l'effet `id` au pas `step` (pure) : prolonge la note du même effet qui finit juste avant, sinon en pose
+   * une d'un pas ; remplace l'effet qui occupait ce pas. -> nouvelles notes.
+   */
+  function writeFx(events, step, id) {
+    const n = FX.findIndex((f) => f.id === id);
+    const out = [];
+    let grown = false;
+    for (const e of events || []) {
+      if (!isFxEvent(e)) {
+        out.push(e);
+        continue;
+      }
+      const len = Math.max(1, e.len || 1);
+      if (step >= e.step && step < e.step + len) {
+        if (e.notes[0] === n) return events; // déjà là
+        if (step > e.step) out.push({ ...e, len: step - e.step }); // l'effet précédent s'arrête ici
+        continue;
+      }
+      if (e.notes[0] === n && e.step + len === step) {
+        out.push({ ...e, len: len + 1 });
+        grown = true;
+        continue;
+      }
+      out.push(e);
+    }
+    if (!grown) out.push({ step, len: 1, notes: [n], vel: 0.9 });
+    return out.sort((a, b) => a.step - b.step);
+  }
   /** Durée d'un pas de répétition de note (s) : `per` coups par temps. */
   const repeatEvery = (tempo, per) => (per > 0 ? 60 / tempo / per : 0);
   /** Tempo d'origine d'une boucle de `bars` mesures qui dure `dur` secondes. */
@@ -660,7 +719,89 @@ SS.sampler = (() => {
    * Programme ce qui tombe dans un pas (js/audio.js scheduleStep). pos : pas depuis le début du bloc (Chanson) ou de
    * la lecture (Scène) ; time : heure du pas sur la grille (sans swing) ; sd : durée d'un pas ; dest : tranche.
    */
-  function step({ ctx, project, track, pos, time, sd, dest }) {
+  /* ---------- pads d'effets : effet tenu à la main (remplace l'effet enregistré), enregistrement ---------- */
+  const fxLive = new Map(); // trackId -> { id, from (pas de départ, posé au premier pas joué), rec }
+  let onRecord = null; // (track, step, id) : écrit l'effet tenu (scène en boucle seulement)
+  function fxHold(trackId, id, { rec = false } = {}) {
+    if (id) fxLive.set(trackId, { id, from: null, rec });
+    else fxLive.delete(trackId);
+  }
+  const fxHeld = (trackId) => (fxLive.get(trackId) || {}).id || null;
+  /** Joue un morceau du son avec ses effets : vitesse qui glisse, sens, filtre, coupures. */
+  function playFx(ctx, buf, out, t, off, dur, id, { rate = 1, rateTo = null, rev = false, lp = 0, gate = 0 } = {}) {
+    const now = ctx.currentTime;
+    if (t + dur <= now) return;
+    const b = rev ? reversed(ctx, buf) : buf;
+    if (rev) off = Math.max(0, buf.duration - off);
+    if (off >= b.duration - 0.002) return;
+    const src = ctx.createBufferSource();
+    src.buffer = b;
+    src.playbackRate.setValueAtTime(rate, t);
+    if (rateTo != null) src.playbackRate.exponentialRampToValueAtTime(Math.max(0.01, rateTo), t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(1, t + 0.0015);
+    if (gate > 0) {
+      // coupure rythmée : la moitié de chaque période
+      for (let x = gate / 2; x < dur - 0.004; x += gate) {
+        g.gain.setValueAtTime(1, t + x - 0.002);
+        g.gain.linearRampToValueAtTime(0, t + x);
+        g.gain.setValueAtTime(0, t + x + gate / 2 - 0.002);
+        g.gain.linearRampToValueAtTime(1, Math.min(t + dur, t + x + gate / 2));
+      }
+    }
+    g.gain.setValueAtTime(1, t + dur);
+    g.gain.linearRampToValueAtTime(0, t + dur + FADE);
+    let f = null;
+    if (lp) {
+      f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = lp;
+      f.Q.value = 7;
+      src.connect(f).connect(g);
+    } else src.connect(g);
+    g.connect(out);
+    src.start(t, off);
+    src.stop(t + dur + FADE + 0.01);
+    src.onended = () => {
+      g.disconnect();
+      if (f) f.disconnect();
+    };
+    let l = slices.get(id);
+    if (!l) slices.set(id, (l = []));
+    const keep = l.filter((x) => x.end > now);
+    keep.push({ src, end: t + dur + FADE });
+    slices.set(id, keep);
+  }
+  /** Un pas de la boucle sous un effet : k = pas depuis le début de l'effet, p0 = position de la boucle à ce début. */
+  function fxStep(ctx, buf, out, track, fx, k, p, p0, time, sd, srcStep, pr, len) {
+    const o = (q) => (((q % len) + len) % len) * srcStep; // position du pas q dans le son (s)
+    const id = track.id;
+    switch (fx.id) {
+      case 'begaie':
+        return playFx(ctx, buf, out, time, o(p0), sd, id, { rate: pr });
+      case 'begaie8':
+        if (k % 2 === 0) playFx(ctx, buf, out, time, o(p0), 2 * sd, id, { rate: pr });
+        return;
+      case 'envers':
+        return playFx(ctx, buf, out, time, o(p) + srcStep, sd, id, { rate: pr, rev: true });
+      case 'scratch':
+        // aller-retour du disque : en avant puis en arrière, la main qui freine
+        return k % 2 === 0 ? playFx(ctx, buf, out, time, o(p0), sd, id, { rate: 1.7 * pr, rateTo: 0.35 * pr }) : playFx(ctx, buf, out, time, o(p0) + 0.6 * srcStep, sd, id, { rate: 1.7 * pr, rateTo: 0.35 * pr, rev: true });
+      case 'coupure':
+        return playFx(ctx, buf, out, time, o(p), sd, id, { rate: pr, gate: sd / 2 });
+      case 'filtre':
+        return playFx(ctx, buf, out, time, o(p), sd, id, { rate: pr, lp: 700 });
+      case 'arret':
+        // arrêt de bande : la vitesse tombe sur toute la durée de l'effet
+        if (k === 0) playFx(ctx, buf, out, time, o(p0), Math.max(2, fx.len) * sd, id, { rate: pr, rateTo: 0.03 * pr });
+        return;
+      default:
+        return; // silence
+    }
+  }
+
+  function step({ ctx, project, track, pos, time, sd, dest, at = null, rec = false }) {
     const S = settings(track);
     const buf = bufferFor(ctx, S);
     if (!buf) return;
@@ -668,6 +809,22 @@ SS.sampler = (() => {
     const p = ((pos % L) + L) % L;
     const out = outFor(ctx, track, dest, S.dj);
     const srcStep = buf.duration / L;
+    // pads d'effets : l'effet tenu à la main, sinon celui enregistré à ce pas
+    const held = fxLive.get(track.id);
+    let fx = null;
+    if (held) {
+      if (held.from == null) (held.from = pos), (held.p0 = p);
+      fx = { id: held.id, from: held.from, len: Infinity, p0: held.p0, k: pos - held.from };
+      if (held.rec && rec && at != null && onRecord) onRecord(track, at, held.id);
+    } else if (at != null) {
+      const f = fxAt(track.events, at);
+      if (f) fx = { ...f, k: at - f.from, p0: p - (at - f.from) };
+    }
+    if (fx) {
+      stopLive(track.id, time);
+      fxStep(ctx, buf, out, track, fx, fx.k, p, fx.p0, time, sd, srcStep, Math.pow(2, (S.pitch || 0) / 12), L);
+      return;
+    }
     let mode = S.warp;
     const pr = Math.pow(2, (S.pitch || 0) / 12); // transposition : vitesse de lecture, durée gardée par l'étirement
     let play = buf;
@@ -711,6 +868,7 @@ SS.sampler = (() => {
   }
   /** Arrêt de la lecture : tout se tait. */
   function stopAll() {
+    fxLive.clear();
     [...lives.keys()].forEach((id) => stopLive(id, 0));
     slices.forEach((l) => l.forEach((x) => {
       try {
@@ -930,8 +1088,11 @@ SS.sampler = (() => {
   /* ---------- import ---------- */
   const AUDIO_RX = /\.(wav|wave|mp3|m4a|aac|ogg|oga|opus|flac|aif|aiff|webm)$/i;
   const isAudioFile = (f) => !!f && (AUDIO_RX.test(f.name || '') || /^audio\//.test(f.type || ''));
-  /** Importe un fichier audio dans « Mes sons » (rangé dans le navigateur) : { src, dur }. */
-  async function importFile(file) {
+  /**
+   * Importe un fichier audio dans « Mes sons » (rangé dans le navigateur) : { src, dur }. extra : { bars, bpm } d'une
+   * boucle (rééchantillonnage), ou { coup: true } pour un coup (tranche devenue son).
+   */
+  async function importFile(file, extra = {}) {
     const ab = await file.arrayBuffer();
     const ctx = SS.audio.ensureCtx();
     const buf = await ctx.decodeAudioData(ab.slice(0));
@@ -939,8 +1100,86 @@ SS.sampler = (() => {
     bank(ctx).raw.set('u:' + key, buf);
     const dur = Math.round(buf.duration * 1000) / 1000;
     const name = String(file.name || 'Son importé').slice(0, 80);
-    saveUserList([{ key, name, dur, date: Date.now() }, ...userList().filter((x) => x.key !== key)]);
+    const more = {};
+    if (Number.isInteger(extra.bars) && extra.bars > 0) more.bars = extra.bars;
+    if (extra.bpm > 0) more.bpm = Math.round(extra.bpm * 10) / 10;
+    if (extra.coup) more.coup = true;
+    saveUserList([{ key, name, dur, date: Date.now(), ...more }, ...userList().filter((x) => x.key !== key)]);
     return { src: { lib: 'user', key, name }, dur };
+  }
+  /* ---------- Rééchantillonner, tranches en sons, micro ---------- */
+  const wavFile = (l, r, sr, name) => new File([SS.render.encodeWav(l, r, sr, 16)], name.replace(/[\\/:*?"<>|]/g, '-').slice(0, 76) + '.wav', { type: 'audio/wav' });
+  /**
+   * Rééchantillonner (Resample de la MPC) : la piste seule, telle qu'on l'entend dans la scène en cours (motif, Warp,
+   * effets, filtre, effets de la tranche), une fois, devient un son de « Mes sons », calé sur le nombre de mesures de la
+   * scène. -> { src, dur, bars }.
+   */
+  async function resample(project, track, name) {
+    const sc = (project.scenes || []).find((x) => x.id === project.current);
+    const plan = SS.freeze.prepare(project, track, [{ scene: project.current, repeat: 1 }]);
+    const sr = 44100;
+    const R = await SS.render.renderOnce(plan.json, { seconds: plan.seconds, sampleRate: sr, seed: 1 });
+    const [at, secs] = plan.offs[0];
+    const from = Math.round(at * sr), to = Math.min(R.left.length, from + Math.round(secs * sr));
+    const l = R.left.slice(from, to), r = R.right.slice(from, to);
+    let pk = 0;
+    for (let i = 0; i < l.length; i++) pk = Math.max(pk, Math.abs(l[i]), Math.abs(r[i]));
+    if (pk < 1e-4) return null; // rien n'a joué
+    const bars = (sc && sc.bars) || project.bars || 1;
+    const out = await importFile(wavFile(l, r, sr, name), { bars, bpm: SS.tempoOf ? SS.tempoOf(project, sc) : project.tempo });
+    return { ...out, bars };
+  }
+  /** Tranches -> nouveaux sons (Convert to new samples) : chaque tranche devient un coup de « Mes sons ». */
+  async function slicesToSounds(ctx, track) {
+    const S = settings(track);
+    const buf = bufferFor(ctx, S);
+    const sl = buf && slicesOf(ctx, S);
+    if (!sl || !sl.length) return [];
+    const nom = (S.info && S.info.nom) || track.name;
+    const sr = buf.sampleRate;
+    const L = buf.getChannelData(0), Rr = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+    const made = [];
+    for (let i = 0; i < sl.length; i++) {
+      const { start, end } = sliceSpan(sl, i, buf.duration);
+      const a = Math.round(start * sr), b = Math.round(end * sr);
+      const l = L.slice(a, b), r = Rr.slice(a, b);
+      const n = Math.min(l.length, Math.round(0.004 * sr)); // petit fondu de fin
+      for (let j = 0; j < n; j++) (l[l.length - 1 - j] *= j / n), (r[r.length - 1 - j] *= j / n);
+      made.push(await importFile(wavFile(l, r, sr, `${nom} T${i + 1}`), { coup: true }));
+    }
+    return made;
+  }
+  /** Enregistrement au micro (ou à l'entrée de la carte son) : start() -> { stop() -> Promise<{ src, dur }>, cancel() }. */
+  async function micStart() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
+    const parts = [];
+    rec.ondataavailable = (e) => e.data && e.data.size && parts.push(e.data);
+    rec.start(250);
+    const done = () => stream.getTracks().forEach((t) => t.stop());
+    const ext = /mp4/.test(rec.mimeType) ? 'm4a' : /ogg/.test(rec.mimeType) ? 'ogg' : 'webm';
+    return {
+      stop: () =>
+        new Promise((ok, ko) => {
+          rec.onstop = async () => {
+            done();
+            try {
+              const d = new Date();
+              const name = `Micro ${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.${ext}`;
+              ok(await importFile(new File(parts, name, { type: rec.mimeType || 'audio/webm' })));
+            } catch (e) {
+              ko(e);
+            }
+          };
+          rec.stop();
+        }),
+      cancel: () => {
+        rec.onstop = done;
+        if (rec.state !== 'inactive') rec.stop();
+        else done();
+      },
+    };
   }
   /** Nouveaux réglages d'une piste pour un son choisi (mesures devinées, Étirer ou Sans pour un coup). */
   function settingsFor(src, { dur = 0, tempo = 110 } = {}) {
@@ -977,5 +1216,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, modeOf, play, release, rootGuess, levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
+  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
 })();

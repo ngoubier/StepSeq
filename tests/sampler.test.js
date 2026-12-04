@@ -224,3 +224,31 @@ test('répétition de note : durée d’un coup', () => {
   assert.equal(M.repeatEvery(120, 0), 0);
   assert.ok(Math.abs(M.repeatEvery(120, 6) - 1 / 12) < 1e-9);
 });
+
+test('pads d’effets : effet à un pas, prise enregistrée', () => {
+  let evs = [{ step: 0, len: 4, notes: [60], vel: 0.8 }];
+  evs = M.writeFx(evs, 4, 'begaie');
+  evs = M.writeFx(evs, 5, 'begaie');
+  evs = M.writeFx(evs, 6, 'begaie');
+  assert.equal(evs.filter(M.isFxEvent).length, 1);
+  assert.deepEqual(M.fxAt(evs, 5), { id: 'begaie', from: 4, len: 3 });
+  assert.equal(M.fxAt(evs, 7), null);
+  assert.equal(M.fxAt(evs, 1), null); // une note ordinaire n'est pas un effet
+  // un autre effet au milieu coupe le premier
+  evs = M.writeFx(evs, 5, 'scratch');
+  assert.deepEqual(M.fxAt(evs, 4), { id: 'begaie', from: 4, len: 1 });
+  assert.equal(M.fxAt(evs, 5).id, 'scratch');
+  assert.equal(M.writeFx(evs, 5, 'scratch'), evs); // déjà là
+  assert.equal(M.FX.length, M.FX_NOTES);
+});
+
+test('Mes sons : boucle rééchantillonnée et coups gardent mesures et nature', () => {
+  const users = [{ key: 'abcdef12', name: 'Rééch.wav', dur: 4, bars: 2, bpm: 120 }, { key: 'abcdef13', name: 'Coup T1.wav', dur: 0.2, coup: true }];
+  const a = M.findSound({ lib: 'user', key: 'abcdef12' }, users);
+  assert.equal(a.bars, 2);
+  assert.equal(a.boucle, true);
+  assert.equal(M.findSound({ lib: 'user', key: 'abcdef13' }, users).boucle, false);
+  const lib = M.library('', users)[0].sons;
+  assert.equal(lib[0].meta, '120 · 2 mes.');
+  assert.equal(lib[1].meta, 'coup');
+});

@@ -25,7 +25,7 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Boucle', tempo: 120, ba
 
 (async () => {
   await new Promise((r) => server.listen(0, r));
-  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
   let ok = 0, ko = 0;
   const check = (c, msg) => (c ? (ok++, console.log('OK  ', msg)) : (ko++, console.log('FAIL', msg)));
   try {
@@ -109,7 +109,7 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Boucle', tempo: 120, ba
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'tranches-fenetre.png') });
     // 16 niveaux : le pad 2 copié sur une banque libre, du plus doux au plus fort
     await page.click('.smp-padsbox button[data-l="force"]');
-    const lv = await page.evaluate(() => ({ bank: document.querySelector('.smp-padsbox button[data-b].on').textContent, pads: [...document.querySelectorAll('.smp-pad:not(.empty) .t')].map((e) => e.textContent) }));
+    const lv = await page.evaluate(() => ({ bank: document.querySelector('.smp-padsbox button[data-b].on').textContent, pads: [...document.querySelectorAll('.smp-padsbox .smp-pad:not(.empty) .t')].map((e) => e.textContent) }));
     check(lv.bank === 'B' && lv.pads.length === 16 && lv.pads.every((t) => /^T2 · \d+ %$/.test(t)), `16 niveaux (Force) : banque ${lv.bank}, ${lv.pads[0]} … ${lv.pads[15]}`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'seize-niveaux.png') });
     // répétition 1/16 : pad tenu 0,6 s à 120 BPM -> 5 coups environ (un toutes les 0,125 s)
@@ -118,7 +118,7 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Boucle', tempo: 120, ba
       let n = 0;
       const h = SS.sampler.hit;
       SS.sampler.hit = (...a) => (n++, h(...a));
-      const pad = document.querySelector('.smp-pad:not(.empty)');
+      const pad = document.querySelector('.smp-padsbox .smp-pad:not(.empty)');
       pad.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
       await new Promise((r) => setTimeout(r, 600));
       pad.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }));
@@ -172,9 +172,62 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Boucle', tempo: 120, ba
     await page.evaluate(() => StepSeq.supprimerPiste({ piste: 'Guitare note' }));
     await page.waitForTimeout(400);
 
+    // pads d'effets : Silence posé sur la 2e moitié de la 1re mesure (pas 8 à 15), puis effacé
+    const fxr = await page.evaluate(async () => {
+      StepSeq.effet({ piste: 'Batterie rock', effet: 'silence', pas: 8, duree: 8 });
+      await new Promise((r) => setTimeout(r, 400));
+      const p = SS.normalizeProject(JSON.parse(localStorage.getItem('stepseq.autosave')));
+      const pm = SS.render.prepare(p, { loops: 1 });
+      const sr = 44100;
+      const R = await SS.render.renderOnce(pm.json, { seconds: 2.2, sampleRate: sr, seed: 1 });
+      const lead = SS.render.leadIn(p);
+      const rms = (a, b) => {
+        let e = 0;
+        const i0 = Math.round((lead + a) * sr), i1 = Math.round((lead + b) * sr);
+        for (let i = i0; i < i1; i++) e += R.left[i] * R.left[i];
+        return Math.sqrt(e / (i1 - i0));
+      };
+      const out = { on: rms(0.05, 0.95), off: rms(1.06, 1.98), sub: document.querySelector('.track .th-name small').textContent };
+      StepSeq.effet({ piste: 'Batterie rock', effacer: true });
+      await new Promise((r) => setTimeout(r, 400));
+      return out;
+    });
+    check(fxr.off < fxr.on * 0.05 && /1 effet/.test(fxr.sub), `effet Silence : ${fxr.on.toFixed(3)} → ${fxr.off.toFixed(4)} ; ${fxr.sub}`);
+    // pads d'effets dans la fenêtre (mode Boucle) : 8 pads, un pad tenu pendant la lecture
+    await page.click('.smp-lane');
+    await page.waitForSelector('dialog.smp-dialog[open]');
+    const fxp = await page.evaluate(() => ({ n: document.querySelectorAll('.smp-fxbox:not([hidden]) .smp-fx').length, pads: !!document.querySelector('.smp-padsbox:not([hidden])') }));
+    check(fxp.n === 8 && !fxp.pads, `fenêtre Boucle : ${fxp.n} pads d’effets`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pads-effets.png') });
+    // Rééchantillonner : la boucle, telle qu'on l'entend dans la scène, devient un son de 2 mesures dans Mes sons
+    await page.click('#smpResample');
+    await page.waitForFunction(() => document.querySelector('#smpResample').textContent === '● Rééchantillonner', null, { timeout: 30000 });
+    const rs = await page.evaluate(() => StepSeq.mesSons({ cherche: 'rééch' }));
+    check(rs[0] && rs[0].sons.length === 1 && rs[0].sons[0].mesures === 2 && rs[0].sons[0].bpm === 120, 'Rééchantillonner : ' + JSON.stringify(rs[0] && rs[0].sons[0]));
+    await page.click('dialog.smp-dialog button[value="ok"]');
+    // Tranches -> sons
+    const ts = await page.evaluate(async () => {
+      await StepSeq.boucle({ son: 'bt_funk', nom: 'Funk', mode: 'tranches' });
+      const r = await StepSeq.tranchesEnSons({ piste: 'Funk' });
+      StepSeq.supprimerPiste({ piste: 'Funk' });
+      await new Promise((r) => setTimeout(r, 400));
+      return { n: r.sons.length, coups: StepSeq.mesSons({ cherche: 'Funk' })[0].sons.filter((x) => x.boucle === false).length };
+    });
+    check(ts.n >= 4 && ts.coups === ts.n, `Tranches → sons : ${ts.n} coups dans Mes sons`);
+
     // relecture : la piste garde son son et son Warp
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('stepseq.autosave')).tracks.map((t) => t.sampler));
     check(saved.length === 1 && saved[0].src.id === 'bt_rock' && saved[0].warp === 'off' && !saved[0].mode && saved[0].slices.length >= 8, 'projet : ' + JSON.stringify(saved[0]));
+    // micro (périphérique factice de Chromium) : ● puis ■, le son enregistré devient celui de la piste
+    await page.click('.smp-lane');
+    await page.waitForSelector('dialog.smp-dialog[open]');
+    await page.click('#smpMic');
+    await page.waitForTimeout(1500);
+    await page.click('#smpMic');
+    await page.waitForFunction(() => /^Micro /.test(document.querySelector('#smpName').textContent), null, { timeout: 10000 });
+    const mic = await page.evaluate(() => ({ name: document.querySelector('#smpName').textContent, lib: StepSeq.mesSons({ cherche: 'Micro' })[0].sons.length }));
+    check(mic.lib === 1, `micro : « ${mic.name} » dans Mes sons`);
+    await page.click('#smpCancel');
     check(!errs.length, 'pas d’erreur : ' + errs.join(' | '));
   } catch (e) {
     ko++;

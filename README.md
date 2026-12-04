@@ -760,8 +760,16 @@ plus grave au plus aigu (Hauteur, pad 5 = sa hauteur) ; les copies restent dans 
 roll de la Grille). **Note d'origine** : la note que le son joue tel quel (devinée d'après la tonalité du son, ex. « Mi3 »,
 sinon Do4) ; **Jeu** : Tenue (le son s'arrête avec la note) ou Entier (jusqu'au bout). Les 16 pads jouent les notes de
 la note d'origine − 4 (pad 5 = note d'origine) à + 11, une banque plus haut à chaque lettre ; la répétition marche aussi.
+**Pads d'effets** (mode Boucle, colonne de droite, `js/samplerfx.js`, Flex Beat de la MPC) : Bégaie 1/16 et 1/8, À
+l'envers, Scratch, Coupure (1/32), Filtre, Arrêt (de bande), Silence ; tenus pendant la lecture (souris ou 1 2 3 4 /
+A Z E R), ils changent ce que joue la boucle. **● Enregistrer** : pendant la lecture de la scène en boucle, l'effet tenu
+s'écrit dans la piste au pas près (des notes 0 à 7, propres à la scène), une prise = un Ctrl+Z ; **Effacer** les retire.
+**● Rééchantillonner** (Resample) : la piste seule, telle qu'on l'entend dans la scène (motif, Warp, effets, filtre),
+devient un son de « Mes sons » calé sur les mesures de la scène. **Tranches → sons** (mode Tranches) : chaque tranche
+devient un coup de « Mes sons ». **● Micro** (sous Importer) : enregistre le micro ou l'entrée de la carte son (une
+minute au plus) dans « Mes sons » ; comme tout son importé, il reste dans le navigateur.
 Outils Claude : `boucle` (dont `mode: "tranches"` ou `"instrument"`, `decoupe`, `motif`, `racine`, `jeu`), `pad` (dont
-`niveaux`), `mesSons`. Tests : `node --test tests/sampler.test.js`, `node tests/e2e/sampler.js`.
+`niveaux`), `effet`, `reechantillonner`, `tranchesEnSons`, `mesSons`. Tests : `node --test tests/sampler.test.js`, `node tests/e2e/sampler.js`.
 
 ### Pistes génératives (`js/ambient.js`, `js/ambientpanel.js`, `js/ambientlane.js`)
 
