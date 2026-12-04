@@ -457,7 +457,8 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    (dessin, badge « Inspiration ») ; au pied **Scènes : Cette scène | Même type | Toutes**. Choisir une carte en bas de
    la liste la laisse à sa place (`SS.motifPicker.keepScroll`). Basse French touch (motifs originaux, déc. 2026) : dans
    l'esprit de Kavinsky (Synthwave & 80s : Autoroute de nuit, Néon pulsé, Chrome au galop, Pompe nocturne, Course de
-   nuit) et de Justice (Électro : Basse hachée, Saturée qui glisse, Disco saturée, Arrêts nets), aussi dans Célèbres,
+   nuit) et de Justice (Électro : Basse hachée, Saturée qui glisse, Disco saturée, Arrêts nets), doubles croches continues où la syncope vient des accents (Doubles 3-3-2,
+   Accent décalé, Doubles qui respirent, Doubles en clave, Vague ; dans ces deux styles), aussi dans Célèbres,
    avec des nuances (temps appuyés, notes fantômes plus pâles sur le dessin). Basse : **hauteur** C1 à C3,
    **pédale** (aucune, tonique, dominante), note d'approche. Basse, **Avancé…** (maquette validée le 2026-11-26) : la
    fenêtre **Mon motif de basse** (`js/bassedit.js`) pour écrire son motif sur une ou deux mesures, en doubles-croches.
