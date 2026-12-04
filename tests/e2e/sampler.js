@@ -57,7 +57,7 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Boucle', tempo: 120, ba
     await page.click('dialog.smp-dialog button[value="ok"]');
     await page.waitForSelector('.smp-lane');
     const sub = await page.$eval('.track .th-name small', (e) => e.textContent);
-    check(/Batterie rock · 2 mesures · Étirer/.test(sub), 'Grille : ' + sub);
+    check(/Batterie rock · 2 mesures · Rythmique/.test(sub), 'Grille (batterie : Rythmique d’office) : ' + sub);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'boucle-grille.png') });
 
     // rendu : début des coups calés sur la grille (double croche à 120 BPM = 0,125 s)
@@ -87,9 +87,11 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Boucle', tempo: 120, ba
         });
         return { n: on.length, max, aligned: off.filter((d) => d < 0.012).length / on.length };
       }, warp);
-    const st = await renderWarp('etirer');
-    check(st.max > 0.05 && st.n >= 8, `Étirer : la boucle sonne (${st.n} attaques)`);
-    check(st.aligned > 0.9, `Étirer : attaques sur la grille de la chanson (${Math.round(st.aligned * 100)} %)`);
+    const st = await renderWarp('rythmique');
+    check(st.max > 0.05 && st.n >= 8, `Rythmique : la boucle sonne (${st.n} attaques)`);
+    check(st.aligned > 0.9, `Rythmique : attaques sur la grille de la chanson (${Math.round(st.aligned * 100)} %)`);
+    const ws = await renderWarp('etirer');
+    check(ws.max > 0.05 && ws.aligned > 0.8, `Étirer (continu) : attaques sur la grille (${Math.round(ws.aligned * 100)} %)`);
     const pl = await renderWarp("platine");
     check(pl.aligned > 0.9, `Platine : attaques sur la grille (${Math.round(pl.aligned * 100)} %)`);
     const off = await renderWarp('sans');

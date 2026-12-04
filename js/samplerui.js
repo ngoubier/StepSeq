@@ -199,6 +199,9 @@ window.SS = window.SS || {};
       dlg.querySelector('#smpTitle').textContent = t ? '▦ Tranches' : '◉ Boucle';
       dlg.classList.toggle('smp-tranches', t);
       dlg.querySelectorAll('.smp-loop').forEach((x) => (x.hidden = t));
+      const pt = s.pitch || 0;
+      dlg.querySelector('#smpPitchV').textContent = pt ? `${pt > 0 ? '+' : '−'}${Math.abs(pt)} demi-ton${Math.abs(pt) > 1 ? 's' : ''}` : 'Hauteur d’origine';
+      dlg.querySelector('#smpPitch').hidden = t || s.warp === 'platine';
       if (t && pads) pads.render();
     }
     function wave() {
@@ -237,6 +240,7 @@ window.SS = window.SS || {};
             <div class="smp-row">
               <span class="smp-lab smp-loop">Warp</span>
               <span class="smp-seg smp-loop" id="smpWarp"></span>
+              <span class="smp-stepper smp-loop smp-pitch" id="smpPitch"><button type="button" id="smpPitchM" class="smp-need" aria-label="Un demi-ton plus bas">−</button><span id="smpPitchV"></span><button type="button" id="smpPitchP" class="smp-need" aria-label="Un demi-ton plus haut">＋</button></span>
               <span class="smp-lab">Filtre DJ</span>
               <input type="range" id="smpDj" min="-1" max="1" step="0.01" aria-label="Filtre DJ">
               <output class="smp-val" id="smpDjV"></output>
@@ -268,7 +272,7 @@ window.SS = window.SS || {};
         render();
       });
       dlg.addEventListener('keydown', (e) => tr() && pads.key(e) && e.preventDefault());
-      const warpTip = SS.helpTip('Étirer : la boucle suit le tempo de la chanson sans changer de hauteur (chaque double croche repart sur son temps). Platine : comme un vinyle accéléré, la hauteur suit la vitesse. Sans : vitesse d’origine, la boucle repart à chaque tour.', 'Warp');
+      const warpTip = SS.helpTip('Étirer : la boucle suit le tempo de la chanson sans changer de hauteur, d’un seul tenant (voix, accords, guitares). Rythmique : chaque double croche repart sur son temps, les attaques restent nettes (batterie). Platine : comme un vinyle accéléré, la hauteur suit la vitesse. Sans : vitesse d’origine, la boucle repart à chaque tour. − / ＋ : transposer en demi-tons sans changer la durée (sauf Platine).', 'Warp');
       warpTip.classList.add('smp-loop');
       $('#smpWarp').after(warpTip);
       $('#smpDjV').after(SS.helpTip('À gauche : coupe les aigus (passe-bas). À droite : coupe les graves (passe-haut). Pour un mouvement au fil de la chanson : l’automation Filtre de la piste.', 'Filtre DJ'));
@@ -298,6 +302,8 @@ window.SS = window.SS || {};
       $('#smpBarsP').addEventListener('click', () => set('bars', Math.min(SM().MAX_BARS, S().bars + 1)));
       $('#smpNorm').addEventListener('click', () => set('norm', !S().norm || undefined));
       $('#smpRev').addEventListener('click', () => set('rev', !S().rev || undefined));
+      $('#smpPitchM').addEventListener('click', () => set('pitch', Math.max(-SM().PITCH_MAX, (S().pitch || 0) - 1) || undefined));
+      $('#smpPitchP').addEventListener('click', () => set('pitch', Math.min(SM().PITCH_MAX, (S().pitch || 0) + 1) || undefined));
       $('#smpWarp').addEventListener('click', (e) => {
         const b = e.target.closest('button[data-w]');
         if (b) set('warp', b.dataset.w);

@@ -47,7 +47,9 @@ test('sons de départ : mesures du catalogue, Sans pour un coup', () => {
   const hit = SS.DEPART.sons.find((s) => !s.bpm);
   const a = M.settingsFor({ lib: 'depart', id: loop.id });
   assert.equal(a.bars, loop.mesures);
-  assert.equal(a.warp, 'stretch');
+  assert.equal(a.warp, /^bt_/.test(loop.id) ? 'beats' : 'stretch'); // batterie : Rythmique (attaques gardées)
+  const mel = SS.DEPART.sons.find((x) => x.bpm && x.famille === 'guitare');
+  assert.equal(M.settingsFor({ lib: 'depart', id: mel.id }).warp, 'stretch');
   const b = M.settingsFor({ lib: 'depart', id: hit.id });
   assert.equal(b.warp, 'off');
   assert.equal(b.bars, 1);
@@ -137,4 +139,37 @@ test('Tranches : motif d’origine, chaque tranche sur son pas', () => {
   const ev = M.originalPattern([0, 0.5, 1, 1.5], 2, 16);
   assert.deepEqual(ev.map((e) => [e.step, e.len, e.notes[0]]), [[0, 4, 36], [4, 4, 37], [8, 4, 38], [12, 4, 39]]);
   assert.equal(M.padOfNote(37), 1);
+});
+
+test('Étirer (WSOLA) : la durée change, la hauteur reste', () => {
+  const sr = 8000;
+  const f = 220;
+  const x = Float32Array.from({ length: sr }, (_, i) => Math.sin((2 * Math.PI * f * i) / sr) * 0.5);
+  const zc = (d) => {
+    let n = 0;
+    for (let i = 2000; i < d.length - 2000; i++) if (d[i - 1] < 0 && d[i] >= 0) n++;
+    return n / ((d.length - 4000) / sr);
+  };
+  for (const alpha of [0.8, 1.25]) {
+    const [y] = M.wsola([x], alpha, { N: 512 });
+    assert.equal(y.length, Math.round(sr * alpha));
+    assert.ok(Math.abs(zc(y) - f) < 3, `hauteur ${zc(y)} Hz pour ${f} Hz (×${alpha})`);
+    // niveau régulier (fenêtres bien recollées)
+    let mx = 0, mn = 1;
+    for (let b = 1000; b + 400 < y.length - 1000; b += 400) {
+      let e = 0;
+      for (let i = b; i < b + 400; i++) e = Math.max(e, Math.abs(y[i]));
+      mx = Math.max(mx, e);
+      mn = Math.min(mn, e);
+    }
+    assert.ok(mn > 0.4 && mx < 0.6, `niveau ${mn}–${mx}`);
+  }
+});
+
+test('Rythmique transposée : la tranche dure moins, le pas reste comblé', () => {
+  const parts = M.slicePlan(0, 0.1, 0.1, 2); // une octave plus haut : la tranche dure 0,05 s
+  assert.equal(parts[0].len, 0.05);
+  assert.ok(Math.abs(parts.reduce((a, x) => a + x.len, 0) - 0.1) < 1e-9);
+  assert.equal(M.clean({ pitch: 30 }).pitch, 12);
+  assert.equal(M.clean({ pitch: 0 }).pitch, undefined);
 });
