@@ -787,9 +787,8 @@ SS.BandSongs = {
     const FM = [61, 66, 69], D = [62, 66, 69], E = [64, 68, 71];
     const RIFF_R = [[0, 2, 0.95], [3, 1, 0.66], [6, 1, 0.86], [8, 2, 0.92], [11, 1, 0.58], [12, 1, 0.8], [14, 2, 0.9]];
     const RIFF = [FM, FM, D, E].flatMap((ch, b) => RIFF_R.map(([st, len, vel]) => [b * 16 + st, len, ch, vel]));
-    // lead : phrase de quatre mesures, syncopée, notes de l'accord sur les temps
-    const HOOK = [[0, 3, [73]], [3, 3, [76]], [6, 2, [73]], [8, 4, [69]], [12, 2, [71]], [14, 2, [73]], [16, 6, [73]], [22, 2, [71]], [24, 4, [69]], [28, 4, [66]],
-      [32, 3, [74]], [35, 3, [78]], [38, 2, [74]], [40, 4, [69]], [44, 4, [66]], [48, 3, [71]], [51, 3, [68]], [54, 2, [71]], [56, 8, [76]]].map(([st, len, n]) => [st, len, n, 0.85]);
+    // lead : phrase calme de quatre mesures, notes longues de l'accord, qui descend doucement
+    const HOOK = [[0, 8, [73]], [8, 8, [69]], [16, 12, [66]], [28, 4, [69]], [32, 12, [74]], [44, 4, [69]], [48, 8, [71]], [56, 8, [68]]].map(([st, len, n]) => [st, len, n, 0.72]);
     // coupure : Ré | Mi | Fa♯m | Fa♯m, cordes tenues et chœur une octave au-dessus
     const STR = [[0, 16, [62, 66, 69], 0.7], [16, 16, [64, 68, 71], 0.74], [32, 32, [61, 66, 69], 0.78]];
     const CHOIR = [[0, 16, [69, 74, 78], 0.62], [16, 16, [68, 71, 76], 0.66], [32, 32, [69, 73, 78], 0.72]];

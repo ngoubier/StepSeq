@@ -187,7 +187,7 @@ SS.bandMix = (() => {
       sc: { bass: 0.8, pad: 0.7, strings: 0.7, keys: 0.6, guitar: 0.6, brass: 0.6, arp: 0.5, lead: 0.35, vox: 0.4, fx: 0.5, perc: 0.4 },
       // la grosse caisse devant, charleston discret, la boucle (cordes, guitare) bien présente, talkbox posé dedans
       // (mesuré au drop de « Disque rayé », 2026-12-04)
-      lu: { 'drums:bd': 6, 'drums:sd': -3, 'drums:cp': -1, 'drums:hh': -4, 'drums:oh': -5, bass: 2.5, strings: 3, brass: 0, guitar: 6, vox: -4 },
+      lu: { 'drums:bd': 6, 'drums:sd': -3, 'drums:cp': -1, 'drums:hh': -4, 'drums:oh': -5, bass: 2.5, strings: 3, brass: 0, guitar: 6, vox: -4, fx: -12 },
       dist: {
         bass: { dist: 0.5, distMode: 'soft', distDrive: 0.45, distTone: 8000 },
         'drums:bd': { dist: 0.6, distMode: 'soft', distDrive: 0.5, distTone: 10000 },
@@ -238,7 +238,8 @@ SS.bandMix = (() => {
     },
   };
   // électro saturée (modèle « Court-circuit ») : même traitement que la French touch, mais caisse claire et grosse caisse
-  // plus en avant, riff de stabs et lead posés derrière (mesuré au drop, 2026-12-04)
+  // plus en avant, riff de stabs et lead posés derrière (mesuré au drop, 2026-12-04) ; montée saturée (fx) −12 dB
+  // (seule, elle sonnait aussi fort que tout le morceau)
   STYLE.electrosat = { ...STYLE.frenchtouch, lu: { ...STYLE.frenchtouch.lu, 'drums:bd': 8, 'drums:sd': 0, 'drums:cp': 0, keys: -2, lead: -5 } };
   // clichés (pop de Noël) : le « mur de son » des années 60 revu en 90, grande salle claire, pas de sidechain
   STYLE.cliches = {
