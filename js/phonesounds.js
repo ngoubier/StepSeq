@@ -26,7 +26,7 @@ window.SS = window.SS || {};
       ['contre', 'Contrebasse', w('vsco_contrabass_pizz vsco_contrabass gm_acoustic_bass')],
       ['syn', 'Synthé', w(`syn_sawbass syn_sqbass syn_sub syn_moogbass syn_reese syn_acid syn_acidladder syn_acidsub syn_techsub syn_pwmbass
         syn_evolbass syn_wobble syn_pwmreese syn_rubber syn_octbass syn_junobass syn_organbass syn_sub808 syn_growl syn_funkbass syn_dubbass
-        syn_blbass syn_bluemonday syn_ifeellove syn_sweetdreams syn_acidtracks syn_dafunk syn_boogie syn_minimoog syn_moogronde syn_moogsat gm_synth_bass_1 gm_synth_bass_2`)],
+        syn_blbass syn_bluemonday syn_ifeellove syn_sweetdreams syn_acidtracks syn_dafunk syn_boogie syn_minimoog syn_moogronde syn_moogsat syn_sh101 syn_sh101pulse syn_moog16 syn_moogclac gm_synth_bass_1 gm_synth_bass_2`)],
       ['dirt', 'Dirt-Samples', w('dirt_jvbass dirt_moog dirt_pluck dirt_bass dirt_bass0 dirt_bass1 dirt_bass2 dirt_bass3 dirt_bassdm dirt_bassfoo dirt_jungbass')],
     ],
     keys: [

@@ -950,6 +950,9 @@ Le bouton à curseurs de l'en-tête ouvre la fenêtre de **sound design** (oscil
   légèrement désaccordées + sous-oscillateur dans le filtre ladder saturé, glissés entre notes liées), **Moog ronde et
   chaude** (filtre plus fermé qui s'ouvre doucement, pour les notes tenues) et **Moog saturée qui mord** (ladder et
   saturation à fond, enveloppe courte) ;
+- **basses courtes et mordantes** pour les doubles croches et les arpèges (même famille, sans glide) : **SH-101 piquée**
+  (scie + sous-oscillateur, filtre 24 dB, légère), **SH-101 impulsion** (impulsion étroite qui sautille), **Moog doubles
+  croches** (ladder saturé, gras mais précis) et **Moog qui claque** (ladder très résonant, pour les arpèges) ;
 - **bruit** (bloc Bruit de l'onglet VCO) : générateur de bruit blanc, rose ou brun mélangé à l'oscillateur, comme le mixeur d'un Minimoog ou d'un Juno ; « Niveau de l'oscillateur » à 0 pour n'entendre que le bruit (presets Noise Riser, Wind, Rumble). Les anciennes chansons avec une onde de bruit sont converties à l'ouverture (version 3 du format) ;
 - **force de l'accent** (section Sortie) : effet des notes accentuées.
 
