@@ -42,6 +42,7 @@
     st.access.inputs.forEach((inp) => {
       inp.onmidimessage = (e) => {
         const m = parse(e.data);
+        if (m) m.at = e.timeStamp || 0; // arrivée dans la page (même horloge que performance.now)
         if (m && st.cb) st.cb(m);
       };
     });

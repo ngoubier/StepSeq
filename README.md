@@ -97,7 +97,8 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   `liveTone`, `liveVibrato`). Le geste agit aussi sur la scène en boucle (ce que le musicien y joue, notes du Pas comprises : le reste du groupe et le musicien sont alors calculés à part, `layers` de js/phoneplayer.js). Il s'entend mais ne s'enregistre pas ; Pencher s'éteint quand on quitte Jouer.
   **Clavier MIDI** (Chrome sur Android, clavier USB « class compliant » comme le MiniFreak ; js/midiin.js) : bouton
   **MIDI** à côté de Pencher (absent sans Web MIDI, sur iPhone), qui demande l'accord de Chrome au premier toucher puis
-  affiche le nom du clavier (en pointillé quand il est débranché ; son toucher ouvre une feuille d'état). Les touches
+  affiche le nom du clavier (en pointillé quand il est débranché ; son toucher ouvre une feuille d'état, avec le délai
+  mesuré du son et des touches). Les touches
   jouent le musicien ouvert dans Jouer comme les doigts, avec leur force, et s'enregistrent avec ● ; dans Pas, elles
   posent la note sur le pas choisi. Pédale de sustain (CC 64) = Pédale, pitch = bend (±1 ton ; guitare électrique :
   jusqu'à 3 tons, enregistré), mod = vibrato (entendus seulement). Batterie : carte General MIDI, la touche écrite sur
