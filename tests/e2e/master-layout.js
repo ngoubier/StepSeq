@@ -1,5 +1,6 @@
 /*
- * Pilote piste par piste : effets du Master : contrôles, persistance et rendu audio hors temps réel.
+ * Disposition de la tranche Master de la console (js/mixer.js) : six blocs dans une grille, trois groupes du Mastering,
+ * aucun débordement en large, compact et tablette ; réglages toujours modifiables et enregistrés.
  *   node tests/e2e/master-layout.js
  */
 const { chromium } = require('playwright');

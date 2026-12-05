@@ -67,6 +67,7 @@
  * Musicien Ambient (rôle ambient, piste générative de js/ambient.js) : pas de notes ; inst[id].amb = { p, mv, r } règle sa présence
  * dans la scène (p : far | soft | mid | front), son mouvement (mv : stable | up | down | breathe) et son hasard (r, 0–1) ; build
  * en tire la courbe de présence sur toute la chanson (res.ambient[idPiste] = { presence, rands }, voir ambientCurves).
+ * Sections de ce fichier et leurs lignes : node tools/sommaire.js js/bandsong.js [mot].
  */
 window.SS = window.SS || {};
 

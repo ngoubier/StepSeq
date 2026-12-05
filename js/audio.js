@@ -1,6 +1,7 @@
 /*
  * Moteur audio : chargement des échantillons, voix (samples, soundfonts, synthés)
  * et séquenceur à anticipation (lookahead scheduler).
+ * Sections de ce fichier et leurs lignes : node tools/sommaire.js js/audio.js [mot].
  */
 window.SS = window.SS || {};
 

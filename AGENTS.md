@@ -3,6 +3,17 @@
 Guide pour toute personne ou tout agent qui modifie le code. Le [README](README.md) décrit ce que fait
 l'application ; ce fichier dit comment y travailler sans casser sa cohérence.
 
+## Par où commencer
+
+1. Situer le sujet dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (fichiers en jeu, modèle de données, parcours).
+2. Dans un gros fichier, aller à la bonne section : `node tools/sommaire.js js/band.js [mot]`.
+3. Pendant le travail : `node --test tests/<sujet>.test.js` ; le test e2e de la zone se trouve dans
+   [tests/AGENTS.md](tests/AGENTS.md).
+4. Avant la PR : `node tools/versions.js` si `js/` ou `css/` a changé, puis `node --test` (tout doit passer).
+
+Guides par dossier : [tests/AGENTS.md](tests/AGENTS.md) (écrire et choisir les tests),
+[tools/AGENTS.md](tools/AGENTS.md) (scripts, tables générées et ce qu'il faut pour les relancer).
+
 ## Le projet
 
 StepSeq veut être un centre créatif de production musicale dans le navigateur : trouver une idée, composer,
@@ -54,8 +65,8 @@ son rôle, ce qu'il expose et qui l'utilise.
   (voir `tests/e2e/node-leak.js` pour les fuites de nœuds).
 - Les tables générées (`js/band-levels.js`, `js/band-drive.js`, `js/library.js`, `js/dirt.js`, `js/vsco.js`,
   `js/libre.js`, `js/sample-tuning.js`, `js/dirt-tuning.js`, `js/depart.js`, `js/keys-motifs.js`,
-  `js/horns-motifs.js`) sont écrites par les scripts de `tools/` : les régénérer,
-  ne pas les éditer à la main. Nouveau modèle de chanson : `MISSING=1 node tools/measure-levels.js` puis
+  `js/horns-motifs.js`) ne s'éditent pas à la main : les régénérer avec leur script de `tools/` (lequel, et ce
+  qu'il faut pour le lancer : [tools/AGENTS.md](tools/AGENTS.md)). Nouveau modèle de chanson : `MISSING=1 node tools/measure-levels.js` puis
   `node tools/band-drive.js <id>`.
 
 ## Règles d'interface
@@ -98,7 +109,7 @@ qui la pilote (ou en ajouter un) dans la même PR, avec sa description dans `OUT
 | `node --test` | Avant chaque PR (tous doivent passer) ; relancé par GitHub sur chaque PR |
 | `node --test tests/<sujet>.test.js` | Pendant le travail : seulement le fichier du sujet |
 | `node tools/versions.js` | Après tout changement d'un `js/*.js` ou `css/*.css` : met à jour les `?v=` des pages |
-| `node tests/e2e/<sujet>.js` | Seulement les fenêtres touchées (Playwright, Chromium préinstallé) |
+| `node tests/e2e/<sujet>.js` | Seulement les fenêtres touchées (Playwright, Chromium préinstallé) ; quel test pour quelle zone : [tests/AGENTS.md](tests/AGENTS.md) |
 | `node tests/e2e/perf-profile.js`, `node tests/e2e/node-leak.js` | Après un changement du moteur audio |
 
 Une empreinte (`SIG` dans `tests/melody-section.test.js`) fige les mélodies des 40 inspirations d'origine : si une

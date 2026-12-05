@@ -1,7 +1,7 @@
 /*
- * Test de bout en bout : panneau Auto Mix de la console (écoute, diagnostic, conseils, A/B, préférences).
+ * Fermer l'assistant « Nouvelle chanson » sans rien créer (js/band.js) : croix, Échap, Fermer laissent le projet
+ * intact ; « Créer la chanson » demande confirmation avant de remplacer le projet, Échap ferme d'abord la confirmation.
  *   node tests/e2e/band-close.js
- * Joue une chanson Band synthwave en temps réel pendant une quinzaine de secondes.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');

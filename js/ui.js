@@ -1,5 +1,6 @@
 /*
  * Interface : rendu des pistes, grille de pas, piano roll, dialogue d'ajout de piste.
+ * Sections de ce fichier et leurs lignes : node tools/sommaire.js js/ui.js [mot].
  */
 window.SS = window.SS || {};
 

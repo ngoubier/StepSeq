@@ -1,7 +1,7 @@
 /*
- * Test de bout en bout : panneau Auto Mix de la console (écoute, diagnostic, conseils, A/B, préférences).
- *   node tests/e2e/automix-modes.js
- * Joue une chanson Band synthwave en temps réel pendant une quinzaine de secondes.
+ * Auto Mix sur téléphone (fenêtre 390 × 844, tactile) : cadence des relevés limitée à 10 Hz, contrôles et canvas
+ * réutilisés pendant les gestes du pilote, pas de recopie de courbes pour un réglage inchangé, analyse arrêtée à la fermeture.
+ *   node tests/e2e/automix-mobile-performance.js
  */
 const { chromium } = require('playwright');
 const fs = require('fs');

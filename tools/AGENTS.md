@@ -1,0 +1,43 @@
+# tools/ : scripts du dépôt
+
+Règles générales dans [AGENTS.md](../AGENTS.md). Ces scripts ne font pas partie de l'application : ils écrivent les
+tables générées de `js/` et `samples/`, mesurent et calibrent. Une table générée se corrige en relançant son script
+(ou en corrigeant le script ou sa source), jamais à la main. Chaque script commence par un en-tête qui dit son usage ;
+un nouveau script reçoit sa ligne ci-dessous (`tests/architecture.test.js` le vérifie).
+
+## À lancer souvent
+
+| Script | Quand | Ce qu'il fait |
+|--------|-------|---------------|
+| `versions.js` | après tout changement de `js/*.js` ou `css/*.css` | met à jour les `?v=` (empreinte du contenu) dans `index.html`, `render.html`, `telephone.html`, `guide.html` ; `--check` vérifie seulement (`tests/versions.test.js`) |
+| `sommaire.js` | pour se repérer dans un gros fichier | liste les sections d'un fichier avec leur ligne : `node tools/sommaire.js js/band.js [mot]` ; sans argument, les fichiers de `js/` de plus de 1 000 lignes |
+
+## Tables générées
+
+| Script | Écrit | Source, besoins |
+|--------|-------|-----------------|
+| `measure-levels.js` | `js/band-levels.js` | Playwright + réseau ; `MISSING=1` pour les seuls sons nouveaux (nouveau son ou nouveau modèle de chanson) |
+| `band-drive.js` | `js/band-drive.js` | rendu de chaque chanson (`render-band-song.js`) + `ffmpeg` ; `node tools/band-drive.js <id>` pour un nouveau modèle |
+| `keys-motifs.js` | `js/keys-motifs.js` | `docs/reference/clavier-150-motifs.md` (fichier de Nicolas) |
+| `horns-motifs.js` | `js/horns-motifs.js` | `docs/reference/cuivres-50-motifs.md` (fichier de Nicolas) |
+| `sample-pitch.py` | `js/sample-tuning.js` | Python, numpy, ffmpeg, node, réseau : accordage mesuré (YIN) des soundfonts et banques multi |
+| `dirt-pitch.py` | `js/dirt-tuning.js` | Python, numpy, ffmpeg, node, réseau : hauteur des banques Dirt-Samples |
+| `vsco-local.py` | `js/vsco.js`, `samples/vsco/` | Python, numpy, ffmpeg, git : orchestre VSCO 2 (CC0) |
+| `libre-local.py` | `js/libre.js`, `samples/libre/` | Python, numpy, ffmpeg, git, git-lfs, curl, 7z, réseau : instruments libres hors VSCO (licences dans `samples/libre/LICENSE.txt`) |
+| `vcsl-local.py` | `samples/vcsl/` | Python, ffmpeg, réseau : copie locale des sons VCSL que Chrome refuse de charger |
+| `live-drums.py` | `samples/live/` (dont `live.json`) | Python, ffmpeg, réseau : batteries enregistrées (kits Hydrogen libres) |
+| `sons-depart.py` | `js/depart.js`, `samples/depart/` | Python, numpy, scipy, pyloudnorm, ffmpeg, git, réseau : sons de départ de l'échantillonneur |
+| `sons-french-touch.py` | (lu par `sons-depart.py`) | boucles French touch originales ; ne se lance pas seul |
+
+`js/library.js` et `js/dirt.js` ont été tirés des bibliothèques de strudel.cc sans script dans `tools/` : ne pas les
+retoucher sans raison ; leur accordage vit à part (`js/sample-tuning.js`, `js/dirt-tuning.js`).
+
+## Mesure et calibrage
+
+| Script | Usage |
+|--------|-------|
+| `render-band-song.js` | rendu hors temps réel d'une chanson de l'assistant en WAV : `node tools/render-band-song.js <inspiration> <secondes\|auto> <sortie.wav>` |
+| `automix-calibrate.js` | valeurs de référence de l'Auto Mix (`SS.automix.CURVES`, `ROLE_LEVEL`) mesurées sur les chansons de l'assistant |
+| `bilan-calibrate.js` | étalonnage du bilan d'écoute (`js/bilan.js`), ≈ 4 min par style |
+
+Ces scripts coûtent cher (rendus complets, réseau) : ne les lancer que si le sujet l'exige, et le dire dans la PR.

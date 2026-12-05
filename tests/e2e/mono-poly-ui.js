@@ -1,4 +1,8 @@
-/* Notes indépendantes superposées sur une piste Mono. */
+/*
+ * Notes indépendantes superposées sur une piste Mono (js/ui.js) : deux notes au même pas, sélection sans effacement,
+ * Suppr, Ctrl+Z, durées indépendantes, enregistrement.
+ *   node tests/e2e/mono-poly-ui.js
+ */
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');

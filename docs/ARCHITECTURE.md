@@ -125,7 +125,8 @@ fonctions que l'interface (`app.changed`, `app.commit`…), donc chaque écritur
 
 ## 4. Carte des modules (`js/`)
 
-Une ligne par fichier. « pur » = sans DOM ni Web Audio, testé sous Node. « généré » = écrit par un script de
+Une ligne par fichier. Dans un gros fichier, `node tools/sommaire.js js/<fichier>.js [mot]` donne ses sections et
+leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré » = écrit par un script de
 `tools/`, à régénérer, jamais à éditer à la main.
 
 ### Sons et bibliothèques
