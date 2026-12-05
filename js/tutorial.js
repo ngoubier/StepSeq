@@ -10,11 +10,11 @@
  * Les leçons travaillent sur une scène d'exercice (« Exercice : le couloir », l'étude « La lumière revient » du guide
  * sans ses repères), que le coach propose d'ouvrir à la place de « Ma scène ».
  *
- * Les écoutes passent par l'aperçu de l'application (SS.audio.playNote, piano) et par quelques sons de synthèse
+ * Les écoutes passent par l'aperçu de l'application (SS.audio.playNote : piano, cordes et cor VSCO) et par quelques sons de synthèse
  * (clic de métronome, relais électrique, voix simulée) ; rien n'est écrit dans la chanson.
  *
- * Données des leçons : SS.tutorial.LESSONS (ici) : 1 à 3 (intention, repérage, tempo), 4 à 6 (motif, harmonie, courbes) ;
- * les leçons 7 à 9 et le projet guidé viendront s'y ajouter.
+ * Données des leçons : SS.tutorial.LESSONS (ici) : 1 à 3 (intention, repérage, tempo), 4 à 6 (motif, harmonie, courbes),
+ * 7 à 9 (orchestrer, mixer à l'image, livrer) ; le projet guidé et « Ta scène » viendront s'y ajouter.
  */
 window.SS = window.SS || {};
 
@@ -73,6 +73,9 @@ SS.tutorial = (() => {
   let out = null;
   let playing = null; // bouton en cours
   const pianoTrack = () => ({ id: null, type: 'instrument', family: 'keys', instrument: 'piano', category: 'mono', octave: SS.findFamily ? SS.findFamily('keys').octave : 4 });
+  /** Pupitres des écoutes (note.i) : piano par défaut, cordes et cor de l'orchestre VSCO. */
+  const INST = { vl: ['strings', 'vsco_violins'], va: ['strings', 'vsco_violas'], vc: ['strings', 'vsco_cellos'], cb: ['strings', 'vsco_contrabass'], hn: ['brass', 'vsco_horn'] };
+  const trackOf = (i) => (INST[i] ? { id: null, type: 'instrument', family: INST[i][0], instrument: INST[i][1], category: 'mono', octave: SS.findFamily ? SS.findFamily(INST[i][0]).octave : 4 } : pianoTrack());
   function stop() {
     token++;
     if (out) {
@@ -167,12 +170,15 @@ SS.tutorial = (() => {
     if (playing === btn) return stop();
     stop();
     const my = ++token;
-    const tr = pianoTrack();
     const ns = notes.filter((n) => n.s >= from - 0.001 && n.s < to);
     const fs = fx.filter((e) => e.s >= from - 0.001 && e.s < to);
+    const tracks = {};
+    const trOf = (i = 'pno') => (tracks[i] = tracks[i] || trackOf(i));
     try {
-      if (ns.length) await SS.audio.preparePreview(tr, [...new Set(ns.map((n) => n.m))]);
-      else SS.audio.ensureCtx();
+      SS.audio.ensureCtx();
+      const by = {};
+      ns.forEach((n) => (by[n.i || 'pno'] = by[n.i || 'pno'] || new Set()).add(n.m));
+      await Promise.all(Object.entries(by).map(([i, ms]) => SS.audio.preparePreview(trOf(i), [...ms])));
     } catch (e) {
       console.warn(e);
     }
@@ -184,7 +190,7 @@ SS.tutorial = (() => {
     out.gain.value = 0.9;
     out.connect(master);
     const t0 = ctx.currentTime + 0.1;
-    ns.forEach((n) => SS.audio.playNote(tr, n.m, t0 + n.s - from, n.d, n.v == null ? 0.7 : n.v, out));
+    ns.forEach((n) => SS.audio.playNote(trOf(n.i), n.m, t0 + n.s - from, n.d, n.v == null ? 0.7 : n.v, out));
     fs.forEach((e) => sfx(ctx, out, e, t0 + e.s - from));
     const end = Math.max(0, ...ns.map((n) => n.s + n.d + 1.2), ...fs.map((e) => e.s + (e.d || 0.5)));
     playing = btn;
@@ -236,6 +242,33 @@ SS.tutorial = (() => {
   /** Le repère de la réplique (vers 00:26), ajouté à la leçon 6. */
   const replica = (f) => (f ? f.reperes.find((r) => r.index > 0 && near(r.temps, 26, 0.5)) : null);
 
+  /* ---------- leçons 7 à 9 : orchestrer, mixer à l'image, livrer ---------- */
+  // accords de l'étude par mesure (guide, § 9) : basse et deux voix intérieures (altos), la plus haute pour le cor
+  const BARS = { 6: [46, [57, 62]], 7: [43, [58, 62]], 8: [48, [55, 65]], 9: [38, [57, 64]], 10: [46, [57, 62]], 11: [45, [60, 65]], 12: [48, [55, 64]] };
+  const rowsOf = (b0, b1) => Object.entries(BARS).filter(([b]) => b >= b0 && b <= b1).map(([b, v]) => [+b, ...v]);
+  const pianoBars = (b0, b1) => rowsOf(b0, b1).flatMap(([b, bs, ch]) => [{ m: bs, s: barT(b), d: 2 * BEAT, v: 0.42 }, ...ch.map((m) => ({ m, s: barT(b, 2), d: BEAT, v: 0.3 }))]);
+  const cellos = (b0, b1) => rowsOf(b0, b1).map(([b, bs]) => ({ i: 'vc', m: bs + 12, s: barT(b), d: 4 * BEAT, v: 0.55 }));
+  const altos = (b0, b1) => rowsOf(b0, b1).flatMap(([b, , ch]) => ch.map((m) => ({ i: 'va', m, s: barT(b), d: 4 * BEAT, v: 0.42 })));
+  const horn = (b0, b1) => rowsOf(b0, b1).map(([b, , ch], k) => ({ i: 'hn', m: ch[1], s: barT(b), d: 4 * BEAT, v: 0.35 + k * 0.07 }));
+  /** Mesures 9 à 12 en trois perspectives : piano seul, musique de chambre, ensemble avec cor. */
+  const PERSP = {
+    piano: () => [...theme(9, 12), ...pianoBars(9, 12)],
+    chambre: () => [...theme(9, 12), ...pianoBars(9, 12), ...cellos(9, 12), ...altos(9, 12)],
+    ensemble: () => [...theme(9, 12, 0.7).map((n) => ({ ...n, i: 'vl' })), ...pianoBars(9, 12), ...cellos(9, 12), ...altos(9, 12), ...horn(9, 12)],
+  };
+  /** Un rôle par pupitre (guide, § 7). */
+  const ROLES = { 'Thème': 'Violons', 'Basse': 'Violoncelles', 'Voix intérieures': 'Altos', 'Soutien': 'Cor' };
+  // un arpège naïf qui passe sous la réplique de 00:26 (mesures 7 et 8)
+  const ARP = [55, 62, 69, 70, 69, 62, 55, 62, 48, 55, 65, 67, 65, 55, 48, 55].map((m, k) => ({ m, s: barT(7) + (k * BEAT) / 2, d: BEAT / 2, v: 0.45 }));
+  const DELIV = [
+    ['WAV 48 kHz / 24 bits, à confirmer avec la postproduction', true],
+    ['Tous les stems démarrent au même point et ont la même durée', true],
+    ['La réverbe complète est copiée dans chaque stem', false],
+    ['Le niveau visé dépend de la spécification du projet', true],
+    ['On coupe les queues pour gagner du temps', false],
+  ];
+  const monitor = () => (SS.audio && SS.audio.monitorState ? SS.audio.monitorState() : {});
+
   /* ---------- l'écran (image simulée) ---------- */
   function screen() {
     const d = document.createElement('div');
@@ -257,6 +290,7 @@ SS.tutorial = (() => {
   /* ---------- les leçons ----------
    * Étape : say (consigne, HTML), spot (sélecteur ou fonction → élément de l'assistant), listen ([{ id, label, play }]),
    * quiz ({ opts, ans, no: { option: message } }) ou ask ({ label, unit, ans, hint }), check (() → true | message | null),
+   * multi ({ opts: [[texte, juste]], no(index) }, cases à cocher puis Valider), act ({ label, run }, un bouton du coach),
    * ok (message quand c'est réussi, ou (film) → message), media (() → élément affiché dans le coach). */
   const LESSONS = [
     {
@@ -505,6 +539,126 @@ SS.tutorial = (() => {
         },
       ],
     },
+    {
+      id: 'orch',
+      title: 'Orchestrer',
+      color: 'var(--c-green)',
+      sum: 'Une mélodie, trois perspectives, un rôle par pupitre.',
+      steps: [
+        {
+          say: 'Le thème reste le même ; le timbre et le registre changent <b>sa perspective</b>. Écoute les mesures 9 à 12 en trois versions.',
+          listen: [
+            { id: 'o-1', label: '▶ Piano seul', play: () => ({ notes: PERSP.piano(), from: barT(9) - 0.2 }) },
+            { id: 'o-2', label: '▶ Musique de chambre', play: () => ({ notes: PERSP.chambre(), from: barT(9) - 0.2 }) },
+            { id: 'o-3', label: '▶ Ensemble avec cor', play: () => ({ notes: PERSP.ensemble(), from: barT(9) - 0.2 }) },
+          ],
+          check: () => (['o-1', 'o-2', 'o-3'].every((k) => mem.heard && mem.heard[k]) ? true : null),
+          ok: 'Seul, le thème est intime. En chambre, il est partagé. En ensemble, il devient un événement.',
+        },
+        {
+          say: 'Donne <b>un rôle à chaque pupitre</b> : chaque voix doit rester lisible.',
+          roles: true,
+          check: () => {
+            const a = mem.roles || {};
+            const ks = Object.keys(ROLES);
+            if (ks.some((k) => !a[k])) return null;
+            if (new Set(ks.map((k) => a[k])).size < ks.length) return 'Deux rôles sur le même pupitre : on ne les distinguerait plus.';
+            const bad = ks.find((k) => a[k] !== ROLES[k]);
+            return !bad ? true : { 'Thème': 'Le thème qui s’ouvre vers l’aigu va aux violons.', 'Basse': 'La basse chantée va au grave : les violoncelles.', 'Voix intérieures': 'Le médium des accords : les altos.', 'Soutien': 'Le cor, dans le médium, soutient sans couvrir.' }[bad];
+          },
+          ok: 'Réflexe du guide : écoute les voix deux par deux avant d’ajouter la suivante.',
+        },
+        {
+          say: 'Le couloir est filmé de près, deux personnes dans le noir. Dans <b>05 Orchestre</b>, choisis la couleur <b>Intime</b>.',
+          spot: '#bfmEns [data-ens="intime"]',
+          check: (f) => (!f.orchestre ? 'Ajoute d’abord l’orchestre à l’étape Instruments.' : f.orchestre === 'intime' ? true : null),
+          ok: 'Violon solo, violoncelles et harpe : une pièce de chambre. La densité suit toujours l’énergie de chaque passage.',
+        },
+        {
+          say: 'Les cuivres se <b>réservent</b>. Avec la couleur Épique, quand les trompettes jouent-elles ?',
+          quiz: { opts: ['Dès la première mesure', 'Sur les passages d’énergie 4 ou 5', 'Seulement à la fin'], ans: 1, no: { 0: 'Entrés trop tôt, ils n’ont plus rien à révéler.', 2: 'La fin, c’est le regard : elle appelle le calme.' } },
+          ok: 'Regarde la colonne Densité : seul un passage très énergique joue tout l’effectif.',
+        },
+      ],
+    },
+    {
+      id: 'mix',
+      title: 'Mixer à l’image',
+      color: 'var(--c-pink)',
+      sum: 'Laisser passer les mots, vérifier en mono et bas.',
+      steps: [
+        {
+          say: 'La réplique tombe à 00:26. Écoute les deux versions avec l’image. Quel est le <b>premier geste</b> pour que les mots passent ?',
+          media: 'screen',
+          listen: [
+            { id: 'x-1', label: '▶ Avec l’arpège', play: (scr) => ({ notes: [...theme(6, 6), ...pianoBars(6, 8), ...ARP], fx: SCENE_FX, from: 23, to: 31, onTick: scr.at }) },
+            { id: 'x-2', label: '▶ Écrite pour la réplique', play: (scr) => ({ notes: [...theme(6, 6), ...pianoBars(6, 8)], fx: SCENE_FX, from: 23, to: 31, onTick: scr.at }) },
+          ],
+          quiz: { opts: ['Baisser toute la musique de 6 dB', 'Retirer les notes sous la phrase', 'Ajouter de la réverbe'], ans: 1, no: { 0: 'La musique s’éteint partout pour un seul moment : on perd l’attente.', 2: 'La réverbe allonge les notes : elle remplit encore plus l’espace des mots.' } },
+          ok: 'Écrire moins avant de toucher au niveau. Le creux de volume vient en complément.',
+        },
+        {
+          say: 'Dans le tableau des repères, coche <b>Dialogue</b> sur le passage de la réplique (00:26).',
+          spot: () => {
+            const r = replica(film());
+            return r ? $(`.bfm-cues tbody tr:nth-child(${r.index + 1}) .bfm-dlg`) : null;
+          },
+          check: (f) => {
+            const r = replica(f);
+            return !r ? 'Il faut d’abord le repère de 00:26 (leçon 6).' : r.dialogue ? true : null;
+          },
+          ok: 'La musique s’efface sous les mots : −4 dB, un cran d’énergie en moins, sans harpe ni percussions.',
+        },
+        {
+          say: 'Écoute en <b>Mono</b>, puis à <b>Faible volume</b> : ce qui disparaît là disparaîtra à la télévision. Coupe-les ensuite.',
+          spot: '.bfm-mon',
+          check: () => {
+            const m = monitor();
+            mem.mon = mem.mon || {};
+            if (m.mono) mem.mon.mono = true;
+            if (m.low) mem.mon.low = true;
+            if (!(mem.mon.mono && mem.mon.low)) return null;
+            return m.mono || m.low ? 'Coupe Mono et Faible volume pour revenir à l’écoute normale.' : true;
+          },
+          ok: 'Ces deux écoutes ne changent ni la chanson ni les exports.',
+        },
+        {
+          say: 'L’impact de 00:42 s’entend mal. Quel est le <b>premier geste</b> ?',
+          quiz: { opts: ['Monter la timbale de 6 dB', 'Créer un vide et alléger le grave juste avant', 'Compresser tout le mix'], ans: 1, no: { 0: 'Ça traite le symptôme. Le guide commence par l’écriture.', 2: 'La compression écrase justement l’écart qui fait l’impact.' } },
+          ok: 'Le vide avant l’impact le rend plus fort que n’importe quel fader. L’assistant laisse déjà un temps de silence avant une synchro forte.',
+        },
+      ],
+    },
+    {
+      id: 'deliv',
+      title: 'Livrer',
+      color: 'var(--c-muted)',
+      sum: 'Mix, stems, queues et niveau.',
+      steps: [
+        {
+          say: 'Avant d’envoyer, vérifie ta livraison. <b>Coche les affirmations justes</b>, puis valide.',
+          multi: {
+            opts: DELIV,
+            no: (k) => (DELIV[k][1] ? `Il en manque une : « ${DELIV[k][0]} ».` : `« ${DELIV[k][0]} » : non. ${k === 2 ? 'Additionnés, les stems doubleraient la réverbe.' : 'Les queues font partie de la musique.'}`),
+          },
+          ok: 'Une livraison propre se remonte sans surprise au montage.',
+        },
+        {
+          say: 'Comment <b>vérifier</b> ta livraison avant de l’envoyer ?',
+          quiz: { opts: ['Réécouter le mix une dernière fois', 'Réimporter mix et stems depuis le même repère et comparer', 'Regarder les vumètres'], ans: 1, no: { 0: 'Le mix seul ne dit rien des stems.', 2: 'Les vumètres ne voient ni un décalage ni une réverbe doublée.' } },
+          ok: 'La somme des stems doit sonner comme le mix complet, au même instant.',
+        },
+        {
+          say: 'Dans StepSeq, on exporte depuis la Grille : menu, <b>Exporter…</b>. Le coach règle l’export pour toi : <b>WAV 48 kHz / 24 bits</b>, <b>stems par famille</b>.',
+          act: { label: 'Régler l’export', run: () => SS.audioExport && SS.audioExport.prefer({ stems: 'family', sampleRate: 48000, bits: 24, master: true }) },
+          check: () => {
+            const o = SS.audioExport && SS.audioExport.prefs ? SS.audioExport.prefs() : {};
+            return o.stems === 'family' && o.sampleRate === 48000 && o.bits === 24 ? true : null;
+          },
+          ok: 'C’est réglé : un fichier par famille (cordes, bois, cuivres, thème, piano, percussions), chacun avec sa réverbe, tous alignés.',
+        },
+      ],
+    },
   ];
 
   /* ---------- le coach ---------- */
@@ -529,6 +683,11 @@ SS.tutorial = (() => {
       if (a == null) return null;
       if (a !== sp.quiz.ans) return typeof sp.quiz.no === 'string' ? sp.quiz.no : sp.quiz.no[a] || 'Pas tout à fait.';
       if (!sp.check) return true;
+    }
+    if (sp.multi) {
+      if (!a || !a.v) return null;
+      const bad = sp.multi.opts.findIndex(([, good], k) => good !== a.sel.includes(k));
+      return bad < 0 ? true : sp.multi.no(bad);
     }
     if (sp.ask) {
       if (a == null || a === '') return null;
@@ -630,6 +789,27 @@ SS.tutorial = (() => {
       box.append(el('div', { class: 'tut-quiz', role: 'radiogroup' }, ...sp.quiz.opts.map((o, k) =>
         el('button', { type: 'button', role: 'radio', 'aria-checked': String(a === k), class: 'chip' + (a === k ? (k === sp.quiz.ans ? ' good' : ' bad') : ''), onclick: () => answer(k) }, o))));
     }
+    if (sp.multi) {
+      const a = mem.ans[stepKey()] || { sel: [], v: false };
+      const tick = (k) => {
+        const sel = a.sel.includes(k) ? a.sel.filter((x) => x !== k) : [...a.sel, k];
+        mem.ans[stepKey()] = { sel, v: false };
+        save();
+        render();
+      };
+      box.append(el('div', { class: 'tut-multi', role: 'group' }, ...sp.multi.opts.map(([t], k) =>
+        el('button', { type: 'button', role: 'checkbox', 'aria-checked': String(a.sel.includes(k)), class: 'chip' + (a.sel.includes(k) ? ' active' : ''), onclick: () => tick(k) }, t))),
+      el('button', { type: 'button', class: 'btn btn-small tut-check', onclick: () => ((mem.ans[stepKey()] = { sel: a.sel, v: true }), save(), ping()) }, 'Valider'));
+    }
+    if (sp.roles) {
+      mem.roles = mem.roles || {};
+      box.append(el('div', { class: 'tut-roles' }, ...Object.keys(ROLES).map((r) => {
+        const sel = el('select', { 'aria-label': r }, el('option', { value: '' }, '—'), ...['Violons', 'Altos', 'Violoncelles', 'Cor'].map((x) => el('option', { value: x, selected: mem.roles[r] === x }, x)));
+        sel.addEventListener('change', () => ((mem.roles[r] = sel.value), save(), ping()));
+        return el('label', {}, el('span', {}, r), sel);
+      })));
+    }
+    if (sp.act) box.append(el('button', { type: 'button', class: 'btn btn-accent tut-act', onclick: () => (sp.act.run(), ping()) }, sp.act.label));
     if (sp.ask) {
       const inp = el('input', { type: 'text', inputmode: 'decimal', class: 'tut-num', value: mem.ans[stepKey()] || '', 'aria-label': sp.ask.unit });
       inp.addEventListener('input', () => {

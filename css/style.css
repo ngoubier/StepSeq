@@ -5749,6 +5749,13 @@ body.wizard-mode #bandDialog.band-dialog.tut-on { flex-direction: row; }
 .tut-quiz .chip.bad { border-color: var(--c-red); background: rgba(255, 90, 90, .14); color: var(--c-red-soft); }
 .tut-play { background: var(--c-teal-deep); border-color: var(--c-teal-deep); color: #fff; }
 .tut-play.on { background: var(--c-red-deep); border-color: var(--c-red-deep); }
+.tut-multi { display: flex; flex-direction: column; gap: 5px; }
+.tut-multi .chip { text-align: left; white-space: normal; border-radius: 8px; }
+.tut-multi .chip::before { content: '☐ '; }
+.tut-multi .chip.active::before { content: '☑ '; }
+.tut-check, .tut-act { align-self: flex-start; }
+.tut-roles { display: grid; gap: 5px; }
+.tut-roles label { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px; font-size: var(--fs-sm); }
 .tut-ask { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .tut-num { width: 72px; font: inherit; font-size: var(--fs-lg); text-align: center; color: var(--bw-text); background: var(--bw-bg); border: 1px solid var(--bw-line); border-radius: var(--bw-r-ctl); padding: 5px; }
 .tut-fb { display: none; padding: 8px 10px; border-radius: 8px; line-height: 1.45; font-size: var(--fs-md); }

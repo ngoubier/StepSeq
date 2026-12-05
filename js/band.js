@@ -13902,6 +13902,7 @@ SS.band = (() => {
       const tm = FM().timing(f);
       const sp = spec();
       const last = tm.sections.length - 1;
+      const orchMu = musicians().find((m) => m.orch);
       return {
         modele: filmTpl() ? preset().id : null,
         titre: f.title || '',
@@ -13926,6 +13927,7 @@ SS.band = (() => {
         motif: f.motif
           ? { contour: f.motif.cont, intervalle: f.motif.intv, rythme: f.motif.rhy, notes: f.motif.n, choix: f.motif.pick || 0, phrase: f.motif.ph || 'qr', hauteurs: FM().motifOf(f).map((n) => SS.noteName(n.m)), midi: FM().motifOf(f).map((n) => n.m) }
           : null,
+        orchestre: orchMu ? ensOf(musState()[orchMu.id]).id : null,
         emotions: FM().EMOS.map((x) => x.k),
         traitements: Object.keys(FM().TREATMENTS),
         harmonies: FM().HARMONY.map((x) => x.k),
