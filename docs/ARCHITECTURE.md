@@ -254,6 +254,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/bandorch.js` | `SS.bandOrch` | étape Orchestration : densité, jeux de cordes, une ligne par pupitre (sorti de `band.js`) |
 | `js/bandhorns.js` | `SS.bandHorns` | étape Cuivres : jeu de la section par scène, une ligne par musicien (sorti de `band.js`) |
 | `js/bandclaude.js` | `SS.bandClaude` | pont pour Claude de l'assistant (`SS.band.claude`, lu par `js/claude-tools.js`) (sorti de `band.js`) |
+| `js/bandchords.js` | `SS.bandChords` | étape Accords : grille de la scène, palette Simple ou Avancé, « Harmoniser la mélodie » (sorti de `band.js`) |
+| `js/bandkeychange.js` | `SS.bandKeyChange` | fenêtre « Changement » : tonalité ou mode d'une scène à l'autre (sorti de `band.js`) |
 | `js/coveraudio.js` | `SS.coverAudio` | porte « Reprendre » : « ♪ Depuis un MP3… », décodage, jauge, lecteur, accords douteux |
 | `js/bandmixstep.js` | `SS.bandMixStep` | écran de l'étape Mix (sorti de `band.js`) |
 | `js/wizmix.js` | `SS.wizMix` | pur : modèle du mix de l'étape Mix |
@@ -361,5 +363,5 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 - **Un seul fil audio** : un module éteint se débranche (`tests/e2e/node-leak.js`) ; la jauge CALCUL montre la charge.
 - **Empreinte des mélodies** : `SIG` de `tests/melody-section.test.js` fige les 40 inspirations d'origine.
 - **Tests sous Node** : `globalThis.window = globalThis`, puis `require` des fichiers dans l'ordre des pages.
-- **`js/band.js`** (≈ 9 500 lignes ; les étapes des musiciens sont dans `js/band<musicien>.js`, le pont pour Claude dans `js/bandclaude.js`) : pour en sortir un bloc, modèle `js/bandfilm.js` (`SS.bandFilm(ctx)`), puis
+- **`js/band.js`** (≈ 8 700 lignes ; les étapes des musiciens sont dans `js/band<musicien>.js`, l'étape Accords dans `js/bandchords.js`, le pont pour Claude dans `js/bandclaude.js`) : pour en sortir un bloc, modèle `js/bandfilm.js` (`SS.bandFilm(ctx)`), puis
   `eslint` règle `no-undef` pour vérifier qu'aucune variable ne manque.
