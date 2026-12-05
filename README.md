@@ -1520,6 +1520,10 @@ Grille, rangées dans une scène « Looper 1 » où les autres pistes se taisent
 cette scène à l'arrangement. Rouvrir le Looper depuis cette scène reprend ses couches ; fermé sans couche, la scène
 disparaît. Outil Claude : `looper`.
 
+Sur le téléphone, le bouton **Looper** de l'accueil ouvre la même fenêtre en plein écran (`js/phonelooper.js`), sur une
+chanson à part : **✓ Garder** la range dans **Mes chansons** (scène du Looper répétée sur 8 mesures environ), où
+**Modifier** la rouvre dans le Looper. La lecture passe par le moteur complet, en direct.
+
 ### Console Live : jouer les réglages pendant la lecture
 
 Le bouton **Live** de la barre du haut (écran des pistes) ouvre un bandeau en bas de l'écran : une tranche par piste,

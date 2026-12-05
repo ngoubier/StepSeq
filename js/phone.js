@@ -6,7 +6,8 @@
  *               refaire, après un avertissement : son mix est refait), Renommer, Exporter (⇪ : audio .wav, MIDI ou
  *               fichier .stepseq.json pour l'ordinateur ; Où : Téléphone (partage, sinon téléchargement) | Drive
  *               (dossier StepSeq de Google Drive, js/gdrive.js)), Supprimer (après confirmation) ; « Ouvrir depuis
- *               Drive » range une chanson du Drive dans « Mes chansons » ; un nuage dit ce qui est à jour sur Drive
+ *               Drive » range une chanson du Drive dans « Mes chansons » ; un nuage dit ce qui est à jour sur Drive ;
+ *               « Looper » ouvre le Looper (js/phonelooper.js), et Modifier rouvre là une chanson faite au Looper
  *   #tempo      tempo (− / ＋, curseur, « Taper ») et tonalité (12 notes, Majeur | Mineur)
  *   #musiciens  Batterie, Basse, Clavier : présents ou non, et leur son
  *   #scenes     les scènes dans l'ordre (ajouter, monter, retirer)
@@ -121,7 +122,7 @@
       }).join('')
       : '<div class="ph-empty">Aucune chanson</div>';
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
-    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button>${drive}<div class="ph-lbl">Mes chansons</div>${list}`;
+    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button>${drive}<div class="ph-lbl">Mes chansons</div>${list}`;
   }
 
   /* ---------- Google Drive (js/gdrive.js) ---------- */
@@ -3076,7 +3077,7 @@
     if (!s) return '';
     const on = play && play.id === s.id;
     const b = (act, ic, label, { cls = '', off = false } = {}) => `<button class="ph-act ${cls}" data-act="${act}" data-id="${esc(s.id)}"${off ? ' disabled' : ''}><b>${ic}</b>${label}</button>`;
-    return `<div class="ph-acts ph-songacts">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${b('edit', '✎', 'Modifier', { off: !s.edit })}${b('songren', 'Aa', 'Renommer')}${b('send', '⇪', 'Exporter')}${b('del', '🗑', 'Supprimer', { cls: 'del' })}</div>`;
+    return `<div class="ph-acts ph-songacts">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${b('edit', '✎', 'Modifier', { off: !s.edit && !s.looper })}${b('songren', 'Aa', 'Renommer')}${b('send', '⇪', 'Exporter')}${b('del', '🗑', 'Supprimer', { cls: 'del' })}</div>`;
   }
 
   /* ---------- Mes chansons ---------- */
@@ -3084,8 +3085,10 @@
     try {
       const list = await SS.store.list();
       S.songs = await Promise.all(list.filter((s) => !S.delPending || s.id !== S.delPending.id).map(async (s) => {
-        const edit = await recipeOf(s.id);
-        return { ...s, edit, phone: edit && edit.phone ? edit.recipe : null };
+        const proj = await projectOf(s.id);
+        const looper = !!(proj && SS.phoneLooper && SS.phoneLooper.isLooper(proj)); // chanson du Looper : Modifier la rouvre là
+        const edit = proj && !looper ? recipeOf(proj) : null;
+        return { ...s, edit, looper, phone: edit && edit.phone ? edit.recipe : null };
       }));
     } catch (e) {
       S.songs = [];
@@ -3096,13 +3099,21 @@
     }
   }
   /** Recette d'une chanson pour la modifier ici ({ recipe, phone }), null si le téléphone ne sait pas la refaire. */
-  async function recipeOf(id) {
+  async function projectOf(id) {
     try {
-      return P.fromProject(JSON.parse(await SS.store.get(id)));
+      return JSON.parse(await SS.store.get(id));
     } catch (e) {
       return null;
     }
   }
+  function recipeOf(proj) {
+    try {
+      return P.fromProject(proj);
+    } catch (e) {
+      return null;
+    }
+  }
+
 
   /** Avertissement avant de modifier une chanson faite sur l'ordinateur : ce qui est gardé, ce qui est refait. */
   function editSheet(s) {
@@ -3682,6 +3693,43 @@
   const RATE = 24000; // fréquence du rendu de l'écoute : moitié moins de calcul qu'à 48 kHz (aigus jusqu'à 12 kHz)
   let pl = null;
   const player = () => pl || (pl = SS.phonePlayer.create());
+  /* ---------- Looper (js/phonelooper.js) ---------- */
+  /** Ouvre le Looper : une nouvelle chanson (id null) ou une chanson du Looper de « Mes chansons ». */
+  async function openLooper(id) {
+    stopPlay();
+    let project = null;
+    if (id) {
+      project = await projectOf(id);
+      if (!project) return toast('Chanson introuvable');
+    }
+    const used = new Set(S.songs.map((x) => x.title));
+    let n = 1;
+    while (used.has('Looper ' + n)) n++;
+    history.pushState(null, '', '#looper');
+    SS.phoneLooper.open({
+      project,
+      title: 'Looper ' + n,
+      onClose: (saved) => {
+        if (location.hash === '#looper') history.back();
+        if (saved) S.sel = saved;
+        loadSongs();
+      },
+    });
+  }
+  // bulles du Looper : dans sa fenêtre (une fenêtre modale passe au-dessus du reste de la page)
+  if (SS.phoneLooper) {
+    SS.phoneLooper.toast = (msg) => {
+      toast(msg);
+      const dlg = document.querySelector('.lp-dialog[open]');
+      const el = document.querySelector('.ph-toast');
+      if (dlg && el) dlg.append(el);
+    };
+  }
+  // Retour du téléphone : ferme le Looper
+  window.addEventListener('popstate', () => {
+    if (SS.phoneLooper && SS.phoneLooper.isOpen() && location.hash !== '#looper') SS.phoneLooper.close();
+  });
+
   function stopPlay() {
     S.rec = false;
     S.counting = false;
@@ -3842,9 +3890,11 @@
       histReset();
       return go('style');
     }
+    if (act === 'looper') return openLooper(null);
     if (act === 'edit' || act === 'editok') {
       const s = S.songs.find((x) => x.id === b.dataset.id);
       closeSheet();
+      if (s && s.looper) return openLooper(s.id);
       if (!s || !s.edit) return;
       if (!s.edit.phone && act === 'edit') return editSheet(s); // chanson de l'ordinateur : on prévient une fois
       S.recipe = JSON.parse(JSON.stringify(s.edit.recipe));

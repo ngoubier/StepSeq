@@ -10,7 +10,9 @@
  * La scène du Looper (« Looper 1 ») est une vraie scène : « → Chanson » l'ajoute à l'arrangement.
  *
  * SS.looperPanel.init({ project, changed, play, stop, switchScene, setBarsQuiet, removeTracks, renderAll })
- * SS.looperPanel.open() ; isOpen() ; state() (pour Claude, js/claude-tools.js).
+ *   options du téléphone (js/phonelooper.js) : toast(msg, ms), songLabel (texte du bouton « → Chanson »),
+ *   songToast(scène) (message après ce bouton), onClose() (fenêtre fermée).
+ * SS.looperPanel.open() ; close() ; isOpen() ; state() (pour Claude, js/claude-tools.js).
  */
 window.SS = window.SS || {};
 
@@ -21,6 +23,7 @@ SS.looperPanel = (() => {
   const $ = (q) => dlg.querySelector(q);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const PREFS = 'stepseq.looper';
+  const toast = (msg, ms) => (app && app.toast ? app.toast(msg, ms) : SS.ui.toast(msg, ms));
   const st = {
     mode: 'idle', // idle | count | rec | play | dub
     src: 'drums',
@@ -176,7 +179,7 @@ SS.looperPanel = (() => {
       sc.looper.layers = sc.looper.layers.filter((l) => l !== c.layer);
       app.renderAll();
       render();
-      SS.ui.toast('Rien de joué : pas de couche gardée.');
+      toast('Rien de joué : pas de couche gardée.');
       return false;
     }
     app.renderAll();
@@ -227,7 +230,7 @@ SS.looperPanel = (() => {
   function clearAll() {
     if (Date.now() - clearAt > 2500) {
       clearAt = Date.now();
-      return SS.ui.toast('Touche encore « Tout effacer » pour retirer toutes les couches.', 2500);
+      return toast('Touche encore « Tout effacer » pour retirer toutes les couches.', 2500);
     }
     stopAll();
     const all = layers().flatMap(layerTracks);
@@ -410,7 +413,7 @@ SS.looperPanel = (() => {
     const drop = (msg) => {
       const sc = scene();
       if (sc && sc.looper) sc.looper.layers = sc.looper.layers.filter((l) => l !== c.layer);
-      if (msg) SS.ui.toast(msg, 4000);
+      if (msg) toast(msg, 4000);
       render();
     };
     let rec;
@@ -455,7 +458,7 @@ SS.looperPanel = (() => {
     try {
       meter.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (e) {
-      SS.ui.toast('Micro indisponible : autorise le micro pour ce site dans le navigateur.', 4000);
+      toast('Micro indisponible : autorise le micro pour ce site dans le navigateur.', 4000);
       return;
     }
     if (!dlg.open || st.src !== 'mic') return meterOff();
@@ -789,13 +792,14 @@ SS.looperPanel = (() => {
     app.changed();
     if (SS.song && SS.song.render) SS.song.render();
     dlg.close();
-    SS.ui.toast(`« ${sc.name} » est dans l’arrangement.`);
+    toast(app.songToast ? app.songToast(sc) : `« ${sc.name} » est dans l’arrangement.`);
   }
   function open() {
     if (!app) return;
-    if (SS.band && SS.band.active && SS.band.active()) return SS.ui.toast('Le Looper s’ouvre depuis la Grille.');
+    if (SS.band && SS.band.active && SS.band.active()) return toast('Le Looper s’ouvre depuis la Grille.');
     if (!dlg) build();
     if (dlg.open) return;
+    $('#lpToSong').textContent = app.songLabel || '→ Chanson';
     app.stop();
     if (SS.live && SS.live.setOn) SS.live.setOn(false);
     st.backTo = null;
@@ -825,11 +829,13 @@ SS.looperPanel = (() => {
     if (SS.midiIn && SS.midiIn.granted() && SS.midiIn.handler() === onMidi) SS.midiIn.start(st.prevMidi || (() => {}));
     dropEmptyScene();
     st.sceneId = null;
+    if (app.onClose) app.onClose();
   }
 
   return {
     init: (a) => (app = a),
     open,
+    close: () => dlg && dlg.open && dlg.close(),
     isOpen: () => !!(dlg && dlg.open),
     press: () => dlg && dlg.open && press(),
     /** État lisible (Claude) : scène, mode, couches. */
