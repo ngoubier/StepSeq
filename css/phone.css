@@ -649,3 +649,35 @@ dialog.lp-dialog::backdrop { background: var(--c-bg-deep); }
 .lp-dialog .lp-big { width: 150px; height: 150px; }
 .lp-dialog .lp-layers { margin-bottom: 8px; }
 .lp-dialog .lp-pad { height: 58px; }
+
+/* ---------- Direct : lancer les scènes en direct (js/phonedirect.js) ---------- */
+.pd-screen { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; background: var(--c-bg); padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+.pd-top { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--c-line); }
+.pd-top .ph-title { flex: 1; }
+.pd-sub { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+.pd-sp { flex: 1; }
+.pd-quant { background: var(--c-panel); color: var(--c-text); border: 1px solid var(--c-line); border-radius: 8px; padding: 6px 8px; font-size: var(--fs-md); }
+.pd-beats { display: inline-flex; gap: 4px; }
+.pd-beats i { width: 10px; height: 10px; border-radius: 50%; background: var(--c-panel-3); }
+.pd-beats i.on { background: var(--c-text); }
+.pd-beats i.one.on { background: var(--c-amber); }
+.pd-pads { flex: 1; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(96px, 150px); gap: 10px; padding: 4px 12px 10px; align-content: start; }
+.pd-pad { position: relative; overflow: hidden; border: 3px solid transparent; border-radius: 14px; background: var(--c); color: var(--c-bg-deep); text-align: left; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; gap: 2px; touch-action: manipulation; min-height: 96px; }
+.pd-pad b { font-size: var(--fs-xl); position: relative; }
+.pd-pad small { font-size: var(--fs-sm); position: relative; opacity: .8; }
+.pd-pad .pd-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: color-mix(in srgb, var(--c-text) 30%, transparent); pointer-events: none; }
+.pd-pad.calc { opacity: .5; }
+.pd-pad.playing { border-color: var(--c-text); box-shadow: 0 0 18px color-mix(in srgb, var(--c-text) 30%, transparent); }
+.pd-pad.queued { animation: pd-blink .5s steps(2) infinite; }
+@keyframes pd-blink { 50% { border-color: var(--c-text); } }
+.pd-stop { background: none; border: 2px dashed var(--c-line-strong); color: var(--c-text-2); font-size: var(--fs-xl); align-items: center; }
+.pd-stop.queued { animation: pd-blink-red .5s steps(2) infinite; }
+@keyframes pd-blink-red { 50% { border-color: var(--c-red); color: var(--c-red); } }
+.pd-order { display: flex; gap: 2px; margin: 0 12px 8px; padding: 3px; min-height: 28px; background: var(--c-panel); border-radius: 8px; overflow: hidden; }
+.pd-o { min-width: 22px; height: 22px; border-radius: 4px; background: var(--c); color: var(--c-bg-deep); font-size: var(--fs-xs); padding: 0 5px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.pd-empty { color: var(--c-muted); font-size: var(--fs-xs); padding: 0 6px; }
+.pd-foot { display: flex; gap: 10px; padding: 10px 12px 14px; border-top: 1px solid var(--c-line); }
+.pd-foot .ph-more { flex: 1; }
+.pd-foot .ph-next { flex: 2; }
+.ph-row .ph-direct { flex: none; padding: 12px 16px; }
+@media (prefers-reduced-motion: reduce) { .pd-pad.queued, .pd-stop.queued { animation: none; border-color: var(--c-text); } }

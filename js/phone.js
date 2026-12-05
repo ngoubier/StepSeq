@@ -3036,7 +3036,7 @@
       // sans musicien (Chanson vide) : la chanson s'enregistre telle quelle, sans piste
       $('#phFoot').innerHTML = none ? `<button class="ph-next" data-act="create">${S.editId ? 'Mettre à jour la chanson' : 'Créer la chanson vide'}</button>` : '<button class="ph-next" data-act="next">Suivant</button>';
     } else if (v === 'scenes') {
-      $('#phFoot').innerHTML = S.scSel != null && S.scSel < S.recipe.scenes.length ? sceneBar() : `<button class="ph-next" data-act="next"${S.recipe.scenes.length ? '' : ' disabled'}>Suivant</button>`;
+      $('#phFoot').innerHTML = S.scSel != null && S.scSel < S.recipe.scenes.length ? sceneBar() : `<div class="ph-row"><button class="ph-more ph-direct" data-act="direct"${S.recipe.scenes.length ? '' : ' disabled'}>▶ Direct</button><button class="ph-next" data-act="next"${S.recipe.scenes.length ? '' : ' disabled'}>Suivant</button></div>`;
     } else if (v === 'parties') {
       const on = play && play.id === DRAFT;
       $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button><button class="ph-next" data-act="next">Suivant</button></div>${on ? playerMeta() : ''}`;
@@ -3308,6 +3308,7 @@
     if (act === 'tempo' || act === 'tap' || act === 'slider') return { merge: 'tempo' };
     if (act === 'rep') return { merge: 'rep', label: 'Répétitions' };
     if (act === 'scbars') return { merge: 'bars', label: 'Mesures de la scène' };
+    if (act === 'dkeep') return { label: 'Ordre joué en Direct' };
     if (act === 'chlen') return { label: 'Longueur des accords' };
     if (act === 'tenue') return { label: 'Tenue' };
     if (act === 'padkit') return { label: 'Son du pad' };
@@ -3707,6 +3708,41 @@
   const RATE = 24000; // fréquence du rendu de l'écoute : moitié moins de calcul qu'à 48 kHz (aigus jusqu'à 12 kHz)
   let pl = null;
   const player = () => pl || (pl = SS.phonePlayer.create());
+  /* ---------- Direct (js/phonedirect.js) ---------- */
+  /** Lancer les scènes en direct : chaque type de scène est calculé d'avance en boucle, avec la recette de l'ouverture. */
+  function openDirect() {
+    const r = S.recipe;
+    if (!r || !r.scenes.length) return;
+    stopPlay();
+    const snap = JSON.parse(JSON.stringify(r));
+    const mix = JSON.parse(JSON.stringify(S.mix));
+    const first = P.build(snap, { id: 'telephone', title: 'Écoute' });
+    const beats = first ? Math.max(1, Math.round(SS.stepsPerBar(first) / SS.stepsPerBeat(first))) : 4;
+    history.pushState(null, '', '#direct');
+    SS.phoneDirect.open({
+      ctx: player().ctx,
+      beats,
+      scenes: [...new Set(snap.scenes)].map((id) => ({ key: id, label: P.sceneType(id, snap).label, color: P.sceneType(id, snap).color, bars: P.barsOf(id, snap) })),
+      render: (key, signal, onPc) => {
+        const proj = P.listenMix(P.build(snap, { id: 'telephone', title: 'Écoute' }), mix);
+        const sc = proj && proj.scenes.find((x) => x.sec === key);
+        if (!sc) return Promise.resolve(null);
+        proj.playMode = 'song';
+        SS.loadScene(proj, sc.id, { commit: false });
+        return SS.preListen.render(proj, 'scene', 0, { signal, ctx: player().ctx, fed: () => {}, sampleRate: RATE, onProgress: onPc });
+      },
+      onKeep: (order) => {
+        if (!P.setOrder(S.recipe, order)) return;
+        S.scSel = null;
+        sceneChanged();
+        toast('Ordre des scènes remplacé par ce que tu as joué', 'undo', '↶ pour revenir');
+      },
+      onClose: (user) => user && location.hash === '#direct' && history.back(),
+    });
+  }
+  window.addEventListener('popstate', () => {
+    if (SS.phoneDirect.isOpen() && location.hash !== '#direct') SS.phoneDirect.close();
+  });
   /* ---------- Looper (js/phonelooper.js) ---------- */
   /** Ouvre le Looper : une nouvelle chanson (id null) ou une chanson du Looper de « Mes chansons ». */
   async function openLooper(id) {
@@ -4585,6 +4621,7 @@
       return playDraft(b.dataset.sc);
     }
     if (act === 'draft') return play && play.id === DRAFT ? stopPlay() : playDraft(null);
+    if (act === 'direct') return openDirect();
     if (act === 'add') {
       P.addScene(r, b.dataset.id);
       S.scSel = r.scenes.length - 1; // la scène ajoutée est sélectionnée
