@@ -110,6 +110,13 @@ def hit(d, track, step, vel):
     d[track]['steps'][step] = round(min(1, vel), 2)
 
 
+def cut(d, track, end):
+    """Coupure avant le drop : les notes s'arrêtent au pas `end`, celles qui commencent après sont retirées."""
+    d[track]['events'] = [ev for ev in d[track]['events'] if ev['step'] < end]
+    for ev in d[track]['events']:
+        ev['len'] = min(ev['len'], end - ev['step'])
+
+
 def note(d, track, step, length, notes, vel):
     d[track]['events'].append({'step': step, 'len': length, 'notes': notes, 'vel': round(min(1, vel), 2)})
 
@@ -253,8 +260,7 @@ def montee():
     note(d, 'riser', 0, 8 * BAR - 4, [60], 1.0)
     # coupure : le dernier temps est vide (sauf la queue des effets), le drop n'en frappe que plus fort
     for t in ('pad', 'piano'):
-        for ev in d[t]['events']:
-            ev['len'] = min(ev['len'], 8 * BAR - 4 - ev['step'])
+        cut(d, t, 8 * BAR - 4)
     return 'Montée', 8, d
 
 
@@ -312,8 +318,7 @@ def montee_finale():
         hit(d, 'clap', s, 0.4 + 0.5 * (s - 7 * BAR) / BAR)
     note(d, 'riser', 0, 8 * BAR - 4, [60], 1.0)
     for t in ('pad', 'piano', 'choir', 'lead'):
-        for ev in d[t]['events']:
-            ev['len'] = min(ev['len'], 8 * BAR - 4 - ev['step'])
+        cut(d, t, 8 * BAR - 4)
     return 'Montée finale', 8, d
 
 
