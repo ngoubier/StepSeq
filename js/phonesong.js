@@ -180,6 +180,7 @@ SS.phoneSong = (() => {
     const list = sounds(id, r);
     if (kindOf(id) === 'sampler') {
       const o = list[Math.round(+i) || 0];
+      if (o && o.tok !== r.mus[id].tok) delete r.mus[id].cut; // découpe au doigt : propre à un son
       if (o) r.mus[id].tok = o.tok;
       r.mus[id].pick = Math.max(0, list.findIndex((x) => x.tok === r.mus[id].tok));
       return;
@@ -668,7 +669,7 @@ SS.phoneSong = (() => {
 
   /*
    * Sampler (téléphone) : le musicien Sampler de l'assistant (js/samplerband.js) sur une piste Échantillonneur (js/sampler.js).
-   * mus.sampler = { on, pick, tok, mode?: 'tranches', orig?: true } : tok = son de départ (« ch_disco ») ou « user:<clé> »
+   * mus.sampler = { on, pick, tok, mode?: 'tranches', orig?: true, cut?: [s…] (découpe au doigt) } : tok = son de départ (« ch_disco ») ou « user:<clé> »
    * (un son de Mes sons, rangé dans ce navigateur : sur un autre appareil, il manque). La boucle est calée au tempo de la
    * chanson et transposée dans son ton (sauf orig : « Garder l'original ») ; en Tranches, découpée en parts égales.
    * Ses parties sont les jeux de l'assistant (Entière, Filtrée…) ; Pas et Jouer écrivent des notes (edits[scène].sampler.abs) :
@@ -722,8 +723,21 @@ SS.phoneSong = (() => {
     const o = SS.sampler.settingsFor(smpSrc(smpTok(r)), { tempo: r.tempo });
     const k = smpKey(r);
     if (k.played) o.pitch = k.played;
-    if (st.mode === 'tranches') Object.assign(o, { mode: 'tranches', chop: SB().chopFor(o) });
+    if (st.mode === 'tranches') Object.assign(o, st.cut ? { mode: 'tranches', chop: { how: 'doigt' }, slices: st.cut } : { mode: 'tranches', chop: SB().chopFor(o) });
     return SS.sampler.clean(o);
+  }
+  /** Découpe au doigt du mode Tranches : débuts des tranches (s), 0 en tête, 16 au plus ; null si invalide. */
+  function cleanCut(x) {
+    if (!Array.isArray(x)) return null;
+    const sl = [...new Set(x.filter((t) => Number.isFinite(t) && t >= 0 && t < 600).map((t) => Math.round(t * 10000) / 10000))].sort((a, b) => a - b).slice(0, 16);
+    return sl.length > 1 ? sl : null;
+  }
+  /** Garde (ou oublie, list null) la découpe au doigt du Sampler. */
+  function setSmpCut(r, list) {
+    if (!r.mus.sampler) return;
+    const cut = cleanCut(list);
+    if (cut) r.mus.sampler.cut = cut;
+    else delete r.mus.sampler.cut;
   }
   /** Mode du Sampler : 'boucle' ou 'tranches'. */
   const smpMode = (r) => (r.mus.sampler && r.mus.sampler.mode === 'tranches' ? 'tranches' : 'boucle');
@@ -741,7 +755,10 @@ SS.phoneSong = (() => {
     else delete r.mus.sampler.orig;
   }
   /** Nombre de tranches (pads) du mode Tranches. */
-  const smpSlices = (r) => (smpSettings(r).chop || {}).n || 16;
+  const smpSlices = (r) => {
+    const o = smpSettings(r);
+    return o.chop && o.chop.how === 'doigt' ? o.slices.length : (o.chop || {}).n || 16;
+  };
   /** Piste du Sampler (options de SS.newTrack). */
   function samplerOpts(r, id, sty, p) {
     return [{ type: 'instrument', family: 'sampler', instrument: 'boucle', category: 'mono', name: ownName(r, id) || 'Sampler', color: B().ROLES.sampler.color, band: { style: sty.band, preset: p.id, musician: bandMuOf(id, r), key: 'sampler' }, levelKey: null, keep: { sampler: smpSettings(r) } }];
@@ -787,6 +804,8 @@ SS.phoneSong = (() => {
         // le son par son nom, même absent de cet appareil (un son de Mes sons)
         const tok = typeof x.tok === 'string' && SMP_TOK.test(x.tok) ? x.tok : null;
         mus[id] = { on: x.on === true, pick: Math.max(0, tok ? pickOfTok(id, { style, mus: { sampler: { tok } } }, tok) : 0), ...(tok ? { tok } : {}), ...(x.mode === 'tranches' ? { mode: 'tranches' } : {}), ...(x.orig === true ? { orig: true } : {}) };
+        const cut = cleanCut(x.cut);
+        if (cut) mus[id].cut = cut;
         const nm = cleanName(x.name);
         if (nm && nm !== playerLabel(id)) mus[id].name = nm;
         return;
@@ -2071,5 +2090,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, setSmpOrig, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, varyPlayers, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, varyPlayers, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

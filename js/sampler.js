@@ -44,7 +44,10 @@ SS.sampler = (() => {
     { id: 'attaques', label: 'Aux attaques' },
     { id: 'egales', label: 'Parts égales' },
     { id: 'temps', label: 'Au temps' },
+    { id: 'doigt', label: 'Au doigt' },
   ];
+  const TAP_MAX = 16; // Au doigt : une banque de pads
+  const TAP_SNAPS = [0, 16, 8]; // Au doigt : libre (recalé sur l'attaque proche), 1/16, 1/8
   const FADE = 0.004; // fondu des tranches (s)
   const ROOT_MIN = 12, ROOT_MAX = 108; // note d'origine du mode Instrument (Do0 … Do8)
   const RELEASE = 0.12; // relâchement d'une note tenue du mode Instrument (s)
@@ -191,6 +194,7 @@ SS.sampler = (() => {
       if (ch.how === 'attaques') o.chop.seuil = Number.isFinite(ch.seuil) ? clamp(Math.round(ch.seuil * 100) / 100, 0, 1) : 0.5;
       if (ch.how === 'egales') o.chop.n = [4, 8, 16, 32].includes(ch.n) ? ch.n : 16;
       if (ch.how === 'temps') o.chop.div = [4, 8, 16].includes(ch.div) ? ch.div : 8;
+      if (ch.how === 'doigt' && TAP_SNAPS.includes(ch.snap) && ch.snap) o.chop.snap = ch.snap;
     }
     if (Array.isArray(r.slices)) {
       const sl = r.slices.filter((x) => Number.isFinite(x) && x >= 0).map((x) => Math.round(x * 10000) / 10000);
@@ -404,9 +408,52 @@ SS.sampler = (() => {
   function chopTimes(chop, { dur, bars = 1, beats = 4, data = null, sr = 44100 } = {}) {
     const c = chop || { how: 'egales', n: 16 };
     if (c.how === 'attaques' && data) return detectOnsets(data, sr, c.seuil ?? 0.5);
+    if (c.how === 'doigt') return [0]; // les traits posés au doigt sont dans slices
     const n = c.how === 'temps' ? Math.min(MAX_PADS, Math.round((bars * beats * (c.div || 8)) / 4)) : c.n || 16;
     return Array.from({ length: n }, (_, i) => Math.round(((i * dur) / n) * 10000) / 10000);
   }
+  /* ---------- découpe Au doigt (pure) ---------- */
+  const r4 = (x) => Math.round(x * 10000) / 10000;
+  /** Ajoute ou ôte un trait sans doublon (2 cl d'écart au moins), trié, 16 au plus. */
+  function tidySlices(list, dur) {
+    const out = [];
+    list
+      .filter((x) => Number.isFinite(x) && x >= 0 && x < dur)
+      .map(r4)
+      .sort((a, b) => a - b)
+      .forEach((x) => (!out.length || x - out[out.length - 1] >= 0.02) && out.push(x));
+    return out.slice(0, TAP_MAX);
+  }
+  /**
+   * Recale un temps tapé (s) : sur la grille (snap 16 ou 8 : double croche, croche) d'une boucle de `bars` mesures,
+   * ou, libre, sur l'attaque la plus proche (onsets) à `tol` près. Un temps tout au bout du son revient au début.
+   */
+  function snapTap(t, { dur, snap = 0, onsets = null, bars = 1, beats = 4, tol = 0.03 } = {}) {
+    let v = Math.max(0, Math.min(dur, t));
+    if (snap) {
+      const n = Math.max(1, Math.round((bars * beats * snap) / 4));
+      v = (Math.round((v / dur) * n) / n) * dur;
+    } else if (onsets && onsets.length) {
+      const near = onsets.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+      if (Math.abs(near - v) <= tol) v = near;
+    }
+    return dur - v < 0.02 ? 0 : r4(v);
+  }
+  /** Ajoute le trait tapé au temps t (s) : nouvelle liste (inchangée si déjà 16 traits ou trait trop proche). */
+  function tapSlice(slices, t, o) {
+    const sl = slices && slices.length ? slices : [0];
+    if (sl.length >= TAP_MAX) return sl.slice();
+    return tidySlices([...sl, snapTap(t, o)], o.dur);
+  }
+  /** Déplace le trait i au temps t (s), ou l'ôte (t null) ; le premier trait reste au début s'il est seul. */
+  function moveSlice(slices, i, t, dur) {
+    const sl = slices.slice();
+    if (t == null) sl.splice(i, 1);
+    else sl[i] = t;
+    const out = tidySlices(sl, dur);
+    return out.length ? out : [0];
+  }
+
   /** Tranche i : { start, end } (s), d'après les débuts et la durée du son. */
   const sliceSpan = (slices, i, dur) => ({ start: slices[i], end: i + 1 < slices.length ? slices[i + 1] : dur });
   /**
@@ -1245,5 +1292,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
+  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, TAP_MAX, TAP_SNAPS, snapTap, tapSlice, moveSlice, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
 })();
