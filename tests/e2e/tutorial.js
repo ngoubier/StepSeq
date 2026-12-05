@@ -1,10 +1,11 @@
 /*
- * Mode tutoriel « Musique de film » (js/tutorial.js) : le coach, la scène d'exercice et les leçons 1 à 9.
+ * Mode tutoriel « Musique de film » (js/tutorial.js) : le coach, la scène d'exercice, les leçons 1 à 9 et le projet guidé.
  *   node tests/e2e/tutorial.js [dossier-captures]
  * 🎓 Tutoriel sur la carte de scène → parcours ; la scène d'exercice ; une question fausse puis juste ; les gestes dans
  * l'assistant (émotion, entrée, fin, repère à 42 s, synchro, tempo 80 ; thème, sixte, mode opposé ; pédale ;
  * repère à 26 s placé avant un autre, tension et énergie ; couleur Intime, Dialogue, Mono et Faible volume) réussissent
- * les étapes ; rôles par pupitre, cases de livraison, réglage de l'export ; progression gardée ; Échap.
+ * les étapes ; rôles par pupitre, cases de livraison, réglage de l'export ; projet guidé (modèle, 5 couches,
+ * Générer et écouter) ; progression gardée ; Échap.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -50,7 +51,7 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
 
   await page.click('#bfmTuto');
   ok(await page.isVisible('#tutCoach'), 'le coach s’ouvre à droite de l’assistant');
-  ok((await page.locator('#tutCoach .tut-les').count()) === 9, 'parcours : neuf leçons');
+  ok((await page.locator('#tutCoach .tut-les').count()) === 10, 'parcours : neuf leçons et le projet guidé');
   await shot(page, 'tuto-parcours.png');
   await page.click('#tutCoach .tut-go');
   ok(await page.isVisible('#tutCoach .tut-open-ex'), 'la scène d’exercice est proposée avant la première leçon');
@@ -265,9 +266,32 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
   ok(ex.stems === 'family' && ex.sampleRate === 48000 && ex.bits === 24 && (await fbOk()), 'export réglé : stems par famille, 48 kHz, 24 bits');
   await shot(page, 'tuto-lecon9.png');
   await next();
-  ok((await page.locator('#tutCoach .tut-les.done').count()) === 9, 'les neuf leçons sont cochées');
+
+  // Projet guidé : le modèle « La lumière revient », cinq couches écoutées avec l'image, puis Générer et écouter
+  ok(/Projet guidé/.test(await page.textContent('#tutCoach .tut-cap')), 'projet guidé enchaîné');
+  await page.click('#tutCoach .tut-act');
+  await page.waitForTimeout(1000);
+  ok((await film()).modele === 'lumiere' && (await fbOk()), 'modèle « La lumière revient » ouvert');
+  await next();
+  for (const id of ['piano', 'cordes', 'violons', 'cor', 'synchro']) {
+    await page.click('#tutCoach .tut-add');
+    await page.waitForTimeout(150);
+    await page.click(`#tutCoach .tut-layer[data-layer="${id}"] .tut-play`);
+    await page.waitForTimeout(id === 'synchro' ? 1500 : 300);
+    ok(await fbOk(), `couche « ${id} » ajoutée et écoutée`);
+    if (id === 'synchro') await shot(page, 'tuto-projet.png');
+    await page.click(`#tutCoach .tut-layer[data-layer="${id}"] .tut-play`);
+    await next();
+  }
+  ok(await page.$eval('#bwGo', (e) => e.classList.contains('tut-spot')), 'projecteur sur « Générer et écouter »');
+  await page.click('#bwGo');
+  await page.waitForTimeout(800);
+  ok(await fbOk(), 'l’étude jouée par l’assistant');
+  await page.click('#bwGo').catch(() => {}); // arrêt
+  await next();
+  ok((await page.locator('#tutCoach .tut-les.done').count()) === 10, 'les neuf leçons et le projet sont cochés');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('stepseq.tutorial.film')).done);
-  ok(['intent', 'spot', 'tempo', 'motif', 'harm', 'curves', 'orch', 'mix', 'deliv'].every((k) => saved[k]), 'progression gardée dans le navigateur');
+  ok(['intent', 'spot', 'tempo', 'motif', 'harm', 'curves', 'orch', 'mix', 'deliv', 'proj'].every((k) => saved[k]), 'progression gardée dans le navigateur');
 
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);

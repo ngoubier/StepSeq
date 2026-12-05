@@ -731,7 +731,9 @@ consigne courte, éclaire le contrôle à utiliser, fait écouter, puis vérifie
 sur une scène d'exercice et n'écrivent rien dans la chanson. La progression est gardée dans le navigateur. Aujourd'hui
 9 leçons (L'intention, Repérer et synchroniser, Le tempo calé, Le motif, L'harmonie de film, Tension et énergie,
 Orchestrer, Mixer à l'image, Livrer) ; les écoutes jouent le piano, les cordes et le cor de l'orchestre VSCO. La leçon
-Livrer règle l'export (WAV 48 kHz / 24 bits, stems par famille). Le projet guidé et « Ta scène » s'ajouteront dans
+Livrer règle l'export (WAV 48 kHz / 24 bits, stems par famille). Puis le **projet guidé** « La lumière revient » :
+le modèle s'ouvre dans l'assistant, on ajoute et on écoute ses couches avec l'image (piano, altos et violoncelles,
+violons, cor, synchro avec les percussions d'orchestre), puis « Générer et écouter ». « Ta scène » s'ajoutera dans
 `SS.tutorial.LESSONS`.
 
 ### Échantillonneur : pistes Boucle (`js/sampler.js`, `js/samplerui.js`)

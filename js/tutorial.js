@@ -14,7 +14,8 @@
  * (clic de métronome, relais électrique, voix simulée) ; rien n'est écrit dans la chanson.
  *
  * Données des leçons : SS.tutorial.LESSONS (ici) : 1 à 3 (intention, repérage, tempo), 4 à 6 (motif, harmonie, courbes),
- * 7 à 9 (orchestrer, mixer à l'image, livrer) ; le projet guidé et « Ta scène » viendront s'y ajouter.
+ * 7 à 9 (orchestrer, mixer à l'image, livrer), puis le projet guidé « La lumière revient » (proj: true, sur le modèle
+ * de l'assistant, écouté couche par couche) ; « Ta scène » viendra s'y ajouter.
  */
 window.SS = window.SS || {};
 
@@ -73,9 +74,9 @@ SS.tutorial = (() => {
   let out = null;
   let playing = null; // bouton en cours
   const pianoTrack = () => ({ id: null, type: 'instrument', family: 'keys', instrument: 'piano', category: 'mono', octave: SS.findFamily ? SS.findFamily('keys').octave : 4 });
-  /** Pupitres des écoutes (note.i) : piano par défaut, cordes et cor de l'orchestre VSCO. */
+  /** Pupitres des écoutes (note.i) : piano par défaut, cordes et cor de l'orchestre VSCO ; note.perc : percussions d'orchestre (kit VCSL orchperc). */
   const INST = { vl: ['strings', 'vsco_violins'], va: ['strings', 'vsco_violas'], vc: ['strings', 'vsco_cellos'], cb: ['strings', 'vsco_contrabass'], hn: ['brass', 'vsco_horn'] };
-  const trackOf = (i) => (INST[i] ? { id: null, type: 'instrument', family: INST[i][0], instrument: INST[i][1], category: 'mono', octave: SS.findFamily ? SS.findFamily(INST[i][0]).octave : 4 } : pianoTrack());
+  const trackOf = (i) => (i.startsWith('perc:') ? { id: null, ...SS.Band.pieceOpts('orchperc', i.slice(5)).opts } : INST[i] ? { id: null, type: 'instrument', family: INST[i][0], instrument: INST[i][1], category: 'mono', octave: SS.findFamily ? SS.findFamily(INST[i][0]).octave : 4 } : pianoTrack());
   function stop() {
     token++;
     if (out) {
@@ -177,7 +178,8 @@ SS.tutorial = (() => {
     try {
       SS.audio.ensureCtx();
       const by = {};
-      ns.forEach((n) => (by[n.i || 'pno'] = by[n.i || 'pno'] || new Set()).add(n.m));
+      ns.forEach((n) => (n.perc ? trOf('perc:' + n.perc) : (by[n.i || 'pno'] = by[n.i || 'pno'] || new Set()).add(n.m)));
+      await Promise.all(Object.keys(tracks).filter((i) => i.startsWith('perc:')).map((i) => SS.audio.preparePreview(tracks[i])));
       await Promise.all(Object.entries(by).map(([i, ms]) => SS.audio.preparePreview(trOf(i), [...ms])));
     } catch (e) {
       console.warn(e);
@@ -190,7 +192,7 @@ SS.tutorial = (() => {
     out.gain.value = 0.9;
     out.connect(master);
     const t0 = ctx.currentTime + 0.1;
-    ns.forEach((n) => SS.audio.playNote(trOf(n.i), n.m, t0 + n.s - from, n.d, n.v == null ? 0.7 : n.v, out));
+    ns.forEach((n) => (n.perc ? SS.audio.playDrum(trOf('perc:' + n.perc), t0 + n.s - from, n.v == null ? 0.8 : n.v, out) : SS.audio.playNote(trOf(n.i), n.m, t0 + n.s - from, n.d, n.v == null ? 0.7 : n.v, out)));
     fs.forEach((e) => sfx(ctx, out, e, t0 + e.s - from));
     const end = Math.max(0, ...ns.map((n) => n.s + n.d + 1.2), ...fs.map((e) => e.s + (e.d || 0.5)));
     playing = btn;
@@ -244,7 +246,10 @@ SS.tutorial = (() => {
 
   /* ---------- leçons 7 à 9 : orchestrer, mixer à l'image, livrer ---------- */
   // accords de l'étude par mesure (guide, § 9) : basse et deux voix intérieures (altos), la plus haute pour le cor
-  const BARS = { 6: [46, [57, 62]], 7: [43, [58, 62]], 8: [48, [55, 65]], 9: [38, [57, 64]], 10: [46, [57, 62]], 11: [45, [60, 65]], 12: [48, [55, 64]] };
+  const BARS = {
+    1: [38, [57, 64]], 2: [46, [57, 62]], 3: [45, [60, 65]], 4: [48, [55, 62]], 5: [38, [57, 64]], 6: [46, [57, 62]], 7: [43, [58, 62]], 8: [48, [55, 65]],
+    9: [38, [57, 64]], 10: [46, [57, 62]], 11: [45, [60, 65]], 12: [48, [55, 64]], 13: [41, [60, 67]], 14: [40, [55, 60]], 15: [38, [57, 60]], 16: [38, [57, 62]],
+  };
   const rowsOf = (b0, b1) => Object.entries(BARS).filter(([b]) => b >= b0 && b <= b1).map(([b, v]) => [+b, ...v]);
   const pianoBars = (b0, b1) => rowsOf(b0, b1).flatMap(([b, bs, ch]) => [{ m: bs, s: barT(b), d: 2 * BEAT, v: 0.42 }, ...ch.map((m) => ({ m, s: barT(b, 2), d: BEAT, v: 0.3 }))]);
   const cellos = (b0, b1) => rowsOf(b0, b1).map(([b, bs]) => ({ i: 'vc', m: bs + 12, s: barT(b), d: 4 * BEAT, v: 0.55 }));
@@ -268,6 +273,23 @@ SS.tutorial = (() => {
     ['On coupe les queues pour gagner du temps', false],
   ];
   const monitor = () => (SS.audio && SS.audio.monitorState ? SS.audio.monitorState() : {});
+
+  /* ---------- projet guidé : « La lumière revient » couche par couche (guide, § 9) ---------- */
+  const perc = (p, s, v = 0.85) => ({ perc: p, s, v, d: 2 });
+  /** Les couches de l'étude, dans l'ordre du guide : ce qu'on ajoute, ce qu'on écoute (mesures b0 à b1). */
+  const LAYERS = [
+    { id: 'piano', name: 'Piano seul', what: 'Thème et basse nue, mes. 1–8', b0: 1, b1: 5, notes: () => [...theme(1, 8), ...pianoBars(1, 16)],
+      say: 'Pose d’abord le <b>piano seul</b> : thème et basse nue. Ajoute la couche, puis écoute les mesures 1 à 4.', ok: 'Le motif La – Fa – Mi s’éteint à chaque fois : l’attente est installée.' },
+    { id: 'cordes', name: 'Altos et violoncelles', what: 'Voix intérieures et basse chantée, dès la mes. 5', b0: 5, b1: 9, notes: () => [...cellos(5, 16), ...altos(5, 16)],
+      say: 'Mesure 5, la réplique approche. Ajoute <b>altos et violoncelles</b> : la texture s’épaissit sans monter en volume.', ok: 'Mesure 7, le thème s’arrête à 00:25,875 pour laisser passer la réplique.' },
+    { id: 'violons', name: 'Violons sur le thème', what: 'Ils reprennent le thème mes. 9 et grandissent', b0: 9, b1: 13, notes: () => theme(9, 16, 0.7).map((n) => ({ ...n, i: 'vl' })),
+      say: 'Mesure 9, les <b>violons reprennent le thème</b> et grandissent jusqu’à la synchro.', ok: 'Le premier plan, c’est eux. Le piano passe en accompagnement.' },
+    { id: 'cor', name: 'Cor en soutien', what: 'Il grandit mes. 9–14, se retire mes. 15', b0: 9, b1: 16, notes: () => horn(9, 14),
+      say: 'Ajoute le <b>cor</b>. Il soutient la montée, puis se retire pour laisser le piano finir.', ok: 'Il grandit avant la lumière, pas après.' },
+    { id: 'synchro', name: 'La synchro de 00:42', what: 'Cymbale qui monte, timbale et contrebasse sur Fa', b0: 11, b1: 15, notes: () => [perc('oh', barT(12), 0.7), perc('mt', barT(12, 3), 0.6), perc('lt', barT(13)), { i: 'cb', m: 41, s: barT(13), d: 2 * BEAT, v: 0.7 }],
+      say: 'Dernière couche : la <b>synchro de 00:42</b>. La cymbale monte vers le relais ; timbale et contrebasse frappent le Fa. Écoute avec l’image.', ok: 'Compare : sans la timbale, la synchro tiendrait-elle par le seul changement d’accord ? Oui : Fa(add9) suffit à faire entrer la lumière.' },
+  ];
+  const layerNotes = (ids) => LAYERS.filter((l) => ids.includes(l.id)).flatMap((l) => l.notes());
 
   /* ---------- l'écran (image simulée) ---------- */
   function screen() {
@@ -659,6 +681,28 @@ SS.tutorial = (() => {
         },
       ],
     },
+    {
+      id: 'proj',
+      proj: true,
+      title: 'La lumière revient',
+      color: 'var(--c-yellow)',
+      sum: 'L’étude du guide, couche par couche, à l’image.',
+      steps: [
+        {
+          say: 'On reconstruit l’étude du guide. Ouvre le modèle <b>La lumière revient</b> dans l’assistant : Ré mineur, 80 BPM, synchro à la mesure 13 (00:42).',
+          act: { label: 'Ouvrir l’étude', run: () => W().style('film', 'lumiere') },
+          check: (f) => (f.modele === 'lumiere' ? true : null),
+          ok: 'Les repères, les accords et le thème du guide sont posés. On l’écoute maintenant couche par couche.',
+        },
+        ...LAYERS.map((l) => ({ say: l.say, layer: l.id, media: 'screen', check: () => (mem.layers && mem.layers.includes(l.id) && mem.heard && mem.heard['p-' + l.id] ? true : null), ok: l.ok })),
+        {
+          say: 'Écoute maintenant <b>toute la scène</b> jouée par l’assistant, avec son orchestre : <b>Générer et écouter</b>.',
+          spot: '#bwGo',
+          check: () => (mem.go || ($('#bwGo') && $('#bwGo').getAttribute('aria-pressed') === 'true') ? true : null),
+          ok: 'Ton étude est prête. « Voir la grille » en fait des pistes que tu peux tout modifier.',
+        },
+      ],
+    },
   ];
 
   /* ---------- le coach ---------- */
@@ -723,7 +767,7 @@ SS.tutorial = (() => {
   }
   /** Projecteur sur le contrôle visé (l'assistant redessine souvent : il est remis à chaque vérification). */
   function spotlight(sp) {
-    const want = !sp || !sp.spot || !onExercise() ? null : typeof sp.spot === 'function' ? sp.spot() : $(sp.spot);
+    const want = !sp || !sp.spot || !(lesson().proj ? (film() || {}).modele === 'lumiere' : onExercise()) ? null : typeof sp.spot === 'function' ? sp.spot() : $(sp.spot);
     document.querySelectorAll('.tut-spot').forEach((x) => x !== want && x.classList.remove('tut-spot'));
     if (want && !want.classList.contains('tut-spot')) {
       want.classList.add('tut-spot');
@@ -747,7 +791,7 @@ SS.tutorial = (() => {
     if (!f)
       return el('div', { class: 'tut-gate' }, el('p', {}, 'Le tutoriel travaille dans l’assistant, style 🎬 Musique de film.'),
         el('button', { type: 'button', class: 'btn btn-accent', onclick: () => { try { W().style('film', 'scene'); } catch (e) { console.warn(e); } render(); } }, 'Passer en Musique de film'));
-    if (onExercise(f)) return null;
+    if (onExercise(f) || lesson().proj) return null;
     return el('div', { class: 'tut-gate' }, el('p', {}, 'Les leçons se font sur une scène d’exercice : le couloir de l’étude « La lumière revient », sans ses repères. Elle remplace « Ma scène ».'),
       el('button', { type: 'button', class: 'btn btn-accent tut-open-ex', onclick: () => { W().filmScene(EX); render(); } }, 'Ouvrir la scène d’exercice'));
   }
@@ -757,16 +801,16 @@ SS.tutorial = (() => {
     box.append(head('Tutoriel'),
       el('h3', { class: 'tut-title' }, 'Composer une musique de film'),
       el('div', { class: 'tut-bar' }, el('i', { style: `width:${(done / LESSONS.length) * 100}%` })),
-      el('div', { class: 'tut-muted' }, `${done} leçon${done > 1 ? 's' : ''} sur ${LESSONS.length}`),
+      el('div', { class: 'tut-muted' }, `${done} sur ${LESSONS.length}`),
       el('div', { class: 'tut-list' }, ...LESSONS.map((l, k) =>
         el('button', { type: 'button', class: 'tut-les' + (mem.done[l.id] ? ' done' : ''), style: `--c:${l.color}`, 'data-les': l.id, onclick: () => start(k) },
-          el('small', {}, `Leçon ${k + 1}`), el('b', {}, l.title), el('span', {}, l.sum), el('em', {}, mem.done[l.id] ? '✓' : `${l.steps.length} étapes`)))),
+          el('small', {}, l.proj ? 'Projet guidé' : `Leçon ${k + 1}`), el('b', {}, l.title), el('span', {}, l.sum), el('em', {}, mem.done[l.id] ? '✓' : `${l.steps.length} étapes`)))),
       el('button', { type: 'button', class: 'btn btn-accent tut-go', onclick: () => start(next < 0 ? 0 : next) }, next < 0 ? 'Recommencer' : done ? 'Continuer' : 'Commencer'));
   }
   function renderLesson() {
     const L = lesson();
     const sp = L.steps[mem.step];
-    box.append(head(`Leçon ${mem.les + 1} / ${LESSONS.length}`),
+    box.append(head(L.proj ? 'Projet guidé' : `Leçon ${mem.les + 1} / ${LESSONS.filter((x) => !x.proj).length}`),
       el('h3', { class: 'tut-title' }, el('i', { class: 'tut-dot', style: `--c:${L.color}` }), L.title),
       el('div', { class: 'tut-prog' }));
     const g = gate();
@@ -807,6 +851,19 @@ SS.tutorial = (() => {
         const sel = el('select', { 'aria-label': r }, el('option', { value: '' }, '—'), ...['Violons', 'Altos', 'Violoncelles', 'Cor'].map((x) => el('option', { value: x, selected: mem.roles[r] === x }, x)));
         sel.addEventListener('change', () => ((mem.roles[r] = sel.value), save(), ping()));
         return el('label', {}, el('span', {}, r), sel);
+      })));
+    }
+    if (sp.layer) {
+      mem.layers = mem.layers || [];
+      const cur = LAYERS.findIndex((l) => l.id === sp.layer);
+      box.append(el('div', { class: 'tut-layers' }, ...LAYERS.map((l, k) => {
+        const has = mem.layers.includes(l.id);
+        let b = null;
+        if (has) {
+          b = el('button', { type: 'button', class: 'btn btn-small tut-play', 'data-id': 'p-' + l.id, 'data-label': '▶ Écouter' }, '▶ Écouter');
+          b.addEventListener('click', () => play(b, { notes: layerNotes(mem.layers), fx: SCENE_FX, from: barT(l.b0) - 0.4, to: barT(l.b1), onTick: scr.at }));
+        } else if (k === cur) b = el('button', { type: 'button', class: 'btn btn-small btn-accent tut-add', onclick: () => ((mem.layers = [...mem.layers, l.id]), save(), render()) }, '+ Ajouter');
+        return el('div', { class: 'tut-layer' + (has ? ' on' : '') + (k === cur ? ' cur' : ''), 'data-layer': l.id }, el('i', {}, has ? '✓' : String(k + 1)), el('span', {}, el('b', {}, l.name), el('small', {}, l.what)), b);
       })));
     }
     if (sp.act) box.append(el('button', { type: 'button', class: 'btn btn-accent tut-act', onclick: () => (sp.act.run(), ping()) }, sp.act.label));
@@ -877,6 +934,7 @@ SS.tutorial = (() => {
       dlg.append(box);
       // chaque geste dans l'assistant peut réussir une étape
       ['change', 'input', 'click'].forEach((t) => dlg.addEventListener(t, (e) => !box.contains(e.target) && setTimeout(ping, 0)));
+      dlg.addEventListener('click', (e) => e.target.closest && e.target.closest('#bwGo') && lesson().proj && ((mem.go = true), save()), true);
     }
     return dlg;
   }
