@@ -1,0 +1,87 @@
+/*
+ * Looper du téléphone (telephone.html, bouton « Looper » de l'accueil ; js/phonelooper.js) :
+ *   node tests/e2e/phone-looper.js [dossier-captures]
+ * 1. Accueil → Looper : la fenêtre du Looper prend tout l'écran, scène « Looper 1 ».
+ * 2. Gros bouton, 1 mesure sans décompte, pads touchés au doigt : la boucle se ferme seule, couche « Batterie 1 ».
+ * 3. ✓ Garder : la chanson « Looper 1 » est dans Mes chansons (avec sa scène et ses pistes).
+ * 4. Modifier sur cette chanson rouvre le Looper avec sa couche ; le bouton Retour du téléphone le ferme.
+ */
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const ROOT = path.join(__dirname, '..', '..');
+const SHOTS = process.argv[2];
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.otf': 'font/otf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
+const server = http.createServer((req, res) => {
+  const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return res.writeHead(404).end();
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+const ok = (c, m) => {
+  console.log((c ? 'OK   ' : 'FAIL ') + m);
+  if (!c) process.exitCode = 1;
+};
+
+(async () => {
+  await new Promise((r) => server.listen(0, r));
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  try {
+    const page = await b.newPage({ viewport: { width: 390, height: 820 }, deviceScaleFactor: SHOTS ? 2 : 1, hasTouch: true, isMobile: true });
+    const errs = [];
+    page.on('pageerror', (e) => errs.push(e.message));
+    await page.addInitScript(() => {
+      delete Navigator.prototype.requestMIDIAccess;
+      localStorage.setItem('stepseq.looper', JSON.stringify({ len: 1, count: false, click: true, quant: true }));
+    });
+    await page.goto(`http://localhost:${server.address().port}/telephone.html`);
+    await page.waitForSelector('[data-act="looper"]');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'telephone-accueil.png') });
+
+    // 1. ouvrir
+    await page.click('[data-act="looper"]');
+    await page.waitForSelector('.lp-dialog[open]');
+    const s1 = await page.evaluate(() => ({ st: SS.looperPanel.state(), w: document.querySelector('.lp-dialog').getBoundingClientRect().width, label: document.querySelector('#lpToSong').textContent }));
+    ok(s1.st.scene === 'Looper 1' && s1.w >= 380 && /Garder/.test(s1.label), `Looper ouvert en plein écran, scène « Looper 1 », bouton ${s1.label}`);
+
+    // 2. première couche aux pads
+    await page.tap('#lpBig');
+    await page.waitForFunction(() => SS.looperPanel.state().mode === 'rec', null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => SS.audio.stepAt(SS.audio.heardTime()) >= 0, null, { timeout: 5000 }).catch(() => {});
+    for (const i of [0, 3, 1, 3]) {
+      await page.tap(`.lp-pad >> nth=${i}`);
+      await page.waitForTimeout(250);
+    }
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'telephone-looper.png') });
+    await page.waitForFunction(() => SS.looperPanel.state().couches.length === 1, null, { timeout: 6000 }).catch(() => {});
+    const s2 = await page.evaluate(() => SS.looperPanel.state());
+    ok(s2.couches.length === 1 && s2.couches[0].nom === 'Batterie 1' && s2.couches[0].pistes.length >= 2, `la boucle se ferme seule : ${JSON.stringify(s2.couches)}`);
+
+    // 3. Garder → Mes chansons
+    await page.tap('#lpToSong');
+    await page.waitForFunction(() => !SS.looperPanel.isOpen(), null, { timeout: 3000 }).catch(() => {});
+    await page.waitForSelector('.ph-song .t:text("Looper 1")', { timeout: 5000 }).catch(() => {});
+    const s3 = await page.evaluate(async () => {
+      const list = await SS.store.list();
+      const s = list.find((x) => x.title === 'Looper 1');
+      const p = s && JSON.parse(await SS.store.get(s.id));
+      return { found: !!s, home: location.hash === '', tracks: p ? p.tracks.length : 0, song: p ? p.song.length : 0, playing: SS.audio.isPlaying(), edit: !document.querySelector('#phFoot [data-act="edit"]').disabled };
+    });
+    ok(s3.found && s3.home && s3.tracks >= 2 && s3.song === 1 && !s3.playing && s3.edit, `✓ Garder : « Looper 1 » dans Mes chansons (${JSON.stringify(s3)})`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'telephone-mes-chansons.png') });
+
+    // 4. Modifier rouvre le Looper ; Retour le ferme
+    await page.tap('#phFoot [data-act="edit"]');
+    await page.waitForSelector('.lp-dialog[open]');
+    const s4 = await page.evaluate(() => SS.looperPanel.state());
+    ok(s4.scene === 'Looper 1' && s4.couches.length === 1, 'Modifier rouvre le Looper avec sa couche ' + JSON.stringify(s4));
+    await page.goBack();
+    await page.waitForFunction(() => !SS.looperPanel.isOpen(), null, { timeout: 3000 }).catch(() => {});
+    ok(!(await page.evaluate(() => SS.looperPanel.isOpen())), 'le bouton Retour ferme le Looper');
+    ok(!errs.length, 'aucune erreur JavaScript' + (errs.length ? ' : ' + errs.join(' | ') : ''));
+  } finally {
+    await b.close();
+    server.close();
+  }
+})();
