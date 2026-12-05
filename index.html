@@ -455,6 +455,11 @@
         <input type="checkbox" id="gdSendAudio">
         <small class="opt-help" data-helpify>L’audio de toute la chanson, calculé puis rangé à côté du fichier StepSeq. Environ 10 Mo par minute de musique. Le choix par défaut se règle dans Options ▸ Google Drive.</small>
       </div>
+      <div class="opt-row" id="gdSendSoundsRow" hidden>
+        <label class="opt-label" for="gdSendSounds">Joindre mes sons <small class="amb-muted" id="gdSendSoundsInfo"></small></label>
+        <input type="checkbox" id="gdSendSounds">
+        <small class="opt-help" data-helpify>Les sons de « Mes sons » que la chanson utilise, rangés à côté du fichier StepSeq (« Titre - sons.zip ») : ouverte depuis Drive sur un autre appareil, la chanson les retrouve. Ne joins que des sons que tu as le droit de partager.</small>
+      </div>
       <div class="dlg-footer">
         <span class="spacer"></span>
         <button type="submit" value="cancel" class="btn">Annuler</button>
@@ -1300,6 +1305,8 @@
   <script src="js/samplerpads.js"></script>
   <script src="js/samplerkit.js"></script>
   <script src="js/samplerkitui.js"></script>
+  <script src="js/songsounds.js"></script>
+  <script src="js/songsoundsui.js"></script>
   <script src="js/samplerfx.js"></script>
   <script src="js/samplerui.js"></script>
   <script src="js/samplerbandui.js"></script>

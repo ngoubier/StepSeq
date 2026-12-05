@@ -1098,7 +1098,13 @@
   /* ---------- Fichiers ---------- */
   async function saveProject(saveAs) {
     try {
-      const name = await SS.files.save(project, saveAs);
+      // une chanson qui utilise des sons de « Mes sons » : les joindre ou non (Enregistrer sous, premier enregistrement)
+      let opts = {};
+      if (saveAs || !SS.files.current()) {
+        opts = await SS.songSoundsUi.askSave(project);
+        if (!opts) return;
+      }
+      const name = await SS.files.save(project, saveAs, opts);
       if (name) {
         dirty = false;
         // Chrome / Edge : ce fichier sera ensuite mis à jour automatiquement à chaque modification
@@ -1162,10 +1168,12 @@
       if (p.score) return SS.scorePanel.open(p.score); // partition : la fenêtre « Lire une partition »
       if (p.audio) return addLoopTracks([p.audio]); // un son : une piste Boucle dans la chanson en cours
       const handle = SS.files.current();
+      const snd = p.__sounds;
+      delete p.__sounds;
       // la même chanson déjà dans la bibliothèque : son état actuel reste dans ses versions
       if (SS.autosave.libraryAvailable()) await SS.store.keepVersion(p.id).catch(() => {});
       await loadSong(p, { changed: true, handle, origin: { kind: 'fichier ouvert', detail: { fichier: handle && handle.name, titre: p.title } } });
-      SS.ui.toast(`Projet « ${p.title} » ouvert.`);
+      SS.ui.toast(snd ? `Projet « ${p.title} » ouvert avec ses ${snd.sounds} son${snd.sounds > 1 ? 's' : ''}${snd.added ? ` (${snd.added} ajouté${snd.added > 1 ? 's' : ''} à Mes sons)` : ''}.` : `Projet « ${p.title} » ouvert.`);
     } catch (e) {
       console.error(e);
       SS.ui.toast("Ce fichier n'est pas un projet StepSeq valide.");
@@ -1184,10 +1192,18 @@
     dirty = false;
     if (handle) await SS.autosave.linkFile(handle);
     await SS.autosave.songChanged();
+    // sons de « Mes sons » absents de ce navigateur : « Son absent », Retrouver…
+    if (SS.songSoundsUi) setTimeout(() => project === p && SS.songSoundsUi.afterOpen(p, soundsRelinked), 600);
     if (dropPrev && SS.autosave.libraryAvailable()) await SS.store.remove(prev.id).catch(() => {});
     resumeWizardIfOnly();
   }
 
+  /** Après Retrouver… : les pistes rebranchées sur leur son. */
+  function soundsRelinked() {
+    SS.ui.renderAll();
+    project.tracks.forEach((t) => SS.audio.prepareTrack(t));
+    changed();
+  }
   let autoNamed = null; // { id, title } : le nom inventé de la dernière nouvelle chanson
   /** Chanson vide : ni piste, ni travail de l'assistant (elle peut être supprimée sans rien perdre). */
   function isEmptySong(p) {
@@ -1283,6 +1299,7 @@
       if (zip)
         return void zip.arrayBuffer().then(async (b) => {
           const bytes = new Uint8Array(b);
+          if (SS.songSounds.looksLikeSong(bytes)) return SS.ui.toast('Une chanson avec ses sons : ouvre-la par Ouvrir un fichier…');
           if (!(await openZipKit(zip.name, bytes))) SS.midiPanel.openWith(zip.name, bytes); // un projet Ableton
         });
       if (!files.some((f) => SS.sampler.isAudioFile(f))) return SS.ui.toast('Glisse un son (WAV, MP3, AIFF, FLAC, OGG, M4A) : il devient une piste Boucle.');
