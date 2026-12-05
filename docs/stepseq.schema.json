@@ -246,7 +246,8 @@
         },
         "len": {
          "type": "number",
-         "description": "Durée en pas, positive (SS.normalizeProject ne la borne pas : 3 notes de demos/envol.stepseq.json valent −2)."
+         "description": "Durée en pas.",
+         "exclusiveMinimum": 0
         },
         "notes": {
          "type": "array",
@@ -419,7 +420,8 @@
            },
            "len": {
             "type": "number",
-            "description": "Durée en pas, positive (SS.normalizeProject ne la borne pas : 3 notes de demos/envol.stepseq.json valent −2)."
+            "description": "Durée en pas.",
+            "exclusiveMinimum": 0
            },
            "notes": {
             "type": "array",
