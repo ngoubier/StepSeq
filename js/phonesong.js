@@ -702,7 +702,7 @@ SS.phoneSong = (() => {
       return { tok: id, label: d ? d.nom : id, detail: d ? smpDetail(d) : '', fam, tag: 'rec' };
     };
     const out = stars.map((id) => dep(id, 'style'));
-    userSounds().forEach((u) => out.push({ tok: 'user:' + u.key, label: userLabel(u), detail: u.bars ? `${u.bars} mes.${u.bpm ? ` · ${u.bpm} BPM` : ''}` : '', fam: 'mine' }));
+    userSounds().forEach((u) => out.push({ tok: 'user:' + u.key, label: userLabel(u), detail: u.bars ? `${u.bars} mes.${u.bpm ? ` · ${u.bpm} BPM` : ''}` : u.dur > 0 && !u.kit ? `${u.dur.toFixed(1).replace('.', ',')} s` : '', fam: 'mine' }));
     SB().departLoops().forEach((f) => f.sons.forEach((d) => !stars.includes(d.id) && out.push(dep(d.id, f.id))));
     const cur = x && typeof x === 'object' && x.mus && x.mus.sampler && x.mus.sampler.tok;
     if (cur && SMP_TOK.test(cur) && !out.some((o) => o.tok === cur)) out.push({ tok: cur, label: 'Son absent', detail: 'pas sur cet appareil', fam: 'mine' });
