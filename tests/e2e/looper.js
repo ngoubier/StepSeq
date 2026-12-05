@@ -6,6 +6,8 @@
  *    boucle se ferme seule au bout d'une mesure : couche « Batterie 1 » (une piste par élément frappé, notes écrites).
  * 3. Basse : ＋ Ajouter, quelques notes, garder : couche « Basse 1 ». ↶ la retire, ↷ la remet, M la coupe.
  * 4. → Chanson : la scène entre dans l'arrangement ; fermer puis rouvrir depuis cette scène retrouve les couches.
+ * 5. Micro (micro factice de Chromium) : ▶ puis ＋ Ajouter enregistre une boucle entière au micro : couche « Micro 1 »
+ *    = une piste Échantillonneur (une seule tranche jouée au début de la boucle, seulement dans cette scène).
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -27,7 +29,7 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
 
 (async () => {
   await new Promise((r) => server.listen(0, r));
-  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 950 }, deviceScaleFactor: OUT ? 2 : 1 });
     const errors = [];
@@ -109,6 +111,7 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
 
     // 4. → Chanson, fermer, rouvrir
     await page.click('#lpToSong');
+    await page.waitForFunction(() => !SS.audio.isPlaying(), null, { timeout: 3000 }).catch(() => {});
     const s4 = await proj(() => {
       const p = SS.claudeTools._project();
       return { open: SS.looperPanel.isOpen(), inSong: p.song.some((b) => b.scene === p.current), playing: SS.audio.isPlaying() };
@@ -118,6 +121,26 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     await page.click('#looperBtn');
     const s5 = await proj(() => SS.looperPanel.state());
     ok(s5.scene === 'Looper 1' && s5.couches.length === 2 && /Lecture/.test(await page.textContent('#lpBigT')), 'rouvert depuis sa scène : mêmes couches, ▶ Lecture');
+
+    // 5. couche au micro
+    await page.click('#lpTabs [data-s="mic"]');
+    ok(await page.isVisible('.lp-vu'), 'onglet Micro : vumètre à la place des pads');
+    await page.click('#lpBig'); // ▶
+    await page.waitForTimeout(300);
+    await page.click('#lpBig'); // ＋ Ajouter : une boucle entière au micro
+    await page.waitForFunction(() => {
+      const p = SS.claudeTools._project();
+      return p.tracks.some((t) => SS.isSampler(t) && t.name === 'Micro 1');
+    }, null, { timeout: 15000 }).catch(() => {});
+    const s6 = await proj(() => {
+      const p = SS.claudeTools._project();
+      const t = p.tracks.find((x) => SS.isSampler(x) && x.name === 'Micro 1');
+      const sc = SS.currentScene(p);
+      const others = p.scenes.filter((x) => x !== sc).every((x) => !t || (x.mute && x.mute[t.id]) || !(x.tracks || {})[t.id]);
+      return { st: SS.looperPanel.state(), t: t && { mode: t.sampler.mode, slices: t.sampler.slices, ev: t.events.length, lib: t.sampler.src.lib }, others };
+    });
+    ok(s6.t && s6.t.mode === 'tranches' && s6.t.ev === 1 && s6.t.lib === 'user' && s6.st.couches.length === 3 && s6.st.couches[2].source === 'mic', `couche « Micro 1 » : piste Échantillonneur (${JSON.stringify(s6.t)})`);
+    if (OUT) await page.screenshot({ path: path.join(OUT, 'looper-micro.png') });
     ok(!errors.length, 'aucune erreur JavaScript' + (errors.length ? ' : ' + errors.join(' | ') : ''));
   } finally {
     await browser.close();

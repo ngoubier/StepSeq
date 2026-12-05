@@ -1511,7 +1511,9 @@ Menu principal ▸ **Looper…** ouvre une fenêtre façon pédale de boucle. Le
 choisie (1, 2, 4 ou 8 mesures) ou, en **Libre**, au deuxième toucher (arrondie à 1, 2, 4, 8 ou 16 mesures) ; elle tourne,
 **＋ Ajouter** enregistre une couche par-dessus, un toucher de plus la garde. On joue sur 8 pads (souris, doigt, touches
 Q S D F G H J K) ou au clavier MIDI branché : **Batterie** (8 éléments d'un kit au choix), **Basse** et **Clavier** (la
-gamme de la scène, un son au choix parmi ceux du téléphone). **Clic** (métronome), **Calé** (notes sur la double croche),
+gamme de la scène, un son au choix parmi ceux du téléphone) ; **Micro** enregistre une boucle entière au micro (voix,
+guitare…), calée sur le début de la boucle, avec un vumètre : la prise devient une piste Échantillonneur (rangée dans
+Mes sons) qui ne joue que dans cette scène. **Clic** (métronome), **Calé** (notes sur la double croche),
 **Tempo** (propre à la scène). Chaque couche a son volume, **M** (couper) et **×** (retirer) ; **↶ Annuler** (Ctrl+Z)
 retire la dernière, **↷** la remet ; **Tout effacer** (deux touchers). Les couches sont des pistes ordinaires de la
 Grille, rangées dans une scène « Looper 1 » où les autres pistes se taisent (`scene.looper`) ; **→ Chanson** ajoute

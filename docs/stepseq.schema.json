@@ -604,9 +604,10 @@
            "enum": [
             "drums",
             "bass",
-            "keys"
+            "keys",
+            "mic"
            ],
-           "description": "Source de la couche : Batterie, Basse ou Clavier."
+           "description": "Source de la couche : Batterie, Basse, Clavier ou Micro (une piste Échantillonneur)."
           },
           "tracks": {
            "type": "array",
