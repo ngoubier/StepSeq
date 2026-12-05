@@ -1302,7 +1302,7 @@
           if (SS.songSounds.looksLikeSong(bytes)) return SS.ui.toast('Une chanson avec ses sons : ouvre-la par Ouvrir un fichier…');
           if (!(await openZipKit(zip.name, bytes))) SS.midiPanel.openWith(zip.name, bytes); // un projet Ableton
         });
-      if (!files.some((f) => SS.sampler.isAudioFile(f))) return SS.ui.toast('Glisse un son (WAV, MP3, AIFF, FLAC, OGG, M4A) : il devient une piste Boucle.');
+      if (!files.some((f) => SS.sampler.isAudioFile(f))) return SS.ui.toast('Glisse un son (WAV, MP3, AIFF, FLAC, OGG, M4A) ou une vidéo : il devient une piste Boucle.');
       addLoopTracks(files);
     });
   })();

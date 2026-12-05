@@ -243,7 +243,7 @@ window.SS = window.SS || {};
             <h3>Mes sons</h3>
             <input type="search" id="smpQ" placeholder="Chercher…" aria-label="Chercher un son">
             <div class="smp-list" id="smpLib" role="listbox" aria-label="Mes sons"></div>
-            <label class="smp-drop" id="smpDrop" tabindex="0">＋ Importer un son ou un kit (.zip)<input type="file" id="smpFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,.zip" multiple hidden></label>
+            <label class="smp-drop" id="smpDrop" tabindex="0">＋ Importer un son, une vidéo ou un kit (.zip)<input type="file" id="smpFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,video/*,.mp4,.mov,.zip" multiple hidden></label>
             <div class="smp-row smp-microw"><button type="button" class="btn smp-mic" id="smpMic">● Micro</button><span class="smp-val" id="smpMicT"></span></div>
           </section>
           <section class="smp-main">
