@@ -21,6 +21,7 @@
   </script>
   <link rel="stylesheet" href="css/palette.css?v=22483dae">
   <link rel="stylesheet" href="css/style.css?v=78a97bbc">
+  <link rel="stylesheet" href="css/looper.css?v=d3505921">
   <link rel="stylesheet" href="css/help.css?v=9d9c8650">
 </head>
 <body>
@@ -38,6 +39,7 @@
           <hr class="app-menu-sep" role="separator">
           <button id="openProject" type="button" role="menuitem" title="Un projet StepSeq (.json), un fichier MIDI (.mid), une partition (image, PDF, MusicXML), ou un son (WAV, MP3…) qui devient une piste Boucle"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="am-lab">Ouvrir un fichier…</span><kbd>Ctrl+O</kbd></button>
           <button id="driveOpen" type="button" role="menuitem"><svg class="gd-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gdLogo"/></svg><span class="am-lab">Ouvrir depuis Drive…</span></button>
+          <button id="looperBtn" type="button" role="menuitem" title="Construire une boucle couche par couche, comme avec une pédale"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg><span class="am-lab">Looper…</span></button>
           <button id="scoreBtn" type="button" role="menuitem" title="Image, PDF ou MusicXML → pistes MIDI"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><circle cx="9" cy="16" r="2.2"/><path d="M11.2 16V5l5 2"/></svg><span class="am-lab">Lire une partition…</span></button>
           <button id="saveProject" type="button" role="menuitem" title="Maj+clic : enregistrer sous"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span class="am-lab">Enregistrer</span><kbd>Ctrl+S</kbd></button>
           <button id="driveSave" type="button" role="menuitem"><svg class="gd-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gdLogo"/></svg><span class="am-lab">Enregistrer sur Drive</span></button>
@@ -1282,7 +1284,7 @@
   <script src="js/keys-motifs.js?v=f0b15f4c"></script>
   <script src="js/keyboardist.js?v=eb78aa6f"></script>
   <script src="js/beatauto.js?v=1143a34e"></script>
-  <script src="js/project.js?v=effbd244"></script>
+  <script src="js/project.js?v=e2b28062"></script>
   <script src="js/store.js?v=765f7b5d"></script>
   <script src="js/mysongs.js?v=3f3bb0ae"></script>
   <script src="js/songname.js?v=08b3148c"></script>
@@ -1298,8 +1300,9 @@
   <script src="js/audio.js?v=f5aafa0c"></script>
   <script src="js/trackloop.js?v=534e9e0e"></script>
   <script src="js/sounddesign.js?v=b52b3d88"></script>
-  <script src="js/midiin.js?v=ea162005"></script>
+  <script src="js/midiin.js?v=fd01e863"></script>
   <script src="js/live.js?v=6bb719dc"></script>
+  <script src="js/looper.js?v=f9ea1c05"></script>
   <script src="js/junopanel.js?v=d90e247e"></script>
   <script src="js/ambientpanel.js?v=9f79e40a"></script>
   <script src="js/ambientlane.js?v=e6212b55"></script>
@@ -1386,12 +1389,14 @@
   <script src="js/beatautoui.js?v=cdb68635"></script>
   <script src="js/liveconsole.js?v=05f9b3d0"></script>
   <script src="js/liveconsolepanel.js?v=ccde28c2"></script>
+  <script src="js/phonesounds.js?v=16b23116"></script>
+  <script src="js/looperpanel.js?v=2c57c1a3"></script>
   <script src="js/scenesheet.js?v=ea8b7f74"></script>
   <script src="js/tutorial.js?v=b7d4727b"></script>
   <script src="js/ui.js?v=a837b227"></script>
   <script src="js/audiowatch.js?v=6e5dec2c"></script>
   <script src="js/systempanel.js?v=afd33038"></script>
-  <script src="js/claude-tools.js?v=01d95084"></script>
-  <script src="js/main.js?v=78f41252"></script>
+  <script src="js/claude-tools.js?v=75b6665b"></script>
+  <script src="js/main.js?v=b277957d"></script>
 </body>
 </html>

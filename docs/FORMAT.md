@@ -80,9 +80,10 @@ recopie le reste.
 
 ## Scènes (`scenes[]`)
 
-`{ id, name, bars, data, key?, sec?, emotion?, mute?, energy?, tension?, tempo?, film?, grid? }` : tonalité ou mode
+`{ id, name, bars, data, key?, sec?, emotion?, mute?, energy?, tension?, tempo?, film?, grid?, looper? }` : tonalité ou mode
 (`key`), section de l'Assistant (`sec`), émotion, pistes muettes dans la scène, énergie et tension (1 à 5), tempo
-propre, passage de film, piste Accords (`grid`). Les anciens fichiers avec `key` ou `emotion` au niveau du projet
+propre, passage de film, piste Accords (`grid`), couches du Looper (`looper` : `{ layers: [{ name, src, tracks }] }`,
+`src` = `drums`, `bass` ou `keys`, `tracks` = ids des pistes de la couche ; `js/looper.js`). Les anciens fichiers avec `key` ou `emotion` au niveau du projet
 sont convertis scène par scène.
 
 ## Recette du téléphone (`phone`)

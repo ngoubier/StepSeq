@@ -44,7 +44,7 @@ project
 ├─ title, tempo, timeSig [num, den], bars, groove, master, returns, gm …
 ├─ tracks[]          pistes : réglages communs à toutes les scènes (son, volume, mix, fx, sd, arp, follow…)
 │                    + les notes/pas DE LA SCÈNE EN COURS (track.steps ou track.events)
-├─ scenes[]          { id, name, bars, data: { trackId: { steps | events, auto? } }, key?, emotion?, tempo?, mute?, film? }
+├─ scenes[]          { id, name, bars, data: { trackId: { steps | events, auto? } }, key?, emotion?, tempo?, mute?, film?, looper? }
 ├─ current           id de la scène en cours d'édition
 ├─ song[]            l'arrangement : [{ scene, repeat, bauto? }], joué dans l'ordre
 ├─ playMode          'loop' (la scène en boucle) | 'song' (l'arrangement)
@@ -291,6 +291,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/groove.js` | `SS.groove` | swing et humanisation |
 | `js/beatautoui.js` | `SS.beatAutoUI` | interface de l'automation par temps |
 | `js/liveconsolepanel.js` | `SS.liveConsolePanel` | interface de la Console Live |
+| `js/looper.js` | `SS.looper` | pur : Looper façon pédale (notes des pads, boucle libre, couches de `scene.looper`) |
+| `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads |
 | `js/live.js` | `SS.live` | mode Jouer : clavier d'ordinateur et clavier MIDI, enregistrement |
 | `js/midiin.js` | `SS.midiIn` | clavier MIDI branché (Web MIDI), commun ordinateur et téléphone |
 | `js/mixer.js` | `SS.mixer` | console de mixage de la Grille |
@@ -309,7 +311,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phone.js` | — | les écrans du téléphone |
 | `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet |
 | `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
-| `js/phonesounds.js` | `SS.phoneSounds` | sons proposés aux musiciens, par familles |
+| `js/phonesounds.js` | `SS.phoneSounds` | sons proposés aux musiciens, par familles (aussi le choix du son du Looper sur l'ordinateur) |
 | `js/phoneplayer.js` | `SS.phonePlayer` | lecteur léger (écoute pré-calculée) |
 | `js/phoneclick.js` | `SS.phoneClick` | décompte et clic de Jouer |
 | `js/phonetilt.js` | `SS.phoneTilt` | jouer en penchant le téléphone |

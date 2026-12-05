@@ -574,6 +574,52 @@
      "grid": {
       "type": "object",
       "description": "Piste Accords de la scène (SS.normalizeGrid, js/chords.js)."
+     },
+     "looper": {
+      "type": "object",
+      "description": "Couches enregistrées au Looper (js/looper.js) ; chaque couche est faite de pistes du projet.",
+      "required": [
+       "layers"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "layers": {
+        "type": "array",
+        "maxItems": 64,
+        "items": {
+         "type": "object",
+         "required": [
+          "name",
+          "src",
+          "tracks"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "name": {
+           "type": "string",
+           "maxLength": 40
+          },
+          "src": {
+           "type": "string",
+           "enum": [
+            "drums",
+            "bass",
+            "keys"
+           ],
+           "description": "Source de la couche : Batterie, Basse ou Clavier."
+          },
+          "tracks": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           },
+           "description": "Ids des pistes de la couche.",
+           "maxItems": 16
+          }
+         }
+        }
+       }
+      }
      }
     }
    },

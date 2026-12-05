@@ -11,6 +11,7 @@
  *   SS.midiIn.inputs()           noms des claviers branchés en ce moment
  *   SS.midiIn.onChange(fn)       fn() quand un clavier est branché ou débranché
  *   SS.midiIn.granted()          l'accord a été donné dans cette page
+ *   SS.midiIn.handler()          la fonction qui reçoit les notes en ce moment (start(autre) la remplace)
  */
 (function (root) {
   const SS = (root.SS = root.SS || {});
@@ -92,6 +93,7 @@
     inputs,
     wasGranted,
     granted: () => !!st.access,
+    handler: () => st.cb, // à qui vont les notes en ce moment (le Looper le reprend, puis le rend)
     onChange: (fn) => st.change.push(fn),
   };
 })(typeof window !== 'undefined' ? window : globalThis);

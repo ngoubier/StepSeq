@@ -477,6 +477,14 @@
   }
 
   /** Nombre de mesures de la scène en cours (sélecteur Mesures, ou tuile de la fenêtre Song). */
+  /** Nombre de mesures de la scène en cours, sans recopie ni étape Ctrl+Z (Looper : la boucle prend sa longueur). */
+  function setBarsQuiet(n) {
+    project.bars = n;
+    SS.resizeProject(project);
+    syncHeader();
+    SS.ui.renderAll();
+    SS.song.render();
+  }
   function setBars(newBars) {
     const oldBars = project.bars;
     if (newBars === oldBars) return;
@@ -1308,6 +1316,20 @@
   })();
   SS.live.init({ project: () => project, changed, play });
   SS.liveConsole.init({ project: () => project, changed });
+  SS.looperPanel.init({
+    project: () => project,
+    changed,
+    play,
+    stop,
+    switchScene,
+    setBarsQuiet,
+    removeTracks,
+    renderAll: () => {
+      SS.ui.renderAll();
+      SS.song.render();
+    },
+  });
+  $('#looperBtn').addEventListener('click', () => SS.looperPanel.open());
   SS.liveConsolePanel.init({ project: () => project, changed, play });
   SS.arpPanel.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
   SS.groove.init({ project: () => project, changed });

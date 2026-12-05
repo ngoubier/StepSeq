@@ -1,0 +1,114 @@
+/*
+ * Looper (façon pédale) : parties pures, sans DOM ni Web Audio. L'interface est dans js/looperpanel.js.
+ *
+ * Le Looper construit une scène couche par couche : on enregistre une phrase calée sur le tempo, elle tourne en
+ * boucle, on ajoute une couche par-dessus, puis une autre. Chaque couche est faite de pistes ordinaires du projet
+ * (une piste par élément de batterie frappé, une piste pour la basse ou le clavier) ; la scène garde la liste de ses
+ * couches dans scene.looper = { layers: [{ name, src, tracks: [idPiste] }] }. La scène est donc jouée, exportée et
+ * retouchée comme n'importe quelle autre.
+ *
+ * Expose SS.looper : SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, srcOf, padNotes, drumPadOf, roundBars, wrapSteps,
+ * wrapEvents, layerName, normalize. Utilisé par js/looperpanel.js, js/project.js (normalisation) et les tests.
+ */
+window.SS = window.SS || {};
+SS.looper = (() => {
+  /** Sources d'une couche : couleur de la palette (--c-…) et son de départ. */
+  const SRCS = [
+    { id: 'drums', label: 'Batterie', color: 'teal', sound: 'livePop' },
+    { id: 'bass', label: 'Basse', color: 'violet', sound: 'syn_moogbass' },
+    { id: 'keys', label: 'Clavier', color: 'amber', sound: 'vcsl_steinway' },
+  ];
+  const srcOf = (id) => SRCS.find((s) => s.id === id) || null;
+  /** Les 8 pads de la batterie (identifiants des éléments de SS.Band). */
+  const DRUM_PADS = ['bd', 'sd', 'cp', 'hh', 'oh', 'lt', 'rim', 'cr'];
+  /** Touches du clavier d'ordinateur pour les 8 pads (event.code : Q S D F G H J K d'un clavier AZERTY). */
+  const PAD_KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK'];
+  /** Longueurs proposées, en mesures ; 0 = Libre (la 1re prise donne la longueur). */
+  const LENGTHS = [0, 1, 2, 4, 8];
+  /** Longueurs possibles d'une boucle libre, et l'espace laissé à la 1re prise. */
+  const FREE_BARS = [1, 2, 4, 8, 16];
+  const FREE_MAX = 16;
+
+  const MODES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
+  /**
+   * Les 8 notes des pads de la basse ou du clavier : la gamme de la tonalité, de la tonique à son octave.
+   * key = { tonic: 'A', mode: 'minor' } (SS.harmony) ou null (la mineur). Basse : octave 1-2 ; clavier : octave 4.
+   */
+  function padNotes(key, src) {
+    let pcs;
+    let tonic = 9;
+    if (key && SS.harmony && SS.harmony.valid(key)) {
+      pcs = SS.harmony.scale(key).map((d) => d.pc);
+      tonic = pcs[0];
+    } else pcs = MODES.minor.map((i) => (9 + i) % 12);
+    // tonique : de Sol1 à Fa♯2 pour la basse, de Do4 à Si4 pour le clavier
+    const root = src === 'bass' ? 36 + tonic - (tonic >= 7 ? 12 : 0) : 60 + tonic;
+    const out = [];
+    let prev = root - 1;
+    for (let i = 0; i < 8; i++) {
+      let m = root - tonic + pcs[i % 7];
+      while (m <= prev) m += 12;
+      out.push(m);
+      prev = m;
+    }
+    return out;
+  }
+
+  /** Pad de batterie d'une note MIDI (General MIDI : 36 grosse caisse, 38 caisse claire…), sinon la note modulo 8. */
+  function drumPadOf(note) {
+    const gm = SS.midiIn && SS.midiIn.GM_DRUMS ? SS.midiIn.GM_DRUMS[note] : null;
+    const i = gm ? DRUM_PADS.indexOf(gm) : -1;
+    if (i >= 0) return i;
+    if ([41, 43, 45, 47, 48, 50].includes(note)) return DRUM_PADS.indexOf('lt');
+    if (note === 37) return DRUM_PADS.indexOf('rim');
+    return ((note % 8) + 8) % 8;
+  }
+
+  /** Longueur d'une boucle libre : la plus proche de 1, 2, 4, 8 ou 16 mesures (à égalité, la plus courte). */
+  function roundBars(bars) {
+    let best = FREE_BARS[0];
+    for (const b of FREE_BARS) if (Math.abs(b - bars) < Math.abs(best - bars)) best = b;
+    return best;
+  }
+
+  /** Pas d'une piste de batterie repliés sur une boucle de n pas (le coup le plus fort l'emporte). */
+  function wrapSteps(steps, n) {
+    const out = new Array(n).fill(0);
+    (steps || []).forEach((v, i) => {
+      if (v > 0) out[i % n] = Math.max(out[i % n], v);
+    });
+    return out;
+  }
+  /** Notes d'une piste instrument repliées sur une boucle de n pas ; une note ne déborde pas de la fin. */
+  function wrapEvents(events, n) {
+    return (events || []).map((e) => {
+      const step = ((e.step % n) + n) % n;
+      return { ...e, notes: [...e.notes], step, len: Math.max(0.25, Math.min(e.len, n - step)) };
+    });
+  }
+
+  /** Nom de la prochaine couche d'une source : « Batterie 1 », « Batterie 2 »… */
+  function layerName(layers, src) {
+    const s = srcOf(src);
+    const label = s ? s.label : 'Couche';
+    const used = new Set((layers || []).map((l) => l.name));
+    for (let i = 1; ; i++) if (!used.has(`${label} ${i}`)) return `${label} ${i}`;
+  }
+
+  /** scene.looper nettoyé : couches valides dont les pistes existent (ids = Set des pistes du projet), ou null. */
+  function normalize(lp, ids) {
+    if (!lp || typeof lp !== 'object' || !Array.isArray(lp.layers)) return null;
+    const layers = lp.layers
+      .filter((l) => l && typeof l === 'object' && srcOf(l.src))
+      .slice(0, 64)
+      .map((l) => ({
+        name: String(l.name || srcOf(l.src).label).slice(0, 40),
+        src: l.src,
+        tracks: (Array.isArray(l.tracks) ? l.tracks : []).map(String).filter((id) => !ids || ids.has(id)).slice(0, 16),
+      }))
+      .filter((l) => l.tracks.length);
+    return { layers };
+  }
+
+  return { SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, FREE_MAX, srcOf, padNotes, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize };
+})();

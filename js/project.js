@@ -1030,6 +1030,7 @@ SS.trackLen = (p, t) => {
  *                   energy, tension : 1 à 5, voulues pour la scène (facultatif, fiche Scène)
  *                   film    : { emo, ene, ten, at, sync, dlg, hold, harm, dyn, art } passage de l'assistant Musique de film
  *                             dont vient la scène (js/film.js spec, montré dans la fiche Scène)
+ *                   looper  : { layers: [{ name, src, tracks: [idPiste] }] } couches enregistrées au Looper (js/looper.js)
  *                   tempo   : BPM propre à la scène (facultatif ; absent = tempo de la chanson, project.tempo). Le tempo
  *                             change net au début de la scène (SS.tempoOf, lu à chaque pas par js/audio.js)
  * project.current : id de la scène en cours d'édition (son contenu vit dans les pistes)
@@ -1226,6 +1227,12 @@ SS.normalizeGrid = (g) => {
 
 /** Crée / valide scènes et arrangement (projets anciens : une seule scène « A »). */
 SS.normalizeScenes = (p, data = {}) => {
+  // couches du Looper (js/looper.js) : seulement celles dont les pistes existent encore
+  const trackIds = new Set((p.tracks || []).map((t) => t.id));
+  const looperOf = (lp) => {
+    const o = SS.looper.normalize(lp, trackIds);
+    return o && o.layers.length ? o : null;
+  };
   const valid = Array.isArray(data.scenes) && data.scenes.length;
   if (valid) {
     p.scenes = data.scenes
@@ -1246,6 +1253,7 @@ SS.normalizeScenes = (p, data = {}) => {
         ...(sc.tempo != null && validTempo(sc.tempo) ? { tempo: Math.round(Number(sc.tempo)) } : {}),
         ...(level5(sc.tension) ? { tension: sc.tension } : {}),
         ...(SS.normalizeGrid(sc.grid) ? { grid: SS.normalizeGrid(sc.grid) } : {}),
+        ...(SS.looper && looperOf(sc.looper) ? { looper: looperOf(sc.looper) } : {}),
       }));
   }
   if (!valid) {
