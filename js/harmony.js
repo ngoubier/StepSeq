@@ -1014,5 +1014,5 @@ SS.harmony = (() => {
     return notes;
   }
 
-  return { MODES, TONICS, TRANSFORMS, valid, scale, spell, french, chords, role, makeChord, progressions, gridChord, toGridChord, gridFill, gridPut, gridSetLen, gridPalette, identify, chordName, analyzeChord, detect, suggestKeys, sceneChords, transformGrid, gridChecks, harmonize, noteRoles, label, voice, pcOf };
+  return { PROFILE, MODES, TONICS, TRANSFORMS, valid, scale, spell, french, chords, role, makeChord, progressions, gridChord, toGridChord, gridFill, gridPut, gridSetLen, gridPalette, identify, chordName, analyzeChord, detect, suggestKeys, sceneChords, transformGrid, gridChecks, harmonize, noteRoles, label, voice, pcOf };
 })();
