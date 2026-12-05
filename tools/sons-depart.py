@@ -1024,6 +1024,9 @@ def _():
     return normalize(trim_tail(out))
 
 
+# --- French touch (14) : tools/sons-french-touch.py ---------------------------------------------------------------
+exec(open(os.path.join(ROOT, 'tools', 'sons-french-touch.py'), encoding='utf-8').read())
+
 # ---------------------------------------------------------------------------------------------------------------
 _rendered = {}
 
@@ -1046,12 +1049,13 @@ def write_mp3(a, path):
 
 FAMILIES = [('boucles-batterie', 'Batterie, boucles'), ('batterie', 'Batterie, coups'), ('extraits', 'Extraits type chanson'),
             ('guitare', 'Guitare'), ('basse', 'Basse'), ('accords', 'Accords et stabs'), ('melodiques', 'Boucles mélodiques'),
-            ('voix', 'Voix'), ('effets', 'Effets')]
+            ('voix', 'Voix'), ('effets', 'Effets'), ('french-touch', 'French touch')]
 
 
 def main():
     global I, K
     I, K = mk_instruments(), mk_kit()
+    ft_instruments()
     cat_path = os.path.join(OUT, 'depart.json')
     old = {}
     if ONLY and os.path.exists(cat_path):
@@ -1081,6 +1085,8 @@ def main():
         print(f"{s['id']:24s} {len(a) / SR:5.2f} s  {s['name']}")
     fams = [{'id': f, 'nom': nm} for f, nm in FAMILIES]
     srcs = {k: {'nom': v[1], 'url': 'https://github.com/' + v[0]} for k, v in REPOS.items()}
+    srcs['vsco'] = {'nom': 'VSCO 2 Community Edition, Versilian Studios (CC0), samples/vsco', 'url': 'https://github.com/sgossner/VSCO-2-CE'}
+    srcs['libre'] = {'nom': 'Instruments libres de StepSeq (samples/libre, voir son LICENSE.txt)', 'url': ''}
     srcs['fait'] = {'nom': 'Fabriqué par tools/sons-depart.py (CC0)', 'url': ''}
     cat = {'familles': fams, 'sources': srcs, 'sons': out}
     with open(cat_path, 'w') as f:
