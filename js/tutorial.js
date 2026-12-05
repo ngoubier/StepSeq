@@ -15,7 +15,8 @@
  *
  * Données des leçons : SS.tutorial.LESSONS (ici) : 1 à 3 (intention, repérage, tempo), 4 à 6 (motif, harmonie, courbes),
  * 7 à 9 (orchestrer, mixer à l'image, livrer), puis le projet guidé « La lumière revient » (proj: true, sur le modèle
- * de l'assistant, écouté couche par couche) ; « Ta scène » viendra s'y ajouter.
+ * de l'assistant, écouté couche par couche) et l'examen « Ta scène » (exam: true, sur la propre scène de l'élève : la fiche
+ * de travail se remplit depuis l'assistant, Montrer éclaire le réglage à revoir).
  */
 window.SS = window.SS || {};
 
@@ -290,6 +291,47 @@ SS.tutorial = (() => {
       say: 'Dernière couche : la <b>synchro de 00:42</b>. La cymbale monte vers le relais ; timbale et contrebasse frappent le Fa. Écoute avec l’image.', ok: 'Compare : sans la timbale, la synchro tiendrait-elle par le seul changement d’accord ? Oui : Fa(add9) suffit à faire entrer la lumière.' },
   ];
   const layerNotes = (ids) => LAYERS.filter((l) => ids.includes(l.id)).flatMap((l) => l.notes());
+
+  /* ---------- « Ta scène » : la fiche de travail (guide, § 10), remplie depuis l'assistant ---------- */
+  const fmtS = (t) => FM().fmt(t);
+  const cueRow = (i) => `.bfm-cues tbody tr:nth-child(${i + 1})`;
+  /** Les dix points de la fiche : { k, label, value, ok, show (contrôle à éclairer), act ({ label, run }) }. */
+  function sheetRows(f) {
+    if (!f) return [];
+    const R = f.reperes;
+    const sync = R.find((r) => r.synchro && r.index > 0);
+    const cross = R.some((r, i) => i > 0 && Math.sign(r.tension - r.energie) * Math.sign(R[i - 1].tension - R[i - 1].energie) < 0);
+    const loud = R.find((r) => r.dialogue && r.energie > 3);
+    const pre = sync ? R[sync.index - 1] : null;
+    const moved = f.motif ? R.filter((r) => r.theme && r.theme !== 'enonce') : [];
+    const ex = SS.audioExport && SS.audioExport.prefs ? SS.audioExport.prefs() : {};
+    const ens = f.orchestre ? (SS.orchestra.ENS[f.orchestre] || {}).label || f.orchestre : null;
+    const early = f.orchestre === 'epique' && R[0].energie >= 4;
+    const intent = (mem.intent || '').trim();
+    return [
+      { k: 'intent', label: 'Intention', value: intent ? `« ${intent} »` : 'Qui ressent quoi, et ce qui va changer ?', ok: intent.length >= 10, input: true },
+      { k: 'traj', label: 'Trajectoire', value: R.map((r) => FM().emoOf(r.emotion).label).join(' → '), ok: new Set(R.map((r) => r.emotion)).size >= 2, show: cueRow(R.length > 1 ? 1 : 0) + ' .bfm-emo', fix: 'Au moins deux émotions : la scène doit changer.' },
+      { k: 'cues', label: 'Repères', value: sync ? `Entrée ${fmtS(f.entree)} · synchro ${fmtS(sync.temps)} (mes. ${sync.mesure}) · fin ${fmtS(f.fin)}` : `Entrée ${fmtS(f.entree)} · pas de synchro · fin ${fmtS(f.fin)}`, ok: !!sync, show: R.length > 1 ? cueRow(1) + ' input[name="bfmSync"]' : '#bfmAdd', fix: 'Marque la synchro : l’instant que la musique doit souligner.' },
+      { k: 'tempo', label: 'Tempo calé', value: !sync ? '—' : Math.abs(sync.ecart) < 0.05 ? `${f.bpm} BPM : la synchro tombe sur le temps 1` : `La synchro tombe ${Math.round(Math.abs(sync.ecart) * 1000)} ms ${sync.ecart > 0 ? 'après' : 'avant'} le temps 1`, ok: !!sync && Math.abs(sync.ecart) < 0.05, show: '.bfm-opts', fix: 'Choisis un tempo calé.' },
+      { k: 'theme', label: 'Thème', value: !f.motif ? 'Pas encore de motif' : `${f.motif.midi.map(SS.noteNameFr).join(' – ')}${moved.length ? ' · transformé dans ' + moved.length + ' passage' + (moved.length > 1 ? 's' : '') : ''}`, ok: !!f.motif && moved.length > 0, show: f.motif ? '.bfm-leit' : '#bfmThemeNew' },
+      { k: 'harm', label: 'Harmonie', value: R.map((r) => (FM().HARM[r.harmonie] || {}).label || r.harmonie).join(' → '), ok: !!sync && !!pre && pre.harmonie !== sync.harmonie, show: sync ? `.bfm-harmt tbody tr:nth-child(${sync.index + 1})` : '.bfm-harmt', fix: 'La synchro change d’harmonie.' },
+      { k: 'curves', label: 'Courbes', value: cross ? 'Tension et énergie se croisent' : 'Les deux courbes montent et descendent ensemble', ok: cross, show: sync ? cueRow(sync.index) : '.bfm-cues' },
+      { k: 'dlg', label: 'Dialogue', value: loud ? `« ${loud.nom || 'Passage ' + (loud.index + 1)} » : énergie ${loud.energie} sous les mots` : R.some((r) => r.dialogue) ? 'La musique s’efface sous les mots' : 'Aucun passage avec dialogue', ok: !loud, show: loud ? cueRow(loud.index) : null },
+      { k: 'orch', label: 'Orchestre', value: !ens ? 'Pas d’orchestre' : early ? `${ens} · les cuivres entrent dès le début` : ens, ok: !!ens && !early, show: '#bfmEns' },
+      { k: 'deliv', label: 'Livraison', value: ex.stems === 'family' && ex.sampleRate === 48000 ? 'WAV 48 kHz / 24 bits · stems par famille' : 'Export pas encore réglé', ok: ex.stems === 'family' && ex.sampleRate === 48000 && ex.bits === 24, act: { label: 'Régler l’export', run: () => SS.audioExport.prefer({ stems: 'family', sampleRate: 48000, bits: 24, master: true }) } },
+    ];
+  }
+  /** Les cinq exercices du guide (§ 11), à cocher soi-même. */
+  const EXOS = [
+    ['Deux lectures d’une émotion', 'La même tristesse vue du personnage, puis d’un témoin.'],
+    ['Une mélodie, trois orchestrations', 'Piano, musique de chambre, ensemble avec cors.'],
+    ['Tension à niveau voisin', 'Huit mesures où le doute grandit sans monter le volume.'],
+    ['Mixage sous dialogue', 'Deux balances pour la même réplique.'],
+    ['Contrôle de livraison', 'Réimporter mix et stems depuis le même repère et comparer.'],
+  ];
+  /** Ta scène se compose sur « Ma scène » : ni la scène d'exercice ni un modèle. */
+  const onOwn = (f = film()) => !!f && !f.modele && !onExercise(f);
+  const BLANK = { id: 'scene', title: 'Ma scène', story: '', key: 'D minor', start: 0, end: 60, bpm: null, cues: [{ t: 0, emo: 'suspense', name: '', ten: 3, ene: 3 }] };
 
   /* ---------- l'écran (image simulée) ---------- */
   function screen() {
@@ -703,6 +745,26 @@ SS.tutorial = (() => {
         },
       ],
     },
+    {
+      id: 'exam',
+      exam: true,
+      title: 'Ta scène',
+      color: 'var(--c-orange)',
+      sum: 'Ta propre scène, avec la fiche de travail qui se remplit seule.',
+      steps: [
+        {
+          say: 'Compose ta propre scène. La fiche se remplit toute seule à partir de l’assistant ; <b>Montrer</b> éclaire le réglage à revoir.',
+          sheet: true,
+          spot: () => (mem.show ? $(mem.show) : null),
+          check: (f) => {
+            const rows = sheetRows(f);
+            const todo = rows.filter((r) => !r.ok).length;
+            return todo ? `${todo} point${todo > 1 ? 's' : ''} sur ${rows.length} à revoir.` : true;
+          },
+          ok: 'Ta scène est prête à livrer. Les cinq exercices du guide t’attendent pour aller plus loin.',
+        },
+      ],
+    },
   ];
 
   /* ---------- le coach ---------- */
@@ -767,7 +829,7 @@ SS.tutorial = (() => {
   }
   /** Projecteur sur le contrôle visé (l'assistant redessine souvent : il est remis à chaque vérification). */
   function spotlight(sp) {
-    const want = !sp || !sp.spot || !(lesson().proj ? (film() || {}).modele === 'lumiere' : onExercise()) ? null : typeof sp.spot === 'function' ? sp.spot() : $(sp.spot);
+    const want = !sp || !sp.spot || !(lesson().proj ? (film() || {}).modele === 'lumiere' : lesson().exam ? onOwn() : onExercise()) ? null : typeof sp.spot === 'function' ? sp.spot() : $(sp.spot);
     document.querySelectorAll('.tut-spot').forEach((x) => x !== want && x.classList.remove('tut-spot'));
     if (want && !want.classList.contains('tut-spot')) {
       want.classList.add('tut-spot');
@@ -791,6 +853,11 @@ SS.tutorial = (() => {
     if (!f)
       return el('div', { class: 'tut-gate' }, el('p', {}, 'Le tutoriel travaille dans l’assistant, style 🎬 Musique de film.'),
         el('button', { type: 'button', class: 'btn btn-accent', onclick: () => { try { W().style('film', 'scene'); } catch (e) { console.warn(e); } render(); } }, 'Passer en Musique de film'));
+    if (lesson().exam) {
+      if (onOwn(f)) return null;
+      return el('div', { class: 'tut-gate' }, el('p', {}, f.modele ? 'L’examen se fait sur ta propre scène, pas sur un modèle.' : 'L’examen se fait sur ta propre scène : une scène vierge remplace la scène d’exercice.'),
+        el('button', { type: 'button', class: 'btn btn-accent tut-open-own', onclick: () => { W().filmScene(BLANK); render(); } }, 'Partir d’une scène vierge'));
+    }
     if (onExercise(f) || lesson().proj) return null;
     return el('div', { class: 'tut-gate' }, el('p', {}, 'Les leçons se font sur une scène d’exercice : le couloir de l’étude « La lumière revient », sans ses repères. Elle remplace « Ma scène ».'),
       el('button', { type: 'button', class: 'btn btn-accent tut-open-ex', onclick: () => { W().filmScene(EX); render(); } }, 'Ouvrir la scène d’exercice'));
@@ -804,13 +871,13 @@ SS.tutorial = (() => {
       el('div', { class: 'tut-muted' }, `${done} sur ${LESSONS.length}`),
       el('div', { class: 'tut-list' }, ...LESSONS.map((l, k) =>
         el('button', { type: 'button', class: 'tut-les' + (mem.done[l.id] ? ' done' : ''), style: `--c:${l.color}`, 'data-les': l.id, onclick: () => start(k) },
-          el('small', {}, l.proj ? 'Projet guidé' : `Leçon ${k + 1}`), el('b', {}, l.title), el('span', {}, l.sum), el('em', {}, mem.done[l.id] ? '✓' : `${l.steps.length} étapes`)))),
+          el('small', {}, l.proj ? 'Projet guidé' : l.exam ? 'Examen' : `Leçon ${k + 1}`), el('b', {}, l.title), el('span', {}, l.sum), el('em', {}, mem.done[l.id] ? '✓' : `${l.steps.length} étapes`)))),
       el('button', { type: 'button', class: 'btn btn-accent tut-go', onclick: () => start(next < 0 ? 0 : next) }, next < 0 ? 'Recommencer' : done ? 'Continuer' : 'Commencer'));
   }
   function renderLesson() {
     const L = lesson();
     const sp = L.steps[mem.step];
-    box.append(head(L.proj ? 'Projet guidé' : `Leçon ${mem.les + 1} / ${LESSONS.filter((x) => !x.proj).length}`),
+    box.append(head(L.proj ? 'Projet guidé' : L.exam ? 'Examen' : `Leçon ${mem.les + 1} / ${LESSONS.filter((x) => !x.proj && !x.exam).length}`),
       el('h3', { class: 'tut-title' }, el('i', { class: 'tut-dot', style: `--c:${L.color}` }), L.title),
       el('div', { class: 'tut-prog' }));
     const g = gate();
@@ -864,6 +931,26 @@ SS.tutorial = (() => {
           b.addEventListener('click', () => play(b, { notes: layerNotes(mem.layers), fx: SCENE_FX, from: barT(l.b0) - 0.4, to: barT(l.b1), onTick: scr.at }));
         } else if (k === cur) b = el('button', { type: 'button', class: 'btn btn-small btn-accent tut-add', onclick: () => ((mem.layers = [...mem.layers, l.id]), save(), render()) }, '+ Ajouter');
         return el('div', { class: 'tut-layer' + (has ? ' on' : '') + (k === cur ? ' cur' : ''), 'data-layer': l.id }, el('i', {}, has ? '✓' : String(k + 1)), el('span', {}, el('b', {}, l.name), el('small', {}, l.what)), b);
+      })));
+    }
+    if (sp.sheet) {
+      const rows = sheetRows(film());
+      box.append(el('table', { class: 'tut-sheet' }, el('tbody', {}, ...rows.map((r) => {
+        let val = el('span', {}, r.value);
+        if (r.input) {
+          val = el('input', { type: 'text', class: 'tut-intent', value: mem.intent || '', placeholder: r.value, 'aria-label': 'Intention : qui ressent quoi, et ce qui va changer' });
+          val.addEventListener('change', () => ((mem.intent = val.value), save(), render()));
+        }
+        const fix = r.ok ? null : r.act
+          ? el('button', { type: 'button', class: 'btn btn-small tut-fix', 'data-k': r.k, onclick: () => (r.act.run(), render()) }, r.act.label)
+          : r.show ? el('button', { type: 'button', class: 'btn btn-small tut-fix', 'data-k': r.k, title: r.fix || '', onclick: () => ((mem.show = r.show), ping()) }, 'Montrer') : null;
+        return el('tr', { class: r.ok ? 'ok' : 'no', 'data-k': r.k }, el('th', {}, r.label), el('td', {}, val, fix), el('td', { class: 'tut-st', 'aria-label': r.ok ? 'fait' : 'à revoir' }, r.ok ? '✓' : '○'));
+      }))));
+      mem.exos = mem.exos || [];
+      box.append(el('details', { class: 'tut-exos' }, el('summary', {}, `Les 5 exercices du guide (${mem.exos.length}/5)`), ...EXOS.map(([t, d], k) => {
+        const c = el('input', { type: 'checkbox', checked: mem.exos.includes(k) });
+        c.addEventListener('change', () => ((mem.exos = c.checked ? [...mem.exos, k] : mem.exos.filter((x) => x !== k)), save(), render()));
+        return el('label', {}, c, el('span', {}, el('b', {}, t), el('small', {}, d)));
       })));
     }
     if (sp.act) box.append(el('button', { type: 'button', class: 'btn btn-accent tut-act', onclick: () => (sp.act.run(), ping()) }, sp.act.label));
