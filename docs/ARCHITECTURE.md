@@ -195,6 +195,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | Fichier | Objet | Rôle |
 |---------|-------|------|
 | `js/harmony.js` | `SS.harmony` | tonalité, gammes, accords diatoniques, **grilles d'accords** |
+| `js/audiochords.js` | `SS.audioChords` | pur : écouter un enregistrement (tempo, temps, tonalité, accords par mesure, parties) pour une reprise |
 | `js/chords.js` | `SS.gridPut`, `SS.followBlocks`… | piste Accords de la scène et pistes qui la suivent (`track.follow`) |
 | `js/keychange.js` | `SS.keyChange` | changements de tonalité et de mode entre scènes |
 | `js/emotions.js` | `SS.EMOTIONS`, `SS.emotionColor`… | **table unique des émotions** et de leurs couleurs (skill musicemotion) |
@@ -244,6 +245,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/gridsync.js` | `SS.gridSync` | pur : pistes retouchées à la main (Assistant ↔ Grille) |
 | `js/bandgridread.js` | `SS.bandGridRead` | relire la Grille dans l'Assistant (sorti de `band.js`) |
 | `js/bandfilm.js` | `SS.bandFilm` | parcours Musique de film (sorti de `band.js`) |
+| `js/coveraudio.js` | `SS.coverAudio` | porte « Reprendre » : « ♪ Depuis un MP3… », décodage, jauge, lecteur, accords douteux |
 | `js/bandmixstep.js` | `SS.bandMixStep` | écran de l'étape Mix (sorti de `band.js`) |
 | `js/wizmix.js` | `SS.wizMix` | pur : modèle du mix de l'étape Mix |
 | `js/wizautomix.js` | `SS.wizAutoMix` | panneau Mix auto (Conseils, Pilote auto) |

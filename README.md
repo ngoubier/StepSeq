@@ -630,6 +630,19 @@ basse imposée des accords (`D/F#` : Fa♯). Les étapes suivantes (Chanson, Bat
 mêmes que pour Créer ; **Créer la chanson** donne au projet le titre et le tempo de la reprise.
 Test : `node tests/e2e/cover-wizard.js`.
 
+**♪ Depuis un MP3…** (en tête du formulaire, ou un fichier audio glissé dessus : MP3, WAV, M4A, OGG, 12 min au plus)
+remplit le formulaire à partir d'un enregistrement (`js/coveraudio.js`, moteur `js/audiochords.js`). Le fichier est
+décodé et écouté dans le navigateur, sans réseau ni IA : attaques et **tempo**, **temps** (programmation dynamique),
+notes (chromagramme, accordage estimé), premier temps de la mesure, **accords** majeurs et mineurs par demi-mesure
+(lissés, avec la basse imposée : `G/B`), **tonalité** (profil Krumhansl-Kessler et accords), **parties** (blocs de
+4 mesures regroupés, nommés Intro, Couplet, Refrain, Pré-refrain, Pont, Solo, Outro d'après leur place, leurs retours
+et leur force) et **ordre** (`Refrain ×2`). Une chanson de 4 minutes s'écoute en une à deux secondes. Ensuite, un
+lecteur simple : ▶, blocs des parties, forme d'onde et accords sous chaque mesure (un clic part de là) ; un accord
+**douteux** est souligné en pointillé, un clic propose deux autres lectures et remplit de nouveau le formulaire ;
+**Accords joués au piano** les joue par-dessus le fichier. **↻ Réécouter** relance l'écoute. Limites : mesure à
+4 temps, tempo fixe. Outil Claude : `assistantRepriseAudio({ son })`. Tests : `node --test tests/audiochords.test.js`
+(une chanson synthétisée à tempo, accords et parties connus).
+
 ### Atelier Mélodie : une mélodie sur une grille d'accords
 
 L'atelier **Mélodie** (`js/melodypanel.js`, moteur `js/melody.js`), monté dans l'étape Mélodie de l'assistant Nouvelle chanson, propose une mélodie sur une

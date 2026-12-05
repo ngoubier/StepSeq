@@ -1127,6 +1127,7 @@ SS.band = (() => {
     const field = (label, input, cls = '') => h('label', { class: 'bcv-field ' + cls }, h('span', {}, label), input);
     $('#bandCover').replaceChildren(
       h('div', { class: 'band-step' }, h('b', {}, '3'), ' La reprise'),
+      SS.coverAudio ? SS.coverAudio.el({ apply: coverFromAudio }) : null,
       h(
         'div',
         { class: 'bcv-top' },
@@ -1159,6 +1160,14 @@ SS.band = (() => {
       h('p', { class: 'bcv-sum', id: 'bcvSum', 'aria-live': 'polite' })
     );
     coverInfo();
+  }
+  /** Reprise trouvée dans un fichier audio (js/coveraudio.js) : elle remplace le formulaire. */
+  function coverFromAudio(cv) {
+    S.cover = { ...COVER_DEFAULT(), ...cv };
+    coverChanged();
+    if (S.wiz) S.wiz.tempo = null;
+    renderCover();
+    if (S.wiz) wizFoot();
   }
   /** Sous chaque partie : ses accords lus (nom et degré) ou ses erreurs ; en bas, le résumé de la reprise. */
   function coverInfo() {
@@ -13134,6 +13143,8 @@ SS.band = (() => {
       motifs, jeu, jeuScene, ecrireMelodie, ecrireBasse, versions,
       // porte « Créer » ou « Reprendre » ; émotion d'une scène (comme la fiche Scène) : « D'après une émotion » (js/emotionsongpanel.js)
       porte: (m) => (need(), setMode(m === 'cover' ? 'cover' : 'create')),
+      // reprise trouvée dans un fichier audio (js/coveraudio.js) : porte « Reprendre », formulaire rempli
+      repriseAudio: (cv) => (need(), setMode('cover'), coverFromAudio(cv), touched(), S.cover),
       emotion: (ref, id) => {
         needPlan();
         const sec = secId(ref);

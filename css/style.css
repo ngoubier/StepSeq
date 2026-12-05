@@ -2169,6 +2169,35 @@ svg.g-big { width: 100%; height: auto; background: var(--c-surface-1); border-ra
 .bcv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .bcv-sum { margin: 0; font-size: var(--fs-md); color: var(--muted); }
 .bcv-sum.bad { color: var(--c-red-soft); }
+.bca { display: flex; flex-direction: column; gap: 6px; }
+.bca-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); font-size: var(--fs-md); }
+.bca.over .bca-drop { border-color: var(--c-green); background: var(--c-green-bg); }
+.bca-open { color: var(--c-green-soft); border-color: var(--c-green-deep); background: var(--c-green-bg); }
+.bca-err { margin: 0; color: var(--c-red-soft); font-size: var(--fs-sm); }
+.bca-busy, .bca-top, .bca-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--fs-md); }
+.bca-busy { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.bca-dim { color: var(--muted); font-variant-numeric: tabular-nums; }
+.bca-gauge { flex: 1 1 120px; height: 6px; border-radius: 3px; background: var(--c-panel-3); overflow: hidden; }
+.bca-gauge b { display: block; height: 100%; background: var(--c-green); transition: width .2s; }
+.bca-step { color: var(--muted); min-width: 90px; }
+.bca-sp { flex: 1; }
+.bca-player { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--c-panel); }
+.bca-play { min-width: 36px; }
+.bca-lane { position: relative; height: 22px; }
+.bca-seg { position: absolute; top: 0; bottom: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 5px; border: 0; border-right: 2px solid var(--c-panel); border-radius: 4px; color: var(--c-bg-deep); font-size: var(--fs-xs); font-weight: 600; text-align: left; cursor: pointer; }
+.bca-wavebox { position: relative; height: 56px; border-radius: 4px; background: var(--c-surface-1); cursor: pointer; }
+.bca-wave { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--c-line-strong); }
+.bca-head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--c-text); pointer-events: none; }
+.bca-chordbox { position: relative; }
+.bca-chords { position: relative; height: 20px; overflow: hidden; }
+.bca-ch { position: absolute; top: 1px; padding: 0 1px; border: 0; background: none; color: var(--c-text-2); font-size: var(--fs-xs); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: clip; text-align: left; }
+.bca-ch:hover { overflow: visible; z-index: 2; background: var(--c-panel); }
+.bca-ch.doubt { color: var(--c-amber); text-decoration: underline dashed; }
+.bca-pop { position: absolute; top: 22px; z-index: 5; display: flex; flex-direction: column; min-width: 150px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--c-panel-2); box-shadow: 0 8px 24px rgb(0 0 0 / .5); }
+.bca-pop button { padding: 4px 8px; border: 0; border-radius: 4px; background: none; color: var(--c-text); text-align: left; font-size: var(--fs-sm); cursor: pointer; }
+.bca-pop button.on, .bca-pop button:hover { background: var(--c-blue-bg); }
+.bca-pop small { color: var(--muted); }
+.bca-ctl .btn.on { color: var(--c-blue-soft); border-color: var(--c-blue); background: var(--c-blue-bg); }
 @media (max-width: 640px) {
   .bcv-row { grid-template-columns: minmax(0, 1fr) auto; }
   .bcv-row .bcv-chords { grid-column: 1 / 2; grid-row: 2; }

@@ -1321,6 +1321,32 @@ SS.claudeTools = (() => {
     return { message: `« ${res.project.title} » importé : nouvelle chanson de ${bilan.pistes.length} pistes, ${bilan.scenes} scènes. « ${avant} » reste dans « Mes chansons ».`, bilan };
   }
 
+  /* ---------------- Reprendre depuis un fichier audio (porte « Reprendre », js/coveraudio.js) ---------------- */
+  async function assistantRepriseAudio({ son, url, base64, octets, nom } = {}) {
+    let bytes = null, name = nom || '';
+    if (son != null) {
+      const all = SS.sampler.library('').flatMap((g) => g.sons);
+      const f = fold(son);
+      const hit = all.find((x) => x.src.id === son || x.src.key === son) || all.find((x) => fold(x.nom) === f) || all.find((x) => fold(x.nom).includes(f));
+      if (!hit) fail(`son introuvable : « ${son} ». Liste : StepSeq.mesSons()`);
+      bytes = await SS.sampler.fetchBytes(hit.src);
+      name = name || hit.nom;
+    } else if (url || base64 || octets) {
+      bytes = await midiBytes({ octets, base64, url });
+      name = name || (url ? nameOfUrl(url) : 'Reprise');
+    } else fail('donne un son de « Mes sons » (son), une adresse (url), base64 ou octets');
+    if (!bytes) fail('fichier introuvable');
+    if (!(SS.band && SS.band.active())) fail('l’assistant n’est pas ouvert : StepSeq.assistantOuvrir()');
+    const { x, sr } = await SS.coverAudio.decode(bytes.buffer ? bytes.buffer.slice(bytes.byteOffset || 0, (bytes.byteOffset || 0) + bytes.byteLength) : bytes);
+    const r = await SS.audioChords.analyze(x, sr);
+    if (!r.bars.length) fail('aucun accord trouvé dans ce fichier');
+    const cv = SS.audioChords.coverOf(r, String(name).replace(/\.[^.]+$/, ''));
+    W().repriseAudio(cv);
+    draft(`reprise depuis un fichier audio : ${cv.title}`);
+    const douteux = r.bars.map((b, i) => (b.chords.some((c) => c.doubt) ? `mesure ${i + 1} : ${b.chords.map((c) => c.alts.join(' ou ')).join(' puis ')}` : null)).filter(Boolean);
+    return { message: `Reprise « ${cv.title} » : ${cv.tempo} BPM, ${cv.key}, ${cv.parts.length} parties, ${r.bars.length} mesures`, reprise: cv, douteux };
+  }
+
   /* ---------------- Lire une partition (fenêtre js/scorepanel.js) ----------------
    * L'utilisateur dépose l'image ou le PDF ; Claude regarde chaque page (partitionPage) et écrit les notes (lirePartition). */
   const FORMAT_PARTITION = 'portees: [{ nom, instrument, mesures: ["C5:1 D5:0.5 E5:0.5 r:2", "C4+E4+G4:4", …] }] : une chaîne par mesure ; note:durée en noires (1 noire, 0.5 croche, 1.5 noire pointée, 1/3 croche de triolet), r = silence, + = notes ensemble, ~ après la durée = liée à la suivante, !mf = nuance ; accords: ["Dm7", "G7 C", …] une chaîne par mesure';
@@ -1916,6 +1942,7 @@ SS.claudeTools = (() => {
     { nom: 'kit', description: 'Un .zip de sons courts (grosse caisse, caisse claire…) devient une piste Tranches, un son par pad, rangé par type d’après les noms (comme Ouvrir un fichier… avec un zip). Les sons restent dans le navigateur (Mes sons). Asynchrone : await.', params: { octets: S('liste', 'octets du zip'), base64: S('texte', 'ou le zip en base64'), url: S('texte', 'ou son adresse'), nom: S('texte', 'nom du fichier ou de la piste'), ranger: S('texte', 'type (défaut : grosse caisse pad 1, caisse claire pad 2…) ou nom'), garderChaque: S('booléen', 'aussi chaque son à part dans Mes sons'), fenetre: S('booléen', 'ouvrir la fenêtre du kit pour que l’utilisateur vérifie') }, faire: kit },
     { nom: 'tranchesEnSons', description: 'Chaque tranche d’une piste en mode Tranches devient un son à part de « Mes sons » (un coup). Asynchrone : await.', params: { piste: PISTE }, faire: tranchesEnSons },
     { nom: 'effet', description: 'Pads d’effets d’une piste Boucle (mode Boucle) : pose un effet sur des pas de la scène (begaie, begaie8, envers, scratch, coupure, filtre, arret, silence), ou les efface tous.', params: { piste: PISTE, scene: SCENE, effet: S('texte', 'begaie (1/16), begaie8 (1/8), envers, scratch, coupure (1/32), filtre, arret (arrêt de bande), silence'), pas: S('nombre', 'premier pas (0 = début de la scène)'), duree: S('nombre', 'nombre de pas (défaut 1)'), effacer: S('booléen', 'efface les effets de la scène') }, faire: effet },
+    { nom: 'assistantRepriseAudio', assistant: true, description: 'Porte « Reprendre » de l’assistant depuis un enregistrement (comme « ♪ Depuis un MP3… ») : écoute le fichier dans le navigateur (tempo, tonalité, accords mesure par mesure, parties qui reviennent) et remplit le formulaire de reprise. Mesure à 4 temps, accords majeurs et mineurs (et basse imposée) ; « douteux » liste les mesures incertaines avec leurs autres lectures, à vérifier ou corriger avec l’utilisateur. Asynchrone : await.', params: { son: S('texte', 'id ou bout de nom d’un son de « Mes sons » (voir mesSons())'), url: S('texte', 'ou l’adresse d’un fichier audio (le site doit l’autoriser)'), base64: S('texte', 'ou le fichier en base64'), octets: S('liste', 'ou ses octets'), nom: S('texte', 'titre de la reprise (sinon le nom du fichier)') }, faire: assistantRepriseAudio },
     { nom: 'mesSons', description: 'Sons de « Mes sons » pour les pistes Boucle : sons de départ (libres de droits) et sons importés, par groupe.', params: { cherche: S('texte', 'filtre sur le nom, le groupe ou la tonalité') }, faire: mesSons },
     { nom: 'presence', description: 'Piste générative (Jardin, Paysage, Fresque) : sa présence dans une scène, comme la bande de la Grille (ses notes viennent du module, pas de la grille). Sans valeur : la lit.', params: { piste: PISTE, scene: SCENE, valeur: S('nombre', 'présence constante 0–1'), debut: S('nombre', 'rampe : présence au début de la scène 0–1'), fin: S('nombre', 'rampe : présence à la fin de la scène 0–1') }, faire: presence },
     { nom: 'effets', description: 'Règle les effets d’une piste (comme la fenêtre Effets). Seuls les réglages donnés changent.', params: { piste: PISTE, distorsion: S('nombre', 'mix 0–1 (0 = éteinte)'), distorsionMode: S('texte', 'soft (Douce), hard (Dure), fuzz (Fuzz), bits (Bits : son écrasé)'), distorsionQuantite: S('nombre', '0–1'), distorsionTon: S('nombre', 'Hz 500–20000 (passe-bas après la saturation)'), chorus: S('nombre', 'mix 0–1'), chorusVitesse: S('nombre', 'Hz 0.1–6'), chorusProfondeur: S('nombre', '0–1'), phaser: S('nombre', 'mix 0–1 (0 = éteint)'), phaserVitesse: S('nombre', 'Hz 0.03–10 (vitesse libre)'), phaserMesures: S('nombre', 'période au tempo : 0 (libre), 0.25 (un temps), 1, 2, 4, 8 mesures'), phaserProfondeur: S('nombre', '0–1'), phaserCentre: S('nombre', 'Hz 200–4000'), phaserResonance: S('nombre', '0–0.9'), phaserEtages: S('nombre', '4, 6, 8 ou 12'), flanger: S('nombre', 'mix 0–1 (0 = éteint)'), flangerVitesse: S('nombre', 'Hz 0.03–10'), flangerMesures: S('nombre', 'comme phaserMesures'), flangerProfondeur: S('nombre', '0–1'), flangerRetard: S('nombre', 'ms 0.5–10'), flangerResonance: S('nombre', '−0.9–0.9 (négatif : son creusé)'), delay: S('nombre', 'mix de l’écho 0–1'), delayTemps: S('texte', '"1/16", "1/8", "3/16" (croche pointée), "1/4"…'), delayRepetitions: S('nombre', 'feedback 0–0.9'), reverb: S('nombre', 'mix 0–1'), reverbTaille: S('nombre', 'secondes 0.2–10'), reverbBrillance: S('nombre', 'Hz 500–20000'), sidechainSource: S('texte', 'piste qui fait pomper celle-ci (souvent le kick) ; "" pour retirer'), sidechainProfondeur: S('nombre', '0–1'), sidechainRelachement: S('nombre', 'secondes 0.03–1'), envoiPlate: S('nombre', 'envoi vers la reverb Plate commune (batterie) 0–1'), envoiHall: S('nombre', 'envoi vers la reverb Hall commune (instruments) 0–1'), envoiEcho: S('nombre', 'envoi vers l’écho à bande commun 0–1'), envoiCosmos: S('nombre', 'envoi vers Cosmos, reverb longue ambient 0–1'), aucun: S('booléen', 'retirer tous les effets d’abord') }, faire: effets },
