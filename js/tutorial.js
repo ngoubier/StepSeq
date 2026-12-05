@@ -13,7 +13,8 @@
  * Les écoutes passent par l'aperçu de l'application (SS.audio.playNote, piano) et par quelques sons de synthèse
  * (clic de métronome, relais électrique, voix simulée) ; rien n'est écrit dans la chanson.
  *
- * Données des leçons : SS.tutorial.LESSONS (ici) ; les leçons 4 à 9 et le projet guidé viendront s'y ajouter.
+ * Données des leçons : SS.tutorial.LESSONS (ici) : 1 à 3 (intention, repérage, tempo), 4 à 6 (motif, harmonie, courbes) ;
+ * les leçons 7 à 9 et le projet guidé viendront s'y ajouter.
  */
 window.SS = window.SS || {};
 
@@ -213,6 +214,28 @@ SS.tutorial = (() => {
   const acc = (b0, b1, v = 0.42) => Object.entries(ACC).filter(([b]) => b >= b0 && b <= b1).flatMap(([b, ev]) => ev.flatMap(([bt, ms, d]) => ms.map((m) => ({ bar: +b, m, s: barT(+b, bt), d: d * BEAT, v }))));
   const SCENE_FX = [{ k: 'voice', s: 26, d: 2.5 }, { k: 'relay', s: 42, d: 2.4 }];
 
+  /* ---------- leçons 4 à 6 : motif, harmonie, courbes ---------- */
+  /** Le motif du guide (La4 – Fa4 – Mi4, noire noire blanche) transformé par js/film.js, sur Ré puis Si♭ graves. */
+  function motifNotes(tr) {
+    const key = FM().parseKey('D minor');
+    const M = [{ t: 0, d: 1, m: 69 }, { t: 1, d: 1, m: 65 }, { t: 2, d: 2, m: 64 }];
+    const ns = FM().TRANSFORMS[tr].f(M, key).map((n) => ({ m: n.m, s: n.t * BEAT, d: n.d * BEAT, v: 0.62 }));
+    return [...ns, { m: 38, s: 0, d: 4 * BEAT, v: 0.38 }, { m: 46, s: 4 * BEAT, d: 4 * BEAT, v: 0.34 }];
+  }
+  const chord = (ms, s, d, v = 0.45) => ms.map((m) => ({ m, s, d, v }));
+  /** Les procédés de l'harmonie de film (guide, § 5), en Ré mineur. */
+  const PROCS = {
+    'Pédale': () => [{ m: 38, s: 0, d: 7, v: 0.5 }, ...chord([62, 65, 69], 0, 2.3), ...chord([62, 65, 70], 2.3, 2.3), ...chord([64, 67, 72], 4.6, 2.4)],
+    'Note commune': () => [...chord([50, 53, 57, 64], 0, 2.4), ...chord([41, 53, 57, 60], 2.4, 2.8)],
+    'Suspension': () => [...chord([50, 57, 62, 67], 0, 2.4), ...chord([50, 57, 62, 65], 2.4, 3)],
+    'Fin ouverte': () => [...chord([62, 65, 69], 0, 2.2), ...chord([38, 45, 50, 57, 62], 2.2, 3.5, 0.4)],
+  };
+  /** Trois accords possibles sur la synchro (mesure 13 = 00:42) ; celui de l'étude est Fa(add9). */
+  const SYNC_CH = { 'Rém': [38, 50, 53, 57], 'Fa(add9)': [41, 53, 60, 67], 'Do/Mi': [40, 48, 55, 60] };
+  const syncNotes = (c) => [...theme(11, 13), ...acc(11, 12), ...chord(SYNC_CH[c], barT(13), 4 * BEAT, 0.42)];
+  /** Le repère de la réplique (vers 00:26), ajouté à la leçon 6. */
+  const replica = (f) => (f ? f.reperes.find((r) => r.index > 0 && near(r.temps, 26, 0.5)) : null);
+
   /* ---------- l'écran (image simulée) ---------- */
   function screen() {
     const d = document.createElement('div');
@@ -234,7 +257,7 @@ SS.tutorial = (() => {
   /* ---------- les leçons ----------
    * Étape : say (consigne, HTML), spot (sélecteur ou fonction → élément de l'assistant), listen ([{ id, label, play }]),
    * quiz ({ opts, ans, no: { option: message } }) ou ask ({ label, unit, ans, hint }), check (() → true | message | null),
-   * ok (message quand c'est réussi), media (() → élément affiché dans le coach). */
+   * ok (message quand c'est réussi, ou (film) → message), media (() → élément affiché dans le coach). */
   const LESSONS = [
     {
       id: 'intent',
@@ -358,6 +381,130 @@ SS.tutorial = (() => {
         },
       ],
     },
+    {
+      id: 'motif',
+      title: 'Le motif',
+      color: 'var(--c-yellow)',
+      sum: 'Trois notes, un profil, un changement à la fois.',
+      steps: [
+        {
+          say: 'Un motif de film tient en <b>trois à cinq notes</b> avec un contour qu’on reconnaît. Dans le bloc Thème, clique <b>Inventer un thème</b> : l’assistant le règle d’après l’émotion du premier passage. Écoute la proposition choisie avec ▶.',
+          spot: () => (film() && film().motif ? $('.bfm-prop.on') : $('#bfmThemeNew')),
+          check: (f) => (f.motif ? true : null),
+          ok: (f) => `${f.motif.midi.map(SS.noteNameFr).join(' – ')} : ${f.reperes[0].emotion === 'nostalgie' ? 'pour la nostalgie, un saut qui descend puis une note qui tient' : 'un profil simple'}. C’est ce contour qu’on reconnaîtra plus tard.`,
+        },
+        {
+          say: 'Change <b>un seul</b> réglage : l’intervalle-clé en <b>Sixte</b>, le saut qui serre le cœur. Écoute de nouveau la proposition choisie.',
+          spot: '#bfmIntv',
+          check: (f) => (!f.motif ? 'Il faut d’abord un thème : « Inventer un thème ».' : f.motif.intervalle === 's6' ? true : null),
+          ok: 'Même contour, même rythme, mais le grand saut rend le souvenir plus douloureux. Tu peux revenir à Tierce : on ne change qu’une chose à la fois.',
+        },
+        {
+          say: 'Un motif se développe <b>sans perdre son identité</b>. Écoute La – Fa – Mi, puis le mystère : quelle transformation entends-tu ?',
+          listen: [
+            { id: 'm-o', label: '▶ Original', play: () => ({ notes: motifNotes('id') }) },
+            { id: 'm-q', label: '▶ Mystère', play: () => ({ notes: motifNotes('frag') }) },
+          ],
+          quiz: {
+            opts: ['Renversement', 'Augmentation', 'Fragmentation', 'Séquence'],
+            ans: 2,
+            no: { 0: 'Les intervalles changeraient de sens : ici, ça descend toujours.', 1: 'Il serait deux fois plus lent. Ici, c’est plus court et morcelé.', 3: 'Il serait répété en montant. Ici, seule la tête revient, en hésitant.' },
+          },
+          ok: 'La tête du motif, morcelée : c’est le doute. L’assistant la joue d’office dans un passage de suspense.',
+        },
+        {
+          say: 'Quand la lumière revient, le spectateur doit <b>reconnaître l’idée et entendre qu’elle a changé</b>. Dans « Le thème dans chaque passage », donne au passage de la synchro le traitement <b>Mode opposé</b>.',
+          spot: () => {
+            const f = film();
+            const s = syncCue(f);
+            return s ? $(`.bfm-leit tbody tr:nth-child(${s.index + 1}) .bfm-treat`) : null;
+          },
+          check: (f) => (!f.motif ? 'Il faut d’abord un thème : « Inventer un thème ».' : !syncCue(f) ? 'Il faut d’abord une synchro à 00:42 (leçon 2).' : syncCue(f).theme === 'mode' ? true : null),
+          ok: 'Le motif passe en majeur : la même idée, éclairée. C’est le leitmotiv, une idée que l’histoire transforme.',
+        },
+      ],
+    },
+    {
+      id: 'harm',
+      title: 'L’harmonie de film',
+      color: 'var(--c-blue)',
+      sum: 'Pédale, note commune, suspension, fin ouverte.',
+      steps: [
+        {
+          say: 'Quatre procédés font sonner l’harmonie « cinéma ». Écoute-en <b>au moins trois</b> : suis la basse, et la note qui reste ou qui se résout.',
+          listen: Object.keys(PROCS).map((k, i) => ({ id: 'h-' + i, label: '▶ ' + k, play: () => ({ notes: PROCS[k]() }) })),
+          check: () => (Object.keys(PROCS).filter((k, i) => mem.heard && mem.heard['h-' + i]).length >= 3 ? true : null),
+          ok: 'Astuce du guide : joue d’abord la basse et la mélodie seules, puis ajoute les voix du milieu.',
+        },
+        {
+          say: 'Écoute le mystère et reconnais le procédé.',
+          listen: [{ id: 'h-q', label: '▶ Mystère', play: () => ({ notes: PROCS.Suspension() }) }],
+          quiz: { opts: ['Pédale', 'Suspension', 'Fin ouverte'], ans: 1, no: { 0: 'Écoute la basse : elle ne reste pas seule, immobile, sous des accords qui changent.', 2: 'La note du haut se résout : la fin n’est pas ouverte.' } },
+          ok: 'Une note étrangère qui tient, puis descend se poser : la retenue.',
+        },
+        {
+          say: 'Dans le couloir, rien ne bouge et tout peut basculer. Dans <b>Harmonie de chaque passage</b>, choisis <b>Pédale</b> pour le premier passage.',
+          spot: '.bfm-harmt tbody tr:first-child [data-harm="pedal"]',
+          check: (f) => (f.reperes[0].harmonie === 'pedal' ? true : null),
+          ok: 'La basse tient le Ré, les accords glissent au-dessus : l’attente devient physique. Le ✓ montre le choix automatique, que tu viens de remplacer.',
+        },
+        {
+          say: 'Écoute l’arrivée de la lumière avec trois accords possibles sur la synchro. Lequel <b>fait entendre la lumière</b> ?',
+          media: 'screen',
+          listen: Object.keys(SYNC_CH).map((c, k) => ({ id: 'h-s' + k, label: '▶ ' + c, play: (scr) => ({ notes: syncNotes(c), fx: SCENE_FX, from: 36, to: 47, onTick: scr.at }) })),
+          quiz: { opts: Object.keys(SYNC_CH), ans: 1, no: { 0: 'On reste en Ré mineur : la lumière revient, mais rien ne s’ouvre.', 2: 'Lumineux, mais la basse Mi laisse la phrase en suspens.' } },
+          ok: 'Fa(add9) : on quitte Ré mineur pour son relatif majeur, le registre s’ouvre. C’est l’accord de l’étude « La lumière revient ».',
+        },
+      ],
+    },
+    {
+      id: 'curves',
+      title: 'Tension et énergie',
+      color: 'var(--c-red)',
+      sum: 'Deux courbes qui ne montent pas ensemble.',
+      steps: [
+        {
+          say: 'La réplique de 00:26 change la scène : elle mérite son passage. Ajoute un repère avec <b>+ Repère</b> et mets son temps à <b>26</b> secondes.',
+          spot: () => {
+            const f = film();
+            const extra = f ? f.reperes.find((r) => r.index > 0 && !near(r.temps, 42, 0.25) && !near(r.temps, 26, 0.5)) : null;
+            return extra ? $(`.bfm-cues tbody tr:nth-child(${extra.index + 1}) .bfm-time`) : $('#bfmAdd');
+          },
+          check: (f) => (replica(f) ? true : null),
+          ok: 'Trois passages : le couloir, la réplique, la lumière. Les courbes en ont maintenant trois aussi.',
+        },
+        {
+          say: 'Un couloir silencieux peut être <b>très tendu</b>. Règle la réplique : <b>tension 4 ou plus</b>, <b>énergie 2 ou moins</b>.',
+          spot: () => {
+            const r = replica(film());
+            return r ? $(`.bfm-cues tbody tr:nth-child(${r.index + 1})`) : null;
+          },
+          check: (f) => {
+            const r = replica(f);
+            return !r ? 'Il faut d’abord le repère de 00:26.' : r.tension >= 4 && r.energie <= 2 ? true : null;
+          },
+          ok: 'La tension vient de l’attente, d’une pédale, du silence. Pas du volume.',
+        },
+        {
+          say: 'Quand la lumière revient, la menace disparaît mais l’orchestre s’ouvre. Règle le passage de la synchro : <b>tension 2 ou moins</b>, <b>énergie 4 ou plus</b>. Regarde les courbes.',
+          spot: () => $('.bfm-cues tbody tr.sync'),
+          check: (f) => {
+            const s = syncCue(f);
+            return !s ? 'Il faut d’abord une synchro à 00:42 (leçon 2).' : s.tension <= 2 && s.energie >= 4 ? true : null;
+          },
+          ok: 'Les deux courbes se croisent sur la synchro. C’est ce croisement qui fait le soulagement.',
+        },
+        {
+          say: 'Chaque passage a un rôle : <b>installer, faire évoluer, révéler, laisser retomber</b>. Quel est celui du passage de la synchro ?',
+          quiz: {
+            opts: ['Installer', 'Faire évoluer', 'Révéler', 'Laisser retomber'],
+            ans: 2,
+            no: { 0: 'Le couloir installe déjà le lieu et l’attente.', 1: 'C’est le rôle de la réplique : le doute grandit.', 3: 'Ce sera la fin, quand elles se regardent.' },
+          },
+          ok: 'Le sommet se rattache à une action précise : le relais. Tout ce qui précède le prépare.',
+        },
+      ],
+    },
   ];
 
   /* ---------- le coach ---------- */
@@ -404,7 +551,7 @@ SS.tutorial = (() => {
     const fb = $('.tut-fb', box);
     if (fb) {
       fb.className = 'tut-fb' + (r === true ? ' ok' : typeof r === 'string' ? ' no' : '');
-      fb.textContent = r === true ? '✓ ' + (sp.ok || 'C’est ça.') : typeof r === 'string' ? r : '';
+      fb.textContent = r === true ? '✓ ' + ((typeof sp.ok === 'function' ? sp.ok(film()) : sp.ok) || 'C’est ça.') : typeof r === 'string' ? r : '';
     }
     const nx = $('.tut-next', box);
     if (nx) nx.disabled = !mem.ok[stepKey()];

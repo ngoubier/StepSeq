@@ -1,8 +1,9 @@
 /*
- * Mode tutoriel « Musique de film » (js/tutorial.js) : le coach, la scène d'exercice et les leçons 1 à 3.
+ * Mode tutoriel « Musique de film » (js/tutorial.js) : le coach, la scène d'exercice et les leçons 1 à 6.
  *   node tests/e2e/tutorial.js [dossier-captures]
  * 🎓 Tutoriel sur la carte de scène → parcours ; la scène d'exercice ; une question fausse puis juste ; les gestes dans
- * l'assistant (émotion, entrée, fin, repère à 42 s, synchro, tempo 80) réussissent les étapes ; progression gardée ; Échap.
+ * l'assistant (émotion, entrée, fin, repère à 42 s, synchro, tempo 80 ; thème, sixte, mode opposé ; pédale ;
+ * repère à 26 s placé avant un autre, tension et énergie) réussissent les étapes ; progression gardée ; Échap.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -48,7 +49,7 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
 
   await page.click('#bfmTuto');
   ok(await page.isVisible('#tutCoach'), 'le coach s’ouvre à droite de l’assistant');
-  ok((await page.locator('#tutCoach .tut-les').count()) === 3, 'parcours : trois leçons');
+  ok((await page.locator('#tutCoach .tut-les').count()) === 6, 'parcours : six leçons');
   await shot(page, 'tuto-parcours.png');
   await page.click('#tutCoach .tut-go');
   ok(await page.isVisible('#tutCoach .tut-open-ex'), 'la scène d’exercice est proposée avant la première leçon');
@@ -120,9 +121,82 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
   ok(await fbOk(), 'tempo calé : étape réussie');
   await shot(page, 'tuto-lecon3.png');
   await next();
-  ok((await page.locator('#tutCoach .tut-les.done').count()) === 3, 'les trois leçons sont cochées');
+
+  // Leçon 4 : inventer le thème, la sixte, la transformation à l'oreille, le mode opposé sur la synchro
+  ok(/motif/.test(await page.textContent('#tutCoach .tut-title')), 'leçon 4 enchaînée');
+  ok(await page.$eval('#bfmThemeNew', (e) => e.classList.contains('tut-spot')), 'projecteur sur « Inventer un thème »');
+  await page.click('#bfmThemeNew');
+  await page.waitForTimeout(800);
+  ok(/La4 – Fa4 – Mi4/.test(await fb()), 'la nostalgie donne La – Fa – Mi : ' + (await fb()));
+  await next();
+  await page.click('#bfmIntv [data-v="s6"], #bfmIntv button:has-text("Sixte")');
+  await page.waitForTimeout(800);
+  ok((await film()).motif.intervalle === 's6' && (await fbOk()), 'intervalle-clé en sixte');
+  await next();
+  await page.click('#tutCoach .tut-play >> nth=1');
+  await page.waitForTimeout(200);
+  await page.click('#tutCoach .tut-play >> nth=1');
+  await page.click('#tutCoach .tut-quiz .chip >> nth=1');
+  ok(/deux fois plus lent/.test(await fb()), 'mauvaise transformation expliquée');
+  await page.click('#tutCoach .tut-quiz .chip >> nth=2');
+  await next();
+  const si = (await film()).reperes.find((r) => r.synchro).index;
+  const treat = `.bfm-leit tbody tr:nth-child(${si + 1}) .bfm-treat`;
+  ok(await page.$eval(treat, (e) => e.classList.contains('tut-spot')), 'projecteur sur le thème du passage de la synchro');
+  await page.selectOption(treat, 'mode');
+  await page.waitForTimeout(800);
+  ok((await film()).reperes[si].theme === 'mode' && (await fbOk()), 'thème en mode opposé sur la synchro');
+  await shot(page, 'tuto-lecon4.png');
+  await next();
+
+  // Leçon 5 : trois procédés écoutés, le mystère, la pédale, l'accord de la synchro
+  ok(/harmonie/.test(await page.textContent('#tutCoach .tut-title')), 'leçon 5 enchaînée');
+  for (const k of [0, 1, 2]) {
+    await page.click(`#tutCoach .tut-play >> nth=${k}`);
+    await page.waitForTimeout(150);
+  }
+  await page.click('#tutCoach .tut-play >> nth=2');
+  await next();
+  await page.click('#tutCoach .tut-quiz .chip >> nth=1');
+  await next();
+  await page.click('.bfm-harmt tbody tr:first-child [data-harm="pedal"]');
+  await page.waitForTimeout(800);
+  ok((await film()).reperes[0].harmonie === 'pedal' && (await fbOk()), 'pédale sur le couloir');
+  await next();
+  ok(await page.isVisible('#tutCoach .tut-screen'), 'l’écran de la scène pour l’accord de la synchro');
+  await page.click('#tutCoach .tut-quiz .chip >> nth=0');
+  ok(/Ré mineur/.test(await fb()), 'Rém : on reste en mineur');
+  await page.click('#tutCoach .tut-quiz .chip >> nth=1');
+  await shot(page, 'tuto-lecon5.png');
+  await next();
+
+  // Leçon 6 : la réplique ajoutée APRÈS le repère de 42 s puis placée à 26 s (les lignes suivent l'ordre des temps)
+  ok(/Tension/.test(await page.textContent('#tutCoach .tut-title')), 'leçon 6 enchaînée');
+  await page.click('#bfmAdd');
+  await page.waitForTimeout(200);
+  await page.fill('.bfm-cues tbody tr:last-child .bfm-time', '26');
+  await page.press('.bfm-cues tbody tr:last-child .bfm-time', 'Tab'); // un seul « change », comme au clavier
+  await page.waitForTimeout(800);
+  ok(await fbOk(), 'repère de la réplique à 00:26');
+  await next();
+  await page.selectOption('.bfm-cues tbody tr:nth-child(2) select[aria-label^="Tension"]', '4');
+  await page.selectOption('.bfm-cues tbody tr:nth-child(2) select[aria-label^="Énergie"]', '1');
+  await page.waitForTimeout(800);
+  let r = (await film()).reperes;
+  ok(r[1].temps === 26 && r[1].tension === 4 && r[1].energie === 1 && r[2].tension === 3, `la 2e ligne règle bien la réplique (${r.map((x) => x.temps + ':' + x.tension + '/' + x.energie).join(' ')})`);
+  ok(await fbOk(), 'réplique tendue et calme');
+  await next();
+  await page.selectOption('.bfm-cues tbody tr.sync select[aria-label^="Tension"]', '1');
+  await page.selectOption('.bfm-cues tbody tr.sync select[aria-label^="Énergie"]', '5');
+  await page.waitForTimeout(800);
+  ok(await fbOk(), 'les courbes se croisent sur la synchro');
+  await next();
+  await page.click('#tutCoach .tut-quiz .chip >> nth=2');
+  await shot(page, 'tuto-lecon6.png');
+  await next();
+  ok((await page.locator('#tutCoach .tut-les.done').count()) === 6, 'les six leçons sont cochées');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('stepseq.tutorial.film')).done);
-  ok(saved.intent && saved.spot && saved.tempo, 'progression gardée dans le navigateur');
+  ok(saved.intent && saved.spot && saved.tempo && saved.motif && saved.harm && saved.curves, 'progression gardée dans le navigateur');
 
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
