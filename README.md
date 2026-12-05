@@ -71,7 +71,14 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   sert de pages ; la longueur de la scène s'affiche à droite du titre, suivie de **⧉** qui copie la partie du musicien (motif, « Ne joue pas » ou partie retouchée avec sa longueur, Flanger de la Nappe ; le modèle arrive sous son nom de motif) vers une ou plusieurs autres scènes, chacune montrant ce qu'elle joue avant ; avec une seule scène on y arrive pour retoucher la copie, indépendante de l'original, et un bandeau propose **Annuler** ; elle part du motif choisi : batterie par instrument, basse par note de l'accord en
   cours — fondamentale, tierce, quinte… —, clavier Accord / Basse ; le pas joué s'éclaire, la boucle reprend avec la
   retouche ; **Effacer**, **Revenir au motif**) et **Jouer** (de grands pads qui sonnent au doigt sur l'accord en cours ;
-  **●** fait tourner la scène et pose ce que l'on joue sur le pas le plus proche). Une partie retouchée est marquée ✎ dans
+  **●** fait tourner la scène et pose ce que l'on joue sur le pas le plus proche). La **Batterie** a 16 pads en 4 × 4, comme
+  un Circuit ou une MPC (grosse caisse, caisse claire, clap, rim en bas ; charleston, toms, crash, ride, cloche, tambourin,
+  shaker, percussions) : une pièce absente du kit est en pointillé, sonne quand même et entre dans le kit quand ● la pose
+  (`mus.drums.add` ; elle ne joue que là où elle est écrite). **Force** : au doigt, le haut du pad frappe fort et le bas
+  doucement (accent, normal ou ghost note avec ●), ou fixe (Fort, Moyen, Doux). **Répéter** (1/4, 1/8, 1/16, 1/32,
+  triolets) : un pad tenu se répète au tempo, pour un roulement qui monte quand on glisse le doigt vers le haut. Les pads
+  s'éclairent quand la boucle les joue ; tenir **Effacer** et toucher un pad n'efface que lui ; **Sons**, puis un pad :
+  la même pièce prise dans un autre kit, pour ce pad seul (`mus.drums.padKit`, « sd@RolandTR909 » pour le moteur). Une partie retouchée est marquée ✎ dans
   le tableau ; la batterie retouchée voyage avec la chanson.
 - **Décompte et Clic** (Jouer) : ● lance d'abord une mesure de décompte (« 1, 2, 3, 4 » ; 3 tics en 3/4, 6 croches en 6/8,
   12 en 12/8, le temps plus marqué), le chiffre en grand sur les pads et dans ●, puis la scène repart de son début et la
