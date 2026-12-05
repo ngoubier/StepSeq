@@ -22,7 +22,8 @@ complet avant la PR ; un test e2e seulement s'il touche à la fenêtre changée,
   fichier ajouté à `js/` doit aussi entrer dans la liste des tests qui chargent ce qui en dépend.
 - Un nom de test dit en français ce qui est vérifié (« recette de départ : Do majeur, trois musiciens… »).
 - Tests qui surveillent le dépôt lui-même : `versions.test.js` (`?v=` des pages), `architecture.test.js` (carte du
-  code, ce fichier et `tools/AGENTS.md` à jour), `html.test.js` (pages).
+  code, ce fichier et `tools/AGENTS.md` à jour), `format.test.js` (format d'une chanson, `docs/stepseq.schema.json`),
+  `html.test.js` (pages).
 - Empreinte `SIG` de `melody-section.test.js` : elle fige les mélodies des 40 inspirations d'origine. Ne la changer
   que si une évolution les change exprès, et le dire dans la PR.
 
