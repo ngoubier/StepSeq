@@ -819,6 +819,14 @@ SS.phoneSong = (() => {
     };
   }
 
+  /** Chanson vide (tuile de l'écran Style) : aucun musicien, une seule scène (Couplet) ; les sons et le groove du Pop rock. */
+  function empty() {
+    const r = fresh('pop');
+    Object.values(r.mus).forEach((m) => (m.on = false));
+    r.scenes = ['verse'];
+    return r;
+  }
+
   /** Recette lue (projet enregistré, fichier) : valeurs bornées, champs manquants remplacés ; null si inutilisable. */
   function clean(r) {
     if (!r || typeof r !== 'object' || r.v !== VERSION) return null;
@@ -1240,7 +1248,7 @@ SS.phoneSong = (() => {
   /** Chanson complète (projet StepSeq) : pistes, scènes, arrangement, mixage et mastering automatiques. null sans musicien ni scène. */
   function build(r, base = null) {
     const opts = trackOpts(r);
-    if (!opts.length || !r.scenes.length) return null;
+    if (!r.scenes.length) return null; // sans musicien (chanson vide) : une chanson sans piste
     const proj = SS.newProject();
     if (base) {
       proj.id = base.id;
@@ -2224,5 +2232,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, varyPlayers, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, varyPlayers, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, empty, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

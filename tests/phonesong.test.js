@@ -1041,3 +1041,13 @@ test('Pads de batterie : 16 pièces, pad ajouté qui ne joue que ce qu’on écr
   assert.equal(P.padLevel(P.padVel('doigt', 0)), '.');
   assert.equal(P.padLevel(P.padVel('doux', 1)), '.');
 });
+
+test('chanson vide : aucun musicien, une scène, une chanson sans piste', () => {
+  const r = P.empty();
+  assert.equal(P.players(r).length, 0, 'aucun musicien');
+  assert.deepEqual(r.scenes, ['verse']);
+  const p = P.build(r);
+  assert.equal(p.tracks.length, 0, 'aucune piste');
+  assert.equal(p.scenes.length, 1);
+  assert.equal(P.players(P.clean(JSON.parse(JSON.stringify(p.phone)))).length, 0, 'rouverte (Modifier) : toujours vide');
+});

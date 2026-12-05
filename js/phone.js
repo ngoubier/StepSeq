@@ -185,7 +185,7 @@
   function renderStyle() {
     top('Style');
     const cur = S.recipe.style;
-    $('#phBody').innerHTML = P.STYLES.map((st) => `<button class="ph-style${st.id === cur ? ' on' : ''}" style="--st:${st.color}" data-act="style" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${st.tempo} BPM · ${esc(st.info)}</span></span></button>`).join('');
+    $('#phBody').innerHTML = P.STYLES.map((st) => `<button class="ph-style${st.id === cur ? ' on' : ''}" style="--st:${st.color}" data-act="style" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${st.tempo} BPM · ${esc(st.info)}</span></span></button>`).join('') + `<button class="ph-style ph-blank" style="--st:var(--c-muted)" data-act="empty"><span class="e">▢</span><span class="ph-sx"><span class="t">Chanson vide</span><span class="m">ni musicien, ni piste</span></span></button>`;
   }
 
   /* ---------- Tempo et tonalité ---------- */
@@ -3024,7 +3024,8 @@
     else if (v === 'musiciens' && S.muSel && S.recipe.mus[S.muSel] && S.recipe.mus[S.muSel].on) $('#phFoot').innerHTML = musBar();
     else if (v === 'tempo' || v === 'musiciens') {
       const none = v === 'musiciens' && !P.players(S.recipe).length;
-      $('#phFoot').innerHTML = `<button class="ph-next" data-act="next"${none ? ' disabled' : ''}>Suivant</button>`;
+      // sans musicien (Chanson vide) : la chanson s'enregistre telle quelle, sans piste
+      $('#phFoot').innerHTML = none ? `<button class="ph-next" data-act="create">${S.editId ? 'Mettre à jour la chanson' : 'Créer la chanson vide'}</button>` : '<button class="ph-next" data-act="next">Suivant</button>';
     } else if (v === 'scenes') {
       $('#phFoot').innerHTML = S.scSel != null && S.scSel < S.recipe.scenes.length ? sceneBar() : `<button class="ph-next" data-act="next"${S.recipe.scenes.length ? '' : ' disabled'}>Suivant</button>`;
     } else if (v === 'parties') {
@@ -3434,6 +3435,7 @@
 
   async function create() {
     const r = S.recipe;
+    const back = STEPS.indexOf(view()) - STEPS.indexOf(S.entry) + 1; // une entrée par étape depuis la première ouverte
     const old = S.editId ? S.songs.find((s) => s.id === S.editId) : null;
     const title = old ? old.title : SS.songName.invent(S.songs.map((s) => s.title));
     const proj = P.build(r, old ? { id: old.id, title } : { id: SS.uid(), title });
@@ -3449,7 +3451,7 @@
     S.editId = null;
     S.mix = { mute: [], solo: [] };
     S.cell = null;
-    history.go(-(STEPS.length - STEPS.indexOf(S.entry))); // une entrée par étape depuis la première ouverte : retour à l'accueil
+    history.go(-back); // retour à l'accueil
     await loadSongs();
     S.sel = proj.id; // la chanson créée est sélectionnée (après la liste : sinon la première l'est)
     startPlay(proj.id, proj);
@@ -3970,6 +3972,12 @@
     }
     if (act === 'mrem' || act === 'mremok') return removeMus(b.dataset.id, act === 'mremok');
     if (act === 'next') return go(STEPS[STEPS.indexOf(view()) + 1]);
+    if (act === 'empty') {
+      S.recipe = P.empty(); // aucun musicien : on les ajoute à l'écran Musiciens
+      S.scSel = null;
+      S.mix = { mute: [], solo: [] };
+      return go('tempo');
+    }
     if (act === 'style') {
       S.recipe = P.fresh(b.dataset.id); // un autre style : la chanson repart de son modèle
       S.scSel = null;
