@@ -14,7 +14,8 @@ commentaires du code, les messages de commit et les descriptions de PR sont en f
 - **Maquette avant le code.** Pour toute nouvelle interface ou tout changement visible, montrer d'abord une maquette
   HTML (rangée dans le dossier de maquettes du projet) et attendre son accord. Pas de code d'interface sans maquette validée.
 - **Une PR par sujet**, petite et relisible. On ne fusionne pas sans l'accord de Nicolas.
-- **Tests au minimum utile.** Lancer les tests unitaires (`node --test`, une dizaine de secondes) avant chaque PR.
+- **Tests au minimum utile.** Lancer les tests unitaires (`node --test`, une dizaine de secondes) avant chaque PR ;
+  GitHub les relance aussi sur chaque PR (`.github/workflows/tests.yml`).
   Les tests e2e (`tests/e2e/*.js`, Playwright) et les rendus audio coûtent cher : ne lancer que ceux qui touchent au
   sujet, une fois.
 - **L'assistant « Nouvelle chanson » est l'écran de référence pour créer.** Toute nouvelle fonction de composition va
@@ -83,7 +84,8 @@ qui la pilote (ou en ajouter un) dans la même PR, avec sa description dans `OUT
 
 | Commande | Quand |
 |----------|-------|
-| `node --test` | Avant chaque PR (tous doivent passer) |
+| `node --test` | Avant chaque PR (tous doivent passer) ; relancé par GitHub sur chaque PR |
+| `node tools/versions.js` | Après tout changement d'un `js/*.js` ou `css/*.css` : met à jour les `?v=` des pages |
 | `node tests/e2e/<sujet>.js` | Seulement les fenêtres touchées (Playwright, Chromium préinstallé) |
 | `node tests/e2e/perf-profile.js`, `node tests/e2e/node-leak.js` | Après un changement du moteur audio |
 

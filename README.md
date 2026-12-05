@@ -1339,6 +1339,11 @@ node --test
 (Node 18 ou plus récent ; une dizaine de secondes, sans navigateur ni carte son.) Ils doivent tous passer avant
 d'ouvrir une PR. Quand un modèle de chanson est ajouté, mesurer aussi ses sons et son mastering (sinon
 `tests/bandmix.test.js` échoue) : `MISSING=1 node tools/measure-levels.js` puis `node tools/band-drive.js <id>`.
+GitHub les relance sur chaque PR et chaque fusion (`.github/workflows/tests.yml`).
+
+Après avoir modifié un script ou une feuille de style, lancer `node tools/versions.js` : il met à jour les numéros
+`?v=` (empreinte du contenu) des pages, pour que le navigateur recharge le fichier au lieu de garder une ancienne
+copie ; `tests/versions.test.js` échoue s'il a été oublié.
 
 Tests de bout en bout des fenêtres (arpégiateur, assistant…) dans Chromium (nécessite le paquet `playwright`) :
 
