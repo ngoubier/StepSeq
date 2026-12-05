@@ -1,0 +1,28 @@
+{
+  "//": "Vérification des types sans compilation (rien n'est produit) : npx -p typescript@6.0.2 tsc -p tsconfig.json. Voir types/ et AGENTS.md. Un fichier entre dans « files » quand il passe sans erreur.",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "strict": false,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "files": [
+    "types/globals.d.ts",
+    "types/stepseq.d.ts",
+    "js/project.js",
+    "js/sounds.js",
+    "js/harmony.js",
+    "js/emotions.js",
+    "js/master-dsp.js",
+    "js/mixref.js",
+    "js/wizmix.js",
+    "js/gridsync.js",
+    "js/audio.js",
+    "js/bandsong.js",
+    "js/melody.js"
+  ]
+}

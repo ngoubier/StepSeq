@@ -600,6 +600,7 @@ SS.newTrack = (opts, project) => {
   }
   const fam = SS.findFamily(opts.family);
   const extra = opts.family === 'analog' ? { junoPatch: opts.patch || SS.JUNO_PATCHES[0].id } : {};
+  /** @type {StepSeqTrack} */
   const track = {
     ...base,
     ...extra,
@@ -718,7 +719,11 @@ SS.resizeProject = (p) => {
   });
 };
 
-/** Valide / normalise un projet chargé depuis un fichier. */
+/**
+ * Valide / normalise un projet chargé depuis un fichier.
+ * @param {any} data
+ * @returns {StepSeqProject}
+ */
 SS.normalizeProject = (data) => {
   if (!data || typeof data !== 'object' || !Array.isArray(data.tracks)) throw new Error('Fichier de projet invalide');
   SS.migrateOctaves(data);
@@ -844,7 +849,11 @@ SS.normalizeProject = (data) => {
   return p;
 };
 
-/** opts.wizard === false : sans le brouillon de l'assistant (l'historique Annuler / Rétablir ne le suit pas). */
+/**
+ * opts.wizard === false : sans le brouillon de l'assistant (l'historique Annuler / Rétablir ne le suit pas).
+ * @param {StepSeqProject} p
+ * @param {{ wizard?: boolean, [option: string]: any }} [opts]
+ */
 SS.serialize = (p, opts) => {
   SS.commitScene(p); // les notes en cours d'édition sont rangées dans leur scène avant l'enregistrement
   if (opts && opts.wizard === false && p.wizard) return JSON.stringify({ ...p, wizard: undefined }, null, 1);
@@ -1064,6 +1073,7 @@ SS.snapshotTracks = (p) => {
   return data;
 };
 
+/** @type {(p: StepSeqProject) => StepSeqScene} */
 SS.currentScene = (p) => p.scenes.find((sc) => sc.id === p.current) || p.scenes[0];
 
 const validKey = (k) => !!(k && SS.harmony && SS.harmony.valid(k));
@@ -1098,7 +1108,10 @@ SS.sceneKey = (p, sc) => {
   return sc && validKey(sc.key) ? sc.key : null;
 };
 
-/** Range le contenu actuel des pistes dans la scène en cours. */
+/**
+ * Range le contenu actuel des pistes dans la scène en cours.
+ * @param {StepSeqProject} p
+ */
 SS.commitScene = (p) => {
   if (!p.scenes || !p.scenes.length) return;
   const sc = SS.currentScene(p);
@@ -1106,7 +1119,12 @@ SS.commitScene = (p) => {
   sc.data = SS.snapshotTracks(p);
 };
 
-/** Passe à une autre scène : son contenu remplace celui des pistes. */
+/**
+ * Passe à une autre scène : son contenu remplace celui des pistes.
+ * @param {StepSeqProject} p
+ * @param {string} id
+ * @param {{ commit?: boolean }} [opts]
+ */
 SS.loadScene = (p, id, { commit = true } = {}) => {
   const target = p.scenes.find((sc) => sc.id === id);
   if (!target) return;

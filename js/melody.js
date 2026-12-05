@@ -309,7 +309,7 @@ SS.melody = (() => {
       if (ch === '(') silent = true;
       else if (ch === ')') silent = false;
       else if (ch === '/') out.length && (out[out.length - 1].cut = true);
-      else out.push({ ch: ch.toLowerCase(), orig: ch, silent });
+      else out.push({ ch: ch.toLowerCase(), orig: ch, silent, cut: false });
     }
     return out;
   }
@@ -954,7 +954,12 @@ SS.melody = (() => {
   /* ================================================================== */
   const VALUE = { 1: 'double croche', 2: 'croche', 3: 'croche pointée', 4: 'noire', 6: 'noire pointée', 7: 'noire doublement pointée', 8: 'blanche', 12: 'blanche pointée', 14: 'blanche doublement pointée', 16: 'ronde', 24: 'ronde pointée' };
   const REST = { 1: 'quart de soupir', 2: 'demi-soupir', 3: 'demi-soupir pointé', 4: 'soupir', 6: 'soupir pointé', 8: 'demi-pause', 12: 'demi-pause pointée', 16: 'pause' };
-  /** Nom d'une durée (en pas) : valeur simple ou valeurs liées. */
+  /**
+   * Nom d'une durée (en pas) : valeur simple ou valeurs liées.
+   * @param {number} len
+   * @param {{ [pas: number]: string }} [table]
+   * @param {string} [tie]
+   */
   function valueName(len, table = VALUE, tie = ' + ') {
     if (table[len]) return table[len];
     const parts = [];
@@ -1026,6 +1031,7 @@ SS.melody = (() => {
    *   events : [{ step, len, notes }] (la note la plus haute de chaque événement est la mélodie)
    *   chordAt(step) → { pcs: Set|Array, name } | null ; key : { tonic, mode } | null ; spb, beat : pas par mesure / par temps
    * → { stats: { lo, hi, span, conj, strong, notes }, items: [{ kind: 'ok'|'warn'|'tip', text, hint?, where? }] }
+   * @param {{ events: any[], chordAt?: (step: number) => any, key?: any, spb?: number, beat?: number }} opts
    */
   function checkMelody({ events, chordAt = () => null, key = null, spb = 16, beat = 4 }) {
     const evs = [...events].filter((e) => e.notes && e.notes.length).sort((a, b) => a.step - b.step);
@@ -1337,6 +1343,7 @@ SS.melody = (() => {
         }
         const rh = lineRhythm(line, { spb, timeSig, barsPerLine, style, r, ref, refWeight });
         rhythms.push(rh);
+        /** @type {Array<{ step: number, len: number, syl: any, line: number, idx: number, midi?: number }>} */
         const ln = rh.map((x, i) => ({ step: start + x.on, len: x.dur, syl: line.syllables[i], line: li, idx: i }));
         // motif mélodique : un vers A' / A'' reprend les intervalles du vers A s'il a le même nombre de syllabes
         const src = first != null ? first : plan.role !== 'A' && plan.role !== 'B' ? aIdx : null;
@@ -1757,6 +1764,7 @@ SS.melody = (() => {
     const meta = (type, bytes) => [255, type, ...vlq(bytes.length), ...bytes];
     const tempo = Math.round(60000000 / bpm);
     const [num, den] = res.timeSig;
+    /** @type {Array<[number, number, number[]]>} */
     const ev = [
       [0, -3, meta(0x51, [(tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255])],
       [0, -2, meta(0x58, [num, Math.log2(den), 24, 8])],

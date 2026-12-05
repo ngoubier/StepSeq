@@ -132,6 +132,7 @@ SS.wizMix = (() => {
     const mx = SS.mixParams ? SS.mixParams(t) : t.mix || SS.MIX_DEFAULTS;
     const fx = { ...SS.FX_DEFAULTS, ...(t.fx || {}) };
     const e = mx.eq;
+    /** @type {any} */
     const strip = {
       vol: toDb(typeof t.volume === 'number' ? t.volume : 0.8),
       pan: r2(mx.pan || 0),

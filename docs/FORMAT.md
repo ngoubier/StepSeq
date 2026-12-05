@@ -101,3 +101,4 @@ scène et les accords encore douteux.
 2. Si l'ancien format doit changer, une migration `SS.migrate…` et `version` + 1.
 3. Le déclarer dans `docs/stepseq.schema.json` et dans ce fichier : `tests/format.test.js` échoue sinon.
 4. Si Claude doit le voir ou le régler : `StepSeq.etat()` et l'outil qui le pilote (`js/claude-tools.js`).
+5. Si c'est un champ important du projet, d'une piste ou d'une scène : l'ajouter aussi à `types/stepseq.d.ts` (types vérifiés par `tsc`).

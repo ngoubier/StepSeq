@@ -382,6 +382,7 @@ SS.harmony = (() => {
   /* ---------------- Bibliothèque de progressions ---------------- */
   // Reprise du tableau « progressions-et-composition » du skill. Degrés 0–6 dans la gamme majeure (major)
   // ou mineure naturelle (minor) ; le type d'accord est explicite (V7 en mineur = emprunt).
+  /** @type {Array<{ id: string, mode: string, label: string, style: string, seq: Array<[number, string, number?]>, [champ: string]: any }>} */
   const PROGRESSIONS = [
     { id: 'pop1', mode: 'major', label: 'I – V – vi – IV', style: 'Pop, synthwave', seq: [[0, 'maj'], [4, 'maj'], [5, 'min'], [3, 'maj']] },
     { id: 'pop2', mode: 'major', label: 'I – vi – IV – V', style: 'Pop lumineuse', seq: [[0, 'maj'], [5, 'min'], [3, 'maj'], [4, 'maj']] },
