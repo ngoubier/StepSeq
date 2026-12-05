@@ -1853,12 +1853,12 @@ SS.claudeTools = (() => {
     const D = SS.gdrive;
     const p = D.prefs();
     const out = { configure: D.configured(), connecte: !!p.connected, compte: p.account && p.account.name, audio: { never: 'jamais', ask: 'demander', always: 'toujours' }[p.audio], avecCtrlS: !!p.withSave, dossier: D.folderLink() };
-    if (D.signedIn()) out.chansons = (await D.list()).map((f) => ({ id: f.id, titre: f.title, modifiee: new Date(f.modified).toISOString(), audio: !!f.audioId }));
+    if (D.signedIn()) out.chansons = (await D.list()).map((f) => ({ id: f.id, titre: f.title, modifiee: new Date(f.modified).toISOString(), audio: !!f.audioId, sons: !!f.soundsId }));
     else if (p.connected) out.note = 'connexion à rafraîchir : driveEnregistrer ou driveOuvrir la refont (fenêtre Google)';
     return out;
   }
-  async function driveEnregistrer({ audio } = {}) {
-    const r = await SS.drivePanel.save({ audio: typeof audio === 'boolean' ? audio : undefined });
+  async function driveEnregistrer({ audio, sons } = {}) {
+    const r = await SS.drivePanel.save({ audio: typeof audio === 'boolean' ? audio : undefined, sounds: typeof sons === 'boolean' ? sons : undefined });
     if (!r) throw new Error('envoi sur Drive annulé ou impossible (voir le message à l’écran)');
     return { message: `« ${P().title} » enregistrée sur Drive${r.audio ? ' avec l’audio' : ''}`, fichier: r.file.id, dossier: r.folderLink };
   }
@@ -1890,7 +1890,7 @@ SS.claudeTools = (() => {
 
     { nom: 'fermer', assistant: true, description: 'Menu ▸ Fermer : ferme la chanson en cours (et l’assistant s’il est ouvert) ; elle reste dans « Mes chansons ». On repart d’une chanson vide. Pas d’étape Ctrl+Z : on la rouvre par « Mes chansons ». Asynchrone : await.', params: { forcer: S('booléen', 'fermer même si « Mes chansons » est indisponible (modifications perdues)') }, faire: fermer },
     { nom: 'drive', lecture: true, description: 'Google Drive : configuré, connecté, compte, réglages, et les chansons du dossier StepSeq (si la connexion est active). Asynchrone : await.', params: {}, faire: drive },
-    { nom: 'driveEnregistrer', assistant: true, description: 'Menu ▸ Enregistrer sur Drive : la chanson en cours (et son audio .wav si audio: true) dans le dossier StepSeq du Drive de l’utilisateur. La première fois, l’utilisateur doit se connecter lui-même (fenêtre Google). Asynchrone : await.', params: { audio: S('booléen', 'true : avec l’audio (.wav) ; absent : selon le réglage Options ▸ Google Drive') }, faire: driveEnregistrer },
+    { nom: 'driveEnregistrer', assistant: true, description: 'Menu ▸ Enregistrer sur Drive : la chanson en cours (et son audio .wav si audio: true) dans le dossier StepSeq du Drive de l’utilisateur. La première fois, l’utilisateur doit se connecter lui-même (fenêtre Google). Asynchrone : await.', params: { audio: S('booléen', 'true : avec l’audio (.wav) ; absent : selon le réglage Options ▸ Google Drive'), sons: S('booléen', 'true : joindre les sons de « Mes sons » que la chanson utilise (seulement si l’utilisateur le demande : droits)') }, faire: driveEnregistrer },
     { nom: 'driveOuvrir', description: 'Menu ▸ Ouvrir depuis Drive : ouvre une chanson du dossier StepSeq (elle remplace la chanson en cours, qui reste dans « Mes chansons »). Pas d’étape Ctrl+Z. Asynchrone : await.', params: { nom: S('texte', 'titre (ou bout de titre, ou id) d’une chanson listée par drive()', true) }, faire: driveOuvrir },
     { nom: 'importerMidi', description: 'Importe un fichier MIDI ou un projet Ableton Live (.als, nom en .als) comme menu ▸ Ouvrir un fichier… : une nouvelle chanson (pistes, scènes, arrangement) remplace celle en cours, qui reste dans « Mes chansons ». Asynchrone : await.', params: { url: S('texte', 'adresse du fichier .mid (le site doit l’autoriser)'), base64: S('texte', 'ou le fichier en base64'), octets: S('liste', 'ou ses octets (Uint8Array ou liste de nombres)'), nom: S('texte', 'nom du fichier (titre de la chanson)'), decoupage: S('texte', 'scènes : fidele, equilibre (défaut), compact ; clips (défaut d’un .als : d’après les clips d’Ableton)'), batterie: S('texte', 'gm (défaut, sons d’origine), RolandTR808, RolandTR909, LinnDrum, RolandTR707'), quantize: S('booléen', 'caler les notes sur la grille (défaut : réglage Quantize de l’app)'), apercu: S('booléen', 'seulement le bilan, sans importer'), fenetre: S('booléen', 'ouvrir la fenêtre d’import réglée ainsi : l’utilisateur relit et confirme') }, faire: importerMidi },
     { nom: 'partition', lecture: true, description: 'État de la fenêtre « Lire une partition » (menu ▸ Lire une partition…) : fichier déposé, pages, contenu (auto, melodie, piano, ensemble), résultat ; et le format attendu par lirePartition.', params: {}, faire: partition },

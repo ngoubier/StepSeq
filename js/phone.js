@@ -159,7 +159,7 @@
     if (!box || !box.isConnected) return;
     const day = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
     box.innerHTML = S.drive.length
-      ? S.drive.map((f, i) => `<button class="ph-song" data-act="drget" data-id="${esc(f.id)}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(f.title)}</span><span class="m">${day(f.modified)}${f.audioId ? ' · ♪ audio' : ''}</span></span></button>`).join('')
+      ? S.drive.map((f, i) => `<button class="ph-song" data-act="drget" data-id="${esc(f.id)}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(f.title)}</span><span class="m">${day(f.modified)}${f.audioId ? ' · ♪ audio' : ''}${f.soundsId ? ' · ◉ sons' : ''}</span></span></button>`).join('')
       : '<div class="ph-empty">Aucune chanson sur Drive</div>';
   }
   /** Range une chanson du Drive dans « Mes chansons » (elle remplace la même chanson si elle y est déjà). */
@@ -168,6 +168,8 @@
     if (box) box.innerHTML = '<div class="ph-meta">Ouverture…</div>';
     try {
       const p = await SS.gdrive.load(id);
+      const f = (S.drive || []).find((x) => x.id === id);
+      if (f && f.soundsId) await SS.gdrive.loadSounds(f.soundsId).catch((e) => console.warn('sons joints', e)); // les sons joints rejoignent Mes sons
       await SS.store.keepVersion(p.id).catch(() => {});
       await SS.store.put(p, SS.serialize(p));
       SS.gdrive.markSent(p.id, id);
@@ -318,7 +320,7 @@
     }
     const left = el.querySelector('.ph-chips') ? el.querySelector('.ph-chips').scrollLeft : 0;
     el.innerHTML = html;
-    el.querySelector('.ph-sndq').appendChild(SS.helpTip(smp ? '▶ fait entendre la boucle telle qu’elle a été enregistrée ; toucher son nom la choisit. Dans la chanson, elle est calée au tempo et transposée dans la tonalité. « ★ Style » : les boucles conseillées pour le style ; « Mes sons » : tes sons (importés sur l’ordinateur ou pris au micro), rangés dans ce navigateur : sur un autre appareil, ils manquent.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré (VCSL, VSCO 2, FreePats, batteries enregistrées) ; « synthé » : le synthé intégré ; « GM » : General MIDI, plus léger. « ★ Style » : les sons du style de la chanson.', 'Sons'));
+    el.querySelector('.ph-sndq').appendChild(SS.helpTip(smp ? '▶ fait entendre la boucle telle qu’elle a été enregistrée ; toucher son nom la choisit. Dans la chanson, elle est calée au tempo et transposée dans la tonalité. « ★ Style » : les boucles conseillées pour le style ; « Mes sons » : tes sons (importés sur l’ordinateur ou pris au micro), rangés dans ce navigateur : pour les retrouver sur un autre appareil, coche « Joindre mes sons » en exportant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré (VCSL, VSCO 2, FreePats, batteries enregistrées) ; « synthé » : le synthé intégré ; « GM » : General MIDI, plus léger. « ★ Style » : les sons du style de la chanson.', 'Sons'));
     const chipsEl = el.querySelector('.ph-chips');
     chipsEl.scrollLeft = left;
     const onChip = chipsEl.querySelector('.on');
@@ -2109,7 +2111,7 @@
       <button class="ph-micbtn${busy ? ' on' : ''}" data-act="micgo" aria-label="${busy ? 'Arrêter' : 'Enregistrer'}"${mic.phase === 'save' ? ' disabled' : ''}>${big}</button>
       <div class="ph-micst" id="phMicSt">${esc(mic.msg)}</div>
       <div class="ph-row"><button class="ph-more" data-act="micagain"${mic.phase === 'done' ? '' : ' disabled'}>Recommencer</button><button class="ph-next" data-act="micok"${mic.phase === 'done' ? '' : ' disabled'}>Garder</button></div></div>`;
-    el.querySelector('.ph-micq').appendChild(SS.helpTip('En mesures : une mesure de clic pour se préparer, puis le téléphone enregistre le nombre de mesures choisi au tempo de la chanson, et coupe juste. Libre : jusqu’à ce qu’on touche ■. « Garder » le range dans Mes sons et le donne au Sampler. Le son reste dans ce navigateur : il n’est pas dans la chanson envoyée ou ouverte ailleurs.', 'Micro'));
+    el.querySelector('.ph-micq').appendChild(SS.helpTip('En mesures : une mesure de clic pour se préparer, puis le téléphone enregistre le nombre de mesures choisi au tempo de la chanson, et coupe juste. Libre : jusqu’à ce qu’on touche ■. « Garder » le range dans Mes sons et le donne au Sampler. Le son reste dans ce navigateur : pour l’envoyer avec la chanson, coche « Joindre mes sons » en exportant.', 'Micro'));
   }
   const micSay = (txt) => {
     mic.msg = txt;
@@ -2989,11 +2991,29 @@
     el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Exporter"><h3>Exporter « ${esc(s.title)} »</h3>
       ${hasDrive() ? `<div class="ph-destbox"><div class="ph-lbl">Où</div><div class="ph-seg ph-dest">${[['phone', 'Téléphone'], ['drive', '☁ Drive']].map(([d, l]) => `<button data-act="dest" data-d="${d}" class="${d === S.dest ? 'on' : ''}" aria-pressed="${d === S.dest}">${l}</button>`).join('')}</div><div class="ph-lbl">Quoi</div></div>` : ''}
       <div class="ph-fmts">${FORMATS.map((f) => `<div class="ph-fmt${f.id === S.fmt ? ' on' : ''}" data-f="${f.id}"><button data-act="fmt" data-f="${f.id}" aria-pressed="${f.id === S.fmt}"><span class="ic">${f.ic}</span><span><b>${f.label}</b><i>${esc(f.ext)}</i></span></button></div>`).join('')}</div>
+      <label class="ph-sndjoin" hidden><input type="checkbox" id="phSndJoin"><span><b>Joindre mes sons</b><small id="phSndJoinInfo"></small></span></label>
       <div class="ph-expwait" hidden><div class="ph-meta" id="phExpMsg"></div><div class="ph-prog"><i id="phExpBar"></i></div></div>
       <button class="ph-next" data-act="expok" data-id="${esc(s.id)}">${S.dest === 'drive' ? 'Envoyer sur Drive' : 'Exporter'}</button><button class="ph-more" data-act="expno">Annuler</button></div>`;
     el.querySelectorAll('.ph-fmt').forEach((row) => row.appendChild(SS.helpTip(FORMATS.find((f) => f.id === row.dataset.f).tip, row.dataset.f)));
     el.addEventListener('click', (e) => e.target === el && !S.exp && closeSheet());
     document.body.appendChild(el);
+    el.querySelector('.ph-sndjoin span').appendChild(SS.helpTip('Les sons de « Mes sons » que la chanson utilise (micro, kits, sons importés) vont avec le fichier StepSeq (.stepseq.zip), ou à côté sur Drive : la chanson les retrouve sur l’ordinateur ou un autre téléphone. Ne joins que des sons que tu as le droit de partager.', 'Joindre mes sons'));
+    sndJoinCheck(s.id);
+  }
+  /** La case « Joindre mes sons » : seulement pour le fichier StepSeq d'une chanson qui utilise des sons de Mes sons. */
+  async function sndJoinCheck(id) {
+    S.sndJoin = null;
+    try {
+      const proj = SS.normalizeProject(JSON.parse(await SS.store.get(id)));
+      const sum = SS.songSounds.soundsOf(proj).length ? await SS.songSounds.summary(proj) : null;
+      S.sndJoin = sum && sum.count ? sum : null;
+    } catch (e) {
+      S.sndJoin = null;
+    }
+    const row = $('.ph-sndjoin');
+    if (!row) return;
+    if (S.sndJoin) $('#phSndJoinInfo').textContent = `${S.sndJoin.count} son${S.sndJoin.count > 1 ? 's' : ''} · ${SS.songSounds.mb(S.sndJoin.bytes)}`;
+    row.hidden = !(S.sndJoin && S.fmt === 'ss');
   }
   function pickFormat(f) {
     S.fmt = f;
@@ -3004,6 +3024,8 @@
       row.classList.toggle('on', row.dataset.f === f);
       row.querySelector('button').setAttribute('aria-pressed', row.dataset.f === f);
     });
+    const join = $('.ph-sndjoin');
+    if (join) join.hidden = !(S.sndJoin && f === 'ss');
   }
   /** Exporte la chanson au format choisi, puis la partage. L'audio se calcule d'abord (barre, Annuler). */
   async function exportSong(id) {
@@ -3014,7 +3036,7 @@
     const bar = $('#phExpBar');
     const busy = (m) => {
       if (wait) wait.hidden = false;
-      document.querySelectorAll('.ph-fmts, .ph-destbox, [data-act="expok"]').forEach((x) => (x.hidden = true));
+      document.querySelectorAll('.ph-fmts, .ph-destbox, .ph-sndjoin, [data-act="expok"]').forEach((x) => (x.hidden = true));
       if (msg) msg.textContent = m;
     };
     if (drive) {
@@ -3051,8 +3073,10 @@
     const fmt = S.fmt || 'wav';
     const proj = SS.normalizeProject(JSON.parse(text));
     if (fmt === 'ss') {
-      if (drive) return toDrive(proj, text);
+      const join = !!S.sndJoin && !!($('#phSndJoin') && $('#phSndJoin').checked); // avec les sons de Mes sons
+      if (drive) return toDrive(proj, text, join ? { sounds: await SS.songSounds.packSounds(proj) } : {});
       closeSheet();
+      if (join) return shareFile(await SS.songSounds.pack(proj), SS.songSounds.fileName({ title: s.title }), s.title);
       return shareFile(new Blob([text], { type: 'application/json' }), SS.fileName({ title: s.title }), s.title);
     }
     if (fmt === 'mid') {

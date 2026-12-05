@@ -858,11 +858,15 @@ SS.files = (() => {
   let handle = null; // FileSystemFileHandle (Chrome / Edge) pour "Enregistrer" sans redemander
   const types = [{ description: 'Projet StepSeq', accept: { 'application/json': ['.json'] } }];
 
-  async function save(project, saveAs) {
-    const text = SS.serialize(project);
+  const zipTypes = [{ description: 'Chanson StepSeq avec ses sons', accept: { 'application/zip': ['.zip'] } }];
+  /** Enregistre la chanson ; opts.sounds : avec ses sons (.stepseq.zip, js/songsounds.js). Un fichier .zip déjà lié garde ses sons. */
+  async function save(project, saveAs, opts = {}) {
+    const withSounds = !!opts.sounds || (!saveAs && !!handle && /\.zip$/i.test(handle.name || ''));
+    const text = withSounds ? await SS.songSounds.pack(project) : SS.serialize(project);
+    const name = withSounds ? SS.songSounds.fileName(project) : SS.fileName(project);
     if (window.showSaveFilePicker) {
       try {
-        if (!handle || saveAs) handle = await window.showSaveFilePicker({ suggestedName: SS.fileName(project), types });
+        if (!handle || saveAs || withSounds !== /\.zip$/i.test(handle.name || '')) handle = await window.showSaveFilePicker({ suggestedName: name, types: withSounds ? zipTypes : types });
         const w = await handle.createWritable();
         await w.write(text);
         await w.close();
@@ -872,10 +876,10 @@ SS.files = (() => {
         console.warn('File System Access indisponible, téléchargement classique', e);
       }
     }
-    const blob = new Blob([text], { type: 'application/json' });
+    const blob = withSounds ? text : new Blob([text], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = SS.fileName(project);
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -889,6 +893,16 @@ SS.files = (() => {
   const isScore = (file) => /\.(pdf|png|jpe?g|gif|webp|bmp|musicxml|xml|mxl)$/i.test(file.name);
   // un son (WAV, MP3…) : { audio: File } pour une piste Boucle (js/sampler.js)
   const isAudio = (file) => /\.(wav|wave|mp3|m4a|aac|ogg|oga|opus|flac|aif|aiff)$/i.test(file.name);
+  /** Une chanson avec ses sons (.stepseq.zip) : le projet, les sons rangés dans « Mes sons » ; sinon null. */
+  async function songZip(file) {
+    if (!/\.zip$/i.test(file.name) || !SS.songSounds) return null;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!SS.songSounds.looksLikeSong(bytes)) return null;
+    const r = await SS.songSounds.unpack(bytes);
+    if (!r || !r.project) return null;
+    r.project.__sounds = { sounds: r.sounds, added: r.added }; // pour le message d'ouverture (retiré par main.js)
+    return r.project;
+  }
   const midiOf = async (file) => ({ midi: { name: file.name, buf: new Uint8Array(await file.arrayBuffer()) } });
   const openTypes = [{ description: 'Projet StepSeq, fichier MIDI, projet Ableton, partition ou son', accept: { 'application/json': ['.json'], 'audio/midi': ['.mid', '.midi', '.kar'], 'application/octet-stream': ['.als'], 'application/zip': ['.zip'], 'application/pdf': ['.pdf'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'], 'application/vnd.recordare.musicxml': ['.musicxml', '.xml', '.mxl'], 'audio/*': ['.wav', '.mp3', '.m4a', '.ogg', '.flac', '.aif', '.aiff'] } }];
   async function open() {
@@ -896,6 +910,8 @@ SS.files = (() => {
       try {
         const [h] = await window.showOpenFilePicker({ types: openTypes });
         const file = await h.getFile();
+        const song = await songZip(file);
+        if (song) return (handle = h), song;
         if (isMidi(file)) return midiOf(file);
         if (isScore(file)) return { score: file };
         if (isAudio(file)) return { audio: file };
@@ -915,6 +931,8 @@ SS.files = (() => {
         const file = input.files[0];
         if (!file) return resolve(null);
         try {
+          const song = await songZip(file);
+          if (song) return (handle = null), resolve(song);
           if (isMidi(file)) return resolve(await midiOf(file));
           if (isScore(file)) return resolve({ score: file });
           if (isAudio(file)) return resolve({ audio: file });

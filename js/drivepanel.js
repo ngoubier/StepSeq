@@ -85,12 +85,16 @@ SS.drivePanel = (() => {
   }
 
   /** Fenêtre « Enregistrer sur Drive » (réglage Demander) : true / false pour l'audio, null si annulé. */
-  function askSend(title) {
+  function askSend(title, audio, snd) {
     const dlg = $('#gdSendDialog');
     $('#gdSendTitle').textContent = `Enregistrer « ${title} » sur Drive`;
-    $('#gdSendAudio').checked = false;
+    $('#gdSendAudio').checked = audio;
+    // sons de « Mes sons » utilisés par la chanson : les joindre (js/songsounds.js), décoché d'office
+    $('#gdSendSoundsRow').hidden = !snd;
+    $('#gdSendSounds').checked = false;
+    if (snd) $('#gdSendSoundsInfo').textContent = `${snd.count} son${snd.count > 1 ? 's' : ''} · ${SS.songSounds.mb(snd.bytes)}`;
     return new Promise((resolve) => {
-      dlg.addEventListener('close', () => resolve(dlg.returnValue === 'send' ? $('#gdSendAudio').checked : null), { once: true });
+      dlg.addEventListener('close', () => resolve(dlg.returnValue === 'send' ? { audio: $('#gdSendAudio').checked, sounds: !!snd && $('#gdSendSounds').checked } : null), { once: true });
       dlg.returnValue = '';
       dlg.showModal();
     });
@@ -110,10 +114,13 @@ SS.drivePanel = (() => {
     const title = p.title || 'Sans titre';
     const pref = D().prefs().audio;
     let withAudio = typeof opts.audio === 'boolean' ? opts.audio : pref === 'always';
-    if (typeof opts.audio !== 'boolean' && !opts.fromSave && pref === 'ask' && D().configured()) {
-      const r = await askSend(title);
+    let withSounds = opts.sounds === true;
+    const snd = typeof opts.sounds !== 'boolean' && !opts.fromSave && SS.songSounds && SS.songSounds.soundsOf(p).length ? await SS.songSounds.summary(p) : null;
+    if (typeof opts.audio !== 'boolean' && !opts.fromSave && (pref === 'ask' || (snd && snd.count)) && D().configured()) {
+      const r = await askSend(title, withAudio, snd && snd.count ? snd : null);
       if (r === null) return null;
-      withAudio = r;
+      withAudio = r.audio;
+      withSounds = r.sounds;
     }
     if (!(await connect())) return null;
     busy = true;
@@ -134,15 +141,16 @@ SS.drivePanel = (() => {
         wav = res.files[0].data;
       }
       toast(withAudio ? 'Envoi sur Drive… chanson et audio' : 'Envoi sur Drive…', 600000);
+      const sounds = withSounds ? await SS.songSounds.packSounds(p) : null;
       let out;
       try {
-        out = await D().saveSong(p, { json, wav });
+        out = await D().saveSong(p, { json, wav, sounds });
       } catch (e) {
         if (e.code !== 'auth') throw e;
         if (!(await connect())) throw Object.assign(new Error('Connexion à Google annulée.'), { name: 'AbortError' });
-        out = await D().saveSong(p, { json, wav });
+        out = await D().saveSong(p, { json, wav, sounds });
       }
-      toast(`✓ Enregistré sur Drive · StepSeq / ${title}${wav ? ' (avec l’audio)' : ''}`, 6000, { label: 'Voir ↗', run: () => window.open(out.folderLink, '_blank', 'noopener') });
+      toast(`✓ Enregistré sur Drive · StepSeq / ${title}${wav && sounds ? ' (avec l’audio et tes sons)' : wav ? ' (avec l’audio)' : sounds ? ' (avec tes sons)' : ''}`, 6000, { label: 'Voir ↗', run: () => window.open(out.folderLink, '_blank', 'noopener') });
       renderOptions();
       return out;
     } catch (e) {
@@ -228,6 +236,7 @@ SS.drivePanel = (() => {
     try {
       await app.flush();
       const p = await D().load(id);
+      if (f.soundsId) await D().loadSounds(f.soundsId).catch((e) => console.warn('sons joints', e)); // avant la chanson : elle les trouve
       await loadProject(p, f.title);
       $('#gdOpenDialog').close();
     } catch (e) {
@@ -255,7 +264,9 @@ SS.drivePanel = (() => {
     const f = files.find((x) => x.id === name) || files.find((x) => x.title.toLowerCase() === n) || files.find((x) => x.title.toLowerCase().includes(n));
     if (!f) throw new Error(`aucune chanson « ${name} » dans le dossier StepSeq de Drive`);
     await app.flush();
-    await loadProject(await D().load(f.id), f.title);
+    const p = await D().load(f.id);
+    if (f.soundsId) await D().loadSounds(f.soundsId).catch((e) => console.warn('sons joints', e));
+    await loadProject(p, f.title);
     return { titre: f.title, id: f.id };
   }
 

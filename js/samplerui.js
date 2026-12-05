@@ -193,6 +193,10 @@ window.SS = window.SS || {};
       const ctx = SS.audio.ensureCtx();
       const dur = SM().duration(ctx, s) || (info && info.duree) || s.dur || 0;
       dlg.querySelector('#smpName').textContent = info ? info.nom : 'Choisis un son';
+      // son de « Mes sons » absent de ce navigateur (chanson venue d'ailleurs sans ses sons) : Retrouver…
+      const miss = s.src && s.src.lib === 'user' && SM().loaded(ctx, s.src) === null;
+      dlg.querySelector('#smpMiss').hidden = !miss;
+      if (miss) dlg.querySelector('#smpMissName').textContent = `${s.src.name || 'Son importé'} · piste « ${track.name} »`;
       dlg.querySelector('#smpBars').textContent = barsLabel(s.bars);
       const bpm = dur ? SM().srcBpm(dur, s.bars, (info && info.beats) || 4) : null;
       dlg.querySelector('#smpBpm').textContent = bpm ? `${fr(bpm)} BPM d’origine` : '';
@@ -253,6 +257,7 @@ window.SS = window.SS || {};
               <button type="button" class="btn smp-need" id="smpPlay">▷ Écouter</button>
               <button type="button" class="btn smp-need" id="smpResample">● Rééchantillonner</button>
             </div>
+            <div class="smp-miss" id="smpMiss" hidden><span class="ic">⚠</span><span class="tx"><b>Son absent</b><small id="smpMissName"></small></span><button type="button" class="btn" id="smpFind">Retrouver…</button></div>
             <div class="smp-wave"><canvas id="smpWave"></canvas></div>
             <div id="smpTr" class="smp-tr"></div>
             <div class="smp-row">
@@ -277,6 +282,19 @@ window.SS = window.SS || {};
       fx = SS.samplerFx.build({ track: () => track, changed, renderTrack: () => app.renderTrack && app.renderTrack(track) });
       $('#smpTr').append(pads.chop, pads.seq);
       pads.bindWave($('#smpWave'));
+      $('#smpFind').addEventListener('click', async () => {
+        const key = S().src && S().src.key;
+        const n = await SS.songSoundsUi.retrouver(app.project(), key, () => {
+          changed();
+          app.renderTrack && app.renderTrack(track);
+        });
+        if (!n) return;
+        await SM().loadRaw(SS.audio.ensureCtx(), S().src);
+        render();
+        head();
+        wave();
+      });
+      $('#smpMiss').append(SS.helpTip('Ce son vient de « Mes sons » d’un autre navigateur : la chanson ne garde que son nom. Retrouver… : choisis le fichier (plusieurs à la fois : les autres sons absents de même nom sont retrouvés aussi). Pour l’éviter, enregistre la chanson avec « Joindre mes sons ».', 'Son absent'));
       // Échap pendant une prise Au doigt : arrête la prise, pas la fenêtre
       dlg.addEventListener('cancel', (e) => {
         if (pads.tapping()) e.stopImmediatePropagation(), e.preventDefault(), pads.stop();
@@ -505,7 +523,7 @@ window.SS = window.SS || {};
         const s = SM().settings(track);
         const ctx = SS.audio.ensureCtx();
         const pk = s.src ? SM().peaks(ctx, s, 600) : null;
-        if (s.src && !pk) SM().loadRaw(ctx, s.src).then(() => lane.isConnected && draw());
+        if (s.src && !pk) SM().loadRaw(ctx, s.src).then((b) => b && lane.isConnected && draw()); // son absent (null) : pas de boucle sans fin
         const n = SS.trackLen(p, track);
         const L = SM().loopSteps(p, s.bars);
         const playing = SS.audio.isPlaying() && entry.step >= 0;

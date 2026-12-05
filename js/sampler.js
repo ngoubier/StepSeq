@@ -114,6 +114,21 @@ SS.sampler = (() => {
       /* stockage plein : le son reste utilisable par sa piste */
     }
   }
+  /**
+   * Ajoute à « Mes sons » un son déjà rangé dans le navigateur (chanson ouverte avec ses sons, js/songsounds.js) :
+   * seulement les champs connus ; rien si la clé y est déjà. -> true si ajouté.
+   */
+  function remember(x) {
+    if (!x || typeof x.key !== 'string' || !/^[0-9a-f]{8,64}$/.test(x.key) || userList().some((u) => u.key === x.key)) return false;
+    const o = { key: x.key, name: String(x.name || 'Son importé').slice(0, 80), dur: Number.isFinite(x.dur) ? x.dur : 0, date: Date.now() };
+    if (Number.isInteger(x.bars) && x.bars > 0) o.bars = x.bars;
+    if (x.bpm > 0) o.bpm = Math.round(x.bpm * 10) / 10;
+    if (x.coup) o.coup = true;
+    const kit = x.kit && SS.samplerKit ? SS.samplerKit.cleanKit(x.kit) : null;
+    if (kit) Object.assign(o, { coup: true, kit });
+    saveUserList([o, ...userList()]);
+    return true;
+  }
   /** Retire un son de la liste « Mes sons » (les pistes qui l'utilisent le gardent). */
   function forget(key) {
     saveUserList(userList().filter((x) => x.key !== key));
@@ -585,6 +600,8 @@ SS.sampler = (() => {
     }
     return SS.userSamples.get(src.key);
   }
+  /** Son brut déjà chargé : AudioBuffer, null (introuvable), undefined (pas encore cherché). */
+  const loaded = (ctx, src) => (src ? bank(ctx).raw.get(srcKey(src)) : undefined);
   /** Charge (une fois) le son brut ; null si introuvable. */
   function loadRaw(ctx, src) {
     const b = bank(ctx);
@@ -1295,5 +1312,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, TAP_MAX, TAP_SNAPS, snapTap, tapSlice, moveSlice, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
+  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, TAP_MAX, TAP_SNAPS, snapTap, tapSlice, moveSlice, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, remember, loaded, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
 })();

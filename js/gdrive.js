@@ -47,13 +47,16 @@ SS.gdrive = (() => {
   function songsOf(files) {
     const props = (f) => f.appProperties || {};
     const audio = new Map();
+    const sounds = new Map(); // les sons joints (js/songsounds.js), rangés à côté
     (files || []).forEach((f) => props(f).kind === 'audio' && props(f).stepseqId && audio.set(props(f).stepseqId, f));
+    (files || []).forEach((f) => props(f).kind === 'sounds' && props(f).stepseqId && sounds.set(props(f).stepseqId, f));
     return (files || [])
       .filter((f) => props(f).kind === 'song')
       .map((f) => {
         const songId = props(f).stepseqId || null;
         const a = songId ? audio.get(songId) : null;
-        return { id: f.id, songId, title: titleOf(f.name), modified: Date.parse(f.modifiedTime) || 0, size: Number(f.size) || 0, audioId: a ? a.id : null, link: f.webViewLink || null };
+        const so = songId ? sounds.get(songId) : null;
+        return { id: f.id, songId, title: titleOf(f.name), modified: Date.parse(f.modifiedTime) || 0, size: Number(f.size) || 0, audioId: a ? a.id : null, soundsId: so ? so.id : null, link: f.webViewLink || null };
       })
       .sort((a, b) => b.modified - a.modified);
   }
@@ -283,8 +286,10 @@ SS.gdrive = (() => {
    * Enregistre la chanson (et son audio, octets d'un .wav, ou son MIDI, octets d'un .mid) dans le dossier StepSeq.
    * Renvoie { file, audio, midi, folderLink }.
    */
-  async function saveSong(project, { json, wav, mid } = {}) {
+  async function saveSong(project, { json, wav, mid, sounds } = {}) {
     const file = await put(project.id, 'song', SS.fileName(project), json || SS.serialize(project), 'application/json');
+    // sons joints : un zip à côté (« Titre - sons.zip »), relu à l'ouverture (loadSounds)
+    if (sounds) await put(project.id, 'sounds', audioName(project.title).replace(/\.wav$/, ' - sons.zip'), sounds, 'application/zip');
     const audio = wav ? await put(project.id, 'audio', audioName(project.title), wav, 'audio/wav') : null;
     const midi = mid ? await put(project.id, 'midi', audioName(project.title).replace(/\.wav$/, '.mid'), mid, 'audio/midi') : null;
     markSent(project.id, file.id);
@@ -297,6 +302,11 @@ SS.gdrive = (() => {
     return songsOf(await search(inFolderQuery(fid), '&orderBy=modifiedTime desc'));
   }
 
+  /** Les sons joints d'une chanson (id du zip) : rangés dans « Mes sons » -> { sounds, added }. */
+  async function loadSounds(fileId) {
+    const ab = await api(`${API}/files/${encodeURIComponent(fileId)}?alt=media`).then((r) => r.arrayBuffer());
+    return SS.songSounds.installBytes(new Uint8Array(ab));
+  }
   /** Le projet d'un fichier du dossier (texte JSON lu et vérifié). */
   async function load(fileId) {
     const text = await api(`${API}/files/${encodeURIComponent(fileId)}?alt=media`).then((r) => r.text());
@@ -308,6 +318,7 @@ SS.gdrive = (() => {
   }
 
   return {
+    loadSounds,
     configured,
     signedIn,
     signIn,
