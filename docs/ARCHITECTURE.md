@@ -247,6 +247,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/banddrums.js` | `SS.bandDrums` | étape Batterie : motifs, grille du kit, fills, groove, montée (sorti de `band.js`) |
 | `js/bandbass.js` | `SS.bandBass` | étape Basse : mode de jeu, pédale, registre, note d'approche, motifs de la scène (sorti de `band.js`) |
 | `js/bandguitar.js` | `SS.bandGuitar` | étapes Guitare : « Avancé » de la guitare d'Arp One, motifs, Guitariste et ses riffs (sorti de `band.js`) |
+| `js/bandkeys.js` | `SS.bandKeys` | étape Clavier : jeu Accords ou Arpèges, main gauche, « Avancé… » (sorti de `band.js`) |
+| `js/bandarp.js` | `SS.bandArp` | étape Arpèges : Arp One en mode Intuitif, choix du motif, « Avancé… » (sorti de `band.js`) |
 | `js/bandmixstep.js` | `SS.bandMixStep` | écran de l'étape Mix (sorti de `band.js`) |
 | `js/wizmix.js` | `SS.wizMix` | pur : modèle du mix de l'étape Mix |
 | `js/wizautomix.js` | `SS.wizAutoMix` | panneau Mix auto (Conseils, Pilote auto) |
