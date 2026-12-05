@@ -2131,7 +2131,7 @@ SS.bandSong = (() => {
 
   /* ---------- types d'instrument ---------- */
   const KINDS = ['drums', 'bass', 'chords', 'keys', 'arp', 'guitar', 'melody'];
-  const DEFAULT_KIND = { drums: 'drums', perc: 'drums', bass: 'bass', pad: 'chords', strings: 'chords', keys: 'keys', guitar: 'guitar', brass: 'chords', arp: 'arp', arpchord: 'arp', lead: 'melody', vox: 'melody', sax: 'melody', orch: 'orch', horns: 'horns', ambient: 'ambient' };
+  const DEFAULT_KIND = { drums: 'drums', perc: 'drums', bass: 'bass', pad: 'chords', strings: 'chords', keys: 'keys', guitar: 'guitar', brass: 'chords', arp: 'arp', arpchord: 'arp', lead: 'melody', vox: 'melody', sax: 'melody', orch: 'orch', horns: 'horns', ambient: 'ambient', sampler: 'sampler' };
   const DEFAULT_MODE = { bass: '8', chords: 'sustain', keys: 'block4', arp: 'up16', guitar: 'g:pop', melody: 'verse', drums: 'both' };
   const ARP_MODES = ['up16', 'updown16', 'up8', 'bells', 'strobe', 'pluck16', 'rise', 'ost16', 'dotted', 'toll', 'alb3', 'wave6', 'tri8'];
   const MODES = () => ({
@@ -2416,6 +2416,8 @@ SS.bandSong = (() => {
       const leadTrack = ownLead ? primaryMel : null;
       const doubles = []; // instruments mélodiques qui doublent le premier (inst.double)
       // pièces du kit (hors percussionniste) : la caisse claire, sinon le clap, joue le roulement de la montée
+      const smpLoops = []; // pistes Sampler en Boucle : elles se taisent aussi dans le trou de fin de scène
+      const smpOut = {}; // jeu de chaque musicien Sampler dans la scène (rapport pour l'assistant)
       const kitSounds = new Set(tracks.filter((x) => x.type === 'drum' && roleOfTrack(x) !== 'perc').map((x) => ((x.band && x.band.key ? x.band.key : '').split(':')[1]) || x.sound));
       tracks.forEach((t, ti) => {
         // réglages de cet instrument dans la scène (clé : id d'instrument, id de piste ; pour un kit, id du musicien)
@@ -2463,6 +2465,24 @@ SS.bandSong = (() => {
         if (role === 'orch') return; // orchestre : écrit après les autres (il part de la mélodie de la scène), voir plus bas
         if (role === 'horns') return; // section de cuivres : écrite après les autres (js/horns.js), voir plus bas
         if (role === 'ambient') return void (data[t.id] = { events: [] }); // musicien Ambient : le moteur génératif joue seul (courbe de présence, plus bas)
+        if (role === 'sampler') {
+          // musicien Sampler (js/samplerband.js) : la boucle joue seule ; son jeu de la scène (★ d'après l'énergie) pose
+          // des pads d'effets ou des notes de tranches, et une courbe de Filtre DJ
+          const SB = SS.samplerBand;
+          const smp = t.sampler || {};
+          // un modèle peut écrire le filtre de sa boucle (sec.auto.sampler, « Disque rayé ») : son ★ est le jeu le plus proche,
+          // joué avec la courbe du modèle
+          const plan = sec.auto && sec.auto.sampler;
+          const star = SB.jeuOfPlan(plan) || SB.starJeu(id, { energy, drums: sec.drums, last: form.length > 0 && form[form.length - 1].id === id });
+          const jeu = muted.includes(role) || (ie && ie.off) ? 'non' : SB.ownJeu(parts, id, ids[ti].id) || star;
+          const tr = smp.mode === 'tranches';
+          const part = SB.partFor(jeu, { bars, spb: SPB, beat: BEAT, mode: tr ? 'tranches' : 'boucle', loopSteps: Math.max(1, (smp.bars || 2) * SPB), nSlices: (smp.chop && smp.chop.n) || 16, seed: `${presetId}/${id}/${ids[ti].id}` });
+          if (plan && jeu === star && part.auto) part.auto = planAuto(plan, bars);
+          data[t.id] = { events: part.events, ...(part.auto ? { auto: part.auto } : {}) };
+          if (!tr) smpLoops.push(t);
+          smpOut[ids[ti].id] = { jeu, star };
+          return;
+        }
         const kd = kindOfT.get(t); // type de l'instrument (null : fx)
         const extra = isExtra(t); // musicien ajouté : jamais muet d'office, réglages de l'instrument seulement
         const changed = !!kd && (extra || kd !== kindOfRole(role)); // type différent de celui du rôle : pas de réglages du rôle
@@ -2791,9 +2811,14 @@ SS.bandSong = (() => {
       if (fx && (oj || ij))
         writeTransitions(data, tracks, (t) => (t.type === 'drum' ? 'drums' : ['guitar', 'keys'].includes(kindOfT.get(t)) ? 'chords' : kindOfT.get(t) || null), { bars, key: k, spans, out: oj ? outE : null, inn: ij ? inE : null });
       if (gapSteps) gapEnd(data, bars, gapSteps, oj ? new Set(tracks.filter((t) => roleOfTrack(t) === 'fx').map((t) => t.id)) : null);
+      if (gapSteps) smpLoops.forEach((t) => {
+        const e = SS.samplerBand.silenceFrom(bars * SPB - gapSteps, bars * SPB);
+        if (e && data[t.id]) data[t.id].events = [...data[t.id].events.filter((x) => x.step < e.step), e];
+      });
       const sc = { id: SS.uid(), sec: id, name: sec.name || NAMES[id] || id, bars, key: k, data, spans };
       if (orchMus.length) Object.defineProperty(sc, 'orch', { value: orchOut, enumerable: false }); // rapport de l'étape Orchestration (pas dans le projet)
       if (hornsMus.length) Object.defineProperty(sc, 'horns', { value: hornsOut, enumerable: false }); // rapport de l'étape Cuivres
+      if (Object.keys(smpOut).length) Object.defineProperty(sc, 'smp', { value: smpOut, enumerable: false }); // jeux du musicien Sampler
       // grille de la scène (piste Accords du projet) : la même que celle de l'étape Accords de l'assistant
       const gch = sceneGrid(grid, spans0, k, bars);
       if (gch.length) sc.grid = { chords: gch, ...(peds.length ? { pedals: peds.map((x) => ({ ...x })) } : {}), initialized: true };

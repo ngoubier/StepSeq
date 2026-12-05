@@ -37,12 +37,14 @@ window.SS = window.SS || {};
     fx: { label: 'Effets (montées, impacts)', short: 'Effets', cat: 'mono', color: '#7a8a99', icon: 'fx', families: ['fx', 'pads'] },
     // musicien génératif (js/ambient.js) : une piste générative, un module (Jardin, Paysage, Fresque)
     ambient: { label: 'Ambient', short: 'Ambient', cat: 'mono', color: '#6fe3c8', icon: 'ambient', families: ['ambient'] },
+    // musicien Sampler (js/samplerband.js) : une piste Échantillonneur qui joue une boucle, son jeu choisi par scène
+    sampler: { label: 'Sampler', short: 'Sampler', cat: 'mono', color: '#f5a524', icon: 'sampler', families: ['sampler'] },
   };
 
   /* Ordre de placement sur la scène : fond (rythmique), milieu (claviers), devant (solistes). */
   const STAGE_ROWS = [
     ['perc', 'drums', 'fx'],
-    ['pad', 'keys', 'strings', 'orch', 'ambient', 'arp'],
+    ['pad', 'keys', 'strings', 'orch', 'ambient', 'sampler', 'arp'],
     ['bass', 'lead', 'vox', 'sax', 'brass', 'horns', 'guitar'],
   ];
 
@@ -1008,6 +1010,7 @@ window.SS = window.SS || {};
           year: '',
           tempo: 123,
           mix: 'frenchtouch',
+          loop: ['strings', 'brass', 'guitar'], // « La boucle du disque » : ces musiciens, ou « Ta boucle » (musicien Sampler)
           desc: 'Filter house : une boucle disco de deux mesures (cordes, cuivres et guitare enregistrés) qui tourne derrière un filtre DJ, s’ouvre, se referme, et pompe sur la grosse caisse ; talkbox au refrain. Titre, boucle et mélodie originaux.',
           musicians: [
             kit('drums', 'bd sd cp hh oh cr', 'HouseComp ElectroPunch RolandTR909 RolandTR808 LinnDrum AkaiMPC60'),
