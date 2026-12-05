@@ -2495,6 +2495,11 @@ SS.audio = (() => {
       const id = SS.juno.noteOn(ctx, track, midi, vel, out);
       return id == null ? null : { juno: id };
     }
+    if (instOf(track).kind === 'sampler' && SS.sampler.modeOf(track) === 'instrument') {
+      // Échantillonneur en Instrument : le son à la hauteur de la touche, jusqu'à ce qu'on la lâche (ou jusqu'au bout)
+      const v = SS.sampler.play(ctx, track, midi, ctx.currentTime, 3600, vel, out);
+      return v && v.src ? { smp: v } : null;
+    }
     const h = { voice: null, off: false };
     liveHeld.add(h);
     if (!liveTimer) liveTimer = setInterval(liveRenew, 100);
@@ -2509,6 +2514,7 @@ SS.audio = (() => {
   function liveNoteOff(track, h) {
     if (!ctx || h == null) return;
     if (h.juno != null) return SS.juno.noteOff(ctx, track, h.juno);
+    if (h.smp) return SS.sampler.release(h.smp, ctx.currentTime);
     h.off = true;
     if (h.voice) liveCut(h);
   }

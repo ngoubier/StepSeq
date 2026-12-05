@@ -747,9 +747,10 @@
     const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
     if (motifsOnly) S.tab = 'motifs';
     const tabs = [['motifs', 'Motifs'], ['pas', 'Pas'], ['jouer', 'Jouer']].map(([id, l]) => `<button data-act="tab" data-tab="${id}" class="${S.tab === id ? 'on' : ''}"${motifsOnly && id !== 'motifs' ? ' disabled' : ''}>${l}</button>`).join('');
-    const abs = m.kind === 'bass' || m.kind === 'keys' || m.kind === 'guitar' || solo; // notes au clavier de pads (Pas, Jouer)
-    const smp = m.kind === 'sampler'; // Sampler : pads d'effets ou tranches (js/sampler.js)
-    const body = smp ? (S.tab === 'pas' ? smpPasHtml(m) : S.tab === 'jouer' ? smpJouerHtml(m) : smpHeadHtml() + motifsHtml()) : S.tab === 'pas' ? (abs ? pasAbsHtml(m) : pasHtml(m)) : S.tab === 'jouer' ? (abs ? jouerAbsHtml(m) : jouerHtml(m)) : motifsHtml();
+    const inst = smpInst(mu); // Sampler en Instrument : des notes, comme le Clavier
+    const abs = m.kind === 'bass' || m.kind === 'keys' || m.kind === 'guitar' || solo || inst; // notes au clavier de pads (Pas, Jouer)
+    const smp = m.kind === 'sampler' && !inst; // Sampler : pads d'effets ou tranches (js/sampler.js)
+    const body = inst ? smpHeadHtml() + (S.tab === 'pas' ? pasAbsHtml(m) : S.tab === 'jouer' ? jouerAbsHtml(m) : motifsHtml()) : smp ? (S.tab === 'pas' ? smpPasHtml(m) : S.tab === 'jouer' ? smpJouerHtml(m) : smpHeadHtml() + motifsHtml()) : S.tab === 'pas' ? (abs ? pasAbsHtml(m) : pasHtml(m)) : S.tab === 'jouer' ? (abs ? jouerAbsHtml(m) : jouerHtml(m)) : motifsHtml();
     $('#phBody').innerHTML = `<div class="ph-tabrow"><div class="ph-seg ph-tabs">${tabs}</div><span id="phTip"></span></div>${body}`;
     if (abs && S.tab !== 'motifs') {
       const wk = `${mu}|${S.tab}|${kbOf(m.kind).oct}`;
@@ -758,7 +759,9 @@
         warmPads(m.kind);
       }
     }
-    const tip = smp && S.tab !== 'motifs'
+    const tip = inst && S.tab !== 'motifs'
+      ? (S.tab === 'pas' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Choisissez un pas, puis touchez des notes : le son du Sampler y joue à leur hauteur (plusieurs notes : un accord). Sans notes écrites, le Sampler se tait dans la scène.` : 'Le son du Sampler devient un instrument : chaque pad le joue à sa hauteur, comme une touche de piano ; un clavier MIDI branché le joue aussi. Avec ● (après une mesure de décompte), ce que vous jouez est posé sur le pas le plus proche. Sans ●, Rattraper pose ce que vous venez de jouer pendant le dernier tour de la scène.')
+      : smp && S.tab !== 'motifs'
       ? (S.tab === 'pas' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Choisissez un pad, puis touchez les pas : en Boucle, l’effet joue jusqu’à la note suivante (un temps au plus) ; en Tranches, la tranche part sur le pas. Ce qui est écrit remplace le jeu de la scène.` : P.smpMode(S.recipe) === 'tranches' ? 'Chaque pad joue une tranche de la boucle. Avec ● (après une mesure de décompte), ce que vous jouez est posé sur le pas le plus proche et remplace le jeu de la scène. Sans ●, Rattraper pose ce que vous venez de jouer pendant le dernier tour de la scène.' : 'La scène tourne ; tenez un pad : la boucle bégaie, part à l’envers, est scratchée, coupée, filtrée, s’arrête ou se tait tant que le doigt reste posé. Avec ● (après une mesure de décompte), les effets sont posés dans la scène. Sans ●, Rattraper pose ce que vous venez de jouer pendant le dernier tour de la scène.')
       : S.tab === 'pas'
       ? (solo ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Choisissez un pas, puis touchez une note : elle tient jusqu’à la suivante. Les notes restent celles que vous tapez.` : m.kind === 'bass' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.`   : m.kind === 'guitar' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Choisissez un pas, puis touchez des notes : une seule pour une ligne ou un solo, plusieurs pour un accord (6 au plus). Les notes restent celles que vous tapez, même là où le motif était un solo.` : m.kind === 'keys' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.` : `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.`)
@@ -771,6 +774,8 @@
     if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (trois tons au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
     if ($('#phBrkLbl')) $('#phBrkLbl').appendChild(SS.helpTip('Ce que fait la batterie sur la dernière mesure de la scène, juste avant la suivante : un roulement, un kick qui accélère, une coupure… Auto garde le jeu du modèle ; Aucun laisse le motif continuer. Crash : une cymbale au début de la scène. ▶ fait entendre la fin de la scène et le début de la suivante.', 'Break de fin'));
     if ($('#phFlangerLbl')) $('#phFlangerLbl').appendChild(SS.helpTip('Le son de la Nappe tourne et chuinte, comme un avion qui passe. Léger : un mouvement discret ; Fort : bien audible. Réglé pour cette scène ; on le retrouve sur l’ordinateur, sur une piste « Flanger » de la Nappe.', 'Flanger'));
+    if ($('#phSmpRoot')) $('#phSmpRoot').appendChild(SS.helpTip('La note que l’on entend dans le son, devinée d’après sa fiche (Do4 sinon). Si le clavier sonne faux, montez ou descendez-la d’un demi-ton jusqu’à ce que la touche Do joue un Do.', 'Note du son'));
+    if ($('#phSmpJeu')) $('#phSmpJeu').appendChild(SS.helpTip('Tenu : le son joue tant que le doigt reste posé, comme une touche de piano. En entier : un toucher suffit, le son va jusqu’au bout. Retenu dans la chanson, il s’entend aussi à la lecture.', 'Jeu'));
     if ($('#phSmpKey')) $('#phSmpKey').appendChild(SS.helpTip('La boucle est transposée pour aller avec la tonalité de la chanson (sa vitesse ne change pas). « Garder l’original » la joue dans sa tonalité d’enregistrement.', 'Tonalité'));
     if ($('#phBendsLbl')) $('#phBendsLbl').appendChild(SS.helpTip('Dans les solos et les thèmes joués par le moteur, une note longue sur deux est poussée depuis le ton du dessous, et la fin d’une phrase prend un vibrato.', 'Bends dans les solos'));
     nowLoop();
@@ -1135,7 +1140,7 @@
     const at = list.filter((x) => x[0] === i);
     const len0 = at.length ? at[0][1] : kind === 'bass' || kind === 'horns' || kind === 'solo' ? 2 : 4;
     const vel0 = vel != null ? vel : at.length ? at[0][3] : 0.75; // clavier MIDI : la force de la touche
-    if (kind === 'keys' || kind === 'guitar') {
+    if (kind === 'keys' || kind === 'guitar' || kind === 'sampler') {
       if (at.some((x) => x[2] === n)) return toggle ? list.filter((x) => !(x[0] === i && x[2] === n)) : list;
       if (at.length >= P.ABS_MAX[kind]) return list;
       return [...list, [i, Math.min(len0, LS() - i), n, vel0]];
@@ -1159,9 +1164,13 @@
   function jouerAbsHtml(m) {
     const chord = curChord();
     const gauge = P.canBend(S.recipe, S.cell.mu) ? '<div class="ph-bendg"><span id="phBendG">Bend</span><div class="bar"><i id="phBendNow"></i></div></div>' : '';
+    const inst = smpInst();
     const ten = P.tenueOf(S.recipe, S.cell.mu);
-    const tenue = `<div class="ph-tenue"><div class="ph-lbl" id="phTenueLbl">Tenue</div><div class="ph-seg">${P.TENUES.map(([k, l]) => `<button data-act="tenue" data-k="${k}" class="${ten === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
-    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chordrow"><div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${tiltBtnHtml()}${midiBtnHtml()}</div>${tiltHtml()}${tenue}${gauge}
+    const jeu = inst ? P.smpJeu(S.recipe) : null;
+    const tenue = inst
+      ? `<div class="ph-tenue"><div class="ph-lbl" id="phSmpJeu">Jeu</div><div class="ph-seg">${[['tenu', 'Tenu'], ['entier', 'En entier']].map(([k, l]) => `<button data-act="smpjeu" data-k="${k}" class="${jeu === k ? 'on' : ''}" aria-pressed="${jeu === k}">${l}</button>`).join('')}</div></div>`
+      : `<div class="ph-tenue"><div class="ph-lbl" id="phTenueLbl">Tenue</div><div class="ph-seg">${P.TENUES.map(([k, l]) => `<button data-act="tenue" data-k="${k}" class="${ten === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
+    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chordrow"><div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${inst ? '' : tiltBtnHtml()}${midiBtnHtml()}</div>${inst ? '' : tiltHtml()}${tenue}${gauge}
       <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false })}${countHtml()}</div>
       <div class="ph-row">${recBtns()}<button class="ph-pedal${pedal.down || pedal.latch ? ' on' : ''}" data-pedal aria-pressed="${pedal.down || pedal.latch}">Pédale${pedal.latch ? ' ▼' : ''}</button><button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
   }
@@ -1534,6 +1543,7 @@
     const kind = P.kindOf(mu);
     if (kind === 'drums') return 'drums';
     const solo = kind === 'solo' || (kind === 'horns' && P.hornOf(mu, S.recipe).solo);
+    if (kind === 'sampler') return smpInst(mu) ? 'abs' : P.smpMode(S.recipe) === 'tranches' ? 'smp' : null;
     return kind === 'bass' || kind === 'keys' || kind === 'guitar' || solo ? 'abs' : null;
   }
   /** Hauteur du pitch du clavier en demi-tons : ±2, la guitare électrique monte jusqu'à 3 tons (et ne descend pas). */
@@ -1569,6 +1579,18 @@
         if (!lane) return;
         if (S.tab === 'jouer') hitPad(lane[0], document.querySelector(`[data-pad="${lane[0]}"]`), vel);
         else previewPad(lane[0], null, vel); // Pas : la batterie s'écrit au doigt sur sa grille
+        return midiMark();
+      }
+      if (mode === 'smp') {
+        const pad = smpPads().find(([n, , off]) => n === m.note && !off);
+        if (!pad) return;
+        if (S.tab === 'pas') {
+          S.smpPad = m.note;
+          smpHit(m.note);
+          return renderPart();
+        }
+        smpUp(midiId(m));
+        smpDown(m.note, document.querySelector(`[data-smp="${m.note}"]`), midiId(m));
         return midiMark();
       }
       if (S.tab === 'pas') {
@@ -1616,6 +1638,7 @@
   const midiId = (m) => `midi:${m.ch}:${m.note}`;
   function midiOff(m) {
     if (liveKeys.has(midiId(m))) liftHeld(midiId(m));
+    smpUp(midiId(m));
   }
   /** Après une note du clavier : point d'arrêt de l'historique (comme après un toucher). */
   function midiMark() {
@@ -1834,21 +1857,29 @@
    * Dans Jouer, la scène qui tourne est calculée sans le Sampler (play.noSmp) : sa boucle est jouée en direct par
    * js/sampler.js dans le contexte du lecteur, au pas près de l'horloge de l'écoute, pour que les pads d'effets la
    * changent tant qu'on les tient. Notes écrites : effets 0–7 (Boucle) ou tranches 36… (Tranches), une par pas. */
-  const smpJouer = () => view() === 'partie' && S.tab === 'jouer' && !!S.cell && P.kindOf(S.cell.mu) === 'sampler';
+  const smpJouer = () => view() === 'partie' && S.tab === 'jouer' && !!S.cell && P.kindOf(S.cell.mu) === 'sampler' && P.smpMode(S.recipe) !== 'instrument';
+  /** Sampler en Instrument : joué en notes au clavier de pads (Pas, Jouer, clavier MIDI), comme le Clavier. */
+  const smpInst = (mu = S.cell && S.cell.mu) => !!mu && P.kindOf(mu) === 'sampler' && P.smpMode(S.recipe) === 'instrument';
+  const SMP_PADS = 16; // Tranches : toujours une banque de 16 pads
   /** Pads du Sampler : [note, nom] (les 8 effets, ou une tranche par pad). */
   function smpPads() {
     if (P.smpMode(S.recipe) === 'tranches') {
       const st = P.smpSettings(S.recipe);
       const S1 = { ...st, info: SS.sampler.findSound(st.src) };
-      return Array.from({ length: P.smpSlices(S.recipe) }, (_, i) => [36 + i, (SS.samplerKit && SS.samplerKit.padName(S1, i)) || String(i + 1)]);
+      const n = P.smpSlices(S.recipe);
+      return Array.from({ length: Math.max(SMP_PADS, n) }, (_, i) => [36 + i, (i < n && SS.samplerKit && SS.samplerKit.padName(S1, i)) || String(i + 1), i >= n]);
     }
     return SS.sampler.FX.map((f, i) => [i, f.label]);
   }
-  /** Boucle | Tranches, et la tonalité de la boucle face à la chanson (transposée ou d'origine). */
+  /** Boucle | Tranches | Instrument, et la tonalité de la boucle face à la chanson (transposée ou d'origine) ou, en Instrument, la note du son. */
   function smpHeadHtml() {
     const r = S.recipe;
     const mode = P.smpMode(r);
-    const seg = `<div class="ph-seg ph-smpmode">${[['boucle', 'Boucle'], ['tranches', 'Tranches']].map(([id, l]) => `<button data-act="smpmode" data-m="${id}" class="${mode === id ? 'on' : ''}" aria-pressed="${mode === id}">${l}</button>`).join('')}</div>`;
+    const seg = `<div class="ph-seg ph-smpmode">${[['boucle', 'Boucle'], ['tranches', 'Tranches'], ['instrument', 'Instrument']].map(([id, l]) => `<button data-act="smpmode" data-m="${id}" class="${mode === id ? 'on' : ''}" aria-pressed="${mode === id}">${l}</button>`).join('')}</div>`;
+    if (mode === 'instrument') {
+      const root = P.smpRoot(r);
+      return `${seg}<div class="ph-smpkey ph-smproot"><span id="phSmpRoot">Note du son</span><span class="ph-smpstep"><button data-act="smproot" data-d="-1" aria-label="Un demi-ton plus bas"${root > SS.sampler.ROOT_MIN ? '' : ' disabled'}>‹</button><b>${esc(SS.noteNameFr(root))}</b><button data-act="smproot" data-d="1" aria-label="Un demi-ton plus haut"${root < SS.sampler.ROOT_MAX ? '' : ' disabled'}>›</button></span></div>`;
+    }
     const k = P.smpKey(r);
     const orig = !!(r.mus.sampler && r.mus.sampler.orig);
     const sign = (n) => (n > 0 ? `+${n}` : `−${-n}`);
@@ -1858,7 +1889,7 @@
   }
   function smpJouerHtml(m) {
     const tr = P.smpMode(S.recipe) === 'tranches';
-    const pads = smpPads().map(([n, l]) => `<button class="ph-pad" data-smp="${n}" aria-label="${tr ? `Tranche ${esc(l)}` : esc(l)}">${esc(l)}</button>`).join('');
+    const pads = smpPads().map(([n, l, off]) => `<button class="ph-pad${off ? ' off' : ''}" data-smp="${n}" aria-label="${tr ? `Tranche ${esc(l)}` : esc(l)}"${off ? ' disabled' : ''}>${esc(l)}</button>`).join('');
     return `${smpHeadHtml()}${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-pads ph-smppads ${tr ? 'tr' : 'fx'}" style="--mc:${m.color}">${pads}${countHtml()}</div>
       <div class="ph-row">${recBtns()}<button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
   }
@@ -1866,12 +1897,12 @@
   const smpName = (n) => (n < 8 ? SS.sampler.FX[n].label : `T${n - 35}`);
   function smpPasHtml(m) {
     const pads = smpPads();
-    if (!pads.some(([n]) => n === S.smpPad)) S.smpPad = pads[0][0];
+    if (!pads.some(([n, , off]) => n === S.smpPad && !off)) S.smpPad = pads[0][0];
     const list = absNow();
     const from = S.page * PG();
     const cols = Array.from({ length: PG() }, (_, k) => from + k);
     const head = cols.map((i) => `<span class="ph-pash${beatCls(i)}" data-col="${i}">${markOf(i).lab || '·'}</span>`).join('');
-    const sel = pads.map(([n, l]) => `<button class="ph-smpsel${n === S.smpPad ? ' on' : ''}" data-act="smppad" data-n="${n}" aria-pressed="${n === S.smpPad}">${esc(l)}</button>`).join('');
+    const sel = pads.map(([n, l, off]) => `<button class="ph-smpsel${n === S.smpPad ? ' on' : ''}" data-act="smppad" data-n="${n}" aria-pressed="${n === S.smpPad}"${off ? ' disabled' : ''}>${esc(l)}</button>`).join('');
     const cells = cols.map((i) => {
       const x = list.find((y) => i >= y[0] && i < y[0] + y[1]);
       const mine = !!x && x[2] === S.smpPad;
@@ -1991,7 +2022,7 @@
   /** Pads du Sampler : un effet tenu tant que le doigt reste posé (la scène se lance s'il le faut), une tranche tout de suite. */
   const smpHeld = new Map(); // doigt → { n, el, st }
   function smpDown(n, el, key) {
-    el.classList.add('hit');
+    if (el) el.classList.add('hit');
     const st0 = heardStep();
     const st = st0 == null ? null : Math.round(st0) % LS();
     smpHeld.set(key, { n, el, st });
@@ -2009,7 +2040,7 @@
     const h = smpHeld.get(key);
     if (!h) return;
     smpHeld.delete(key);
-    h.el.classList.remove('hit');
+    if (h.el) h.el.classList.remove('hit');
     if (h.n >= 8) return;
     const other = [...smpHeld.values()].reverse().find((x) => x.n < 8);
     live.fx = other ? SS.sampler.FX[other.n].id : null;
@@ -2794,7 +2825,9 @@
     if (S.recTook) return { label: 'Prise enregistrée (●)' };
     if (act === 'clear') return { label: 'Effacer' };
     if (act === 'catch') return { label: 'Rattraper' };
-    if (act === 'smpmode') return { label: 'Boucle | Tranches' };
+    if (act === 'smpmode') return { label: 'Boucle | Tranches | Instrument' };
+    if (act === 'smproot') return { label: 'Note du son' };
+    if (act === 'smpjeu') return { label: 'Jeu du Sampler' };
     if (act === 'smporig') return { label: 'Tonalité de la boucle' };
     if (act === 'micok') return { label: 'Son du Sampler' };
     if (act === 'cutok') return { label: 'Tranches au doigt' };
@@ -3623,8 +3656,24 @@
       if (act === 'smpmode') P.setSmpMode(r, b.dataset.m);
       else P.setSmpOrig(r, !(r.mus.sampler && r.mus.sampler.orig));
       S.padProj = null;
+      S.warm = null;
       live.prep = null;
       S.catch = [];
+      renderPart();
+      return play && play.id === DRAFT ? playDraft(S.cell.sc) : null;
+    }
+    if (act === 'smproot') {
+      P.setSmpRoot(r, P.smpRoot(r) + +b.dataset.d);
+      S.padProj = null;
+      S.warm = null;
+      renderPart();
+      previewNote(60, 0.5); // la touche Do4 : elle doit sonner Do
+      return play && play.id === DRAFT ? playDraft(S.cell.sc) : null;
+    }
+    if (act === 'smpjeu') {
+      P.setSmpJeu(r, b.dataset.k);
+      S.padProj = null;
+      S.warm = null;
       renderPart();
       return play && play.id === DRAFT ? playDraft(S.cell.sc) : null;
     }
