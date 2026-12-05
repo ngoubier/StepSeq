@@ -95,7 +95,7 @@ test('Qui joue quoi : les parties choisies changent la chanson, et seulement leu
 
 test('Batterie Dance : snare ajoutée au clap, l’écran Pas et les pads les montrent', () => {
   const r = P.fresh('dance');
-  assert.deepEqual(P.drumLanes(r).map(([k, , n]) => k + n), ['KKick', 'SSnare', 'CClap', 'HClosed hi-hat', 'OOpen hi-hat']);
+  assert.deepEqual(P.drumLanes(r).map(([k, , n]) => k + n), ['KGrosse caisse', 'SCaisse claire', 'CClap', 'HCharleston fermé', 'OCharleston ouvert']);
   const sd = (rr, sc) => {
     const p = P.build({ ...rr, scenes: [sc] });
     const t = p.tracks.find((x) => x.band && x.band.key === 'drums:sd');
@@ -1003,4 +1003,41 @@ test('Sampler : découpe au doigt gardée, relue, oubliée avec un autre son', (
   const other = P.sounds('sampler', r).findIndex((o) => o.tok !== r.mus.sampler.tok);
   P.setPick(r, 'sampler', other);
   assert.equal(r.mus.sampler.cut, undefined, 'la découpe va avec son son');
+});
+
+test('Pads de batterie : 16 pièces, pad ajouté qui ne joue que ce qu’on écrit, un kit par pad, force', () => {
+  const r = P.fresh('pop');
+  assert.equal(P.PAD_GRID.length, 16);
+  assert.ok(P.PAD_GRID.every((k) => P.sndOfLane(k)), 'chaque pad a son son');
+  assert.ok(!P.kitSounds(r).has('cb'), 'pas de cloche dans le kit pop');
+  assert.ok(P.addPiece(r, 'drums', 'cb'), 'la cloche entre dans le kit');
+  assert.ok(!P.addPiece(r, 'drums', 'cb'), 'une seule fois');
+  const e = P.startEdit(r, 'drums', 'verse');
+  e.cb = 'x---o---.-------';
+  P.setEdit(r, 'drums', 'verse', e);
+  const c = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.deepEqual(c.mus.drums.add, ['cb'], 'gardée dans la chanson');
+  assert.equal(c.edits.verse.drums.cb, e.cb);
+  const steps = (rr, sc, snd) => {
+    const p = P.build({ ...rr, scenes: [sc] });
+    const t = p.tracks.find((x) => x.band && x.band.key === 'drums:' + snd);
+    return t ? p.scenes[0].data[t.id].steps.slice(0, 16).map((v) => (v ? 1 : 0)).join('') : null;
+  };
+  assert.equal(steps(c, 'verse', 'cb'), '1000100010000000', 'la cloche joue ce qui est écrit');
+  assert.equal(steps(c, 'chorus', 'cb'), '0'.repeat(16), 'ailleurs elle se tait');
+  assert.deepEqual(P.drumLanes(c, 'drums').map(([k]) => k), ['K', 'S', 'H', 'O', 'cb'], 'Pas : une ligne Cloche');
+  // un kit par pad
+  const kits = P.padKits(c, 'drums', 'sd');
+  assert.ok(kits[0].mine && kits.length > 5);
+  assert.ok(P.setPadKit(c, 'drums', 'sd', 'RolandTR909'));
+  assert.equal(P.padKitOf(c, 'drums', 'sd'), 'RolandTR909');
+  const sd = P.build({ ...c, scenes: ['verse'] }).tracks.find((x) => x.band && x.band.key === 'drums:sd');
+  assert.equal(sd.machine, 'RolandTR909', 'la caisse claire vient de la TR-909');
+  assert.deepEqual(P.clean(JSON.parse(JSON.stringify(c))).mus.drums.padKit, { sd: 'RolandTR909' });
+  assert.ok(P.setPadKit(c, 'drums', 'sd', kits[0].kit) && c.mus.drums.padKit === undefined, 'retour au kit de la Batterie');
+  // force
+  assert.equal(P.padLevel(P.padVel('doigt', 1)), 'x');
+  assert.equal(P.padLevel(P.padVel('doigt', 0.5)), 'o');
+  assert.equal(P.padLevel(P.padVel('doigt', 0)), '.');
+  assert.equal(P.padLevel(P.padVel('doux', 1)), '.');
 });

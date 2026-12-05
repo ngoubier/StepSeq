@@ -583,3 +583,23 @@ button { cursor: pointer; }
 .ph-trimplay .ph-more { flex: 1; }
 .ph-trimsheet .ph-next:disabled { opacity: 0.5; }
 .ph-mictrim { filter: none; color: var(--c-text); }
+
+/* Batterie : 16 pads (force au doigt, Répéter, Sons, éclairage avec la boucle) */
+.ph-padtools { display: flex; gap: 6px; }
+.ph-padtool { flex: 1; min-height: 40px; border: 1px solid var(--c-line); border-radius: 11px; background: var(--c-panel-2); color: var(--c-text); font-size: var(--fs-md); font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; }
+.ph-padtool b { color: var(--c-amber); }
+.ph-padtool.set, .ph-padtool.open { border-color: var(--c-amber); color: var(--c-amber); }
+.ph-padseg { display: flex; flex-wrap: wrap; gap: 4px; background: var(--c-panel); border-radius: 10px; padding: 4px; }
+.ph-padseg button { flex: 1 0 22%; padding: 9px 0; }
+.ph-pads.ph-drum16 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ph-drum16 .ph-pad { min-height: 74px; padding: 4px; font-size: var(--fs-sm); line-height: 1.15; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; text-align: center; }
+.ph-drum16 .ph-pad .t { position: relative; z-index: 1; }
+.ph-drum16 .ph-glow { position: absolute; inset: 0; background: var(--mc); opacity: 0; transition: opacity .2s; pointer-events: none; }
+.ph-drum16 .ph-lvl { position: absolute; left: 0; bottom: 0; width: 4px; height: 0; background: var(--c-text); opacity: 0; pointer-events: none; }
+.ph-drum16 .ph-pad.held .ph-lvl { opacity: .9; }
+.ph-drum16 .ph-pad.miss { background: transparent; border: 1.5px dashed color-mix(in srgb, var(--mc) 60%, var(--c-line)); color: var(--c-muted); }
+.ph-drum16 .ph-pad.pick { outline: 2px solid var(--c-amber); outline-offset: -2px; }
+.ph-drum16 .ph-pad.clr { outline: 2px dashed var(--c-red); outline-offset: -2px; }
+.ph-padsnd { display: block; margin-top: 3px; font-size: var(--fs-xs); font-weight: 500; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#phClear.held { border-color: var(--c-red); border-style: solid; color: var(--c-red); }
+.ph-veil.ph-padveil { align-items: stretch; }
