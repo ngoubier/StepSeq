@@ -53,7 +53,7 @@ son rôle, ce qu'il expose et qui l'utilise.
   et à la liste `require` des tests qui en dépendent.
 - Écrire la logique en **fonctions pures, sans DOM**, testables sous Node (`globalThis.window = globalThis` puis
   `require` des fichiers), et garder l'interface à part (ex. `js/wizmix.js` / étape Mix de `js/band.js`).
-- `js/band.js` fait plus de 10 000 lignes (les étapes des musiciens sont déjà dans `js/banddrums.js`, `js/bandbass.js`…) : y ajouter le moins possible, préférer un nouveau fichier pour un nouveau sujet.
+- `js/band.js` fait environ 9 500 lignes (les étapes des musiciens et le pont pour Claude sont déjà dans `js/banddrums.js`, `js/bandclaude.js`…) : y ajouter le moins possible, préférer un nouveau fichier pour un nouveau sujet.
   Pour en sortir une partie : modèle `js/bandfilm.js` (`SS.bandFilm(ctx)` reçoit au premier usage les outils de
   band.js et rend les fonctions appelées ; vérifier avec `eslint` règle `no-undef` qu'aucune variable ne manque).
 - Réutiliser ce qui existe avant d'écrire une nouvelle table ou fonction : noms de notes (table unique en tête de la
