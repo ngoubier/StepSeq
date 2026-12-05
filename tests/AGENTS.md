@@ -66,7 +66,7 @@ complet avant la PR ; un test e2e seulement s'il touche à la fenêtre changée,
 | Fichiers, export, Drive | `autosave.js`, `songs-tidy.js`, `close-project.js`, `midi-ui.js`, `score-read.js`, `audio-export.js`, `gdrive.js` (avec `fake-google.js`) |
 | Jouer au clavier et clavier MIDI | `live-keyboard.js`, `live-midi.js` |
 | Looper (menu principal → Looper… ; téléphone : bouton Looper) | `looper.js`, `phone-looper.js` |
-| Téléphone (`telephone.html`) | `phone-pads.js`, `phone-midi.js`, `phone-sampler.js`, `phone-sampler-instrument.js`, `phone-rogner.js`, `phone-video.js`, `gdrive-phone.js` |
+| Téléphone (`telephone.html`) | `phone-pads.js`, `phone-midi.js`, `phone-sampler.js`, `phone-sampler-instrument.js`, `phone-rogner.js`, `phone-video.js`, `phone-reprise.js`, `gdrive-phone.js` |
 | Claude dans Chrome (`window.StepSeq`) | `claude-tools.js` |
 
 Le moteur audio change ? Lancer aussi `node-leak.js` et `perf-profile.js` (voir AGENTS.md).

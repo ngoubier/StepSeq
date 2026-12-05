@@ -87,6 +87,7 @@
     const v = view();
     if (S.recipe) P.useMeter(S.recipe); // la mesure de la chanson en cours (pas par mesure de l'écran Pas, motifs)
     if (play && play.id === DRAFT && v !== 'parties' && v !== 'mix' && v !== 'partie' && v !== 'accords') stopPlay(); // écoute de la chanson en cours : on la quitte
+    if (v !== 'accords' && S.origOn) rpStop();
     if (v !== 'partie') {
       S.rec = false;
       S.counting = false;
@@ -187,7 +188,8 @@
   function renderStyle() {
     top('Style');
     const cur = S.recipe.style;
-    $('#phBody').innerHTML = P.STYLES.map((st) => `<button class="ph-style${st.id === cur ? ' on' : ''}" style="--st:${st.color}" data-act="style" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${st.tempo} BPM · ${esc(st.info)}</span></span></button>`).join('') + `<button class="ph-style ph-blank" style="--st:var(--c-muted)" data-act="empty"><span class="e">▢</span><span class="ph-sx"><span class="t">Chanson vide</span><span class="m">ni musicien, ni piste</span></span></button>`;
+    const mp3 = SS.phoneReprise ? `<button class="ph-style ph-mp3" style="--st:var(--c-amber)" data-act="reprise"><span class="e">♪</span><span class="ph-sx"><span class="t">Reprendre un MP3</span><span class="m">ou une vidéo (enregistrement d’écran)</span></span></button>` : '';
+    $('#phBody').innerHTML = mp3 + P.STYLES.map((st) => `<button class="ph-style${st.id === cur ? ' on' : ''}" style="--st:${st.color}" data-act="style" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${st.tempo} BPM · ${esc(st.info)}</span></span></button>`).join('') + `<button class="ph-style ph-blank" style="--st:var(--c-muted)" data-act="empty"><span class="e">▢</span><span class="ph-sx"><span class="t">Chanson vide</span><span class="m">ni musicien, ni piste</span></span></button>`;
   }
 
   /* ---------- Tempo et tonalité ---------- */
@@ -519,7 +521,7 @@
       const t = P.sceneType(id, r);
       const n = P.repOf(r, i);
       const sel = S.scSel === i;
-      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesures · <span class="ch">${esc(P.chordsOf(r, id))}${P.chordsEdited(r, id) ? ' ✎' : ''}</span></div></div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
+      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesure${P.barsOf(id, r) > 1 ? 's' : ''} · <span class="ch">${chordsHtml(r, id)}${P.chordsEdited(r, id) && !(r.cover && r.cover.spans && r.cover.spans[id]) ? ' ✎' : ''}</span></div></div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
     }).join('');
     const sec = P.seconds(r);
     $('#phBody').innerHTML = `<div class="ph-sclist">${rows || '<div class="ph-empty">Aucune scène</div>'}</div>
@@ -614,7 +616,8 @@
     const max = Math.min(P.CHORDS_MAX, scBars); // la grille ne dépasse pas la scène (8 mesures au plus)
     const tot = P.gridBars(lens);
     // une colonne par demi-mesure : chaque case prend la largeur de son accord
-    const slots = grid.map((c, i) => `<button class="ph-slot${i === S.slot ? ' sel' : ''}" style="grid-column:span ${c.len * 2}" data-act="slot" data-i="${i}" data-slot="${i}" aria-pressed="${i === S.slot}"><b>${esc(P.chordName(r, c.tok))}</b><i>${esc(c.tok.replace(/^b/, '♭').replace(/^#/, '♯'))}</i></button>`).join('');
+    const dbt = SS.phoneReprise ? SS.phoneReprise.doubts(r, id) : {};
+    const slots = grid.map((c, i) => `<button class="ph-slot${i === S.slot ? ' sel' : ''}${dbt[i] ? ' doubt' : ''}" style="grid-column:span ${c.len * 2}" data-act="slot" data-i="${i}" data-slot="${i}" aria-pressed="${i === S.slot}"><b>${esc(P.chordName(r, c.tok))}</b><i>${esc(c.tok.replace(/^b/, '♭').replace(/^#/, '♯'))}</i></button>`).join('');
     const ruler = Array.from({ length: Math.ceil(tot) }, (_, k) => `<span>${k + 1}</span>`).join('');
     const curLen = lens[S.slot];
     const lenOk = (l) => list.length > 1 || l !== 0.5 ? P.gridBars(lensWith(lens, S.slot, l)) <= max : false;
@@ -627,7 +630,10 @@
       ? `<div class="ph-lbl">Grilles toutes prêtes</div>${grids.map((g) => `<button class="ph-mo${same(g) ? ' on' : ''}" data-act="grid" data-id="${esc(g.id)}"><span class="ph-sx"><span class="t">${esc(g.names.join(' · '))}</span><span class="m">${esc(g.style)}</span></span></button>`).join('')}`
       : `<button class="ph-more" data-act="grids">Grilles toutes prêtes (${grids.length})</button>`;
     const cols = `grid-template-columns:repeat(${Math.ceil(tot) * 2},minmax(0,1fr))`;
-    $('#phBody').innerHTML = `<div class="ph-cnt">Accords<button data-act="chn" data-d="-1" aria-label="Un accord de moins"${list.length > 1 ? '' : ' disabled'}>−</button><b>${list.length}</b><button data-act="chn" data-d="1" aria-label="Un accord de plus"${tot + 1 <= max ? '' : ' disabled'}>＋</button></div>
+    const span = SS.phoneReprise && SS.phoneReprise.spanOf(r, id);
+    if (!span) S.orig = false;
+    const orig = span ? `<div class="ph-seg ph-rpseg"><button class="${S.orig ? 'on' : ''}" data-act="rporig" data-v="1">♪ Original</button><button class="${S.orig ? '' : 'on'}" data-act="rporig" data-v="0">Musiciens</button></div><div class="ph-rpwave"><canvas id="phRpWave" width="600" height="96"></canvas><i id="phRpHead"></i></div>` : '';
+    $('#phBody').innerHTML = `${orig}<div class="ph-cnt">Accords<button data-act="chn" data-d="-1" aria-label="Un accord de moins"${list.length > 1 ? '' : ' disabled'}>−</button><b>${list.length}</b><button data-act="chn" data-d="1" aria-label="Un accord de plus"${tot + 1 <= max ? '' : ' disabled'}>＋</button></div>
       <div class="ph-lbl ph-chhead"><span id="phChLbl">Grille</span><span>${tot} mesure${tot > 1 ? 's' : ''}${scBars > tot ? ` · se répète sur ${scBars}` : ''}</span></div>
       <div class="ph-ruler" style="${cols}">${ruler}</div>
       <div class="ph-slots" style="${cols}">${slots}</div>
@@ -636,6 +642,7 @@
       <div class="ph-pal">${pal}</div>
       ${gridRows}
       ${P.chordsEdited(r, id) ? '<button class="ph-more" data-act="chreset">Revenir aux accords du modèle</button>' : ''}`;
+    if (span) rpWave(span);
     $('#phChLbl').appendChild(SS.helpTip('Touchez une case, puis un accord ; « Longueur » règle sa durée (½, 1, 2 ou 4 mesures ; une demi-mesure partage sa mesure avec la suivante). Une scène plus longue répète la grille. Tous les couplets (ou refrains…) partagent les mêmes accords. En pointillé : des accords empruntés, hors de la tonalité.', 'Accords'));
     nowLoop();
   }
@@ -676,7 +683,7 @@
     S.padProj = null;
     renderChords();
     clearTimeout(chTimer);
-    chTimer = setTimeout(() => view() === 'accords' && playDraft(S.chSc), play ? 600 : 0);
+    chTimer = setTimeout(() => view() === 'accords' && !S.orig && playDraft(S.chSc), play ? 600 : 0);
   }
 
   /* ---------- Qui joue quoi ---------- */
@@ -3054,6 +3061,11 @@
   function renderPlayer() {
     const v = view();
     if (v === 'parties' || v === 'mix') return renderFoot();
+    if (v === 'accords' && S.orig) {
+      const on = !!S.origOn;
+      $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'rpstop' : 'rploop'}" aria-label="${on ? 'Arrêter' : 'Écouter l’original'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(S.chSc, S.recipe).label)} en boucle · original</div></div></div>`;
+      return;
+    }
     if (v === 'partie' || v === 'accords') {
       const on = !!play;
       $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc(), S.recipe).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : S.counting ? '<div class="ph-meta">Décompte…</div>' : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
@@ -3279,6 +3291,8 @@
     if (act === 'micok') return { label: 'Son du Sampler' };
     if (act === 'cutok') return { label: 'Tranches au doigt' };
     if (act === 'smpimport') return { label: 'Son du Sampler' };
+    if (act === 'rpalt' || act === 'rpkeep') return { label: 'Accord vérifié' };
+    if (act === 'rpgo') return { label: 'Reprise' };
     if (act === 'trimok') return { label: 'Son rogné' };
     if (act === 'reset') return { label: 'Revenir au motif' };
     if (act === 'len') return { label: 'Longueur de la piste' };
@@ -3449,7 +3463,7 @@
     const r = S.recipe;
     const back = STEPS.indexOf(view()) - STEPS.indexOf(S.entry) + 1; // une entrée par étape depuis la première ouverte
     const old = S.editId ? S.songs.find((s) => s.id === S.editId) : null;
-    const title = old ? old.title : SS.songName.invent(S.songs.map((s) => s.title));
+    const title = old ? old.title : r.cover && r.cover.name ? r.cover.name : SS.songName.invent(S.songs.map((s) => s.title));
     const proj = P.build(r, old ? { id: old.id, title } : { id: SS.uid(), title });
     if (!proj) return;
     try {
@@ -3857,6 +3871,220 @@
     startPlay(DRAFT, proj, sc ? sc.id : null, { ...(opts || {}), noSmp: cut });
   }
 
+  /* ---------- Reprendre un MP3 (tuile de l'écran Style, js/phonereprise.js) ----------
+   * Le fichier est écouté sur le téléphone (SS.audioChords) ; une feuille montre l'avancée, puis « Qui la joue ? »
+   * (le style) et « Créer la reprise » : la recette est remplie (tempo, tonalité, scènes, accords), le MP3 rangé dans
+   * « Mes sons » pour « ♪ Original » de l'écran Accords (le passage de la scène en boucle). Une case douteuse (en
+   * pointillé) ouvre ses autres lectures.
+   */
+  const RP = () => SS.phoneReprise;
+  function repriseOpen() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,video/*,.mp4,.mov';
+    inp.onchange = () => inp.files[0] && repriseRun(inp.files[0]);
+    inp.click();
+  }
+  /** Feuille de la reprise : l'écoute (jauge et lignes), puis le choix du style. */
+  function rpSheet(html, label) {
+    closeSheet();
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    el.innerHTML = `<div class="ph-sheet ph-rpsheet" role="dialog" aria-label="${esc(label)}">${html}</div>`;
+    document.body.appendChild(el);
+    return el;
+  }
+  async function repriseRun(file) {
+    if (!SS.sampler.isAudioFile(file)) return toast('Ce fichier n’est pas un son');
+    const me = (S.rp = { file, an: null, style: S.recipe ? S.recipe.style : 'pop', cancel: false });
+    const line = (k, lab) => `<div><b>${lab}</b><span id="phRp_${k}" class="wait">…</span></div>`;
+    rpSheet(`<h3 class="ph-rpname">${esc(file.name)}</h3><div class="ph-rpprog"><i id="phRpBar"></i></div><div class="ph-rpfound">${line('tempo', 'Tempo')}${line('key', 'Tonalité')}${line('chords', 'Accords')}${line('parts', 'Scènes')}</div><button class="ph-more" data-act="rpno">Annuler</button>`, 'Écoute du morceau');
+    const set = (k, txt) => {
+      const el = document.getElementById('phRp_' + k);
+      if (el) (el.textContent = txt), el.classList.remove('wait');
+    };
+    try {
+      const dec = await SS.audioChords.decode(await file.arrayBuffer());
+      if (me.cancel) return;
+      const an = await SS.audioChords.analyze(dec.x, dec.sr, {
+        stop: () => me.cancel,
+        onStep: (id, f, info) => {
+          const bar = document.getElementById('phRpBar');
+          if (bar) bar.style.width = Math.round(f * 100) + '%';
+          if (info && info.bpm) set('tempo', `${Math.round(info.bpm)} BPM`);
+          if (info && info.key) {
+            set('key', P.keyLabel({ tonic: info.key.pc, mode: info.key.mode }));
+            set('chords', `${info.bars} mesures`);
+          }
+        },
+      });
+      if (me.cancel || S.rp !== me) return;
+      if (!an.parts.length || !an.bars.length) {
+        closeSheet();
+        return toast('Pas d’accords trouvés dans ce son');
+      }
+      me.an = an;
+      rpChoose();
+    } catch (e) {
+      if (me.cancel) return;
+      console.warn(e);
+      closeSheet();
+      toast('Son illisible sur ce téléphone');
+    }
+  }
+  /** « Qui la joue ? » : le style, puis « Créer la reprise ». */
+  function rpChoose() {
+    const me = S.rp;
+    const opts = P.STYLES.map((st) => `<button class="ph-mo${st.id === me.style ? ' on' : ''}" data-act="rpstyle" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${esc(st.info)}</span></span></button>`).join('');
+    const el = rpSheet(`<h3><span>${esc(RP().titleOf(me.file.name))}</span></h3><div class="ph-meta">${esc(RP().summary(me.an))}</div>${opts}<button class="ph-next" data-act="rpgo">Créer la reprise</button><button class="ph-more" data-act="rpno">Annuler</button>`, 'Qui la joue ?');
+    el.querySelector('h3').appendChild(SS.helpTip('Le tempo, la tonalité, les scènes et leurs accords viennent du morceau ; le style choisit les musiciens et leur jeu. Un accord souligné en pointillé est à vérifier : sur l’écran Accords, « ♪ Original » fait entendre le passage du morceau, et toucher l’accord propose ses autres lectures.', 'Reprise'));
+  }
+  async function rpGo() {
+    const me = S.rp;
+    if (!me || !me.an) return;
+    let src = null;
+    try {
+      ({ src } = await SS.sampler.importFile(me.file)); // le morceau dans « Mes sons » : « ♪ Original »
+    } catch (e) {
+      console.warn(e); // la reprise se fait quand même, sans l'original
+    }
+    const r = RP().recipeOf(me.an, me.style, { name: me.file.name, src });
+    S.rp = null;
+    closeSheet();
+    if (!r) return toast('Pas de scène trouvée');
+    S.recipe = r;
+    S.editId = null;
+    S.entry = 'style';
+    S.scSel = null;
+    S.orig = false;
+    S.mix = { mute: [], solo: [] };
+    histReset();
+    // les étapes sautées restent dans l'historique : Retour passe par elles
+    history.pushState(null, '', '#tempo');
+    history.pushState(null, '', '#musiciens');
+    go('scenes');
+    toast(`Reprise prête · ${r.scenes.length} scènes`);
+  }
+  /** Accords d'une scène pour l'écran Scènes, les douteux soulignés en pointillé. */
+  function chordsHtml(r, id) {
+    const names = P.chordsOf(r, id).split(' · ');
+    const d = SS.phoneReprise ? SS.phoneReprise.doubts(r, id) : {};
+    return names.map((n, i) => (d[i] ? `<u class="ph-doubt">${esc(n)}</u>` : esc(n))).join(' · ');
+  }
+  /** Forme d'onde du passage repris par la scène, et la tête de lecture de l'original. */
+  async function rpWave(span) {
+    const buf = await SS.sampler.loadRaw(SS.audio.ensureCtx(), span.src);
+    const cv = document.getElementById('phRpWave');
+    if (!cv) return;
+    if (!buf) {
+      cv.parentNode.classList.add('none');
+      return;
+    }
+    const pk = RP().peaksOf(buf.getChannelData(0), buf.sampleRate, span.t0, span.t1, 150);
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, cv.width, cv.height);
+    g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--c-amber').trim() || 'orange';
+    const w = cv.width / pk.length;
+    pk.forEach((v, i) => {
+      const h = Math.max(2, v * (cv.height - 8));
+      g.fillRect(i * w + 0.5, (cv.height - h) / 2, Math.max(1, w - 1.5), h);
+    });
+  }
+  function rpHead(span) {
+    cancelAnimationFrame(S.rpRaf);
+    const tick = () => {
+      const h = document.getElementById('phRpHead');
+      const at = SS.sampler.listenAt();
+      if (!S.origOn) return h && (h.style.display = 'none');
+      if (h && at != null && span.dur) {
+        h.style.display = 'block';
+        h.style.left = `${Math.max(0, Math.min(100, ((at * span.dur - span.t0) / (span.t1 - span.t0)) * 100))}%`;
+      }
+      S.rpRaf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+  /** Le passage du MP3 de la scène ouverte, en boucle. */
+  async function rpPlay() {
+    const span = RP().spanOf(S.recipe, S.chSc);
+    if (!span) return;
+    stopPlay();
+    const me = (S.origOn = {});
+    const ok = await SS.sampler.listen(span.src, { loop: true, from: span.t0, to: span.t1 });
+    if (S.origOn !== me) return SS.sampler.stopListen();
+    if (!ok) {
+      S.origOn = null;
+      renderPlayer();
+      return toast('Le morceau n’est plus dans Mes sons');
+    }
+    const buf = SS.sampler.loaded(SS.audio.ensureCtx(), span.src);
+    rpHead({ ...span, dur: buf ? buf.duration : 0 });
+    renderPlayer();
+    const b = document.querySelector('[data-act="rpaltplay"]');
+    if (b) b.textContent = '■ Original';
+  }
+  function rpStop() {
+    S.origOn = null;
+    SS.sampler.stopListen();
+    cancelAnimationFrame(S.rpRaf);
+    const h = document.getElementById('phRpHead');
+    if (h) h.style.display = 'none';
+    const b = document.querySelector('[data-act="rpaltplay"]');
+    if (b) b.textContent = '▶ Original';
+    if (view() === 'accords') renderPlayer();
+  }
+  /** Feuille d'une case douteuse : ses lectures (toucher = la mettre), ▶ Original, Garder. */
+  function rpAltSheet(i) {
+    const r = S.recipe;
+    const alts = RP().doubts(r, S.chSc)[i];
+    if (!alts) return;
+    const lens = P.chordGrid(r, S.chSc).map((c) => c.len);
+    const bar = Math.floor(lens.slice(0, i).reduce((a, l) => a + l, 0)) + 1;
+    const cur = P.chordGrid(r, S.chSc)[i].tok;
+    const btns = alts.map((t, k) => `<button class="ph-rpalt${t === cur ? ' on' : ''}" data-act="rpalt" data-tok="${esc(t)}"><b>${esc(P.chordName(r, t))}</b><small>${k ? 'proche' : 'entendu'}</small></button>`).join('');
+    const el = rpSheet(`<h3>Mesure ${bar} · autres lectures</h3><div class="ph-rpalts">${btns}</div><div class="ph-row">${RP().spanOf(r, S.chSc) ? `<button class="ph-more" data-act="rpaltplay">${S.origOn ? '■' : '▶'} Original</button>` : ''}<button class="ph-next" data-act="rpkeep">Garder</button></div>`, 'Autres lectures');
+    el.addEventListener('click', (e) => e.target === el && closeSheet());
+  }
+  /** Gestes de la reprise ; false : pas pour elle. */
+  function repriseAct(act, b) {
+    if (act === 'reprise') return repriseOpen();
+    if (act === 'rpno') {
+      if (S.rp) S.rp.cancel = true;
+      S.rp = null;
+      return closeSheet();
+    }
+    if (act === 'rpstyle') {
+      S.rp.style = b.dataset.id;
+      return rpChoose();
+    }
+    if (act === 'rpgo') return void rpGo();
+    if (act === 'rporig') {
+      S.orig = b.dataset.v === '1';
+      if (S.orig) rpPlay();
+      else {
+        rpStop();
+        playDraft(S.chSc);
+      }
+      return renderChords();
+    }
+    if (act === 'rploop') return void rpPlay();
+    if (act === 'rpstop') return rpStop();
+    if (act === 'rpaltplay') return S.origOn ? rpStop() : void rpPlay();
+    if (act === 'rpalt' || act === 'rpkeep') {
+      const grid = P.chordGrid(S.recipe, S.chSc);
+      if (act === 'rpalt') {
+        const list = grid.map((c) => c.tok);
+        list[S.slot] = b.dataset.tok;
+        saveChords(list, grid.map((c) => c.len));
+        return rpAltSheet(S.slot);
+      }
+      RP().settle(S.recipe, S.chSc, S.slot);
+      closeSheet();
+      return renderChords();
+    }
+    return false;
+  }
+
   /* ---------- Gestes ---------- */
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
@@ -3881,6 +4109,10 @@
       return;
     }
     if (act === 'back') return history.back();
+    if (act.startsWith('rp') || act === 'reprise') {
+      const done = repriseAct(act, b);
+      if (done !== false) return;
+    }
     if (act === 'new') {
       S.recipe = P.fresh();
       S.scSel = null;
@@ -4045,7 +4277,8 @@
       const lens = grid.map((c) => c.len);
       if (act === 'slot') {
         S.slot = +b.dataset.i;
-        return renderChords();
+        renderChords();
+        return SS.phoneReprise && SS.phoneReprise.doubts(r, S.chSc)[S.slot] ? rpAltSheet(S.slot) : undefined;
       }
       if (act === 'grids') {
         S.gridsOpen = true;
