@@ -45,6 +45,7 @@
  * Seul « Créer la chanson » modifie le projet (après confirmation s'il a déjà des pistes) ; fermer ne change rien.
  *
  * Catalogue : js/band-presets.js (SS.Band).
+ * Sections de ce fichier et leurs lignes : node tools/sommaire.js js/band.js [mot].
  */
 window.SS = window.SS || {};
 SS.band = (() => {

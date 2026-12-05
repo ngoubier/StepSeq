@@ -1,8 +1,9 @@
 /*
- * La carte du code (docs/ARCHITECTURE.md) reste à jour : chaque js/*.js y a sa ligne, chaque fichier cité existe, et
- * chaque script commence par son en-tête (commentaire qui dit son rôle).
- *   node --test
- * En cas d'échec : ajouter (ou retirer) la ligne du fichier dans la carte des modules de docs/ARCHITECTURE.md.
+ * Les cartes du dépôt restent à jour : docs/ARCHITECTURE.md (chaque js/*.js y a sa ligne, chaque fichier cité existe,
+ * chaque script commence par son en-tête), tests/AGENTS.md (chaque test e2e dans « Quel test pour quelle zone ») et
+ * tools/AGENTS.md (chaque script décrit) ; plus le sommaire des gros fichiers (tools/sommaire.js).
+ *   node --test tests/architecture.test.js
+ * En cas d'échec : ajouter (ou retirer) la ligne du fichier dans la carte que le message nomme.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -35,4 +36,42 @@ test('une seule ligne par script dans la carte', () => {
 test('chaque script commence par un en-tête qui dit son rôle', () => {
   const bare = FILES.filter((f) => !/^\s*(\/\*|\/\/)/.test(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')));
   assert.deepEqual(bare, [], 'scripts sans commentaire d’en-tête :\n' + bare.join('\n'));
+});
+
+test('chaque test e2e a sa ligne dans la carte de tests/AGENTS.md', () => {
+  const doc = fs.readFileSync(path.join(ROOT, 'tests/AGENTS.md'), 'utf8');
+  const table = doc.slice(doc.indexOf('### Quel test pour quelle zone'));
+  const missing = fs.readdirSync(path.join(ROOT, 'tests/e2e')).filter((f) => f.endsWith('.js') && f !== 'fake-google.js')
+    .filter((f) => !table.includes('`' + f + '`'));
+  assert.deepEqual(missing, [], 'ajouter ces tests à la carte de tests/AGENTS.md :\n' + missing.join('\n'));
+  const gone = [...table.matchAll(/`([\w.-]+\.js)`/g)].map((m) => m[1]).filter((f) => !fs.existsSync(path.join(ROOT, 'tests/e2e', f)));
+  assert.deepEqual(gone, [], 'tests cités mais introuvables :\n' + gone.join('\n'));
+});
+
+test('chaque script de tools/ est décrit dans tools/AGENTS.md', () => {
+  const doc = fs.readFileSync(path.join(ROOT, 'tools/AGENTS.md'), 'utf8');
+  const missing = fs.readdirSync(path.join(ROOT, 'tools')).filter((f) => /\.(js|py)$/.test(f))
+    .filter((f) => !doc.includes('| `' + f + '` |'));
+  assert.deepEqual(missing, [], 'décrire ces scripts dans tools/AGENTS.md :\n' + missing.join('\n'));
+});
+
+test('sommaire d’un fichier : repères de section, sous-sections et bannières', () => {
+  const { sections } = require('../tools/sommaire.js');
+  const text = [
+    '  /* ---------- Écoute ---------- */',
+    '  /* --- Basse : mode de jeu --- */',
+    '    // ---- qui joue où',
+    '  /* ------------------------------------------------------------------ */',
+    '  /* Rendu                                                              */',
+    '  /* ------------------------------------------------------------------ */',
+    '  const x = 1; // --- pas un repère : code avant',
+  ].join('\n');
+  assert.deepEqual(sections(text), [
+    { line: 1, depth: 0, title: 'Écoute' },
+    { line: 2, depth: 1, title: 'Basse : mode de jeu' },
+    { line: 3, depth: 1, title: 'qui joue où' },
+    { line: 5, depth: 0, title: 'Rendu' },
+  ]);
+  const band = sections(fs.readFileSync(path.join(ROOT, 'js/band.js'), 'utf8'));
+  assert.ok(band.length > 50 && band.some((s) => s.title.startsWith('Étape Mix')), 'js/band.js a ses sections');
 });

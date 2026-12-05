@@ -23,6 +23,7 @@
  * moins de calcul), et jouée par le lecteur léger (js/phoneplayer.js) : le moteur complet (js/audio.js) ne sert qu'aux
  * pads, et se met en veille quand on quitte Jouer (un moteur endormi met du temps à repartir au premier pad).
  * Le bouton Retour du téléphone suit les écrans (une entrée d'historique par écran).
+ * Sections de ce fichier et leurs lignes : node tools/sommaire.js js/phone.js [mot].
  */
 (() => {
   const P = SS.phoneSong;

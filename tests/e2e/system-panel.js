@@ -1,7 +1,7 @@
 /*
- * Test de bout en bout : panneau Auto Mix de la console (écoute, diagnostic, conseils, A/B, préférences).
- *   node tests/e2e/automix-modes.js
- * Joue une chanson Band synthwave en temps réel pendant une quinzaine de secondes.
+ * Test de bout en bout : fenêtre Système (js/systempanel.js, js/audiowatch.js) : place du bouton, ouverture sans lancer
+ * la chanson, mesures non accessibles annoncées sans estimation, mémoire audio décodée, retards de programmation repérés.
+ *   node tests/e2e/system-panel.js
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
