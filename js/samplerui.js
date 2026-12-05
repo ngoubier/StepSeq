@@ -129,6 +129,13 @@ window.SS = window.SS || {};
       wave();
     }
     async function importFiles(files) {
+      // un .zip de sons : la fenêtre du kit, puis la piste joue le kit (un son par pad)
+      const zip = [...files].find((f) => /\.zip$/i.test(f.name));
+      if (zip && SS.samplerKitUi) {
+        const ok = await SS.samplerKitUi.open(zip.name, new Uint8Array(await zip.arrayBuffer()), { onDone: async (src) => (await choose(src), renderLib()) });
+        if (!ok) SS.ui.toast(`« ${zip.name} » : pas de sons dans ce zip.`);
+        return;
+      }
       const list = [...files].filter((f) => SM().isAudioFile(f));
       if (!list.length) return SS.ui.toast('Ce fichier n’est pas un son (WAV, MP3, AIFF, FLAC, OGG, M4A).');
       let last = null;
@@ -232,7 +239,7 @@ window.SS = window.SS || {};
             <h3>Mes sons</h3>
             <input type="search" id="smpQ" placeholder="Chercher…" aria-label="Chercher un son">
             <div class="smp-list" id="smpLib" role="listbox" aria-label="Mes sons"></div>
-            <label class="smp-drop" id="smpDrop" tabindex="0">＋ Importer un son<input type="file" id="smpFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff" multiple hidden></label>
+            <label class="smp-drop" id="smpDrop" tabindex="0">＋ Importer un son ou un kit (.zip)<input type="file" id="smpFile" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,.zip" multiple hidden></label>
             <div class="smp-row smp-microw"><button type="button" class="btn smp-mic" id="smpMic">● Micro</button><span class="smp-val" id="smpMicT"></span></div>
           </section>
           <section class="smp-main">

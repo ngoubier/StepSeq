@@ -128,7 +128,7 @@ SS.sampler = (() => {
     const groups = [];
     const mine = users
       .filter((u) => hit(`${u.name} mes sons importé`))
-      .map((u) => ({ src: { lib: 'user', key: u.key, name: u.name }, nom: u.name.replace(/\.[a-z0-9]{2,5}$/i, ''), meta: u.bpm ? `${u.bpm} · ${u.bars} mes.` : u.coup ? 'coup' : u.dur ? `${u.dur.toFixed(1).replace('.', ',')} s` : '', duree: u.dur || 0, bars: u.bars || null, bpm: u.bpm || null, boucle: !u.coup }));
+      .map((u) => ({ src: { lib: 'user', key: u.key, name: u.name }, nom: u.name.replace(/\.[a-z0-9]{2,5}$/i, ''), meta: u.kit && u.kit.starts ? `kit · ${u.kit.starts.length} pads` : u.bpm ? `${u.bpm} · ${u.bars} mes.` : u.coup ? 'coup' : u.dur ? `${u.dur.toFixed(1).replace('.', ',')} s` : '', duree: u.dur || 0, bars: u.bars || null, bpm: u.bpm || null, boucle: !u.coup }));
     if (mine.length) groups.push({ id: 'mes-sons', nom: 'Importés', sons: mine });
     const fams = (SS.DEPART && SS.DEPART.familles) || [];
     fams.forEach((f) => {
@@ -157,7 +157,8 @@ SS.sampler = (() => {
     }
     if (src.lib === 'user') {
       const u = users.find((x) => x.key === src.key);
-      return { nom: (src.name || (u && u.name) || 'Son importé').replace(/\.[a-z0-9]{2,5}$/i, ''), duree: (u && u.dur) || 0, bpm: (u && u.bpm) || null, bars: (u && u.bars) || null, beats: 4, boucle: !(u && u.coup) };
+      const kit = u && u.kit && SS.samplerKit ? SS.samplerKit.cleanKit(u.kit) : null;
+      return { nom: (src.name || (u && u.name) || 'Son importé').replace(/\.[a-z0-9]{2,5}$/i, ''), duree: (u && u.dur) || 0, bpm: (u && u.bpm) || null, bars: (u && u.bars) || null, beats: 4, boucle: !(u && u.coup), ...(kit ? { kit } : {}) };
     }
     return null;
   }
@@ -1151,6 +1152,7 @@ SS.sampler = (() => {
     if (Number.isInteger(extra.bars) && extra.bars > 0) more.bars = extra.bars;
     if (extra.bpm > 0) more.bpm = Math.round(extra.bpm * 10) / 10;
     if (extra.coup) more.coup = true;
+    if (extra.kit) Object.assign(more, { coup: true, kit: extra.kit }); // un kit (js/samplerkit.js) : un coup par tranche
     saveUserList([{ key, name, dur, date: Date.now(), ...more }, ...userList().filter((x) => x.key !== key)]);
     return { src: { lib: 'user', key, name }, dur };
   }
@@ -1265,6 +1267,7 @@ SS.sampler = (() => {
     const drums = src.lib === 'depart' && /^bt_/.test(src.id); // boucles de batterie : Rythmique garde les attaques
     const o = { src: cleanSrc(src), bars, warp: info && !info.boucle ? 'off' : drums ? 'beats' : 'stretch' };
     if (src.lib === 'user' && d) o.dur = Math.round(d * 1000) / 1000;
+    if (info && info.kit) Object.assign(o, { bars: 1, mode: 'tranches', chop: { how: 'doigt' }, slices: info.kit.starts.slice() }); // un kit : un pad par son
     return o;
   }
   /** Forme d'onde réduite (pics par colonne) d'un son chargé, pour l'affichage : Float32Array(n) ou null. */

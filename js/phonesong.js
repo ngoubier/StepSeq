@@ -678,7 +678,7 @@ SS.phoneSong = (() => {
   const SB = () => SS.samplerBand;
   const SMP_STYLE = { pop: 'pop', dance: 'edm', latin: 'latin' }; // style du téléphone → boucles ★ de l'assistant
   const SMP_TOK = /^([a-z0-9_]{1,40}|user:[0-9a-f]{8,64})$/;
-  const userSounds = () => (SS.sampler ? SS.sampler.userList().filter((x) => !x.coup) : []);
+  const userSounds = () => (SS.sampler ? SS.sampler.userList().filter((x) => !x.coup || x.kit) : []); // les boucles et les kits, pas les coups seuls
   /** Source (track.sampler.src) d'un son du Sampler. */
   function smpSrc(tok) {
     if (!/^user:/.test(tok)) return { lib: 'depart', id: tok };
@@ -723,7 +723,9 @@ SS.phoneSong = (() => {
     const o = SS.sampler.settingsFor(smpSrc(smpTok(r)), { tempo: r.tempo });
     const k = smpKey(r);
     if (k.played) o.pitch = k.played;
-    if (st.mode === 'tranches') Object.assign(o, st.cut ? { mode: 'tranches', chop: { how: 'doigt' }, slices: st.cut } : { mode: 'tranches', chop: SB().chopFor(o) });
+    // Tranches : la découpe au doigt, sinon celle du kit (un son par pad, js/samplerkit.js), sinon des parts égales
+    if (st.mode === 'tranches') Object.assign(o, st.cut ? { mode: 'tranches', chop: { how: 'doigt' }, slices: st.cut } : o.slices ? {} : { mode: 'tranches', chop: SB().chopFor(o) });
+    else if (o.mode === 'tranches') ['mode', 'chop', 'slices'].forEach((k) => delete o[k]); // un kit joué en Boucle : en entier
     return SS.sampler.clean(o);
   }
   /** Découpe au doigt du mode Tranches : débuts des tranches (s), 0 en tête, 16 au plus ; null si invalide. */
