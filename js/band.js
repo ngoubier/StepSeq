@@ -13902,6 +13902,7 @@ SS.band = (() => {
       const tm = FM().timing(f);
       const sp = spec();
       const last = tm.sections.length - 1;
+      const orchMu = musicians().find((m) => m.orch);
       return {
         modele: filmTpl() ? preset().id : null,
         titre: f.title || '',
@@ -13915,7 +13916,7 @@ SS.band = (() => {
           const auto = s ? FM().autoHarm(s, i === last, parseKeyStr(f.key || 'D minor').mode) : null;
           return {
             index: i, temps: m.t, mesure: m.bar + 1, emotion: FM().emoOf(m.emo).k, nom: m.name || '', tension: m.ten, energie: m.ene, tempo: m.own ? m.bpm : null,
-            synchro: !!m.sync, dialogue: !!m.dlg, pointDOrgue: !!m.hold,
+            synchro: !!m.sync, ecart: Math.round((m.drift || 0) * 1000) / 1000, dialogue: !!m.dlg, pointDOrgue: !!m.hold,
             harmonie: m.harm && FM().HARM[m.harm] ? m.harm : auto, harmonieAuto: auto,
             theme: f.motif && s ? FM().treatOf(f, s) : null,
             accords: sec && sec.grid ? sec.grid.map((g) => chordOf(sec.key ? parseKeyStr(sec.key) : parseKeyStr(f.key || 'D minor'), g).name) : [],
@@ -13926,6 +13927,7 @@ SS.band = (() => {
         motif: f.motif
           ? { contour: f.motif.cont, intervalle: f.motif.intv, rythme: f.motif.rhy, notes: f.motif.n, choix: f.motif.pick || 0, phrase: f.motif.ph || 'qr', hauteurs: FM().motifOf(f).map((n) => SS.noteName(n.m)), midi: FM().motifOf(f).map((n) => n.m) }
           : null,
+        orchestre: orchMu ? ensOf(musState()[orchMu.id]).id : null,
         emotions: FM().EMOS.map((x) => x.k),
         traitements: Object.keys(FM().TREATMENTS),
         harmonies: FM().HARMONY.map((x) => x.k),

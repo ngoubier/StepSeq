@@ -245,5 +245,11 @@ SS.audioExport = (() => {
     });
   }
 
-  return { init, open, _opt: opt };
+  /** Règle les options du prochain export (format, stems, master), gardées comme les choix faits dans la fenêtre. */
+  function prefer(o = {}) {
+    ['stems', 'bits', 'sampleRate', 'master'].forEach((k) => o[k] != null && (opt[k] = o[k]));
+    savePrefs();
+  }
+
+  return { init, open, prefer, prefs: () => ({ ...opt }), _opt: opt };
 })();
