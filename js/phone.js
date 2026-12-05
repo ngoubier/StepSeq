@@ -2057,14 +2057,14 @@
     const seg = `<div class="ph-seg ph-smpmode">${[['boucle', 'Boucle'], ['tranches', 'Tranches'], ['instrument', 'Instrument']].map(([id, l]) => `<button data-act="smpmode" data-m="${id}" class="${mode === id ? 'on' : ''}" aria-pressed="${mode === id}">${l}</button>`).join('')}</div>`;
     if (mode === 'instrument') {
       const root = P.smpRoot(r);
-      return `${seg}<div class="ph-smpkey ph-smproot"><span id="phSmpRoot">Note du son</span><span class="ph-smpstep"><button data-act="smproot" data-d="-1" aria-label="Un demi-ton plus bas"${root > SS.sampler.ROOT_MIN ? '' : ' disabled'}>‹</button><b>${esc(SS.noteNameFr(root))}</b><button data-act="smproot" data-d="1" aria-label="Un demi-ton plus haut"${root < SS.sampler.ROOT_MAX ? '' : ' disabled'}>›</button></span></div>`;
+      return `${seg}${trimRowHtml()}<div class="ph-smpkey ph-smproot"><span id="phSmpRoot">Note du son</span><span class="ph-smpstep"><button data-act="smproot" data-d="-1" aria-label="Un demi-ton plus bas"${root > SS.sampler.ROOT_MIN ? '' : ' disabled'}>‹</button><b>${esc(SS.noteNameFr(root))}</b><button data-act="smproot" data-d="1" aria-label="Un demi-ton plus haut"${root < SS.sampler.ROOT_MAX ? '' : ' disabled'}>›</button></span></div>`;
     }
     const k = P.smpKey(r);
     const orig = !!(r.mus.sampler && r.mus.sampler.orig);
     const sign = (n) => (n > 0 ? `+${n}` : `−${-n}`);
     const key = k.known && !k.ok ? `<div class="ph-smpkey"><span id="phSmpKey">${orig ? `Tonalité d’origine : <b>${esc(k.tonalite)}</b>` : `Transposée ${sign(k.played)} : <b>${esc(k.now)}</b>`}</span><button data-act="smporig" aria-pressed="${orig}">${orig ? 'Transposer' : 'Garder l’original'}</button></div>` : '';
     const cutB = mode === 'tranches' ? `<div class="ph-smpcut"><button data-act="smpcut">✂ Au doigt</button><span>${P.smpSlices(r)} tranches${r.mus.sampler && r.mus.sampler.cut ? ' au doigt' : ''}</span></div>` : '';
-    return seg + key + cutB;
+    return seg + trimRowHtml() + key + cutB;
   }
   function smpJouerHtml(m) {
     const tr = P.smpMode(S.recipe) === 'tranches';
@@ -2318,7 +2318,7 @@
     const big = mic.phase === 'idle' || mic.phase === 'done' ? '●' : mic.phase === 'save' ? '…' : '■';
     const on = !!mic.raf;
     const take = mic.phase === 'done' && mic.res
-      ? `<div class="ph-mictake${on ? ' go' : ''}"><button class="ph-micpl" data-act="micplay" aria-label="${on ? 'Arrêter l’écoute' : 'Écouter la prise'}">${on ? '■' : '▶'}</button><div class="ph-micwave"><canvas></canvas><span class="ph-michead"></span></div><button class="ph-micloop${mic.loop ? ' on' : ''}" data-act="micloop" aria-pressed="${mic.loop}" aria-label="En boucle">🔁</button></div>`
+      ? `<div class="ph-mictake${on ? ' go' : ''}"><button class="ph-micpl" data-act="micplay" aria-label="${on ? 'Arrêter l’écoute' : 'Écouter la prise'}">${on ? '■' : '▶'}</button><div class="ph-micwave"><canvas></canvas><span class="ph-michead"></span></div><button class="ph-micloop${mic.loop ? ' on' : ''}" data-act="micloop" aria-pressed="${mic.loop}" aria-label="En boucle">🔁</button><button class="ph-micloop ph-mictrim" data-act="mictrim" aria-label="Rogner">✂</button></div>`
       : '';
     el.innerHTML = `<div class="ph-sheet ph-micsheet" role="dialog" aria-label="Enregistrer au micro"><div class="ph-sndhd"><h3>Enregistrer au micro</h3><span class="ph-micq"></span><button class="ph-sndx" data-act="micclose" aria-label="Fermer">✕</button></div>
       <div class="ph-chips">${chips}</div>
@@ -2652,6 +2652,257 @@
     S.catch = [];
     toast(`${sl.length} tranches au doigt`);
     renderPart();
+  }
+
+  /* ---------- Sampler : rogner un son de Mes sons (début, fin) ----------
+   * Deux poignées [ ] sur la forme d'onde (loupe ×8 pendant qu'on glisse, ‹ › de 10 ms), Aimant Non | Attaques | Temps,
+   * « Enlever les blancs », ▶ / 🔁 du morceau gardé. Garder : un nouveau son « … (rogné) » de Mes sons, que le Sampler joue
+   * (l'original reste ; ↶ revient en arrière). Depuis une prise au micro (pas encore gardée) : la prise rognée est gardée. */
+  const TRIM_MAG = [['off', 'Non'], ['att', 'Attaques'], ['tps', 'Temps']];
+  const trim = { src: null, buf: null, a: 0, b: 0, sel: 'a', mag: 'off', loop: true, mic: false, onsets: null, raf: 0, play: null, name: '', busy: false };
+  const trimBeat = () => 60 / S.recipe.tempo;
+  const trimSecs = (t) => `${t.toFixed(2).replace('.', ',')} s`;
+  /** Le son de Mes sons que joue le Sampler (null : un son de départ, un kit, ou absent). */
+  function trimUser() {
+    const tok = P.smpTok(S.recipe);
+    if (!/^user:/.test(tok)) return null;
+    const u = SS.sampler.userList().find((x) => x.key === tok.slice(5));
+    return u && !u.kit ? u : null;
+  }
+  function trimRowHtml() {
+    const u = trimUser();
+    if (!u) return '';
+    return `<div class="ph-smpcut ph-smptrim"><button data-act="trim">✂ Rogner</button><span>${esc(String(u.name).replace(/\.[a-z0-9]{2,5}$/i, ''))}${u.dur ? ` · ${esc(trimSecs(u.dur))}` : ''}</span></div>`;
+  }
+  async function trimSheet(fromMic = false) {
+    let src, name;
+    if (fromMic) {
+      if (!mic.res) return;
+      micListenStop();
+      src = mic.res.src;
+      name = String(src.name || 'Micro');
+    } else {
+      const u = trimUser();
+      if (!u) return;
+      stopSndPreview();
+      stopPlay();
+      src = { lib: 'user', key: u.key, name: u.name };
+      name = u.name;
+    }
+    const ctx = SS.audio.ensureCtx();
+    const buf = await SS.sampler.loadRaw(ctx, src);
+    if (!buf) return toast('Son absent sur ce téléphone');
+    if (fromMic) document.querySelectorAll('.ph-micveil').forEach((x) => (x.style.display = 'none'));
+    else closeSheet();
+    Object.assign(trim, { src, buf, a: 0, b: buf.duration, sel: 'a', mic: fromMic, onsets: null, name: name.replace(/\.[a-z0-9]{2,5}$/i, ''), busy: false });
+    const el = document.createElement('div');
+    el.className = 'ph-veil ph-trimveil';
+    el.addEventListener('click', (e) => e.target === el && trimClose());
+    document.body.appendChild(el);
+    el.innerHTML = `<div class="ph-sheet ph-trimsheet" role="dialog" aria-label="Rogner"><div class="ph-sndhd"><h3>Rogner · ${esc(trim.name)}</h3><span class="ph-trimq"></span><button class="ph-sndx" data-act="trimclose" aria-label="Fermer">✕</button></div>
+      <div class="ph-chips ph-trimmag"><span class="ph-trimlab">Aimant</span>${TRIM_MAG.map(([id, l]) => `<button class="ph-chip" data-act="trimmag" data-m="${id}">${l}</button>`).join('')}</div>
+      <div class="ph-trimbox" id="phTrimBox"><canvas class="ph-trimcv"></canvas><span class="ph-trimsh l"></span><span class="ph-trimsh r"></span><span class="ph-michead"></span>
+        <span class="ph-trimh" data-h="a"><i>[</i></span><span class="ph-trimh" data-h="b"><i>]</i></span>
+        <div class="ph-trimloupe"><canvas></canvas><b></b><span>×8</span></div></div>
+      <div class="ph-trimread"><span>Début <b id="phTrimA"></b></span><span class="ph-trimnud"><button data-act="trimnud" data-d="-1" aria-label="10 ms plus tôt">‹</button><button data-act="trimnud" data-d="1" aria-label="10 ms plus tard">›</button></span><span>Durée <b id="phTrimD"></b></span></div>
+      <div class="ph-trimplay"><button class="ph-micpl" data-act="trimplay" aria-label="Écouter">▶</button><button class="ph-micloop" data-act="trimloop" aria-label="En boucle">🔁</button><button class="ph-more" data-act="trimauto">Enlever les blancs</button></div>
+      <div class="ph-row"><button class="ph-more" data-act="trimreset">Tout remettre</button><button class="ph-next" data-act="trimok">Garder</button></div></div>`;
+    el.querySelector('.ph-trimq').appendChild(SS.helpTip('Glisse les deux poignées : tout ce qui est grisé disparaît. Pendant que tu glisses, la loupe montre le son de près ; ‹ › déplacent la poignée choisie de 10 ms. Aimant « Attaques » : le début se cale sur le coup le plus proche ; « Temps » : la durée tombe sur un nombre de temps de la chanson, pour une boucle juste. « Enlever les blancs » coupe le silence au début et à la fin. « Garder » range un nouveau son « (rogné) » dans Mes sons et le Sampler le joue ; l’original reste dans Mes sons.', 'Rogner'));
+    trimBind(el.querySelector('#phTrimBox'));
+    trimWave();
+    trimShow();
+  }
+  /** Pics d'un morceau t0..t1 (s) du son, n colonnes. */
+  function trimPeaks(t0, t1, n) {
+    const buf = trim.buf, sr = buf.sampleRate;
+    const chs = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, Math.floor((t0 + ((t1 - t0) * i) / n) * sr)), b = Math.min(buf.length, Math.floor((t0 + ((t1 - t0) * (i + 1)) / n) * sr));
+      let m = 0;
+      for (let j = a; j < b; j += 2) for (const d of chs) m = Math.max(m, Math.abs(d[j]));
+      out[i] = m;
+    }
+    return out;
+  }
+  function trimPaint(cv, t0, t1, color) {
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(1, Math.round(r.width * dpr));
+    cv.height = Math.max(1, Math.round(r.height * dpr));
+    const g = cv.getContext('2d');
+    g.scale(dpr, dpr);
+    const n = Math.max(16, Math.floor(r.width / 2));
+    const pk = trimPeaks(t0, t1, n);
+    if (!trim.top) trim.top = Math.max(1e-3, ...trimPeaks(0, trim.buf.duration, 256));
+    g.fillStyle = color;
+    pk.forEach((v, i) => {
+      const y = Math.max(1, Math.min(1, v / trim.top) * (r.height - 6));
+      g.fillRect((i * r.width) / n, (r.height - y) / 2, Math.max(1, r.width / n - 0.6), y);
+    });
+  }
+  const trimCss = (v, d) => getComputedStyle(document.body).getPropertyValue(v).trim() || d;
+  function trimWave() {
+    const cv = document.querySelector('.ph-trimcv');
+    trim.top = 0;
+    if (cv) trimPaint(cv, 0, trim.buf.duration, trimCss('--c-text-2', 'silver'));
+  }
+  /** Poignées, zones grisées, lectures et boutons à jour. */
+  function trimShow() {
+    const el = document.querySelector('.ph-trimveil');
+    if (!el) return;
+    const dur = trim.buf.duration;
+    const pc = (t) => `${(t / dur) * 100}%`;
+    el.querySelector('[data-h="a"]').style.left = pc(trim.a);
+    el.querySelector('[data-h="b"]').style.left = pc(trim.b);
+    el.querySelectorAll('.ph-trimh').forEach((h) => h.classList.toggle('sel', h.dataset.h === trim.sel));
+    el.querySelector('.ph-trimsh.l').style.width = pc(trim.a);
+    el.querySelector('.ph-trimsh.r').style.width = pc(dur - trim.b);
+    el.querySelector('#phTrimA').textContent = trimSecs(trim.a);
+    const n = SS.sampler.trimBeats(trim.a, trim.b, trimBeat());
+    el.querySelector('#phTrimD').textContent = trimSecs(trim.b - trim.a) + (n ? ` · ${n} temps` : '');
+    el.querySelectorAll('[data-act="trimmag"]').forEach((c) => {
+      c.classList.toggle('on', c.dataset.m === trim.mag);
+      c.setAttribute('aria-pressed', c.dataset.m === trim.mag);
+    });
+    const pl = el.querySelector('[data-act="trimplay"]');
+    pl.textContent = trim.play ? '■' : '▶';
+    pl.setAttribute('aria-label', trim.play ? 'Arrêter l’écoute' : 'Écouter');
+    const lp = el.querySelector('[data-act="trimloop"]');
+    lp.classList.toggle('on', trim.loop);
+    lp.setAttribute('aria-pressed', trim.loop);
+    el.querySelector('[data-act="trimok"]').disabled = trim.busy;
+  }
+  /** Déplace une poignée (aimant compris). */
+  function trimSet(which, t) {
+    const dur = trim.buf.duration;
+    if (trim.mag === 'att' && !trim.onsets) trim.onsets = SS.sampler.detectOnsets(trim.buf.getChannelData(0), trim.buf.sampleRate, 0.15, 64);
+    const span = { a: trim.a, b: trim.b };
+    span[which] = t;
+    Object.assign(trim, SS.sampler.trimFit(span, { dur, moved: which, mag: trim.mag, onsets: trim.onsets || [], beat: trimBeat() }));
+    trimShow();
+  }
+  function trimLoupe(on) {
+    const lp = document.querySelector('.ph-trimloupe');
+    if (!lp) return;
+    lp.style.display = on ? 'block' : 'none';
+    if (!on) return;
+    const t = trim[trim.sel], half = trim.buf.duration / 16;
+    trimPaint(lp.querySelector('canvas'), t - half, t + half, trimCss('--c-text', 'white'));
+  }
+  /** Le doigt sur la forme d'onde : la poignée la plus proche suit (sans sauter si on la tient). */
+  function trimBind(box) {
+    box.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const r = box.getBoundingClientRect();
+      const dur = trim.buf.duration;
+      const t = ((e.clientX - r.left) / r.width) * dur;
+      const px = (x) => (x / dur) * r.width;
+      const da = Math.abs(px(trim.a) - (e.clientX - r.left)), db = Math.abs(px(trim.b) - (e.clientX - r.left));
+      const which = da < db || (da === db && t < trim.a) ? 'a' : 'b';
+      trim.sel = which;
+      const held = Math.min(da, db) < 30; // poignée tenue : elle suit le doigt sans sauter
+      const x0 = e.clientX, t0 = held ? trim[which] : t;
+      if (!held) trimSet(which, t);
+      trimShow();
+      trimLoupe(true);
+      box.setPointerCapture(e.pointerId);
+      const mv = (ev) => {
+        trimSet(which, t0 + ((ev.clientX - x0) / r.width) * dur);
+        trimLoupe(true);
+      };
+      const up = () => {
+        box.removeEventListener('pointermove', mv);
+        box.removeEventListener('pointerup', up);
+        box.removeEventListener('pointercancel', up);
+        trimLoupe(false);
+        if (trim.play) trimListen(true);
+      };
+      box.addEventListener('pointermove', mv);
+      box.addEventListener('pointerup', up);
+      box.addEventListener('pointercancel', up);
+    });
+  }
+  /** ▶ / ■ : seulement le morceau gardé, en boucle si 🔁 ; again : reprend (poignée bougée). */
+  async function trimListen(again = false) {
+    if (trim.play && !again) return trimListenStop();
+    trimListenStop();
+    const me = {};
+    trim.play = me;
+    trimShow();
+    const ok = await SS.sampler.listen(trim.src, { loop: trim.loop, from: trim.a, to: trim.b, onEnd: () => trim.play === me && trimListenStop() });
+    if (trim.play !== me) return void (ok && SS.sampler.stopListen());
+    if (!ok) return trimListenStop();
+    const tick = () => {
+      const at = SS.sampler.listenAt();
+      const hd = document.querySelector('.ph-trimbox .ph-michead');
+      if (at == null || trim.play !== me) return;
+      if (hd) (hd.style.left = `${at * 100}%`), (hd.style.display = 'block');
+      trim.raf = requestAnimationFrame(tick);
+    };
+    trim.raf = requestAnimationFrame(tick);
+  }
+  function trimListenStop() {
+    cancelAnimationFrame(trim.raf);
+    trim.raf = 0;
+    const was = trim.play;
+    trim.play = null;
+    SS.sampler.stopListen();
+    const hd = document.querySelector('.ph-trimbox .ph-michead');
+    if (hd) hd.style.display = 'none';
+    if (was) trimShow();
+  }
+  function trimClose() {
+    trimListenStop();
+    document.querySelectorAll('.ph-trimveil').forEach((x) => x.remove());
+    if (trim.mic) {
+      document.querySelectorAll('.ph-micveil').forEach((x) => (x.style.display = ''));
+      micRender();
+    }
+    trim.buf = null;
+  }
+  /** Garder : le morceau devient un son de Mes sons, joué par le Sampler. */
+  async function trimKeep() {
+    if (trim.busy || !trim.buf) return;
+    const dur = trim.buf.duration;
+    if (trim.a < 0.0005 && trim.b > dur - 0.0005) return trimClose(); // rien de rogné
+    trimListenStop();
+    trim.busy = true;
+    trimShow();
+    const n = SS.sampler.trimBeats(trim.a, trim.b, trimBeat());
+    const per = Math.max(1, Math.round(P.STEPS / 4)); // temps par mesure
+    const old = SS.sampler.userList().find((x) => x.key === trim.src.key);
+    const o = { name: trim.name, ...(n && n % per === 0 ? { bars: n / per, bpm: S.recipe.tempo } : {}), coup: !!(old && old.coup) };
+    let res;
+    try {
+      res = await SS.sampler.trimSound(trim.src, trim.a, trim.b, o);
+    } catch (e) {
+      console.warn('rogner', e);
+    }
+    if (!res) {
+      trim.busy = false;
+      trimShow();
+      return toast('Le son n’a pas pu être rogné');
+    }
+    const a = trim.a, mic0 = trim.mic;
+    if (mic0) {
+      SS.sampler.forget(trim.src.key); // la prise entière n'avait pas été gardée
+      mic.res = res;
+      trimClose();
+      micKeep();
+      return checkpoint('micok');
+    }
+    trimClose();
+    const r = S.recipe;
+    const cutOld = r.mus.sampler && r.mus.sampler.cut;
+    const i = P.sounds('sampler', r).findIndex((x) => x.tok === 'user:' + res.src.key);
+    P.setPick(r, 'sampler', i);
+    if (cutOld) P.setSmpCut(r, [0, ...cutOld.map((t) => t - a).filter((t) => t > 0.01 && t < res.dur - 0.01)]); // la découpe au doigt suit le rognage
+    S.padProj = null;
+    live.prep = null;
+    S.catch = [];
+    render();
+    checkpoint('trimok');
+    toast(`Son rogné : ${trimSecs(res.dur)}, il joue dans le Sampler`);
   }
 
   /* ---------- Mixeur : une tranche par musicien ---------- */
@@ -3011,6 +3262,7 @@
     if (act === 'micok') return { label: 'Son du Sampler' };
     if (act === 'cutok') return { label: 'Tranches au doigt' };
     if (act === 'smpimport') return { label: 'Son du Sampler' };
+    if (act === 'trimok') return { label: 'Son rogné' };
     if (act === 'reset') return { label: 'Revenir au motif' };
     if (act === 'len') return { label: 'Longueur de la piste' };
     if (act === 'motif' && S.cell) {
@@ -3896,6 +4148,34 @@
     }
     if (act === 'mic') return micSheet();
     if (act === 'smpcut') return void cutSheet();
+    if (act === 'trim') return void trimSheet();
+    if (act === 'mictrim') return void trimSheet(true);
+    if (act === 'trimclose') return trimClose();
+    if (act === 'trimmag') {
+      trim.mag = b.dataset.m;
+      trimSet('a', trim.a);
+      return trimSet('b', trim.b);
+    }
+    if (act === 'trimnud') return trimSet(trim.sel, trim[trim.sel] + +b.dataset.d * 0.01), void (trim.play && trimListen(true));
+    if (act === 'trimplay') return void trimListen();
+    if (act === 'trimloop') {
+      trim.loop = !trim.loop;
+      if (trim.play) return void trimListen(true);
+      return trimShow();
+    }
+    if (act === 'trimauto') {
+      const buf = trim.buf;
+      const ch = buf.getChannelData(0);
+      Object.assign(trim, SS.sampler.silenceBounds(ch, buf.sampleRate));
+      trimSet('b', trim.b);
+      return void (trim.play && trimListen(true));
+    }
+    if (act === 'trimreset') {
+      Object.assign(trim, { a: 0, b: trim.buf.duration });
+      trimShow();
+      return void (trim.play && trimListen(true));
+    }
+    if (act === 'trimok') return void trimKeep();
     if (act === 'smpimport') return smpImport();
     if (act === 'cutundo') {
       if (cut.hist.length) cut.sl = cut.hist.pop();

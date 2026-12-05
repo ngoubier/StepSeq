@@ -270,3 +270,23 @@ test('découpe Au doigt : trait recalé sur l’attaque ou la grille, sans doubl
   assert.deepEqual(c.chop, { how: 'doigt', snap: 16 });
   assert.deepEqual(M.chopTimes({ how: 'doigt' }, { dur: 2 }), [0]);
 });
+
+test('Rogner : blancs enlevés, poignées bornées, aimants Attaques et Temps', () => {
+  const sr = 1000;
+  const d = new Float32Array(3000); // 3 s : silence, un son de 1 s à 1 s, silence
+  for (let i = 1000; i < 2000; i++) d[i] = 0.5;
+  const s = M.silenceBounds(d, sr);
+  assert.ok(Math.abs(s.a - 0.995) < 1e-6 && Math.abs(s.b - 2.02) < 1e-6);
+  assert.deepEqual(M.silenceBounds(new Float32Array(500), sr), { a: 0, b: 0.5 });
+  // bornes, et pas plus court que TRIM_MIN
+  assert.deepEqual(M.trimFit({ a: -1, b: 9 }, { dur: 3 }), { a: 0, b: 3 });
+  assert.deepEqual(M.trimFit({ a: 2.995, b: 3 }, { dur: 3, moved: 'a' }), { a: 2.98, b: 3 });
+  // Attaques : le début se cale sur le coup proche (120 ms)
+  assert.equal(M.trimFit({ a: 1.05, b: 3 }, { dur: 3, moved: 'a', mag: 'att', onsets: [0, 1, 2] }).a, 1);
+  assert.equal(M.trimFit({ a: 1.5, b: 3 }, { dur: 3, moved: 'a', mag: 'att', onsets: [0, 1, 2] }).a, 1.5);
+  // Temps : la durée tombe sur des temps entiers, dans le son
+  assert.deepEqual(M.trimFit({ a: 0.2, b: 1.3 }, { dur: 3, mag: 'tps', beat: 0.5 }), { a: 0.2, b: 1.2 });
+  assert.deepEqual(M.trimFit({ a: 2.8, b: 3 }, { dur: 3, moved: 'a', mag: 'tps', beat: 0.5 }), { a: 2.5, b: 3 });
+  assert.equal(M.trimBeats(0.2, 1.2, 0.5), 2);
+  assert.equal(M.trimBeats(0.2, 1.3, 0.5), 0);
+});
