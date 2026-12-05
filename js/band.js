@@ -13916,7 +13916,7 @@ SS.band = (() => {
           const auto = s ? FM().autoHarm(s, i === last, parseKeyStr(f.key || 'D minor').mode) : null;
           return {
             index: i, temps: m.t, mesure: m.bar + 1, emotion: FM().emoOf(m.emo).k, nom: m.name || '', tension: m.ten, energie: m.ene, tempo: m.own ? m.bpm : null,
-            synchro: !!m.sync, dialogue: !!m.dlg, pointDOrgue: !!m.hold,
+            synchro: !!m.sync, ecart: Math.round((m.drift || 0) * 1000) / 1000, dialogue: !!m.dlg, pointDOrgue: !!m.hold,
             harmonie: m.harm && FM().HARM[m.harm] ? m.harm : auto, harmonieAuto: auto,
             theme: f.motif && s ? FM().treatOf(f, s) : null,
             accords: sec && sec.grid ? sec.grid.map((g) => chordOf(sec.key ? parseKeyStr(sec.key) : parseKeyStr(f.key || 'D minor'), g).name) : [],

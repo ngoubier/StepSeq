@@ -1,10 +1,11 @@
 /*
- * Mode tutoriel « Musique de film » (js/tutorial.js) : le coach, la scène d'exercice et les leçons 1 à 9.
+ * Mode tutoriel « Musique de film » (js/tutorial.js) : le coach, la scène d'exercice, les leçons 1 à 9, le projet guidé et l'examen.
  *   node tests/e2e/tutorial.js [dossier-captures]
  * 🎓 Tutoriel sur la carte de scène → parcours ; la scène d'exercice ; une question fausse puis juste ; les gestes dans
  * l'assistant (émotion, entrée, fin, repère à 42 s, synchro, tempo 80 ; thème, sixte, mode opposé ; pédale ;
  * repère à 26 s placé avant un autre, tension et énergie ; couleur Intime, Dialogue, Mono et Faible volume) réussissent
- * les étapes ; rôles par pupitre, cases de livraison, réglage de l'export ; progression gardée ; Échap.
+ * les étapes ; rôles par pupitre, cases de livraison, réglage de l'export ; projet guidé (modèle, 5 couches,
+ * Générer et écouter) ; examen « Ta scène » (fiche remplie depuis l'assistant, Montrer) ; progression gardée ; Échap.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -28,7 +29,7 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
 (async () => {
   await new Promise((r) => server.listen(0, r));
   const b = await chromium.launch();
-  const page = await b.newPage({ viewport: { width: 1500, height: 1000 } });
+  const page = await b.newPage({ viewport: { width: 1500, height: 1000 }, deviceScaleFactor: process.env.SCALE ? +process.env.SCALE : 1 });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   await page.goto(`http://localhost:${server.address().port}/index.html`);
@@ -50,7 +51,7 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
 
   await page.click('#bfmTuto');
   ok(await page.isVisible('#tutCoach'), 'le coach s’ouvre à droite de l’assistant');
-  ok((await page.locator('#tutCoach .tut-les').count()) === 9, 'parcours : neuf leçons');
+  ok((await page.locator('#tutCoach .tut-les').count()) === 11, 'parcours : neuf leçons, le projet guidé et l’examen');
   await shot(page, 'tuto-parcours.png');
   await page.click('#tutCoach .tut-go');
   ok(await page.isVisible('#tutCoach .tut-open-ex'), 'la scène d’exercice est proposée avant la première leçon');
@@ -265,9 +266,70 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
   ok(ex.stems === 'family' && ex.sampleRate === 48000 && ex.bits === 24 && (await fbOk()), 'export réglé : stems par famille, 48 kHz, 24 bits');
   await shot(page, 'tuto-lecon9.png');
   await next();
-  ok((await page.locator('#tutCoach .tut-les.done').count()) === 9, 'les neuf leçons sont cochées');
+
+  // Projet guidé : le modèle « La lumière revient », cinq couches écoutées avec l'image, puis Générer et écouter
+  ok(/Projet guidé/.test(await page.textContent('#tutCoach .tut-cap')), 'projet guidé enchaîné');
+  await page.click('#tutCoach .tut-act');
+  await page.waitForTimeout(1000);
+  ok((await film()).modele === 'lumiere' && (await fbOk()), 'modèle « La lumière revient » ouvert');
+  await next();
+  for (const id of ['piano', 'cordes', 'violons', 'cor', 'synchro']) {
+    await page.click('#tutCoach .tut-add');
+    await page.waitForTimeout(150);
+    await page.click(`#tutCoach .tut-layer[data-layer="${id}"] .tut-play`);
+    await page.waitForTimeout(id === 'synchro' ? 1500 : 300);
+    ok(await fbOk(), `couche « ${id} » ajoutée et écoutée`);
+    if (id === 'synchro') await shot(page, 'tuto-projet.png');
+    await page.click(`#tutCoach .tut-layer[data-layer="${id}"] .tut-play`);
+    await next();
+  }
+  ok(await page.$eval('#bwGo', (e) => e.classList.contains('tut-spot')), 'projecteur sur « Générer et écouter »');
+  await page.click('#bwGo');
+  await page.waitForTimeout(800);
+  ok(await fbOk(), 'l’étude jouée par l’assistant');
+  await page.click('#bwGo').catch(() => {}); // arrêt
+  await next();
+
+  // Examen « Ta scène » : une scène vierge, la fiche qui se remplit, « Montrer », puis tout au vert
+  ok(/Examen/.test(await page.textContent('#tutCoach .tut-cap')), 'examen enchaîné');
+  await page.click('#tutCoach .tut-open-own');
+  await page.waitForTimeout(500);
+  const row = (k) => page.getAttribute(`#tutCoach .tut-sheet tr[data-k="${k}"]`, 'class');
+  ok((await row('cues')) === 'no' && (await row('deliv')) === 'ok', 'fiche : pas de synchro, export déjà réglé (leçon 9)');
+  await page.evaluate(() => {
+    const W = SS.band.claude;
+    W.repere({ ajouter: 20 });
+    W.repere({ ajouter: 33 });
+    W.repere({ index: 0, emotion: 'suspense', nom: 'La ronde', tension: 3, energie: 2 });
+    W.repere({ index: 1, emotion: 'peur', nom: 'Le bruit', tension: 5, energie: 2, dialogue: true });
+    W.repere({ index: 2, emotion: 'heroisme', nom: 'Il ouvre la porte', tension: 1, energie: 5, synchro: true });
+  });
+  await page.waitForTimeout(800);
+  const f2 = await film();
+  if (Math.abs(f2.reperes[2].ecart) >= 0.05) {
+    await page.click('#tutCoach .tut-sheet tr[data-k="tempo"] .tut-fix');
+    await page.waitForTimeout(300);
+    ok(await page.$eval('.bfm-opts', (e) => e.classList.contains('tut-spot')), '« Montrer » éclaire le tempo calé');
+  }
+  if (await page.$('.bfm-opts [aria-checked="false"]')) {
+    const opts = await page.$$eval('.bfm-opts [data-bpm]', (bs) => bs.map((b) => [b.dataset.bpm, b.title]));
+    const pile = opts.find(([, t]) => /pile/.test(t)) || opts[0];
+    await page.click(`.bfm-opts [data-bpm="${pile[0]}"]`);
+  }
+  await page.click('#bfmThemeNew');
+  await page.fill('#tutCoach .tut-intent', 'Le gardien a peur, puis ose ouvrir la porte');
+  await page.press('#tutCoach .tut-intent', 'Tab');
+  await page.waitForTimeout(900);
+  const todo = await page.$$eval('#tutCoach .tut-sheet tr.no', (rs) => rs.map((r) => r.dataset.k + ' : ' + r.textContent));
+  ok(!todo.length && (await fbOk()), 'fiche complète : ' + (todo.join(' | ') || 'tout est vert'));
+  await shot(page, 'tuto-ta-scene.png');
+  await page.click('#tutCoach .tut-exos summary');
+  await page.check('#tutCoach .tut-exos input >> nth=0');
+  ok(/1\/5/.test(await page.textContent('#tutCoach .tut-exos summary')), 'exercice du guide coché');
+  await next();
+  ok((await page.locator('#tutCoach .tut-les.done').count()) === 11, 'tout le parcours est coché');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('stepseq.tutorial.film')).done);
-  ok(['intent', 'spot', 'tempo', 'motif', 'harm', 'curves', 'orch', 'mix', 'deliv'].every((k) => saved[k]), 'progression gardée dans le navigateur');
+  ok(['intent', 'spot', 'tempo', 'motif', 'harm', 'curves', 'orch', 'mix', 'deliv', 'proj', 'exam'].every((k) => saved[k]), 'progression gardée dans le navigateur');
 
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
