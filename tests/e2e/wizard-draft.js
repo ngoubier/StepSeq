@@ -122,10 +122,15 @@ const ok = (c, m) => {
   ok(!(await page.isVisible('#bandDialog')) && pr.tracks.length === tracks0 && !!pr.wizard, 'Fermer : aucune piste en plus, le brouillon reste dans le projet');
   ok(JSON.stringify(await undoDepth()) === undo0, 'Annuler / Rétablir : le brouillon n’ajoute aucune entrée');
 
-  // rechargement : l'autosave rend le projet et son brouillon ; l'assistant ne s'ouvre pas tout seul
+  // rechargement : l'autosave rend le projet et son brouillon. Une chanson sans piste, qui n'existe que dans
+  // l'assistant, s'y rouvre d'elle-même (js/main.js, resumeWizardIfOnly, depuis #287) ; on la referme pour tester ✦ Assistant.
   await page.reload();
   await page.waitForTimeout(1200);
-  ok(!(await page.isVisible('#bandDialog')), 'ouvrir un projet qui a un brouillon ne lance pas l’assistant');
+  ok(tracks0 > 0 ? !(await page.isVisible('#bandDialog')) : await page.isVisible('#bandDialog'), tracks0 > 0 ? 'ouvrir un projet qui a des pistes et un brouillon ne lance pas l’assistant' : 'une chanson qui n’existe que dans l’assistant s’y rouvre');
+  if (await page.isVisible('#bandDialog')) {
+    await page.click('#bandClose');
+    await page.waitForTimeout(700);
+  }
   ok(await menuResume(), '✦ Assistant : brouillon à reprendre');
   await page.click('#viewWiz');
   await page.waitForTimeout(900);
@@ -179,6 +184,11 @@ const ok = (c, m) => {
   await page.evaluate(() => SS.band.open());
   await page.waitForTimeout(700);
   ok((await page.isVisible('#bandDialog')) && !(await P()).wizard && (await live()).step === 1, 'OK : assistant neuf, ancien brouillon effacé');
+  // le projet a des pistes : la fenêtre « Reprendre la grille dans l'assistant » s'ouvre (js/bandgridread.js) ; on part de zéro
+  if (await page.isVisible('#brgSkip')) {
+    await page.click('#brgSkip');
+    await page.waitForTimeout(300);
+  }
   await page.click('#bandClose');
   await page.waitForTimeout(700);
   ok(!(await P()).wizard, 'rouvert puis refermé sans rien changer : pas de brouillon');
