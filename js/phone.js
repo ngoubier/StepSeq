@@ -302,7 +302,7 @@
     const own = m.label !== P.playerLabel(id);
     const title = `Son ${own ? 'de ' : OF[P.kindOf(id)] || 'de '}${m.label}`;
     const chips = fams.map((x) => `<button class="ph-chip${x.id === f.id ? ' on' : ''}" data-act="sndfam" data-f="${x.id}" aria-pressed="${x.id === f.id}">${esc(x.label)}<b>${x.idx.length}</b></button>`).join('');
-    const mic = smp && f.id === 'mine' ? `<button class="ph-sndmic" data-act="mic">● Enregistrer au micro…</button><button class="ph-sndmic" data-act="smpimport">＋ Importer un son ou un kit (.zip)…</button>${f.idx.length ? '' : '<div class="ph-meta">Aucun son pour l’instant.</div>'}` : '';
+    const mic = smp && f.id === 'mine' ? `<button class="ph-sndmic" data-act="mic">● Enregistrer au micro…</button><button class="ph-sndmic" data-act="smpimport">＋ Importer un son, une vidéo ou un kit…</button>${f.idx.length ? '' : '<div class="ph-meta">Aucun son pour l’instant.</div>'}` : '';
     const rows = mic + f.idx.map((i) => {
       const o = list[i];
       const on = i === cur;
@@ -320,7 +320,7 @@
     }
     const left = el.querySelector('.ph-chips') ? el.querySelector('.ph-chips').scrollLeft : 0;
     el.innerHTML = html;
-    el.querySelector('.ph-sndq').appendChild(SS.helpTip(smp ? '▶ fait entendre la boucle telle qu’elle a été enregistrée ; toucher son nom la choisit. Dans la chanson, elle est calée au tempo et transposée dans la tonalité. « ★ Style » : les boucles conseillées pour le style ; « Mes sons » : tes sons (importés sur l’ordinateur ou pris au micro), rangés dans ce navigateur : pour les retrouver sur un autre appareil, coche « Joindre mes sons » en exportant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré (VCSL, VSCO 2, FreePats, batteries enregistrées) ; « synthé » : le synthé intégré ; « GM » : General MIDI, plus léger. « ★ Style » : les sons du style de la chanson.', 'Sons'));
+    el.querySelector('.ph-sndq').appendChild(SS.helpTip(smp ? '▶ fait entendre la boucle telle qu’elle a été enregistrée ; toucher son nom la choisit. Dans la chanson, elle est calée au tempo et transposée dans la tonalité. « ★ Style » : les boucles conseillées pour le style ; « Mes sons » : tes sons (importés sur l’ordinateur ou pris au micro), rangés dans ce navigateur : pour les retrouver sur un autre appareil, coche « Joindre mes sons » en exportant. Pour sampler une vidéo (YouTube…) : enregistre l’écran avec l’enregistreur d’Android (Réglages rapides, son « Sons multimédias »), arrête, puis « Importer » la vidéo : seul son son est gardé, et Rogner s’ouvre pour choisir le passage.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré (VCSL, VSCO 2, FreePats, batteries enregistrées) ; « synthé » : le synthé intégré ; « GM » : General MIDI, plus léger. « ★ Style » : les sons du style de la chanson.', 'Sons'));
     const chipsEl = el.querySelector('.ph-chips');
     chipsEl.scrollLeft = left;
     const onChip = chipsEl.querySelector('.on');
@@ -2500,36 +2500,40 @@
   function smpImport() {
     const inp = document.createElement('input');
     inp.type = 'file';
-    inp.accept = 'audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,.zip';
+    inp.accept = 'audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,video/*,.mp4,.mov,.zip';
     inp.onchange = async () => {
       const f = inp.files[0];
       if (!f) return;
       try {
-        let src, kit = null;
+        let src, kit = null, video = false, cut = false;
         if (/\.zip$/i.test(f.name)) {
           const k = await SS.samplerKit.read(new Uint8Array(await f.arrayBuffer()), f.name);
           if (!k) return toast('Pas de sons dans ce zip');
           const slots = SS.samplerKit.compact(SS.samplerKit.layout(k.items, 'type')); // rangés par type, sans trou
           ({ src, kit } = await SS.samplerKit.save(k, slots));
-        } else if (SS.sampler.isAudioFile(f)) ({ src } = await SS.sampler.importFile(f));
+        } else if (SS.sampler.isAudioFile(f)) ({ src, video, cut } = await SS.sampler.importFile(f));
         else return toast('Ce fichier n’est pas un son');
-        smpKeep('user:' + src.key, kit);
+        smpKeep('user:' + src.key, kit, video);
+        if (video) {
+          if (cut) toast(`Son de la vidéo : les ${SS.sampler.VIDEO_MAX / 60} premières minutes`);
+          await trimSheet(); // une vidéo : on choisit tout de suite le passage à garder
+        }
       } catch (e) {
         console.warn(e);
-        toast('Son illisible sur ce téléphone');
+        toast(/^video\//.test(inp.files[0].type || '') ? 'Son de cette vidéo illisible sur ce téléphone' : 'Son illisible sur ce téléphone');
       }
     };
     inp.click();
   }
   /** Le Sampler joue ce son de Mes sons ; un kit passe en Tranches (un son par pad). */
-  function smpKeep(tok, kit) {
+  function smpKeep(tok, kit, video = false) {
     const r = S.recipe;
     const i = P.sounds('sampler', r).findIndex((o) => o.tok === tok);
     P.setPick(r, 'sampler', i);
     if (kit && P.smpMode(r) !== 'tranches') P.setSmpMode(r, 'tranches');
     S.padProj = null;
     live.prep = null;
-    toast(kit ? `Kit de ${kit.names.filter(Boolean).length} sons : un son par pad` : 'Son importé : il joue dans le Sampler');
+    if (!video) toast(kit ? `Kit de ${kit.names.filter(Boolean).length} sons : un son par pad` : 'Son importé : il joue dans le Sampler');
     closeSnd();
     render();
     checkpoint('smpimport');

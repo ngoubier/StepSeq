@@ -1165,7 +1165,11 @@ SS.sampler = (() => {
 
   /* ---------- import ---------- */
   const AUDIO_RX = /\.(wav|wave|mp3|m4a|aac|ogg|oga|opus|flac|aif|aiff|webm)$/i;
-  const isAudioFile = (f) => !!f && (AUDIO_RX.test(f.name || '') || /^audio\//.test(f.type || ''));
+  const VIDEO_RX = /\.(mp4|m4v|mov|3gp|mkv)$/i;
+  /** Une vidéo (enregistrement d'écran du téléphone…) : on n'en garde que le son. */
+  const isVideoFile = (f) => !!f && (VIDEO_RX.test(f.name || '') || /^video\//.test(f.type || ''));
+  const isAudioFile = (f) => !!f && (AUDIO_RX.test(f.name || '') || /^audio\//.test(f.type || '') || isVideoFile(f));
+  const VIDEO_MAX = 300; // s : son gardé d'une vidéo (5 min), en WAV dans Mes sons
   /**
    * Importe un fichier audio dans « Mes sons » (rangé dans le navigateur) : { src, dur }. extra : { bars, bpm } d'une
    * boucle (rééchantillonnage), ou { coup: true } pour un coup (tranche devenue son).
@@ -1174,6 +1178,14 @@ SS.sampler = (() => {
     const ab = await file.arrayBuffer();
     const ctx = SS.audio.ensureCtx();
     const buf = await ctx.decodeAudioData(ab.slice(0));
+    if (/^video\//.test(file.type || '') || VIDEO_RX.test(file.name || '')) {
+      // vidéo : seul son son est rangé (WAV), pas l'image ; 5 minutes au plus
+      const n = Math.min(buf.length, Math.round(VIDEO_MAX * buf.sampleRate));
+      const L = buf.getChannelData(0).slice(0, n), R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice(0, n);
+      const base = String(file.name || 'Vidéo').replace(/\.[a-z0-9]{2,5}$/i, '');
+      const out = await importFile(wavFile(L, R, buf.sampleRate, `${base} (son)`), extra);
+      return { ...out, video: true, cut: n < buf.length };
+    }
     const key = await SS.userSamples.put(ab);
     bank(ctx).raw.set('u:' + key, buf);
     const dur = Math.round(buf.duration * 1000) / 1000;
@@ -1394,5 +1406,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, TAP_MAX, TAP_SNAPS, snapTap, tapSlice, moveSlice, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, silenceBounds, trimFit, trimBeats, trimSound, TRIM_MIN, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, remember, loaded, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, listenAt, stopListen, isAudioFile, importFile, peaks, duration };
+  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, TAP_MAX, TAP_SNAPS, snapTap, tapSlice, moveSlice, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, silenceBounds, trimFit, trimBeats, trimSound, TRIM_MIN, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, remember, loaded, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, listenAt, stopListen, isAudioFile, isVideoFile, VIDEO_MAX, importFile, peaks, duration };
 })();

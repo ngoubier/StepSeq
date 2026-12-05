@@ -904,7 +904,7 @@ SS.files = (() => {
     return r.project;
   }
   const midiOf = async (file) => ({ midi: { name: file.name, buf: new Uint8Array(await file.arrayBuffer()) } });
-  const openTypes = [{ description: 'Projet StepSeq, fichier MIDI, projet Ableton, partition ou son', accept: { 'application/json': ['.json'], 'audio/midi': ['.mid', '.midi', '.kar'], 'application/octet-stream': ['.als'], 'application/zip': ['.zip'], 'application/pdf': ['.pdf'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'], 'application/vnd.recordare.musicxml': ['.musicxml', '.xml', '.mxl'], 'audio/*': ['.wav', '.mp3', '.m4a', '.ogg', '.flac', '.aif', '.aiff'] } }];
+  const openTypes = [{ description: 'Projet StepSeq, fichier MIDI, projet Ableton, partition ou son', accept: { 'application/json': ['.json'], 'audio/midi': ['.mid', '.midi', '.kar'], 'application/octet-stream': ['.als'], 'application/zip': ['.zip'], 'application/pdf': ['.pdf'], 'image/*': ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'], 'application/vnd.recordare.musicxml': ['.musicxml', '.xml', '.mxl'], 'audio/*': ['.wav', '.mp3', '.m4a', '.ogg', '.flac', '.aif', '.aiff'], 'video/*': ['.mp4', '.mov'] } }];
   async function open() {
     if (window.showOpenFilePicker) {
       try {
@@ -926,7 +926,7 @@ SS.files = (() => {
     return new Promise((resolve, reject) => {
       const input = document.createElement('input');
       input.type = 'file';
-      input.accept = '.json,application/json,.mid,.midi,.kar,audio/midi,audio/x-midi,.als,.zip,.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.musicxml,.xml,.mxl,image/*,application/pdf,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,audio/*';
+      input.accept = '.json,application/json,.mid,.midi,.kar,audio/midi,audio/x-midi,.als,.zip,.pdf,.png,.jpg,.jpeg,.webp,.gif,.bmp,.musicxml,.xml,.mxl,image/*,application/pdf,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,audio/*,.mp4,.mov,video/*';
       input.onchange = async () => {
         const file = input.files[0];
         if (!file) return resolve(null);
