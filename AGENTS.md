@@ -28,6 +28,12 @@ commentaires du code, les messages de commit et les descriptions de PR sont en f
 
 ## Architecture
 
+La carte complète est dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) : pages, modèle de données du projet, grands
+parcours (Assistant → projet, Assistant ↔ Grille, lecture, rendu hors temps réel, téléphone), rôle de chaque
+fichier de `js/`, glossaire écran ↔ code et pièges connus. La lire avant un changement qui touche plusieurs fichiers.
+Un nouveau `js/*.js` y reçoit sa ligne (`tests/architecture.test.js` le vérifie) et commence par un en-tête qui dit
+son rôle, ce qu'il expose et qui l'utilise.
+
 - Application statique : pas de compilation, pas de dépendances, pas de modules. Chaque `js/*.js` ajoute un objet à
   `window.SS` (`SS.band`, `SS.audio`, `SS.melody`…). `index.html` les charge dans l'ordre : un fichier qui utilise un
   autre au chargement doit venir après lui (`js/melody.js` avant `js/bandsong.js`).
@@ -35,17 +41,20 @@ commentaires du code, les messages de commit et les descriptions de PR sont en f
   et à la liste `require` des tests qui en dépendent.
 - Écrire la logique en **fonctions pures, sans DOM**, testables sous Node (`globalThis.window = globalThis` puis
   `require` des fichiers), et garder l'interface à part (ex. `js/wizmix.js` / étape Mix de `js/band.js`).
-- `js/band.js` fait près de 15 000 lignes : y ajouter le moins possible, préférer un nouveau fichier pour un nouveau sujet.
+- `js/band.js` fait plus de 13 000 lignes : y ajouter le moins possible, préférer un nouveau fichier pour un nouveau sujet.
   Pour en sortir une partie : modèle `js/bandfilm.js` (`SS.bandFilm(ctx)` reçoit au premier usage les outils de
   band.js et rend les fonctions appelées ; vérifier avec `eslint` règle `no-undef` qu'aucune variable ne manque).
 - Réutiliser ce qui existe avant d'écrire une nouvelle table ou fonction : noms de notes (table unique en tête de la
   partie « Notes » de `js/sounds.js` : `SS.NOTE_NAMES`, `SS.NOTE_NAMES_FR`, `SS.CHORD_ROOTS`, `SS.TONIC_NAMES`,
   `SS.LETTER_PC`…), émotions (`SS.EMOTIONS` avec leur couleur, `SS.emotionColor`, `SS.FILM_EMOTIONS`, dans
   `js/emotions.js`), grilles d'accords (`js/harmony.js`). Ne jamais recopier une de ces listes dans un autre fichier.
+- **La scène en cours vit dans les pistes** (`track.steps` / `track.events`), pas dans `project.scenes` :
+  appeler `SS.commitScene(p)` avant de lire ou d'écrire les scènes (voir `js/project.js`).
 - Le moteur audio tourne sur un seul fil : un module éteint doit être débranché, pas seulement mis à zéro
   (voir `tests/e2e/node-leak.js` pour les fuites de nœuds).
 - Les tables générées (`js/band-levels.js`, `js/band-drive.js`, `js/library.js`, `js/dirt.js`, `js/vsco.js`,
-  `js/libre.js`, `js/sample-tuning.js`, `js/dirt-tuning.js`) sont écrites par les scripts de `tools/` : les régénérer,
+  `js/libre.js`, `js/sample-tuning.js`, `js/dirt-tuning.js`, `js/depart.js`, `js/keys-motifs.js`,
+  `js/horns-motifs.js`) sont écrites par les scripts de `tools/` : les régénérer,
   ne pas les éditer à la main. Nouveau modèle de chanson : `MISSING=1 node tools/measure-levels.js` puis
   `node tools/band-drive.js <id>`.
 
@@ -87,6 +96,7 @@ qui la pilote (ou en ajouter un) dans la même PR, avec sa description dans `OUT
 | Commande | Quand |
 |----------|-------|
 | `node --test` | Avant chaque PR (tous doivent passer) ; relancé par GitHub sur chaque PR |
+| `node --test tests/<sujet>.test.js` | Pendant le travail : seulement le fichier du sujet |
 | `node tools/versions.js` | Après tout changement d'un `js/*.js` ou `css/*.css` : met à jour les `?v=` des pages |
 | `node tests/e2e/<sujet>.js` | Seulement les fenêtres touchées (Playwright, Chromium préinstallé) |
 | `node tests/e2e/perf-profile.js`, `node tests/e2e/node-leak.js` | Après un changement du moteur audio |

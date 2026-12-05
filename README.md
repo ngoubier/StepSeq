@@ -1950,22 +1950,11 @@ Application statique, sans compilation ni modules : chaque fichier `js/*.js` ajo
 avec Playwright (`tests/e2e/*.js`). Le moteur audio est aussi chargé seul par `render.html` pour le rendu hors temps
 réel (export, figer, bilan).
 
-| Domaine | Fichiers |
-|---------|----------|
-| Page et démarrage | `index.html`, `icons/`, `fonts/`, `css/palette.css` (palette `--c-*`, tailles `--fs-*`), `css/style.css`, `css/help.css`, `js/main.js` (démarrage, barre du haut, raccourcis), `js/ui.js` (pistes, grille, piano roll, fenêtre Nouvelle piste), `js/help.js` (« ? » et bulles d'aide), `guide.html` (bouton Aide) |
-| Téléphone | `telephone.html`, `css/phone.css`, `js/phone.js` (écrans), `js/phonesong.js` (recette → chanson), `js/phonehist.js` (Annuler / Rétablir), `js/phonesounds.js` (sons des musiciens par familles), `js/phoneplayer.js` (lecteur léger), `js/phonewake.js` (écran allumé pendant l'écoute), `manifest.webmanifest` (appli installable), `js/prelisten.js` (écoute pré-calculée, commune avec l'assistant) |
-| Projet et fichiers | `js/project.js` (modèle, ouverture / enregistrement), `js/store.js` (enregistrement automatique), `js/mysongs.js` (Mes chansons), `js/gdrive.js`, `js/drivepanel.js` (Google Drive), `js/songname.js` (nom inventé), `js/midi-file.js`, `js/midi.js`, `js/midipanel.js` (MIDI), `js/score-read.js`, `js/scorepanel.js` (Lire une partition), `js/render.js`, `js/audioexport.js`, `render.html`, `js/render-boot.js`, `js/render-host.js` (export audio) |
-| Sons | `js/library.js`, `js/dirt.js`, `js/dirt-tuning.js`, `js/sounds.js`, `js/catalog.js` (sons par rôle), `js/sample-tuning.js`, `js/vsco.js`, `js/libre.js` (orchestre et instruments libres), `samples/` |
-| Moteur audio | `js/audio.js` (voix, séquenceur), `js/filters.js`, `js/modulation.js`, `js/juno.js`, `js/juno-dsp.js`, `js/space-dsp.js` (Cosmos), `js/master-dsp.js`, `js/freeze.js` (❄), `js/calcul.js` (jauge CALCUL), `js/audiowatch.js`, `js/systempanel.js` (fenêtre Système), `js/trackloop.js` |
-| Édition dans la Grille | `js/song.js` (scènes, arrangement), `js/scenesheet.js` (Fiche Scène), `js/chords.js` (piste Accords), `js/harmony.js` (gammes, accords, tonalité), `js/transform.js`, `js/groove.js`, `js/live.js` (jouer au clavier), `js/expression.js` (jeu des instruments), `js/beatauto.js`, `js/beatautoui.js` (automation par temps), `js/liveconsole.js`, `js/liveconsolepanel.js` (console Live), `js/bassmotifs.js` (bouton MOTIF) |
-| Son d'une piste | `js/sounddesign.js`, `js/junopanel.js`, `js/fx.js`, `js/ambient.js`, `js/ambientpanel.js` |
-| Arpèges | `js/arp.js` (moteur Arp One), `js/arppanel.js` (fenêtre), `js/motifs.js` (motifs), `js/guitar-arp.js` (mode Guitare) |
-| Assistant Nouvelle chanson | `js/band.js` (interface, toutes les étapes, pont `SS.band.claude`), `js/band-presets.js` (styles, inspirations, musiciens), `js/band-songs.js` (plans des chansons), `js/band-templates.js` (morceaux complets), `js/bandsong.js` (écrit les notes d'après un plan), `js/bandgroup.js` (groupe), `js/wizdraft.js` (brouillon), `js/gridsync.js` (Assistant ↔ Grille), `js/drum-patterns.js`, `js/padmotifs.js`, `js/arrange.js`, `js/orchestra.js`, `js/orchjeux.js`, `js/horns.js`, `js/develop.js`, `js/film.js`, `js/tutorial.js` |
-| Mélodie et émotions | `js/melody.js` (moteur unique de mélodie), `js/melody-profiles.js`, `js/melodypanel.js` (atelier Mélodie, dans l'étape Mélodie), `js/emotions.js` |
-| Mixage | `js/mixer.js` (console), `js/bandmix.js`, `js/band-levels.js`, `js/band-drive.js` (mix et mastering automatiques des chansons de l'assistant), `js/wizmix.js` (étape Mix), `js/wizautomix.js` (Mix auto de l'assistant), `js/automix.js`, `js/automix-listen.js`, `js/automix-pilot.js`, `js/automixpanel.js` (Auto Mix), `js/bilan.js` (bilan d'écoute pour Claude) |
-| Claude | `js/claude-tools.js` (boîte à outils `window.StepSeq`) |
-| Outils | `tools/` : hauteur des échantillons, niveaux des instruments (`measure-levels.js`), mastering des chansons (`band-drive.js`), rendu d'une chanson, calibrage de l'Auto Mix et du bilan, copie locale des banques de sons |
-| Documents | `docs/design-assistant.md`, `docs/comparaison-cubase.md`, `docs/reference/` (composition, émotions) |
+La carte complète (rôle de chaque fichier de `js/`, modèle de données du projet, grands parcours, glossaire écran ↔
+code, pièges connus) est dans [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ; les règles de travail dans
+[`AGENTS.md`](AGENTS.md). Les autres documents : `docs/design-assistant.md`, `docs/comparaison-cubase.md`,
+`docs/reference/` (composition, émotions, motifs de clavier et de cuivres). Les scripts de `tools/` régénèrent les
+tables de sons et de niveaux, calibrent l'Auto Mix et le bilan, et mettent à jour les `?v=` des pages.
 
 ## Licences
 

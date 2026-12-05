@@ -1,0 +1,346 @@
+# Architecture de StepSeq
+
+Carte du code pour s'y retrouver vite : les pages, le modèle de données, les grands parcours et le rôle de chaque
+fichier de `js/`. Les règles de travail sont dans [AGENTS.md](../AGENTS.md) ; ce que fait l'application, dans le
+[README](../README.md).
+
+> Ce document est vérifié par `tests/architecture.test.js` : chaque `js/*.js` doit y être cité, et chaque fichier
+> cité doit exister. Un nouveau fichier = une ligne dans la carte des modules ci-dessous.
+
+## 1. Vue d'ensemble
+
+Application statique, sans compilation ni dépendance : du HTML, du CSS et des scripts classiques (pas de modules
+ES). Chaque `js/*.js` est une IIFE ou une suite d'affectations qui ajoute ses objets à `window.SS`
+(`SS.audio`, `SS.band`, `SS.melody`…). L'ordre des `<script>` d'une page est donc l'ordre des dépendances.
+
+| Page | Rôle | Ce qu'elle charge |
+|------|------|-------------------|
+| `index.html` | L'application sur ordinateur : Grille, Assistant, fenêtres | tous les fichiers de `js/` sauf ceux du téléphone et de l'amorce du rendu ; `js/main.js` en dernier |
+| `telephone.html` | La page légère du téléphone | les moteurs (sons, audio, plan de chanson, mix) + `js/phone*.js` ; aucune interface de l'ordinateur |
+| `render.html` | Cadre invisible du rendu hors temps réel (export, figer, bilan, écoute pré-calculée) | `js/render-boot.js` d'abord, puis le strict nécessaire au moteur audio, puis `js/render-host.js` |
+| `guide.html` | Page d'aide (bouton Aide) | `css/` seulement |
+
+Les numéros `?v=` des `<script>` et `<link>` sont l'empreinte du contenu : `node tools/versions.js` les met à jour
+(vérifié par `tests/versions.test.js`).
+
+Couches, de bas en haut (l'ordre de `index.html` les suit à peu près) :
+
+1. **Tables de sons** générées (`library`, `dirt`, `vsco`, `libre`, accordages) puis le catalogue (`sounds`, `catalog`).
+2. **DSP** : worklets et moteurs de son (`filters`, `space-dsp`, `master-dsp`, `juno-dsp`, `juno`, `ambient`, `sampler`).
+3. **Moteurs musicaux purs** (sans DOM, testés sous Node) : `arp`, `harmony`, `chords`, `melody`, `bandsong`, `horns`…
+4. **Modèle** : `project` (format, scènes, arrangement), `store` (enregistrement automatique).
+5. **Moteur audio** : `audio` (voix, tranches, bus, séquenceur).
+6. **Interface** : fenêtres (`*panel.js`, `*ui.js`), Grille (`ui`, `song`, `mixer`), Assistant (`band` et ses satellites).
+7. **Point d'entrée** : `main` (état, Annuler, raccourcis, bascule Assistant ↔ Grille), puis `claude-tools` (`window.StepSeq`).
+
+## 2. Modèle de données : le projet
+
+Le projet (une « chanson ») est un objet JSON décrit en tête de `js/project.js` ; fichier `.stepseq.json`
+(`SS.serialize`), ou `.stepseq.zip` avec ses sons (`js/songsounds.js`).
+
+```
+project
+├─ title, tempo, timeSig [num, den], bars, groove, master, returns, gm …
+├─ tracks[]          pistes : réglages communs à toutes les scènes (son, volume, mix, fx, sd, arp, follow…)
+│                    + les notes/pas DE LA SCÈNE EN COURS (track.steps ou track.events)
+├─ scenes[]          { id, name, bars, data: { trackId: { steps | events, auto? } }, key?, emotion?, tempo?, mute?, film? }
+├─ current           id de la scène en cours d'édition
+├─ song[]            l'arrangement : [{ scene, repeat, bauto? }], joué dans l'ordre
+├─ playMode          'loop' (la scène en boucle) | 'song' (l'arrangement)
+├─ wizard?           brouillon de l'Assistant (js/wizdraft.js) : son état, sans créer de piste
+└─ phone?            recette du téléphone (js/phonesong.js), pour reprendre la chanson sur le téléphone
+```
+
+**À retenir** : le contenu de la scène en cours vit dans les pistes, pas dans `scenes[i].data`.
+`SS.commitScene(p)` range les pistes dans leur scène, `SS.loadScene(p, id)` fait l'inverse. Avant de lire ou
+d'écrire `project.scenes`, appeler `SS.commitScene` ; après avoir écrit une autre scène, la recharger. En mode
+chanson, le séquenceur (`js/audio.js`, `tickSong`) charge chaque bloc de l'arrangement dans les pistes juste avant
+de le jouer.
+
+Unités : un pas = une double-croche (`SS.stepsPerBar`, `SS.stepsPerBeat` gèrent 3/4, 6/8, 12/8) ; une note
+d'instrument = `{ step, len, notes: [midi], vel, shift?, acc?, rat?, cond? }`.
+
+**Annuler** (`js/main.js`) : des instantanés JSON du projet (sans le brouillon de l'Assistant). Toute écriture passe
+par `changed()` ; les changements rapprochés (350 ms) forment une seule étape Ctrl+Z. Le téléphone a son propre
+historique de recettes (`js/phonehist.js`).
+
+**Enregistrement** : automatique dans le navigateur (`js/store.js`, IndexedDB « Mes chansons »), fichiers
+(`js/project.js`), Google Drive (`js/gdrive.js`). Les sons importés (« Mes sons ») sont dans une autre base
+IndexedDB (`js/usersamples.js`) et ne sont pas dans le JSON du projet.
+
+## 3. Les grands parcours
+
+### Assistant « Nouvelle chanson » → projet
+
+```
+Catalogue (band-presets : styles, inspirations, musiciens, kits)
+  + plan de chanson (band-songs : tonalité, scènes, accords, rôle de chaque musicien)
+  + réglages de l'Assistant (band.js : S.wiz.parts, kinds, fx, mix ; satellites horns, keyboardist, guitarist, orchestra…)
+        │
+        ▼
+SS.bandSong.build(spec, presetId, tracks, { parts, kinds, fx, melody, sig… })   (js/bandsong.js, pur)
+        │  scènes (notes et pas) + arrangement
+        ▼
+addBandSong (js/main.js) → pistes + mix (js/bandmix.js, js/wizmix.js) → projet → Grille
+```
+
+L'Assistant ne touche pas au projet avant « Créer la chanson » ; son travail est gardé dans `project.wizard`.
+L'écoute dans l'Assistant construit un projet d'écoute de la même façon (`js/band.js`), joué par l'écoute
+pré-calculée (`js/prelisten.js`).
+
+### Assistant ↔ Grille
+
+Chaque piste créée par l'Assistant porte `band.col` (sa colonne dans l'Assistant). `js/gridsync.js` repère les
+pistes retouchées à la main ; passer à la Grille applique les changements de l'Assistant (`SS.band.toGrid`, une étape
+Ctrl+Z) ; revenir à l'Assistant relit la Grille (`js/bandgridread.js`). Toute nouvelle fonction de l'Assistant
+doit survivre à cet aller-retour.
+
+### Lecture
+
+`SS.audio.start(getProject, …)` : séquenceur à anticipation. À chaque pas, chaque piste joue selon son type :
+batterie (`steps`), instrument (`events`, arpégiateur `js/arp.js`, accords suivis `js/chords.js`), Synthé Juno,
+piste générative (`js/ambient.js`), Échantillonneur (`js/sampler.js`). Puis tranche de console → bus partagés
+(reverbs, écho, Cosmos) → Master → mastering (`js/master-dsp.js`). L'automation par pas (`track.auto`) et par temps
+(`js/beatauto.js`, `song[i].bauto`) est appliquée au même moment.
+
+### Rendu hors temps réel
+
+`js/render.js` ouvre `render.html` dans un cadre invisible avec une `OfflineAudioContext` (amorce
+`js/render-boot.js`), y rejoue le projet (`js/render-host.js`) et récupère le son. Utilisé par l'export WAV
+(`js/audioexport.js`), Figer une piste (`js/freeze.js`), le bilan d'écoute (`js/bilan.js`) et l'écoute
+pré-calculée (`js/prelisten.js`, Assistant et téléphone). Un fichier dont le moteur a besoin pour jouer doit donc
+aussi être chargé par `render.html`.
+
+### Téléphone
+
+`js/phone.js` (écrans) écrit une **recette** courte (`js/phonesong.js` : style, tempo, musiciens, scènes, parties) ;
+la recette est transformée en projet ordinaire par le même moteur que l'Assistant (plan « Créer de zéro »,
+`SS.bandSong.build`, `js/bandmix.js`), écoutée par `js/phoneplayer.js` (écoute pré-calculée). La chanson s'ouvre
+telle quelle dans la Grille de l'ordinateur.
+
+### Claude dans Chrome
+
+`js/claude-tools.js` expose `window.StepSeq` (`StepSeq.aide()` liste les outils). Les outils passent par les mêmes
+fonctions que l'interface (`app.changed`, `app.commit`…), donc chaque écriture est une étape Ctrl+Z.
+
+## 4. Carte des modules (`js/`)
+
+Une ligne par fichier. « pur » = sans DOM ni Web Audio, testé sous Node. « généré » = écrit par un script de
+`tools/`, à régénérer, jamais à éditer à la main.
+
+### Sons et bibliothèques
+
+| Fichier | Objet | Rôle |
+|---------|-------|------|
+| `js/library.js` | `SS.LIB` | généré : instruments General MIDI et VCSL (bibliothèques de strudel.cc) |
+| `js/dirt.js` | `SS.DIRT_INSTRUMENTS` | généré : banques mélodiques de Dirt-Samples |
+| `js/dirt-tuning.js` | `SS.DIRT_TUNING` | généré (`tools/dirt-pitch.py`) : hauteur réelle des fichiers Dirt-Samples |
+| `js/sample-tuning.js` | `SS.SF_TUNING`… | généré (`tools/sample-pitch.py`) : accordage mesuré des instruments échantillonnés |
+| `js/vsco.js` | `SS.LIB` | généré (`tools/vsco-local.py`) : orchestre VSCO 2 (`samples/vsco/`) |
+| `js/libre.js` | `SS.LIB` | généré (`tools/libre-local.py`) : instruments libres hors VSCO (saxes, trombones, tuba…) |
+| `js/depart.js` | `SS.DEPART` | généré (`tools/sons-depart.py`) : sons de départ de l'échantillonneur |
+| `js/sounds.js` | `SS.CATEGORIES`, `SS.NOTE_NAMES`… | catalogue des sons ; **table unique des noms de notes** (partie « Notes ») |
+| `js/catalog.js` | `SS.catalog` | sons rangés par rôle musical (fenêtre « Nouvelle piste ») |
+| `js/previewphrase.js` | `SS.previewPhrase` | phrase d'essai d'un son selon son rôle (bouton Écouter) |
+| `js/usersamples.js` | `SS.userSamples` | « Mes sons » : fichiers audio de l'utilisateur (IndexedDB, empreinte SHA-1) |
+
+### DSP et moteur audio
+
+| Fichier | Objet | Rôle |
+|---------|-------|------|
+| `js/audio.js` | `SS.audio` | moteur : chargement des sons, voix (échantillons, soundfonts, synthé intégré), tranches, bus, séquenceur |
+| `js/modulation.js` | `SS.LFO_*` | pur : LFO du synthé intégré et Pulse (PWM) |
+| `js/expression.js` | `SS.ARTS`… | articulations des cordes, cuivres, bois, voix (`track.sd`) |
+| `js/filters.js` | `SS.filters` | filtres analogiques en AudioWorklet (12 dB, 24 dB, ladder, SEM) |
+| `js/space-dsp.js` | `SS.space` | « Cosmos » : reverb longue en AudioWorklet (bus partagé) |
+| `js/master-dsp.js` | `SS.mastering` | mastering de la sortie en AudioWorklet (graves mono, largeur, écrêtage doux, limiteur, mesure EBU R128) |
+| `js/juno-dsp.js` | — | code du worklet Juno-106 (porté de l'Ultramaster KR-106) |
+| `js/juno.js` | `SS.ANALOG_SYNTHS`… | pistes Synthé : modèles et patchs du Juno-106 |
+| `js/ambient.js` | `SS.ambient` | pistes génératives : moteur et modules Jardin, Paysage, Fresque |
+| `js/sampler.js` | `SS.sampler` | Échantillonneur (modes Boucle, Tranches, Instrument) : lecture calée sur le tempo |
+| `js/trackloop.js` | `SS.trackLoop` | écoute en boucle d'une piste depuis Sound design et Effets |
+| `js/calcul.js` | `SS.load` | jauge CALCUL : charge du fil audio, calcul par piste |
+| `js/audiowatch.js` | `SS.audioWatch` | surveillance des niveaux et des incidents pendant la lecture |
+| `js/freeze.js` | `SS.freeze` | figer une piste en audio (❄) |
+| `js/prelisten.js` | `SS.preListen` | écoute pré-calculée, jouée en continu pendant le calcul |
+| `js/render.js` | `SS.render` | rendu hors temps réel (WAV, stems, mesures) via `render.html` |
+| `js/render-boot.js` | — | amorce de `render.html` : `AudioContext` remplacé par un contexte hors temps réel, minuterie appelée à la main, hasard fixe |
+| `js/render-host.js` | `SS.renderHost` | rejoue le projet dans le cadre de rendu |
+| `js/bilan.js` | `SS.bilan` | bilan d'écoute mesuré (LUFS, crête, équilibre) pour Claude |
+
+### Modèle, fichiers et stockage
+
+| Fichier | Objet | Rôle |
+|---------|-------|------|
+| `js/project.js` | `SS.serialize`, `SS.loadScene`… | **format du projet**, scènes et arrangement, migrations des anciens fichiers |
+| `js/store.js` | `SS.store`, `SS.autosave` | enregistrement automatique (IndexedDB « Mes chansons », versions) |
+| `js/songname.js` | `SS.songName` | pur : nom inventé d'une nouvelle chanson |
+| `js/mysongs.js` | `SS.mySongs` | fenêtre « Mes chansons » |
+| `js/songsounds.js` | `SS.songSounds` | chanson avec ses sons (`.stepseq.zip`) |
+| `js/songsoundsui.js` | `SS.songSoundsUi` | « Joindre mes sons » à l'enregistrement, côté ordinateur |
+| `js/gdrive.js` | `SS.gdrive` | Google Drive : connexion OAuth, dossier « StepSeq » |
+| `js/drivepanel.js` | `SS.drivePanel` | Google Drive dans le menu et les Options |
+| `js/midi-file.js` | `SS.midiFile` | pur : lecture et écriture de fichiers MIDI standard |
+| `js/midi.js` | `SS.midi` | import et export MIDI du projet |
+| `js/ableton.js` | `SS.ableton` | lecture d'un projet Ableton Live (`.als`, `.zip`) |
+| `js/midipanel.js` | `SS.midiPanel` | fenêtres « Importer un morceau » et Export MIDI |
+| `js/score-read.js` | `SS.scoreRead` | partition (MusicXML ou lue par Claude) → MIDI |
+| `js/scorepanel.js` | `SS.scorePanel` | fenêtre « Lire une partition » |
+| `js/audioexport.js` | `SS.audioExport` | fenêtre Exporter, format Audio |
+
+### Musique : moteurs purs
+
+| Fichier | Objet | Rôle |
+|---------|-------|------|
+| `js/harmony.js` | `SS.harmony` | tonalité, gammes, accords diatoniques, **grilles d'accords** |
+| `js/chords.js` | `SS.gridPut`, `SS.followBlocks`… | piste Accords de la scène et pistes qui la suivent (`track.follow`) |
+| `js/keychange.js` | `SS.keyChange` | changements de tonalité et de mode entre scènes |
+| `js/emotions.js` | `SS.EMOTIONS`, `SS.emotionColor`… | **table unique des émotions** et de leurs couleurs (skill musicemotion) |
+| `js/melody-profiles.js` | `SS.MELODY_*` | profils mélodiques par émotion |
+| `js/melody.js` | `SS.melody` | mélodie sur une grille et un texte (skill composer-melodies-accords-texte) |
+| `js/develop.js` | `SS.develop` | développer un motif mélodique |
+| `js/transform.js` | `SS.transform` | miroir, rétrograde… d'une sélection de notes |
+| `js/arp.js` | `SS.Arp` | moteur d'Arp One (déterministe) |
+| `js/guitar-arp.js` | `SS.GuitarArp` | mode Guitare d'Arp One |
+| `js/motifs.js` | `SS.MOTIF_CATS`… | motifs d'arpège prédéfinis |
+| `js/beatauto.js` | `SS.beatAuto` | automation par temps sur toute la chanson |
+| `js/liveconsole.js` | `SS.liveConsole` | Console Live : gestes enregistrés en automation |
+
+### Assistant « Nouvelle chanson » (code : `band`)
+
+| Fichier | Objet | Rôle |
+|---------|-------|------|
+| `js/band.js` | `SS.band` | l'Assistant : étapes, état `S`, écoute, « Créer la chanson » (gros fichier, à ne pas grossir) |
+| `js/band-presets.js` | `SS.Band` | catalogue : styles, inspirations, musiciens, kits |
+| `js/band-songs.js` | `SS.BandSongs` | plans de chansons originales, un par inspiration (+ `zero`) |
+| `js/band-templates.js` | `SS.BandTemplates` | modèles = morceaux complets prêts à jouer |
+| `js/band-levels.js` | `SS.BAND_LEVELS` | généré (`tools/measure-levels.js`) : niveaux mesurés des sons |
+| `js/band-drive.js` | `SS.BAND_DRIVE` | généré (`tools/band-drive.js`) : gain du mastering par chanson |
+| `js/bandsong.js` | `SS.bandSong` | pur : **le plan devient des scènes et un arrangement** (`build`) |
+| `js/bandgroup.js` | `SS.bandGroup` | pur : le groupe, liste éditable de 2 à 10 musiciens |
+| `js/bandmix.js` | `SS.bandMix` | mix et mastering automatiques des pistes créées |
+| `js/mixref.js` | `SS.mixRef` | cibles de volume par style, communes aux réglages automatiques |
+| `js/drum-patterns.js` | `SS.DRUM_PATTERNS`… | pur : motifs et fills de batterie par style |
+| `js/bassmotifs.js` | `SS.bassMotifs` | motifs de basse par style (étape Basse, bouton MOTIF de la Grille) |
+| `js/mybass.js` | `SS.myBass` | « Mes motifs » de basse écrits par l'utilisateur |
+| `js/bassedit.js` | `SS.bassEdit` | fenêtre « Mon motif de basse » |
+| `js/padmotifs.js` | `SS.padMotifs` | motifs de nappe |
+| `js/guitarist.js` | `SS.guitarist` | pur : musicien Guitariste (arpèges, accords, riffs) |
+| `js/guitar-riffs.js` | `SS.GuitarRiffs` | pur : riffs en degrés de l'accord |
+| `js/keyboardist.js` | `SS.keyboardist` | pur : musicien Clavier |
+| `js/keys-motifs.js` | `SS.KEYS_MOTIFS` | généré (`tools/keys-motifs.js`) : 150 motifs de clavier |
+| `js/horns.js` | `SS.horns` | pur : section Cuivres (formations, jeux, écriture) |
+| `js/horns-motifs.js` | `SS.HORN_MOTIFS` | généré (`tools/horns-motifs.js`) : 50 motifs de cuivres |
+| `js/orchestra.js` | `SS.orchestra` | pur : effectifs, tessitures, voix de l'orchestre |
+| `js/orchjeux.js` | `SS.orchJeux` | pur : jeux de cordes de l'étape Orchestre |
+| `js/samplerband.js` | `SS.samplerBand` | pur : musicien Sampler |
+| `js/samplerbandui.js` | `SS.samplerBandUI` | interface du musicien Sampler |
+| `js/motifpicker.js` | `SS.motifPicker` | carte Motif commune aux musiciens |
+| `js/scenestars.js` | `SS.sceneStars` | motifs conseillés (★) par type de scène |
+| `js/arrange.js` | `SS.arrange` | énergie de la chanson scène par scène |
+| `js/wizdraft.js` | `SS.wizDraft` | pur : brouillon de l'Assistant (`project.wizard`) |
+| `js/gridsync.js` | `SS.gridSync` | pur : pistes retouchées à la main (Assistant ↔ Grille) |
+| `js/bandgridread.js` | `SS.bandGridRead` | relire la Grille dans l'Assistant (sorti de `band.js`) |
+| `js/bandfilm.js` | `SS.bandFilm` | parcours Musique de film (sorti de `band.js`) |
+| `js/bandmixstep.js` | `SS.bandMixStep` | écran de l'étape Mix (sorti de `band.js`) |
+| `js/wizmix.js` | `SS.wizMix` | pur : modèle du mix de l'étape Mix |
+| `js/wizautomix.js` | `SS.wizAutoMix` | panneau Mix auto (Conseils, Pilote auto) |
+| `js/wizfx.js` | `SS.wizFx` | pastilles d'effets d'un instrument |
+| `js/wizplaybar.js` | `SS.wizPlayBar` | frise de lecture (Assistant et Grille) |
+| `js/melodypanel.js` | `SS.melodyPanel` | étape Mélodie |
+| `js/songrefs.js` | `SS.SONG_REFS_RAW` | chansons de référence réduites à leurs données (jamais mélodie ni paroles) |
+| `js/emotionsong.js` | `SS.emotionSong` | pur : chanson déduite d'un style et d'émotions |
+| `js/emotionsongpanel.js` | `SS.emotionSongPanel` | fenêtre « ✦ D'après une émotion » |
+| `js/emotionarcpanel.js` | `SS.emotionArcPanel` | émotions par scène |
+| `js/film.js` | `SS.film` | pur : Musique de film, des repères de l'image au plan |
+| `js/filmemotion.js` | `SS.filmEmotion` | pur : Musique de film d'après une émotion |
+| `js/filmemotionpanel.js` | `SS.filmEmotionPanel` | fenêtre émotion du style Musique de film |
+| `js/tutorial.js` | `SS.tutorial` | mode tutoriel Musique de film (🎓) |
+
+### Grille, fenêtres et mix
+
+| Fichier | Objet | Rôle |
+|---------|-------|------|
+| `js/ui.js` | `SS.ui` | la Grille : pistes, grille de pas, piano roll, fenêtre « Nouvelle piste », toasts |
+| `js/song.js` | `SS.song` | scènes et arrangement dans la Grille (frise, fenêtre Arrangement) |
+| `js/scenesheet.js` | `SS.sceneSheet` | fiche Scène (tiroir droit) |
+| `js/help.js` | `SS.helpTip`, `SS.setHelp`… | bulles d'aide « ? » |
+| `js/sounddesign.js` | `SS.soundDesign` | fenêtre Sound design (synthé intégré, `track.sd`) |
+| `js/junopanel.js` | `SS.junoPanel` | façade du Juno-106 |
+| `js/ambientpanel.js` | `SS.ambientPanel` | réglages d'une piste générative |
+| `js/ambientlane.js` | `SS.ambientLane` | bande de présence d'une piste générative dans la Grille |
+| `js/arppanel.js` | `SS.arpPanel` | fenêtre Arp One |
+| `js/samplerui.js` | `SS.samplerPanel` | fenêtre de l'Échantillonneur |
+| `js/samplerpads.js` | `SS.samplerPads` | pads du mode Tranches |
+| `js/samplerfx.js` | `SS.samplerFx` | pads d'effets du mode Boucle |
+| `js/samplerkit.js` | `SS.samplerKit` | un `.zip` de sons courts = un kit |
+| `js/samplerkitui.js` | `SS.samplerKitUi` | fenêtre « Un kit de N sons » |
+| `js/fx.js` | `SS.fx` | fenêtre Effets d'une piste et bus partagés |
+| `js/groove.js` | `SS.groove` | swing et humanisation |
+| `js/beatautoui.js` | `SS.beatAutoUI` | interface de l'automation par temps |
+| `js/liveconsolepanel.js` | `SS.liveConsolePanel` | interface de la Console Live |
+| `js/live.js` | `SS.live` | mode Jouer : clavier d'ordinateur et clavier MIDI, enregistrement |
+| `js/midiin.js` | `SS.midiIn` | clavier MIDI branché (Web MIDI), commun ordinateur et téléphone |
+| `js/mixer.js` | `SS.mixer` | console de mixage de la Grille |
+| `js/automix.js` | `SS.automix` | pur : diagnostic et conseils de mix |
+| `js/automix-listen.js` | `SS.automixListen` | analyseurs pendant la lecture |
+| `js/automix-pilot.js` | `SS.automixPilot` | pur : pilote auto des faders |
+| `js/automixpanel.js` | `SS.automixPanel` | panneau Auto Mix de la console |
+| `js/systempanel.js` | `SS.systemPanel` | fenêtre Système (santé du son) |
+| `js/main.js` | — | **point d'entrée** : état, Annuler, raccourcis, menus, bascule Assistant ↔ Grille, `addBandSong` |
+| `js/claude-tools.js` | `SS.claudeTools`, `window.StepSeq` | boîte à outils pour Claude dans Chrome |
+
+### Téléphone (`telephone.html`)
+
+| Fichier | Objet | Rôle |
+|---------|-------|------|
+| `js/phone.js` | — | les écrans du téléphone |
+| `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet |
+| `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
+| `js/phonesounds.js` | `SS.phoneSounds` | sons proposés aux musiciens, par familles |
+| `js/phoneplayer.js` | `SS.phonePlayer` | lecteur léger (écoute pré-calculée) |
+| `js/phoneclick.js` | `SS.phoneClick` | décompte et clic de Jouer |
+| `js/phonetilt.js` | `SS.phoneTilt` | jouer en penchant le téléphone |
+| `js/phonewake.js` | `SS.phoneWake` | écran allumé pendant l'écoute |
+
+## 5. Glossaire : écran ↔ code
+
+| À l'écran | Dans le code |
+|-----------|--------------|
+| Assistant, Nouvelle chanson | `SS.band` (`js/band.js`), « Band » ; état `S`, `S.wiz` |
+| Style, inspiration | `styleId`, `presetId` (`SS.Band`) |
+| Plan d'une chanson | `spec` (`SS.BandSongs`), lu par `SS.bandSong.build` |
+| Musicien, groupe | membre de `S.group` (`js/bandgroup.js`) ; rôle (`drums`, `bass`, `pad`, `lead`…) et type de musicien = `kind` (`SS.bandSong.KINDS`, `DEFAULT_KIND` : drums, bass, chords, keys, arp, guitar, melody, horns, orch, ambient, sampler) |
+| Partie d'un musicien dans une scène | `parts[section].inst[id]` |
+| Grille | les pistes du projet (`project.tracks`, `js/ui.js`) |
+| Piste | `track` (`type: 'drum' | 'instrument'`, famille, `sd`, `fx`, `mix`) |
+| Scène | `project.scenes[i]` ; type de scène = `section` (intro, verse, chorus, bridge, build, drop, outro…) |
+| Arrangement | `project.song` (blocs `{ scene, repeat }`) |
+| Passage (Musique de film) | `scene.film` (`js/film.js`) |
+| Synthé intégré | voix de `js/audio.js` réglée par `track.sd` |
+| Synthé (Juno) | `family: 'analog'`, `instrument: 'juno106'` |
+| Pistes génératives (Jardin, Paysage, Fresque) | `SS.ambient`, `SS.isAmbient(track)` |
+| Échantillonneur, Sampler | `SS.sampler`, `SS.isSampler(track)` |
+| Mes sons | `SS.userSamples` (IndexedDB « stepseq-sounds ») |
+| Mes chansons | `SS.store` (IndexedDB) |
+| Brouillon de l'Assistant | `project.wizard` (`SS.wizDraft`) |
+| Recette (téléphone) | `recipe` (`SS.phoneSong`), rangée dans `project.phone` |
+| Pilote auto, Conseils | Auto Mix (`js/automix*.js`, `js/wizautomix.js`) |
+| Figer ❄ | `SS.freeze` |
+| Écoute pré-calculée | `SS.preListen` ; réglage `localStorage` « ss.prerender » (Options › Son) |
+| Annuler | `history` de `js/main.js` (instantanés JSON) |
+
+## 6. Pièges connus
+
+- **Scène en cours dans les pistes** : `SS.commitScene` avant de lire `project.scenes` (voir § 2).
+- **Ordre de chargement** : un fichier qui lit un autre au chargement doit venir après lui dans chaque page qui
+  le charge (`index.html`, `render.html`, `telephone.html`). Un moteur oublié dans `render.html` marche en lecture
+  mais pas à l'export, au figer ni à l'écoute pré-calculée.
+- **`?v=`** : après tout changement de `js/` ou `css/`, `node tools/versions.js`, sinon `tests/versions.test.js`
+  échoue et le navigateur garde l'ancien fichier en ligne.
+- **Fichiers générés** : les régénérer avec leur script de `tools/` (liste dans AGENTS.md).
+- **Un seul fil audio** : un module éteint se débranche (`tests/e2e/node-leak.js`) ; la jauge CALCUL montre la charge.
+- **Empreinte des mélodies** : `SIG` de `tests/melody-section.test.js` fige les 40 inspirations d'origine.
+- **Tests sous Node** : `globalThis.window = globalThis`, puis `require` des fichiers dans l'ordre des pages.
+- **`js/band.js`** (≈ 13 000 lignes) : pour en sortir un bloc, modèle `js/bandfilm.js` (`SS.bandFilm(ctx)`), puis
+  `eslint` règle `no-undef` pour vérifier qu'aucune variable ne manque.
