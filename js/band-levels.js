@@ -70,6 +70,7 @@ SS.BAND_LEVELS = {
     "bass|syn_boogie|mono": [-17.3, -5.2],
     "bass|syn_cars|mono": [-19.8, -12.8],
     "bass|syn_chainsaw|mono": [-20.8, -11.1],
+    "bass|syn_crockett|mono": [-22.8, -13],
     "bass|syn_dafunk|mono": [-21.6, -19],
     "bass|syn_decompression|mono": [-21, -14.6],
     "bass|syn_dubbass|mono": [-15.4, -6.9],
