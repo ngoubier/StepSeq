@@ -1,7 +1,7 @@
 /*
  * Clavier MIDI branché (Web MIDI : Chrome sur Android ou sur ordinateur ; Safari et l'iPhone ne l'ont pas).
- * Fichier commun : la page téléphone s'en sert dans Jouer et Pas (js/phone.js) ; le mode Jouer de l'ordinateur
- * (js/live.js) pourra s'y brancher de la même façon.
+ * Fichier commun : la page téléphone s'en sert dans Jouer et Pas (js/phone.js), le mode Jouer de l'ordinateur dans
+ * js/live.js.
  *
  *   SS.midiIn.parse(octets)      -> { type: 'on'|'off'|'cc'|'bend', ch, note, vel, cc, val, bend } ou null (fonction pure)
  *   SS.midiIn.GM_DRUMS           note General MIDI -> son de batterie (bd, sd, cp, hh, oh, cr)
