@@ -312,6 +312,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet |
 | `js/phonereprise.js` | `SS.phoneReprise` | pur : reprendre un MP3 sur téléphone (analyse de `js/audiochords.js` → recette, accords douteux, passage de chaque scène) |
 | `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
+| `js/phonelooper.js` | `SS.phoneLooper` | Looper du téléphone (bouton de l'accueil) : la fenêtre de `looperpanel.js` sur une chanson à part, rangée dans Mes chansons |
 | `js/phonesounds.js` | `SS.phoneSounds` | sons proposés aux musiciens, par familles (aussi le choix du son du Looper sur l'ordinateur) |
 | `js/phoneplayer.js` | `SS.phonePlayer` | lecteur léger (écoute pré-calculée) |
 | `js/phoneclick.js` | `SS.phoneClick` | décompte et clic de Jouer |

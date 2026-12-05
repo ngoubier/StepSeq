@@ -626,3 +626,26 @@ button { cursor: pointer; }
 .ph-rpalt b { display: block; font-size: var(--fs-xl); }
 .ph-rpalt small { color: var(--c-muted); font-size: var(--fs-xs); }
 .ph-rpalt.on { border-color: var(--c-amber); background: var(--c-amber-bg); }
+
+/* Looper (js/phonelooper.js, fenêtre de js/looperpanel.js, styles de css/looper.css) */
+.ph-loop {
+  border: 1px solid var(--c-line); border-radius: 14px; background: var(--c-panel-2); color: var(--c-text); font-size: var(--fs-lg); font-weight: 700;
+  padding: 12px; display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+.ph-loop span { font-size: 24px; line-height: 1; color: var(--c-teal); }
+.ph-loop:active { filter: brightness(0.9); }
+dialog.lp-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; background: var(--c-panel); color: var(--c-text); }
+dialog.lp-dialog::backdrop { background: var(--c-bg-deep); }
+.lp-dialog .btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--c-panel-3); color: var(--c-text); font: inherit; }
+.lp-dialog .btn:disabled { opacity: .45; }
+.lp-dialog select, .lp-dialog input { height: 36px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-bg-deep); color: var(--c-text); font: inherit; padding: 0 6px; }
+.lp-dialog .spacer { flex: 1; }
+.lp-dialog .ph-toast { position: absolute; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.lp-dialog .lp-pad kbd { display: none; }
+.lp-dialog .lp-top { padding: 8px 10px; gap: 6px; }
+.lp-dialog .lp-top h2 { font-size: var(--fs-lg); }
+.lp-dialog .lp-body { padding: 10px; gap: 10px; }
+.lp-dialog .lp-ped { gap: 6px; }
+.lp-dialog .lp-big { width: 150px; height: 150px; }
+.lp-dialog .lp-layers { margin-bottom: 8px; }
+.lp-dialog .lp-pad { height: 58px; }
