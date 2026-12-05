@@ -1051,3 +1051,11 @@ test('chanson vide : aucun musicien, une scène, une chanson sans piste', () => 
   assert.equal(p.scenes.length, 1);
   assert.equal(P.players(P.clean(JSON.parse(JSON.stringify(p.phone)))).length, 0, 'rouverte (Modifier) : toujours vide');
 });
+
+test('Direct : l’ordre joué devient l’ordre des scènes (au-delà de ×8, la scène revient)', () => {
+  const r = P.fresh();
+  assert.equal(P.setOrder(r, [{ scene: 'nope', repeat: 1 }]), false);
+  assert.ok(P.setOrder(r, [{ scene: 'intro', repeat: 1 }, { scene: 'chorus', repeat: 11 }, { scene: 'verse', repeat: 2 }]));
+  assert.deepEqual(r.scenes, ['intro', 'chorus', 'chorus', 'verse']);
+  assert.deepEqual(r.scenes.map((_, i) => P.repOf(r, i)), [1, 8, 3, 2]);
+});

@@ -278,6 +278,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/song.js` | `SS.song` | scènes et arrangement dans la Grille (frise, fenêtre Arrangement) |
 | `js/scenelive.js` | `SS.sceneLive` | pur : lancer les scènes en direct (départs au temps, à la mesure…, arrêt, ordre joué → arrangement) |
 | `js/scenelivepanel.js` | `SS.sceneLivePanel` | mode Direct de la Grille (bouton Direct de la frise) : gros boutons de scène, touches 1 à 9, MIDI, « Garder comme arrangement » |
+| `js/sceneloops.js` | `SS.sceneLoops` | mode Direct sur écoutes pré-calculées : chaque scène rendue en boucle, enchaînée pile au départ suivant (téléphone) |
 | `js/scenesheet.js` | `SS.sceneSheet` | fiche Scène (tiroir droit) |
 | `js/help.js` | `SS.helpTip`, `SS.setHelp`… | bulles d'aide « ? » |
 | `js/sounddesign.js` | `SS.soundDesign` | fenêtre Sound design (synthé intégré, `track.sd`) |
@@ -315,6 +316,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet |
 | `js/phonereprise.js` | `SS.phoneReprise` | pur : reprendre un MP3 sur téléphone (analyse de `js/audiochords.js` → recette, accords douteux, passage de chaque scène) |
 | `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
+| `js/phonedirect.js` | `SS.phoneDirect` | écran Direct du téléphone (bouton « ▶ Direct » de Scènes) : gros boutons de scène, ■, départ, « Garder l'ordre » |
 | `js/phonelooper.js` | `SS.phoneLooper` | Looper du téléphone (bouton de l'accueil) : la fenêtre de `looperpanel.js` sur une chanson à part, rangée dans Mes chansons |
 | `js/phonesounds.js` | `SS.phoneSounds` | sons proposés aux musiciens, par familles (aussi le choix du son du Looper sur l'ordinateur) |
 | `js/phoneplayer.js` | `SS.phonePlayer` | lecteur léger (écoute pré-calculée) |

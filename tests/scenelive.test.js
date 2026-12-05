@@ -57,3 +57,15 @@ test('ordre joué : passages regroupés, scène coupée = passage entier', () =>
   });
   assert.deepEqual(L.toSong(st.log), [{ scene: 'intro', repeat: 2 }, { scene: 'couplet', repeat: 1 }, { scene: 'refrain', repeat: 4 }]);
 });
+
+test('écoutes pré-calculées : prochain départ selon le réglage', () => {
+  require('../js/sceneloops.js');
+  const N = SS.sceneLoops.nextStart;
+  const o = { t0: 10, barSec: 2, beatSec: 0.5, loopSec: 8 };
+  assert.equal(N('1', { ...o, now: 10.5 }), 12);
+  assert.equal(N('1', { ...o, now: 11.97 }), 14); // trop près du départ : le suivant
+  assert.equal(N('beat', { ...o, now: 10.6 }), 11);
+  assert.equal(N('2', { ...o, now: 12.5 }), 14);
+  assert.equal(N('4', { ...o, now: 12.5 }), 18);
+  assert.equal(N('end', { ...o, now: 12.5 }), 18);
+});
