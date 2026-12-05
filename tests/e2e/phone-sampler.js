@@ -77,6 +77,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.waitForSelector('[data-act="micok"]:not([disabled])', { timeout: 15000 }).catch(() => {});
   const st = await page.textContent('#phMicSt');
   ok(/Pris : 1 mesure/.test(st), 'micro : ' + st);
+  // réécouter la prise avant de la garder : ▶, forme d'onde, en boucle d'office, le curseur avance
+  ok(await page.isVisible('.ph-mictake [data-act="micplay"]') && (await page.getAttribute('[data-act="micloop"]', 'aria-pressed')) === 'true', 'prise : ▶ et 🔁 allumé');
+  await page.click('[data-act="micplay"]');
+  await page.waitForSelector('.ph-mictake.go', { timeout: 5000 }).catch(() => {});
+  await wait(2500); // plus d'une mesure à 126 BPM : la boucle a repris
+  const hd = await page.$eval('.ph-michead', (e) => e.style.display === 'block' && parseFloat(e.style.left));
+  const wave = await page.$eval('.ph-micwave canvas', (c) => c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0));
+  ok((await page.textContent('[data-act="micplay"]')) === '■' && hd !== false && wave, `écoute en boucle, curseur à ${hd && hd.toFixed(0)} %, forme d'onde dessinée`);
+  await shot('s7-micro-ecoute.png');
+  await page.click('[data-act="micplay"]');
+  ok((await page.textContent('[data-act="micplay"]')) === '▶' && !(await page.$('.ph-mictake.go')), '■ arrête l’écoute');
   await page.click('[data-act="micok"]').catch(() => {});
   const mine = await page.evaluate(() => JSON.parse(localStorage.getItem('stepseq-mes-sons') || '[]')[0]);
   ok(!!mine && mine.bars === 1 && Math.abs(mine.dur - (4 * 60) / 126) < 0.02, `Mes sons : 1 mesure de 126 BPM (${mine && mine.dur} s)`);
