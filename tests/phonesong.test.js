@@ -5,15 +5,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js'].forEach((f) => require('../js/' + f));
+['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const P = SS.phoneSong;
 
 test('recette de départ : Do majeur, trois musiciens (la Nappe en option), structure courte', () => {
   const r = P.fresh();
   assert.equal(P.keyLabel(r), 'Do majeur');
-  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad', 'horns', 'guitar', 'solo']);
-  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === !['pad', 'horns', 'guitar', 'solo'].includes(m.id) && P.sounds(m.id).length >= 1));
+  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad', 'horns', 'guitar', 'solo', 'sampler']);
+  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === !['pad', 'horns', 'guitar', 'solo', 'sampler'].includes(m.id) && P.sounds(m.id).length >= 1));
   assert.ok(P.MUSICIANS.every((m) => P.sounds(m.id).every((s) => !s.tok.startsWith('j:'))), 'pas de synthé Juno sur téléphone');
   assert.equal(P.chordsOf(r, 'verse'), 'C · G · Am · F');
 });
@@ -911,4 +911,51 @@ test('break de fin : seulement ceux que le kit peut jouer (Clap × 4 avec un cla
       assert.equal(P.breakDrums(r, 'verse'), null, `${st.id} : Clap × 4 sans clap redevient Auto`);
     }
   });
+});
+
+test('Sampler : un seul, la boucle ★ du style transposée, un jeu par scène', () => {
+  const r = P.fresh('dance');
+  assert.equal(P.addPlayer(r, 'sampler'), 'sampler');
+  assert.equal(P.canAdd(r, 'sampler'), false, 'un seul Sampler');
+  assert.equal(P.smpTok(r), 'ml_piano_house');
+  const k = P.smpKey(r);
+  assert.equal(k.played, -3, 'Do mineur → La mineur');
+  assert.equal(k.now, 'La mineur');
+  const fams = P.soundFamilies('sampler', r);
+  assert.deepEqual(fams.slice(0, 2).map((f) => f.id), ['style', 'mine']);
+  const proj = P.build(r);
+  const t = proj.tracks.find((x) => x.family === 'sampler');
+  assert.ok(t, 'une piste Échantillonneur');
+  assert.equal(P.playerOfTrack(t), 'sampler');
+  assert.equal(t.sampler.pitch, -3);
+  assert.deepEqual(t.sampler.src, { lib: 'depart', id: 'ml_piano_house' });
+  const intro = proj.scenes.find((sc) => sc.sec === 'intro');
+  assert.equal(P.partLabel(r, 'sampler', 'intro').name, 'Filtrée');
+  assert.ok(intro.data[t.id].auto.filter, 'Intro filtrée : courbe de Filtre DJ');
+  P.setPart(r, 'sampler', 'chorus', 'hachee');
+  const p2 = P.build(r);
+  const ch = p2.scenes.find((sc) => sc.sec === 'chorus');
+  assert.ok(ch.data[p2.tracks.find((x) => x.family === 'sampler').id].events.some((e) => e.notes[0] < 8), 'Hachée : des pads d’effets');
+  P.setSmpOrig(r, true);
+  assert.equal(P.smpSettings(r).pitch, undefined, 'Garder l’original');
+});
+
+test('Sampler : Tranches, notes écrites, son absent gardé à la relecture', () => {
+  const r = P.fresh('pop');
+  P.addPlayer(r, 'sampler');
+  P.setEdit(r, 'sampler', 'verse', { abs: [[0, 4, 2, 0.9]] });
+  P.setSmpMode(r, 'tranches');
+  assert.equal(P.editOf(r, 'sampler', 'verse'), null, 'les effets ne vont pas aux Tranches');
+  assert.equal(P.smpSettings(r).chop.how, 'egales');
+  P.setEdit(r, 'sampler', 'verse', { abs: [[0, 1, 36, 0.9], [4, 1, 39, 0.9], [8, 1, 200, 0.9]] });
+  assert.deepEqual(P.editOf(r, 'sampler', 'verse').abs.map((x) => x[2]), [36, 39]);
+  r.mus.sampler.tok = 'user:0123456789abcdef';
+  const c = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.equal(c.mus.sampler.tok, 'user:0123456789abcdef', 'un son de Mes sons absent de cet appareil reste nommé');
+  assert.equal(c.mus.sampler.mode, 'tranches');
+  assert.equal(P.sounds('sampler', c).find((o) => o.tok === c.mus.sampler.tok).label, 'Son absent');
+  const proj = P.build(c);
+  const t = proj.tracks.find((x) => x.family === 'sampler');
+  const ev = proj.scenes.find((sc) => sc.sec === 'verse').data[t.id].events;
+  assert.deepEqual(ev.slice(0, 2).map((e) => [e.step, e.notes[0]]), [[0, 36], [4, 39]]);
 });

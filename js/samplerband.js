@@ -212,8 +212,14 @@ SS.samplerBand = (() => {
     }
     return { events: [], auto };
   }
+  /** Découpe du mode Tranches : des parts égales, deux par temps de la boucle (4, 8 ou 16 tranches). */
+  function chopFor(smp) {
+    const info = (SS.sampler && SS.sampler.findSound(smp.src)) || {};
+    const n = Math.min(16, Math.max(4, (smp.bars || info.bars || 2) * (info.beats || 4) * 2));
+    return { how: 'egales', n: [4, 8, 16].find((x) => x >= n) || 16 };
+  }
   /** Silence (pad d'effet) sur la fin d'une scène, pour une boucle qui doit se taire là (trou de fin de scène). */
   const silenceFrom = (step, total) => (total > step ? fx('silence', step, total - step) : null);
 
-  return { JEUX, JEU, STAR_LOOPS, starLoops, defaultSrc, departOf, departLoops, parseTonalite, keyFit, tonaliteShift, starJeu, jeuOfPlan, ownJeu, partFor, slicePattern, silenceFrom, FILTER_LOW, FILTER_SHUT };
+  return { JEUX, JEU, STAR_LOOPS, starLoops, defaultSrc, departOf, departLoops, parseTonalite, keyFit, tonaliteShift, starJeu, jeuOfPlan, ownJeu, partFor, slicePattern, silenceFrom, chopFor, FILTER_LOW, FILTER_SHUT };
 })();

@@ -1149,25 +1149,54 @@ SS.sampler = (() => {
     }
     return made;
   }
-  /** Enregistrement au micro (ou à l'entrée de la carte son) : start() -> { stop() -> Promise<{ src, dur }>, cancel() }. */
-  async function micStart() {
+  /**
+   * Un morceau d'un enregistrement (from secondes après son début, secs secondes, complété de silence) rangé dans
+   * « Mes sons » : la prise au micro en mesures du téléphone. extra : { bars, bpm }.
+   */
+  async function importClip(file, from, secs, name, extra = {}) {
+    const ctx = SS.audio.ensureCtx();
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    const sr = buf.sampleRate;
+    const a = Math.max(0, Math.round(from * sr));
+    const n = Math.max(1, Math.round(secs * sr));
+    const L = new Float32Array(n), R = new Float32Array(n);
+    const l0 = buf.getChannelData(0), r0 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l0;
+    L.set(l0.subarray(a, Math.min(l0.length, a + n)));
+    R.set(r0.subarray(a, Math.min(r0.length, a + n)));
+    const f = Math.min(n, Math.round(0.004 * sr)); // petits fondus aux deux bouts
+    for (let j = 0; j < f; j++) {
+      const g = j / f;
+      L[j] *= g, R[j] *= g, L[n - 1 - j] *= g, R[n - 1 - j] *= g;
+    }
+    return importFile(wavFile(L, R, sr, name.replace(/\.[a-z0-9]{2,5}$/i, '')), extra);
+  }
+  /**
+   * Enregistrement au micro (ou à l'entrée de la carte son) : start() -> { stop(o) -> Promise<{ src, dur }>, cancel() }.
+   * clock : horloge (s) relevée quand l'enregistrement démarre ; stop({ from, secs, bars, bpm }) garde seulement le
+   * morceau qui commence à l'heure from de cette horloge (téléphone : les mesures au tempo).
+   */
+  async function micStart({ clock = null } = {}) {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
     const rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
     const parts = [];
+    let t0 = null;
+    rec.onstart = () => (t0 = clock ? clock() : null);
     rec.ondataavailable = (e) => e.data && e.data.size && parts.push(e.data);
     rec.start(250);
     const done = () => stream.getTracks().forEach((t) => t.stop());
     const ext = /mp4/.test(rec.mimeType) ? 'm4a' : /ogg/.test(rec.mimeType) ? 'ogg' : 'webm';
     return {
-      stop: () =>
+      stop: (o = {}) =>
         new Promise((ok, ko) => {
           rec.onstop = async () => {
             done();
             try {
               const d = new Date();
               const name = `Micro ${d.toLocaleDateString('fr-FR')} ${d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.${ext}`;
-              ok(await importFile(new File(parts, name, { type: rec.mimeType || 'audio/webm' })));
+              const file = new File(parts, name, { type: rec.mimeType || 'audio/webm' });
+              if (o.from != null && o.secs > 0 && t0 != null) return ok(await importClip(file, o.from - t0, o.secs, name, { bars: o.bars, bpm: o.bpm }));
+              ok(await importFile(file));
             } catch (e) {
               ko(e);
             }
@@ -1216,5 +1245,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
+  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, stopListen, isAudioFile, importFile, peaks, duration };
 })();
