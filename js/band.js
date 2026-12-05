@@ -1039,6 +1039,8 @@ SS.band = (() => {
   function filmEdit(fn) {
     if (filmTpl()) return;
     fn(S.film);
+    // les lignes du tableau suivent les repères triés (FM().timing) : l'ordre de S.film.cues doit être le même
+    S.film.cues.sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0));
     filmChanged();
   }
   /** Le modèle devient une scène libre (mêmes repères, accords et thème gardés là où les passages ne changent pas de longueur). */
@@ -13915,12 +13917,17 @@ SS.band = (() => {
             index: i, temps: m.t, mesure: m.bar + 1, emotion: FM().emoOf(m.emo).k, nom: m.name || '', tension: m.ten, energie: m.ene, tempo: m.own ? m.bpm : null,
             synchro: !!m.sync, dialogue: !!m.dlg, pointDOrgue: !!m.hold,
             harmonie: m.harm && FM().HARM[m.harm] ? m.harm : auto, harmonieAuto: auto,
+            theme: f.motif && s ? FM().treatOf(f, s) : null,
             accords: sec && sec.grid ? sec.grid.map((g) => chordOf(sec.key ? parseKeyStr(sec.key) : parseKeyStr(f.key || 'D minor'), g).name) : [],
             nuance: sec ? sec.dyn || null : null,
             articulations: sec && sec.art ? Object.keys(sec.art).filter((k) => sec.art[k]) : [],
           };
         }),
+        motif: f.motif
+          ? { contour: f.motif.cont, intervalle: f.motif.intv, rythme: f.motif.rhy, notes: f.motif.n, choix: f.motif.pick || 0, phrase: f.motif.ph || 'qr', hauteurs: FM().motifOf(f).map((n) => SS.noteName(n.m)), midi: FM().motifOf(f).map((n) => n.m) }
+          : null,
         emotions: FM().EMOS.map((x) => x.k),
+        traitements: Object.keys(FM().TREATMENTS),
         harmonies: FM().HARMONY.map((x) => x.k),
         articulations: ['trem', 'pizz', 'glock', 'marimba', 'bells'],
       };
