@@ -244,6 +244,14 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/gridsync.js` | `SS.gridSync` | pur : pistes retouchées à la main (Assistant ↔ Grille) |
 | `js/bandgridread.js` | `SS.bandGridRead` | relire la Grille dans l'Assistant (sorti de `band.js`) |
 | `js/bandfilm.js` | `SS.bandFilm` | parcours Musique de film (sorti de `band.js`) |
+| `js/banddrums.js` | `SS.bandDrums` | étape Batterie : motifs, grille du kit, fills, groove, montée (sorti de `band.js`) |
+| `js/bandbass.js` | `SS.bandBass` | étape Basse : mode de jeu, pédale, registre, note d'approche, motifs de la scène (sorti de `band.js`) |
+| `js/bandguitar.js` | `SS.bandGuitar` | étapes Guitare : « Avancé » de la guitare d'Arp One, motifs, Guitariste et ses riffs (sorti de `band.js`) |
+| `js/bandkeys.js` | `SS.bandKeys` | étape Clavier : jeu Accords ou Arpèges, main gauche, « Avancé… » (sorti de `band.js`) |
+| `js/bandarp.js` | `SS.bandArp` | étape Arpèges : Arp One en mode Intuitif, choix du motif, « Avancé… » (sorti de `band.js`) |
+| `js/bandambient.js` | `SS.bandAmbient` | musicien Ambient de l'assistant : présence, mouvement, hasard par scène (sorti de `band.js`) |
+| `js/bandorch.js` | `SS.bandOrch` | étape Orchestration : densité, jeux de cordes, une ligne par pupitre (sorti de `band.js`) |
+| `js/bandhorns.js` | `SS.bandHorns` | étape Cuivres : jeu de la section par scène, une ligne par musicien (sorti de `band.js`) |
 | `js/bandmixstep.js` | `SS.bandMixStep` | écran de l'étape Mix (sorti de `band.js`) |
 | `js/wizmix.js` | `SS.wizMix` | pur : modèle du mix de l'étape Mix |
 | `js/wizautomix.js` | `SS.wizAutoMix` | panneau Mix auto (Conseils, Pilote auto) |
@@ -344,5 +352,5 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 - **Un seul fil audio** : un module éteint se débranche (`tests/e2e/node-leak.js`) ; la jauge CALCUL montre la charge.
 - **Empreinte des mélodies** : `SIG` de `tests/melody-section.test.js` fige les 40 inspirations d'origine.
 - **Tests sous Node** : `globalThis.window = globalThis`, puis `require` des fichiers dans l'ordre des pages.
-- **`js/band.js`** (≈ 13 000 lignes) : pour en sortir un bloc, modèle `js/bandfilm.js` (`SS.bandFilm(ctx)`), puis
+- **`js/band.js`** (≈ 10 400 lignes ; les étapes des musiciens sont dans `js/band<musicien>.js`) : pour en sortir un bloc, modèle `js/bandfilm.js` (`SS.bandFilm(ctx)`), puis
   `eslint` règle `no-undef` pour vérifier qu'aucune variable ne manque.
