@@ -352,5 +352,5 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 - **Un seul fil audio** : un module éteint se débranche (`tests/e2e/node-leak.js`) ; la jauge CALCUL montre la charge.
 - **Empreinte des mélodies** : `SIG` de `tests/melody-section.test.js` fige les 40 inspirations d'origine.
 - **Tests sous Node** : `globalThis.window = globalThis`, puis `require` des fichiers dans l'ordre des pages.
-- **`js/band.js`** (≈ 13 000 lignes) : pour en sortir un bloc, modèle `js/bandfilm.js` (`SS.bandFilm(ctx)`), puis
+- **`js/band.js`** (≈ 10 400 lignes ; les étapes des musiciens sont dans `js/band<musicien>.js`) : pour en sortir un bloc, modèle `js/bandfilm.js` (`SS.bandFilm(ctx)`), puis
   `eslint` règle `no-undef` pour vérifier qu'aucune variable ne manque.
