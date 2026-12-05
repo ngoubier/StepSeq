@@ -245,6 +245,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/bandgridread.js` | `SS.bandGridRead` | relire la Grille dans l'Assistant (sorti de `band.js`) |
 | `js/bandfilm.js` | `SS.bandFilm` | parcours Musique de film (sorti de `band.js`) |
 | `js/banddrums.js` | `SS.bandDrums` | étape Batterie : motifs, grille du kit, fills, groove, montée (sorti de `band.js`) |
+| `js/bandbass.js` | `SS.bandBass` | étape Basse : mode de jeu, pédale, registre, note d'approche, motifs de la scène (sorti de `band.js`) |
 | `js/bandmixstep.js` | `SS.bandMixStep` | écran de l'étape Mix (sorti de `band.js`) |
 | `js/wizmix.js` | `SS.wizMix` | pur : modèle du mix de l'étape Mix |
 | `js/wizautomix.js` | `SS.wizAutoMix` | panneau Mix auto (Conseils, Pilote auto) |
