@@ -1073,6 +1073,38 @@ SS.claudeTools = (() => {
     }
     return { ...L.state(), conseil: 'gros bouton : Enregistrer → (décompte) → la boucle tourne → Ajouter une couche → la garder. Les couches sont des pistes de la scène « Looper » : ecrireNotes(...) pour les retoucher.' };
   }
+  /** Mode Direct de la Grille : lancer les scènes en direct, départ, arrêt, garder l'ordre joué comme arrangement. */
+  function scenesDirect({ ouvrir, lancer, depart, arreter, garder, effacer } = {}) {
+    const D = SS.sceneLivePanel;
+    if (ouvrir != null) {
+      if (document.body.classList.contains('wizard-mode')) fail('le mode Direct est dans la Grille, pas dans l’assistant');
+      D.toggle(!!ouvrir);
+    }
+    if ((lancer != null || depart != null || arreter || garder || effacer) && !D.on()) fail('le mode Direct est fermé : scenesDirect({ ouvrir: true }) d’abord');
+    if (depart != null) {
+      const q = SS.sceneLive.QUANTS.find(([v, l]) => v === String(depart) || fold(l) === fold(depart));
+      if (!q) fail(`départ inconnu : ${SS.sceneLive.QUANTS.map(([v, l]) => `${v} (${l})`).join(', ')}`);
+      D.state().quant = q[0];
+      const sel = document.querySelector('#sceneLiveDock .sl-quant');
+      if (sel) sel.value = q[0];
+    }
+    if (lancer != null) D.launch(findScene(lancer).id);
+    if (arreter) D.stop();
+    if (effacer) D.clear();
+    if (garder && !D.keep()) fail('rien n’a encore été joué en mode Direct');
+    const p = P();
+    const st = D.state();
+    const nom = (id) => (p.scenes.find((x) => x.id === id) || {}).name;
+    return {
+      ouvert: D.on(),
+      lecture: SS.audio.isPlaying(),
+      depart: (SS.sceneLive.QUANTS.find(([v]) => v === st.quant) || [])[1],
+      enFile: nom(st.queued) || null,
+      scenes: p.scenes.map((x, i) => ({ touche: i < 9 ? i + 1 : null, scene: x.name, mesures: x.bars })),
+      joue: SS.sceneLive.toSong(st.log).map((b) => `${nom(b.scene)}${b.repeat > 1 ? ' ×' + b.repeat : ''}`),
+      conseil: 'lancer : la scène part au prochain départ (la lecture démarre si elle était arrêtée) ; garder : l’ordre joué devient l’arrangement (une étape Ctrl+Z)',
+    };
+  }
   function consoleLive({ ouvrir } = {}) {
     if (ouvrir != null) {
       if (document.body.classList.contains('wizard-mode')) fail('la console Live est sur l’écran des pistes (Grille), pas dans l’assistant');
@@ -1959,6 +1991,7 @@ SS.claudeTools = (() => {
     { nom: 'effets', description: 'Règle les effets d’une piste (comme la fenêtre Effets). Seuls les réglages donnés changent.', params: { piste: PISTE, distorsion: S('nombre', 'mix 0–1 (0 = éteinte)'), distorsionMode: S('texte', 'soft (Douce), hard (Dure), fuzz (Fuzz), bits (Bits : son écrasé)'), distorsionQuantite: S('nombre', '0–1'), distorsionTon: S('nombre', 'Hz 500–20000 (passe-bas après la saturation)'), chorus: S('nombre', 'mix 0–1'), chorusVitesse: S('nombre', 'Hz 0.1–6'), chorusProfondeur: S('nombre', '0–1'), phaser: S('nombre', 'mix 0–1 (0 = éteint)'), phaserVitesse: S('nombre', 'Hz 0.03–10 (vitesse libre)'), phaserMesures: S('nombre', 'période au tempo : 0 (libre), 0.25 (un temps), 1, 2, 4, 8 mesures'), phaserProfondeur: S('nombre', '0–1'), phaserCentre: S('nombre', 'Hz 200–4000'), phaserResonance: S('nombre', '0–0.9'), phaserEtages: S('nombre', '4, 6, 8 ou 12'), flanger: S('nombre', 'mix 0–1 (0 = éteint)'), flangerVitesse: S('nombre', 'Hz 0.03–10'), flangerMesures: S('nombre', 'comme phaserMesures'), flangerProfondeur: S('nombre', '0–1'), flangerRetard: S('nombre', 'ms 0.5–10'), flangerResonance: S('nombre', '−0.9–0.9 (négatif : son creusé)'), delay: S('nombre', 'mix de l’écho 0–1'), delayTemps: S('texte', '"1/16", "1/8", "3/16" (croche pointée), "1/4"…'), delayRepetitions: S('nombre', 'feedback 0–0.9'), reverb: S('nombre', 'mix 0–1'), reverbTaille: S('nombre', 'secondes 0.2–10'), reverbBrillance: S('nombre', 'Hz 500–20000'), sidechainSource: S('texte', 'piste qui fait pomper celle-ci (souvent le kick) ; "" pour retirer'), sidechainProfondeur: S('nombre', '0–1'), sidechainRelachement: S('nombre', 'secondes 0.03–1'), envoiPlate: S('nombre', 'envoi vers la reverb Plate commune (batterie) 0–1'), envoiHall: S('nombre', 'envoi vers la reverb Hall commune (instruments) 0–1'), envoiEcho: S('nombre', 'envoi vers l’écho à bande commun 0–1'), envoiCosmos: S('nombre', 'envoi vers Cosmos, reverb longue ambient 0–1'), aucun: S('booléen', 'retirer tous les effets d’abord') }, faire: effets },
     { nom: 'automations', lecture: true, description: 'Les paramètres automatisables d’une piste et leurs formes toutes prêtes.', params: { piste: PISTE }, faire: automations },
     { nom: 'automation', description: 'Fait évoluer un réglage au fil d’une scène : une forme toute prête ou des points (les valeurs glissent d’un point à l’autre).', params: { piste: PISTE, parametre: S('texte', 'filter, res, volume, reverb, echo, space, vcf, pw, fdecay, lfoamt, sustain, mod, bend (voir automations())', true), forme: S('texte', 'ex. "lp-open", "hp-rise", "in", "pump" (voir automations())'), points: S('liste', '[{ pas, valeur }] ; filter : −1 passe-bas fermé … 0 ouvert … +1 passe-haut'), effacer: S('booléen', 'retirer cette automation'), scene: SCENE }, faire: automation },
+    { nom: 'scenesDirect', lecture: true, description: 'Mode Direct de la Grille (bouton Direct à côté de Chanson | Scène) : lancer les scènes en direct comme la vue Session d’Ableton. La scène lancée part au prochain départ (au temps, à la mesure, toutes les 2 ou 4 mesures, en fin de scène) et boucle ; l’ordre joué peut devenir l’arrangement.', params: { ouvrir: S('booléen', 'true : ouvrir le bandeau Direct, false : le fermer'), lancer: S('texte', 'nom ou id de la scène à lancer'), depart: S('texte', 'beat, 1, 2, 4 ou end (ou le libellé : « à la mesure »…)'), arreter: S('booléen', 'true : arrêt à la fin de la mesure'), garder: S('booléen', 'true : l’ordre joué devient l’arrangement'), effacer: S('booléen', 'true : oublier l’ordre joué') }, faire: scenesDirect },
     { nom: 'looper', lecture: true, description: 'Looper (menu principal → Looper…) : boucle construite couche par couche comme avec une pédale (Batterie, Basse, Clavier joués aux pads ou au clavier MIDI ; Micro : une boucle entière enregistrée au micro, devient une piste Échantillonneur). Ouvre ou ferme la fenêtre, touche le gros bouton, et dit l’état et les couches de la scène du Looper.', params: { ouvrir: S('booléen', 'true : ouvrir, false : fermer ; absent : état seulement'), bouton: S('booléen', 'true : toucher le gros bouton (Enregistrer, fermer la boucle, Ajouter, garder)') }, faire: looper },
     { nom: 'consoleLive', lecture: true, description: 'Console Live (bouton Live, écran des pistes) : un bouton par réglage et par piste (cutoff, résonance, enveloppe, decay, filtre DJ, écho, reverb, volume) que Nicolas tourne pendant la lecture ; « Enregistrer les gestes » les écrit en courbes par temps. Ouvre ou ferme la console, et dit ce qui est tenu.', params: { ouvrir: S('booléen', 'true : ouvrir, false : fermer ; absent : état seulement') }, faire: consoleLive },
     { nom: 'automationsChanson', lecture: true, description: 'Les courbes par temps (cutoff, résonance, enveloppe, decay, vélocité, filtre DJ, écho, reverb, volume) d’une piste sur toute la chanson, passage par passage.', params: { piste: PISTE }, faire: automationsChanson },

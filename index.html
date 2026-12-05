@@ -20,7 +20,7 @@
     })();
   </script>
   <link rel="stylesheet" href="css/palette.css?v=22483dae">
-  <link rel="stylesheet" href="css/style.css?v=78a97bbc">
+  <link rel="stylesheet" href="css/style.css?v=67358b3f">
   <link rel="stylesheet" href="css/looper.css?v=551241f9">
   <link rel="stylesheet" href="css/help.css?v=9d9c8650">
 </head>
@@ -172,6 +172,7 @@
     <div class="segmented" id="songMode" role="radiogroup" aria-label="Lecture">
       <button type="button" data-mode="song" title="La lecture joue la chanson, de la case choisie jusqu'à la fin">Chanson</button>
       <button type="button" data-mode="loop" title="La lecture boucle la scène en cours">Scène</button>
+      <button type="button" data-mode="live" title="Lancer les scènes en direct (touches 1 à 9)">Direct</button>
     </div>
   </section>
   </div>
@@ -250,6 +251,7 @@
   <!-- Mode Jouer (js/live.js) : clavier à l'écran, octave, vélocité, réglages d'enregistrement -->
   <section id="kbDock" class="kb-dock" hidden aria-label="Jouer au clavier"></section>
   <section id="liveDock" class="lv-dock" hidden aria-label="Console Live"></section>
+  <section id="sceneLiveDock" class="sl-dock" hidden aria-label="Scènes en direct"></section>
 
   <footer class="bottombar">
     <button type="button" id="quantizeBtn" class="btn btn-small quantize-btn active" aria-pressed="true" title="Quantize : les notes jouées au clavier ou importées d'un fichier MIDI arrivent alignées sur la grille. Coupé : leur petit décalage de jeu est gardé. Les notes posées à la souris sont toujours alignées.">
@@ -1297,7 +1299,7 @@
   <script src="js/ableton.js?v=1c54f448"></script>
   <script src="js/emotions.js?v=fe123429"></script>
   <script src="js/melody-profiles.js?v=00876534"></script>
-  <script src="js/audio.js?v=f5aafa0c"></script>
+  <script src="js/audio.js?v=b7324657"></script>
   <script src="js/trackloop.js?v=534e9e0e"></script>
   <script src="js/sounddesign.js?v=b52b3d88"></script>
   <script src="js/midiin.js?v=fd01e863"></script>
@@ -1318,7 +1320,9 @@
   <script src="js/arppanel.js?v=7426e622"></script>
   <script src="js/groove.js?v=7cee2f4d"></script>
   <script src="js/fx.js?v=aa372022"></script>
-  <script src="js/song.js?v=0b5b0dd5"></script>
+  <script src="js/song.js?v=0736cef2"></script>
+  <script src="js/scenelive.js?v=6db801ef"></script>
+  <script src="js/scenelivepanel.js?v=51e4c07f"></script>
   <script src="js/mixref.js?v=911bdfba"></script>
   <script src="js/mixer.js?v=8d278ba1"></script>
   <script src="js/automix.js?v=6c4cd731"></script>
@@ -1396,7 +1400,7 @@
   <script src="js/ui.js?v=a837b227"></script>
   <script src="js/audiowatch.js?v=6e5dec2c"></script>
   <script src="js/systempanel.js?v=afd33038"></script>
-  <script src="js/claude-tools.js?v=f978e833"></script>
-  <script src="js/main.js?v=b277957d"></script>
+  <script src="js/claude-tools.js?v=85782a8d"></script>
+  <script src="js/main.js?v=9bec6365"></script>
 </body>
 </html>

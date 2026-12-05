@@ -129,7 +129,12 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   bloc joué, large comme sa durée, de la couleur de sa partie ; la scène éditée est cerclée, le départ de la lecture marqué
   d'un triangle vert, le curseur et la case jouée avancent avec la lecture (« Scène : Refrain · 3/16 », temps / durée).
   Clic : éditer la scène et partir d'ici ; double-clic : sa fiche ; clic droit : répétition de plus ou de moins, nouvelle
-  scène (copie ou vide), ouvrir l'Arrangement, retirer le bloc. Au bout, la lecture **Chanson | Scène**.
+  scène (copie ou vide), ouvrir l'Arrangement, retirer le bloc. Au bout, la lecture **Chanson | Scène | Direct**.
+- **Direct** (`js/scenelive.js` + `js/scenelivepanel.js`) : lancer les scènes en direct, comme la vue Session d'Ableton.
+  Un gros bouton par scène en bas de l'écran (touches 1 à 9, clavier MIDI déjà autorisé : Do = 1re scène, Do♯ = 2e…) ;
+  la scène touchée clignote puis part au prochain **Départ** (au temps, à la mesure, toutes les 2 ou 4 mesures, en fin de
+  scène) et boucle ; **■ Arrêt** à la fin de la mesure. L'ordre joué s'inscrit dans « Joué » (une scène coupée compte
+  pour un passage) ; **Garder comme arrangement** le met dans la chanson (Ctrl+Z pour revenir).
 - **En-tête** : icône de l'application (menu **Nouvelle chanson…** (assistant sur une chanson vide), **Mes chansons…**, **Ouvrir un fichier…** (projet .json, MIDI .mid, partition, ou un son qui devient une piste Boucle, Ctrl+O), **Lire une partition…** (image, PDF ou MusicXML → pistes MIDI : lecture par Claude dans Chrome, par Audiveris ou MusicXML exact ; mesures à vérifier en orange ; Enregistrer le .mid ou Importer dans StepSeq), **Enregistrer** (Ctrl+S), **Ouvrir depuis Drive…** et **Enregistrer sur Drive** (dossier StepSeq de Google Drive), **Exporter…** (audio WAV ou MIDI, Ctrl+E), **Fermer** (ferme la chanson, dans la Grille comme dans l'assistant ; elle reste dans « Mes chansons » et l'on repart d'une chanson vide ; Enregistrer / Ne pas enregistrer / Annuler seulement si « Mes chansons » est indisponible), **Options…** ; l'assistant sur le projet en cours s'ouvre par le bouton **✦ Assistant**), titre du projet, tempo (BPM), un bouton ∿ à icône seule dont la bulle (au survol, au clic ou au clavier)
   regroupe le chiffrage de mesure (4/4 par défaut, x/4 ou x/8), le nombre de mesures et le groove (swing, humanisation), **Lecture** et **Stop**, puis les fenêtres regroupées
   **Tonalité** (la tonalité de la scène en sous-titre ; un clic ouvre un petit menu tonique / mode, proposé d'après les notes ;

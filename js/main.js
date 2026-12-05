@@ -616,6 +616,7 @@
   function togglePlay() {
     if (SS.band.active()) return SS.band.togglePlay(); // assistant : Lecture écoute la scène choisie ou la chanson en création
     if (SS.trackLoop && SS.trackLoop.active()) return play(); // la boucle d'une piste seule laisse la place au morceau
+    if (SS.sceneLivePanel.on()) return SS.audio.isPlaying() ? stop() : play(); // mode Direct : pas de pause
     if (SS.audio.isPlaying()) pause();
     else if (SS.audio.isPaused()) resume();
     else play();
@@ -661,7 +662,10 @@
     if (SS.audio.isPlaying()) return;
     if (SS.audio.isPaused()) SS.audio.stop(); // repartir du curseur
     const opts = { from: Math.min(state.cue, SS.totalSteps(project) - 1), preroll: extra.preroll || 0 };
-    if (!extra.loop && project.playMode === 'song' && project.song.length) {
+    if (!extra.loop && SS.sceneLivePanel.on()) {
+      opts.from = 0;
+      opts.live = SS.sceneLivePanel.engineOpts(); // mode Direct (js/scenelivepanel.js)
+    } else if (!extra.loop && project.playMode === 'song' && project.song.length) {
       opts.song = {
         index: Math.min(state.songStart, project.song.length - 1),
         // charge la scène du bloc juste avant de programmer son premier pas
@@ -680,6 +684,7 @@
     SS.audio.start(() => project, (step) => {
       SS.ui.setPlayhead(step);
       SS.song.setStep(step);
+      SS.sceneLivePanel.setStep(step);
     }, opts);
     setPlayButton('playing');
   }
@@ -688,6 +693,7 @@
     state.cue = 0; // Stop ramène le curseur au début
     SS.ui.setPlayhead(-1);
     SS.song.setPlaying(-1);
+    SS.sceneLivePanel.setStep(-1);
     setPlayButton('stopped');
   }
 
@@ -1353,6 +1359,12 @@
   });
   SS.audioWatch.start({ project: () => project }); // surveillance audio automatique (grésillements, coupures)
   SS.song.init({ project: () => project, changed, state, switchScene, afterSceneChange, play, stop, setBars });
+  // mode Direct : la scène lancée est chargée juste avant son premier pas, l'affichage suit (comme en mode Chanson)
+  SS.sceneLivePanel.init({ project: () => project, changed, state, play, stop, loadScene: (id) => {
+    if (id === project.current) return;
+    SS.loadScene(project, id);
+    sceneUiSoon();
+  } });
   SS.sceneSheet.init({ project: () => project, changed, switchScene, syncTempo, setBars });
   SS.fx.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
   SS.ui.init({

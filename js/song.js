@@ -36,7 +36,8 @@ SS.song = (() => {
     if (!app || !app.project()) return;
     const pr = p();
     // mode
-    $('#songMode').querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.mode === pr.playMode));
+    const live = SS.sceneLivePanel && SS.sceneLivePanel.on();
+    $('#songMode').querySelectorAll('button').forEach((b) => b.classList.toggle('active', live ? b.dataset.mode === 'live' : b.dataset.mode === pr.playMode));
     document.body.classList.toggle('song-mode', pr.playMode === 'song');
 
     renderBar();
@@ -627,7 +628,10 @@ SS.song = (() => {
   /** Chanson | Scène (frise du haut et fenêtre) : la lecture en cours reprend dans le nouveau mode. */
   function setPlayMode(e) {
     const b = e.target.closest('button');
-    if (!b || b.dataset.mode === p().playMode) return;
+    if (!b) return;
+    if (b.dataset.mode === 'live') return SS.sceneLivePanel.toggle(); // Direct : bandeau des scènes (js/scenelivepanel.js)
+    if (SS.sceneLivePanel && SS.sceneLivePanel.on()) SS.sceneLivePanel.toggle(false);
+    if (b.dataset.mode === p().playMode) return render();
     const wasPlaying = SS.audio.isPlaying();
     if (wasPlaying || SS.audio.isPaused()) app.stop();
     p().playMode = b.dataset.mode;
