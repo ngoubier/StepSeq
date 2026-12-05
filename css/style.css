@@ -6824,3 +6824,29 @@ dialog.gd-open { width: min(560px, calc(100vw - 32px)); height: min(560px, calc(
 #bandDialog .bs-loopopt.on { border-color: var(--c-amber); background: var(--c-amber-bg); }
 #bandDialog .bs-loopopt span { display: flex; flex-direction: column; gap: 2px; }
 #bandDialog .bs-loopopt small { color: var(--c-muted); font-size: var(--fs-xs); }
+
+/* ---------- Scènes en direct, mode Direct (js/scenelivepanel.js) ---------- */
+.sl-dock { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 12px; background: var(--c-surface-1); border-top: 1px solid var(--c-line); }
+.sl-dock[hidden], body.wizard-mode #sceneLiveDock { display: none; }
+.sl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sl-title { font-size: var(--fs-lg); }
+.sl-lbl { font-size: var(--fs-xs); color: var(--c-muted); }
+.sl-beats { display: inline-flex; gap: 4px; }
+.sl-beats i { width: 9px; height: 9px; border-radius: 50%; background: var(--c-panel-3); }
+.sl-beats i.on { background: var(--c-text); }
+.sl-beats i.one.on { background: var(--c-blue); }
+.sl-pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.sl-pad { position: relative; height: 76px; border-radius: 10px; border: 2px solid transparent; background: var(--c); color: var(--c-text); text-align: left; padding: 8px 12px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px; touch-action: manipulation; }
+.sl-pad b { font-size: var(--fs-lg); position: relative; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.sl-pad small { font-size: var(--fs-xs); opacity: .85; position: relative; }
+.sl-pad kbd { position: absolute; top: 6px; right: 8px; font: var(--fs-xs) monospace; opacity: .7; }
+.sl-pad .sl-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 255, 255, .18); pointer-events: none; }
+.sl-pad.playing { border-color: var(--c-text); box-shadow: 0 0 16px rgba(255, 255, 255, .18); }
+.sl-pad.queued { animation: sl-blink .5s steps(2) infinite; }
+@keyframes sl-blink { 50% { border-color: var(--c-text); } }
+.sl-stop.queued { animation: sl-blink-red .5s steps(2) infinite; }
+@keyframes sl-blink-red { 50% { border-color: var(--c-red); color: var(--c-red); } }
+.sl-order { flex: 1; min-width: 160px; display: flex; gap: 2px; padding: 3px; min-height: 26px; background: var(--c-panel); border-radius: 6px; overflow: hidden; }
+.sl-o { min-width: 24px; height: 20px; border-radius: 3px; background: var(--c); color: var(--c-text); font-size: var(--fs-xs); padding: 0 5px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.sl-empty { color: var(--c-muted); font-size: var(--fs-xs); padding: 0 6px; }
+@media (prefers-reduced-motion: reduce) { .sl-pad.queued, .sl-stop.queued { animation: none; border-color: var(--c-text); } }

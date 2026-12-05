@@ -2957,6 +2957,7 @@ SS.audio = (() => {
   function tickSequence() {
     const project = seq.getProject();
     if (seq.song) return tickSong(project);
+    if (seq.live) return tickLive(project);
     const total = SS.totalSteps(project);
     const ahead = lookahead(project);
     while (seq.nextTime < ctx.currentTime + ahead) {
@@ -3032,6 +3033,49 @@ SS.audio = (() => {
     }
   }
 
+  /*
+   * Mode Direct (js/scenelive.js) : la scène joue en boucle ; avant chaque pas, seq.live.pick décide s'il faut
+   * passer à la scène en file (chargée par seq.live.onScene, jouée depuis son début) ou s'arrêter. Le compteur
+   * seq.liveAbs ne revient jamais à 0 : les départs « à la mesure » restent calés sur la grille du début de lecture.
+   * L'avance après un changement reste courte (LIVE_HOLD) : une scène touchée juste avant un départ part à ce départ.
+   */
+  const LIVE_HOLD = 0.4;
+  function tickLive(project) {
+    const lv = seq.live;
+    while (seq.nextTime < ctx.currentTime + lookahead(project) + (ctx.currentTime < (seq.aheadUntil || 0) ? LIVE_HOLD : 0) && !lv.ended) {
+      let wrap = false;
+      if (seq.step >= SS.totalSteps(project)) {
+        seq.step = 0;
+        wrap = true;
+      }
+      const act = lv.pick({ step: seq.step, abs: seq.liveAbs, wrap, spb: SS.stepsPerBar(project), beat: SS.stepsPerBeat(project) });
+      if (act && act.stop) {
+        lv.ended = true;
+        seq.queue.push({ step: -1, time: seq.nextTime, end: true });
+        break;
+      }
+      if (act && act.scene != null) {
+        const tempo = SS.tempoOf(project);
+        lv.onScene(act.scene);
+        project = seq.getProject();
+        seq.step = 0;
+        if (SS.tempoOf(project) !== tempo) applyAllFx(project);
+        seq.aheadUntil = seq.nextTime + 0.5;
+        seq.queue.push({ step: -1, time: seq.nextTime, live: act.scene });
+      } else if (wrap) seq.queue.push({ step: -1, time: seq.nextTime, live: null });
+      const t = seq.nextTime + SS.grooveOffset(project, seq.step, stepDur(project));
+      clockAdvance(project, seq.nextTime);
+      project.tracks.forEach((tr) => scheduleAuto(project, tr, seq.step, seq.nextTime, stepDur(project), null));
+      scheduleStep(project, seq.step, t);
+      metroStep(project, seq.step, seq.nextTime);
+      histPush(seq.nextTime);
+      seq.queue.push({ step: seq.step, time: t, song: null });
+      seq.nextTime += stepDur(project);
+      seq.step++;
+      seq.liveAbs++;
+    }
+  }
+
   function draw() {
     if (!seq.playing) return;
     // latence « Lecture sûre » : le son sort plusieurs dizaines de ms après le calcul, l'affichage l'attend
@@ -3039,10 +3083,12 @@ SS.audio = (() => {
     while (seq.queue.length && seq.queue[0].time <= heard) {
       const e = seq.queue.shift();
       if (e.end) {
-        seq.song.onEnd && seq.song.onEnd();
+        const sg = seq.song || seq.live;
+        sg && sg.onEnd && sg.onEnd();
         return;
       }
-      if (e.block !== undefined) seq.song.onBlockVisible && seq.song.onBlockVisible(e.block, e.rep);
+      if (e.live !== undefined) seq.live && seq.live.onVisible && seq.live.onVisible(e.live);
+      else if (e.block !== undefined) seq.song.onBlockVisible && seq.song.onBlockVisible(e.block, e.rep);
       else {
         seq.shown = { step: e.step, song: e.song }; // dernière position entendue (pour la pause)
         seq.onStep && seq.onStep(e.step);
@@ -3086,7 +3132,7 @@ SS.audio = (() => {
       pending.shown = true;
       onLoading(true);
     }, LOADING_SHOW_MS);
-    whenReady(getProject(), !!opts.song).then(() => {
+    whenReady(getProject(), !!(opts.song || opts.live)).then(() => {
       clearTimeout(slow);
       if (seq.pending !== pending) return; // arrêté ou mis en pause pendant le chargement
       seq.pending = null;
@@ -3113,6 +3159,8 @@ SS.audio = (() => {
     seq.onStep = onStep;
     seq.song = opts.song ? { ...opts.song, rep: 0, ended: false } : null;
     if (seq.song) seq.song.onBlock(seq.song.index);
+    seq.live = !seq.song && opts.live ? { ...opts.live, ended: false } : null; // mode Direct (tickLive)
+    seq.liveAbs = 0;
     seq.aheadUntil = seq.song ? ctx.currentTime + BLOCK_HOLD : 0; // l'affichage du premier bloc se met à jour juste après
     // tranche de chaque piste (effets, réverbération) construite dès maintenant : sinon elle l'était à la
     // première note de la piste, pendant la programmation, et retardait les notes (entrée d'un instrument au drop)
