@@ -3668,15 +3668,62 @@ SS.band = (() => {
    * Le choix est retenu (S.wiz.playMode) ; en mode Chanson la vue suit la scène qu'on entend (S.wiz.follow), sauf si l'on
    * en choisit une autre pendant la lecture (bouton « Suivre la lecture » pour revenir).
    */
-  const playMode = () => (S.wiz && S.wiz.playMode === 'song' ? 'song' : 'scene');
+  const playMode = () => (S.wiz && (S.wiz.playMode === 'song' || S.wiz.playMode === 'live') ? S.wiz.playMode : 'scene');
   const SONG_ICO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h8" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
   const LOOP_ICO = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 5.5A5 5 0 1 0 13 9.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M13.5 2.5v3.5H10" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const LIVE_ICO = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1" fill="currentColor"/><rect x="9" y="2" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="2" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5" fill="none"/><rect x="9" y="9" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.5" fill="none"/></svg>';
+  /*
+   * Direct (js/scenelivepanel.js, même bandeau que la Grille) : les scènes de l'écoute se lancent en direct, par le moteur
+   * en temps réel (opts.live). « Garder comme arrangement » devient l'ordre des scènes de l'assistant (setForm).
+   */
+  function direct(on) {
+    if (!SS.sceneLivePanel) return;
+    if (!on) return SS.sceneLivePanel.toggle(false);
+    if (!listenProject()) return;
+    SS.sceneLivePanel.toggle(true, {
+      project: () => L.proj || listenProject(),
+      play: liveStart,
+      stop: () => L.mode === 'live' && stopListen(),
+      loadScene: (id) => L.proj && L.proj.current !== id && SS.loadScene(L.proj, id, { commit: false }),
+      onVisible: (id) => {
+        L.scene = id;
+        L.sec = (S.wiz.res.scenes.find((x) => x.id === id) || {}).sec || null;
+        if (sceneStep() && S.wiz.follow !== false && S.wiz.hscene !== id) {
+          S.wiz.hscene = id;
+          if (melStep()) renderHarmony();
+          else renderWiz();
+        }
+        markListen();
+      },
+      keep: (blocks) => {
+        const secs = blocks.map((b) => ({ id: (S.wiz.res.scenes.find((x) => x.id === b.scene) || {}).sec, repeat: b.repeat })).filter((b) => b.id);
+        if (!secs.length) return false;
+        if (L.mode === 'live') stopListen(); // la chanson se recalcule avec le nouvel ordre
+        setForm(secs);
+        if (SS.ui && SS.ui.toast) SS.ui.toast('L’ordre joué est maintenant celui des scènes de la chanson', 2400);
+        return true;
+      },
+    });
+  }
+  function liveStart() {
+    const proj = listenProject();
+    if (!proj || !SS.sceneLivePanel) return;
+    if (!SS.sceneLivePanel.inWizard()) direct(true); // assistant rouvert en mode Direct : le bandeau revient
+    stopListen();
+    if (S.wiz) S.wiz.follow = true;
+    L.mode = 'live';
+    markListen();
+    SS.audio.start(() => proj, (st) => {
+      onListenStep(st);
+      SS.sceneLivePanel.setStep(st);
+    }, { from: 0, live: SS.sceneLivePanel.engineOpts() });
+  }
   function playModeSeg() {
     const cur = playMode();
     return h(
       'div',
       { class: 'segmented bh-playmode', id: 'bwPlayMode', role: 'radiogroup', 'aria-label': 'Lecture' },
-      ...[['song', 'Chanson', 'Écouter toute la chanson (Espace)', SONG_ICO], ['scene', 'Scène', 'Écouter la scène affichée en boucle (Espace)', LOOP_ICO]].map(([v, t, tip, ico]) =>
+      ...[['song', 'Chanson', 'Écouter toute la chanson (Espace)', SONG_ICO], ['scene', 'Scène', 'Écouter la scène affichée en boucle (Espace)', LOOP_ICO], ['live', 'Direct', 'Lancer les scènes en direct (touches 1 à 9)', LIVE_ICO]].map(([v, t, tip, ico]) =>
         h('button', { type: 'button', role: 'radio', 'data-v': v, class: v === cur ? 'active' : '', 'aria-checked': String(v === cur), title: tip, onclick: () => setPlayMode(v) }, h('i', { html: ico }), t)
       )
     );
@@ -3690,6 +3737,12 @@ SS.band = (() => {
   /** Change le mode de lecture ; pendant l'écoute, la musique passe tout de suite dans le nouveau mode. */
   function setPlayMode(v) {
     if (!S.wiz) return;
+    if (v === 'live' || S.wiz.playMode === 'live') {
+      if (L.mode === 'live' || v === 'live') stopListen();
+      S.wiz.playMode = v;
+      direct(v === 'live');
+      return markListen();
+    }
     S.wiz.playMode = v;
     S.wiz.follow = true;
     if (L.mode && !L.junc && sceneStep()) {
@@ -7508,6 +7561,11 @@ SS.band = (() => {
 
   /** Lecture : reprend après une pause, sinon joue la chanson (depuis le début) ; en lecture : pause. */
   function togglePlay() {
+    if (playMode() === 'live') {
+      if (L.mode === 'live') stopListen();
+      else liveStart();
+      return markListen();
+    }
     if (L.mode && !L.paused) {
       SS.audio.pause();
       L.paused = true;
@@ -9412,6 +9470,7 @@ SS.band = (() => {
   function leave({ keep = true } = {}) {
     S.toGrid = false;
     if (!S.wiz) return;
+    if (SS.sceneLivePanel && SS.sceneLivePanel.inWizard()) direct(false);
     closeWizSheet();
     if (SS.wizAutoMix) SS.wizAutoMix.close();
     if (keep) saveDraft(); // fermer garde le brouillon (rien d'autre n'est écrit)

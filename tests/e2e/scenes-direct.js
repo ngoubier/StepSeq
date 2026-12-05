@@ -6,6 +6,7 @@
  * 3. ■ Arrêt : la lecture s'arrête à la fin de la mesure.
  * 4. « Garder comme arrangement » : l'ordre joué remplace l'arrangement ; Ctrl+Z le remet.
  * 5. Outil Claude scenesDirect.
+ * 6. Assistant : Direct à côté de Chanson | Scène, touches 1 et 2, Garder = ordre des scènes, Espace arrête.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -107,10 +108,39 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     const r = await page.evaluate(() => StepSeq.scenesDirect({ depart: 'end', lancer: 'Refrain' }));
     await page.waitForFunction(() => SS.claudeTools._project().current === 'sc', null, { timeout: 8000 });
     ok(r.ok && r.depart === 'en fin de scène', 'outil scenesDirect : départ en fin de scène, Refrain lancé');
-    await page.evaluate(() => StepSeq.scenesDirect({ arreter: true }));
+    await page.evaluate(() => StepSeq.scenesDirect({ arreter: true, depart: '1' }));
     await page.waitForFunction(() => !SS.audio.isPlaying(), null, { timeout: 4000 });
     await page.click('#songMode button[data-mode="song"]');
     ok(await page.$eval('#sceneLiveDock', (d) => d.hidden), 'Chanson : bandeau Direct fermé');
+
+    // 6. Assistant : Direct à côté de Chanson | Scène, même bandeau, l'ordre gardé devient celui des scènes
+    await page.click('#appMenuBtn');
+    await page.click('#newProject');
+    await page.waitForTimeout(500);
+    await page.click('#bandStyles [data-v="synthwave"]');
+    await page.click('#bandPresets .band-preset >> nth=0');
+    for (let i = 0; i < 4; i++) await page.dispatchEvent('#bwNext', 'click'); // jusqu'à Accords
+    await page.waitForSelector('#bwPlayMode [data-v="live"]');
+    await page.click('#bwPlayMode [data-v="live"]');
+    const wpads = await page.$$eval('#sceneLiveDock:not([hidden]) .sl-pad b', (l) => l.map((b) => b.textContent));
+    ok(wpads.length >= 3 && (await page.isVisible('#sceneLiveDock')), `Assistant : bandeau Direct (${wpads.join(', ')})`);
+    await page.keyboard.press('1');
+    await page.waitForFunction(() => document.querySelector('#sceneLiveDock .sl-pad.playing'), null, { timeout: 8000 });
+    const w0 = await page.evaluate(() => SS.band._listen().current);
+    await page.keyboard.press('2');
+    await page.waitForFunction((a) => SS.band._listen().current !== a, w0, { timeout: 8000 });
+    ok(true, 'Assistant : touche 1 puis 2, la 2e scène part à la mesure');
+    if (OUT) await page.screenshot({ path: path.join(OUT, 'direct-assistant.png') });
+    await page.click('#sceneLiveDock .btn-accent');
+    const form = await page.evaluate(() => (SS.band._state.wiz.form || []).map((b) => b.id).join(' '));
+    ok(/^intro verse/.test(form), `Assistant : Garder = ordre des scènes (${form})`);
+    await page.click('#play');
+    await page.waitForFunction(() => SS.audio.isPlaying(), null, { timeout: 8000 });
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => !SS.audio.isPlaying(), null, { timeout: 3000 });
+    ok(true, 'Assistant : Lecture puis Espace (arrêt) en mode Direct');
+    await page.click('#bwPlayMode [data-v="song"]');
+    ok(!(await page.isVisible('#sceneLiveDock')), 'Assistant : Chanson ferme le bandeau');
     ok(!errors.length, `pas d'erreur (${errors.join(' | ')})`);
   } finally {
     await browser.close();

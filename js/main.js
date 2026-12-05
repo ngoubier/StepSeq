@@ -616,7 +616,7 @@
   function togglePlay() {
     if (SS.band.active()) return SS.band.togglePlay(); // assistant : Lecture écoute la scène choisie ou la chanson en création
     if (SS.trackLoop && SS.trackLoop.active()) return play(); // la boucle d'une piste seule laisse la place au morceau
-    if (SS.sceneLivePanel.on()) return SS.audio.isPlaying() ? stop() : play(); // mode Direct : pas de pause
+    if (SS.sceneLivePanel.on() && !SS.sceneLivePanel.inWizard()) return SS.audio.isPlaying() ? stop() : play(); // mode Direct : pas de pause
     if (SS.audio.isPlaying()) pause();
     else if (SS.audio.isPaused()) resume();
     else play();
@@ -662,7 +662,7 @@
     if (SS.audio.isPlaying()) return;
     if (SS.audio.isPaused()) SS.audio.stop(); // repartir du curseur
     const opts = { from: Math.min(state.cue, SS.totalSteps(project) - 1), preroll: extra.preroll || 0 };
-    if (!extra.loop && SS.sceneLivePanel.on()) {
+    if (!extra.loop && SS.sceneLivePanel.on() && !SS.sceneLivePanel.inWizard()) {
       opts.from = 0;
       opts.live = SS.sceneLivePanel.engineOpts(); // mode Direct (js/scenelivepanel.js)
     } else if (!extra.loop && project.playMode === 'song' && project.song.length) {

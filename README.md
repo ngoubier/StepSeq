@@ -135,6 +135,8 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   la scène touchée clignote puis part au prochain **Départ** (au temps, à la mesure, toutes les 2 ou 4 mesures, en fin de
   scène) et boucle ; **■ Arrêt** à la fin de la mesure. L'ordre joué s'inscrit dans « Joué » (une scène coupée compte
   pour un passage) ; **Garder comme arrangement** le met dans la chanson (Ctrl+Z pour revenir).
+  Dans l'assistant, **Direct** s'ajoute à Chanson | Scène (étapes à scènes) : même bandeau ; **Garder comme
+  arrangement** y devient l'ordre des scènes de la chanson.
   Sur le téléphone, **▶ Direct** dans l'écran Scènes ouvre le même jeu en plein écran (`js/phonedirect.js`) : chaque
   scène est calculée d'avance en boucle (`js/sceneloops.js`) puis enchaînée pile au départ ; **Garder l'ordre** remplace
   l'ordre des scènes (↶ pour revenir).
