@@ -35,7 +35,7 @@ commentaires du code, les messages de commit et les descriptions de PR sont en f
   et à la liste `require` des tests qui en dépendent.
 - Écrire la logique en **fonctions pures, sans DOM**, testables sous Node (`globalThis.window = globalThis` puis
   `require` des fichiers), et garder l'interface à part (ex. `js/wizmix.js` / étape Mix de `js/band.js`).
-- `js/band.js` fait plus de 12 000 lignes : y ajouter le moins possible, préférer un nouveau fichier pour un nouveau sujet.
+- `js/band.js` fait près de 15 000 lignes : y ajouter le moins possible, préférer un nouveau fichier pour un nouveau sujet.
 - Réutiliser ce qui existe avant d'écrire une nouvelle table ou fonction : noms de notes (table unique en tête de la
   partie « Notes » de `js/sounds.js` : `SS.NOTE_NAMES`, `SS.NOTE_NAMES_FR`, `SS.CHORD_ROOTS`, `SS.TONIC_NAMES`,
   `SS.LETTER_PC`…), émotions (`SS.EMOTIONS` avec leur couleur, `SS.emotionColor`, `SS.FILM_EMOTIONS`, dans

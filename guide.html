@@ -302,6 +302,15 @@
       <p>Les sons sont téléchargés au premier usage : il faut une connexion internet. Les anciens projets s'ouvrent avec exactement le même son qu'avant.</p>
       <h3 id="generatif">Pistes génératives</h3>
       <p>Une piste du rôle <b>Génératif</b> joue un module qui choisit ses notes lui-même, dans les accords de la scène (ou sa gamme) : 🌿 <b>Jardin</b> (grains, boucles de longueurs différentes, drone, pluie), 🏔 <b>Paysage</b> (graines placées du grave à l'aigu et du loin au proche, vent dans des résonateurs) ou 🎞 <b>Fresque</b> (cinq couches dont on dessine la présence sur toute la chanson). L'étiquette du module, dans l'en-tête de la piste, ouvre ses réglages. Dans la Grille, une <b>bande</b> remplace les cases : elle montre la présence du module dans la scène (à retoucher en glissant dessus) et les accords suivis.</p>
+      <h3 id="echantillonneur">Échantillonneur : pistes Boucle</h3>
+      <p>Une piste <b>Boucle</b> (famille « Échantillonneur » de la fenêtre Nouvelle piste) joue un son enregistré, calé sur le tempo de la chanson, comme sur une MPC. Un son glissé sur la Grille, ou ouvert par <b>Ouvrir un fichier…</b> (WAV, MP3, AIFF, FLAC, OGG, M4A), devient aussi une piste Boucle. L'étiquette ◉ BOUCLE de l'en-tête ouvre sa fenêtre :</p>
+      <ul>
+        <li><b>Mes sons</b> : 116 sons de départ libres de droits (dont 14 boucles French touch) et tes sons importés, rangés dans le navigateur.</li>
+        <li><b>Boucle</b> : la longueur en mesures, <b>Normaliser</b>, <b>À l'envers</b>, la <b>Hauteur</b>, le <b>filtre DJ</b> et le <b>Warp</b> (<b>Étirer</b> pour une voix ou des accords, <b>Rythmique</b> pour une batterie, <b>Platine</b>, <b>Sans</b>).</li>
+        <li><b>Tranches</b> : le son est découpé (aux attaques, en parts égales, au temps ou <b>Au doigt</b> en tapant Espace) et chaque tranche va sur un <b>pad</b>, joué au clic ou au clavier ; le motif des tranches se dessine comme des notes. Un <code>.zip</code> de sons courts devient un <b>kit</b> : un son par pad.</li>
+        <li><b>Instrument</b> : le son se joue sur tout le clavier, comme un instrument.</li>
+      </ul>
+      <p>Enregistrer sous… propose <b>Joindre mes sons</b> : la chanson devient un <code>.stepseq.zip</code> qui emporte ses sons. Une chanson ouverte sans eux signale <b>Son absent</b> ; <b>Retrouver…</b> permet de désigner le fichier.</p>
       <h4 id="piste-accords">Piste Accords et interrupteurs ARP / ACCORDS</h4>
       <p>Toutes les pistes instrument se jouent pareil. Deux interrupteurs, sous le nom de la piste, changent sa façon de jouer à tout moment (pas sur les pistes de batterie) :</p>
       <div class="table-wrap"><table>
@@ -470,8 +479,9 @@
       <p>Un arpège parfaitement régulier peut très bien convenir : le geste « Mécanique » joue la grille telle quelle.</p>
       <p><b>Défaire</b> annule le dernier réglage, <b>Réinitialiser</b> revient à un arpège montant simple, <b>Annuler</b> ferme en revenant aux réglages d'ouverture.</p>
       <div class="note warn"><b>Attention</b> : réduire le nombre de mesures ou de temps supprime définitivement les notes qui dépassent la nouvelle fin. Enregistre avant si tu veux pouvoir revenir en arrière.</div>
-      <h3 id="jouer">Jouer au clavier de l'ordinateur</h3>
+      <h3 id="jouer">Jouer au clavier (ordinateur ou MIDI)</h3>
       <p>Le bouton <b>Jouer</b> (ou la touche <kbd>²</kbd>) fait jouer la piste armée au clavier de l'ordinateur, sur deux octaves et demie. <kbd>←</kbd> <kbd>→</kbd> changent d'octave, <kbd>↑</kbd> <kbd>↓</kbd> la force, <kbd>Maj</kbd> accentue. Le bouton ● (ou <kbd>Entrée</kbd>) enregistre ce que tu joues dans la piste, avec un décompte. <b>Quantize</b>, dans la barre du bas, aligne les notes jouées sur la grille ; coupé, il garde ton petit décalage de jeu.</p>
+      <p>Un <b>clavier MIDI</b> branché en USB (Chrome ou Edge) joue en même temps : bouton <b>Clavier MIDI</b> du bandeau (Chrome demande l'accord au premier clic). La force des touches et la pédale de sustain s'enregistrent ; les molettes de pitch et de modulation s'entendent sans s'enregistrer. Sur une piste de batterie, toute touche frappe la piste.</p>
       <h3 id="tonalite-scene">Tonalité de la scène</h3>
       <p>Le bouton <b>Tonalité</b> de la barre du haut affiche la tonalité de la <b>scène en cours</b> (intro, couplet, refrain…), par ex. « Ré majeur ». Un clic ouvre un petit menu : la tonique et le mode (majeur, mineurs, dorien, phrygien, lydien, mixolydien…). Si la scène n'a pas encore de tonalité, celle proposée d'après les notes de la scène est présélectionnée. Chaque scène a la sienne, ce qui permet un couplet en mineur et un refrain en majeur. Le même menu s'ouvre depuis le bouton <b>TONALITÉ ›</b> de la piste Accords, et avant le premier accord d'une scène sans tonalité.</p>
       <div class="table-wrap"><table>
@@ -784,7 +794,7 @@
       <ul>
         <li><b>Accueil</b> : <b>Nouvelle chanson</b>, <b>Ouvrir depuis Drive</b> et <b>Mes chansons</b>. Toucher une chanson la sélectionne (deux fois vite : la modifier) ; la barre du bas propose <b>Écouter</b>, <b>Modifier</b>, <b>Renommer</b>, <b>Exporter</b> (audio, MIDI ou fichier StepSeq, sur le téléphone ou sur Drive) et <b>Supprimer</b>.</li>
         <li><b>Nouvelle chanson</b>, écran après écran : le <b>Style</b> (Pop rock, Dance, Latino), <b>Tempo et tonalité</b> (avec la mesure : 4/4, 3/4, 6/8, 12/8), les <b>Musiciens</b> (Batterie, Basse, Clavier, Nappe, Cuivres, Guitariste, Soliste ; 6 au plus, chacun avec son son à choisir et à écouter), les <b>Scènes</b> (ordre, répétitions, mesures, accords, Dupliquer, Renommer), <b>Qui joue quoi</b> (une ligne par scène, une colonne par musicien), le <b>Mixeur</b>, puis <b>Créer la chanson</b>.</li>
-        <li>La partie d'un musicien a trois onglets : <b>Motifs</b> (les ★ conseillés et tous les motifs de l'Assistant), <b>Pas</b> (un clavier de pads dans la gamme de la chanson, la durée et la force de chaque note) et <b>Jouer</b> (de grands pads joués au doigt, <b>●</b> pour enregistrer après une mesure de décompte, le <b>Clic</b> (métronome) à côté, <b>Tenue</b>, <b>Pédale</b>). <b>Pencher</b> le téléphone fait bouger le filtre ou le vibrato.</li>
+        <li>La partie d'un musicien a trois onglets : <b>Motifs</b> (les ★ conseillés et tous les motifs de l'Assistant), <b>Pas</b> (un clavier de pads dans la gamme de la chanson, la durée et la force de chaque note) et <b>Jouer</b> (de grands pads joués au doigt, <b>●</b> pour enregistrer après une mesure de décompte, le <b>Clic</b> (métronome) à côté, <b>Tenue</b>, <b>Pédale</b> ; un clavier MIDI USB joue aussi, sur Android). <b>Pencher</b> le téléphone fait bouger le filtre ou le vibrato.</li>
         <li>Les chansons restent sur le téléphone ; pour les finir sur l'ordinateur, envoie-les par <b>Exporter › Drive</b> ou en fichier StepSeq.</li>
       </ul>
       </section>
