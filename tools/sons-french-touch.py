@@ -60,6 +60,10 @@ def ft_instruments():
     I['trombone'] = LocalSampler('libre', 'trombone', 0, release=0.12, gain=1.0)
     I['tenor'] = LocalSampler('libre', 'sax_tenor', 0, release=0.1, gain=0.9)
     I['alto'] = LocalSampler('libre', 'sax_alto', 0, release=0.1, gain=0.8)
+    # guitare funk : vraies notes staccato (Gretsch) et vrais grattages étouffés (Emily), quatre prises de chaque
+    I['gt_stac'] = Sampler('gretsch', r'Samples/green/stac/(?P<layer>staccato)_(?P<note>[a-g]b?\d)_rr\d\.wav', ['staccato'],
+                           octave_base=0, tune=0.12, release=0.05, gain=1.0)
+    I['gt_mute'] = [p for p in tree('emily') if re.search(r'noises/muted[1-5]_rr\d\.wav', p)]
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -273,17 +277,37 @@ def a_brass(m, gain=1.0):
         play(m, I['trombone'], [(b, n(sx), d, 0.85)], gain=0.6 * gain, pan=-0.3)
 
 
+# guitare funk : une case par double croche ; X = accord étouffé par la main (staccato), x = grattage étouffé,
+# g = grattage effleuré, . = la main passe sans toucher. Main qui va et vient : bas sur les cases paires, haut sinon.
+GT_FUNK = ['xgXgxgXggxXgxgXg', 'xgXgxgXggxXgXgXX']
+GT_VOIC = [ch('G4 B4 E5'), ch('F#4 C5 E5')]
+
+
+def funk_stroke(m, beat, kind, down, notes, gain=1.0, pan=0.35):
+    rng = random
+    if kind == 'X':
+        order = notes if down else notes[::-1]
+        spread = rng.uniform(0.006, 0.010)
+        for k, x in enumerate(order):
+            v = rng.uniform(0.72, 0.85) * (1 if down else 0.9) * (1 - 0.05 * k)
+            a = I['gt_stac'].note(x, v, rng.uniform(0.10, 0.14))
+            m.add(a, beat + k * spread * m.bpm / 60, 0.9 * gain, pan, human=0.003)
+        return
+    # grattage étouffé : deux ou trois cordes mortes à quelques millisecondes d'écart
+    lvl = 0.55 if kind == 'x' else 0.28
+    for k in range(rng.choice((2, 3))):
+        path = rng.choice(I['gt_mute'])
+        a = load('emily', path) * lvl * rng.uniform(0.8, 1.1) * (1 if down else 0.85)
+        m.add(a, beat + k * rng.uniform(0.004, 0.007) * m.bpm / 60, 0.8 * gain, pan + rng.uniform(-0.05, 0.05), human=0.003)
+
+
 def a_guitar(m, gain=1.0):
-    # guitare funk : doubles croches étouffées sur deux cordes, accents sur le contretemps
-    for i, (_, c) in enumerate(A_CH):
-        top = [x + 12 for x in ch(c)[-2:]]
-        for k in range(16):
-            acc = k % 4 == 2
-            ghost = k % 2 == 1
-            if k % 8 == 4:
+    for i in range(2):
+        for k, c in enumerate(GT_FUNK[i]):
+            if c == '.':
                 continue
-            strum(m, I['archtop'], i * 4 + k * 0.25, top, 0.18 if acc else 0.07, down=(k % 2 == 0),
-                  vel=0.75 if acc else (0.35 if ghost else 0.5), spread=0.005, gain=0.6 * gain, pan=0.35)
+            beat = i * 4 + k * 0.25 + (0.012 if k % 2 else 0)  # doubles croches à peine balancées
+            funk_stroke(m, beat, c, k % 2 == 0, GT_VOIC[i], gain)
 
 
 def a_rhodes(m, gain=1.0):
@@ -459,13 +483,13 @@ def ft_disco_a():
 
 
 @sound('ft_disco_la', 'Disco échantillonnée « Néon de minuit » (La mineur)', FT, FT_BPM, 2, 'La mineur',
-       src=['virt', 'ebass', 'archtop', 'rhodes', 'vsco', 'libre'])
+       src=['virt', 'ebass', 'gretsch', 'emily', 'rhodes', 'vsco', 'libre'])
 def _():
     return master(ft_disco_a(), -12)
 
 
 @sound('ft_disco_la_filtre', 'Disco filtrée « Néon de minuit » (La mineur)', FT, FT_BPM, 2, 'La mineur',
-       src=['virt', 'ebass', 'archtop', 'rhodes', 'vsco', 'libre'])
+       src=['virt', 'ebass', 'gretsch', 'emily', 'rhodes', 'vsco', 'libre'])
 def _():
     a = sampled(disque_a(('drums', 'bass', 'strings', 'brass', 'guitar', 'rhodes')))
     a = reso_lowpass(a, 650, 3.2) * 1.6
@@ -490,11 +514,15 @@ def _():
     return master(a, -14)
 
 
-@sound('ft_guitare_la', 'Guitare funk grattée (La mineur)', FT, FT_BPM, 2, 'La mineur', src=['archtop'])
+@sound('ft_guitare_la', 'Guitare funk grattée (La mineur)', FT, FT_BPM, 2, 'La mineur', src=['gretsch', 'emily'])
 def _():
-    a = stem(FT_BPM, 2, a_guitar, 0.08)
-    a = peak_eq(sos_filter(a, 'highpass', 180), 2500, 3, 0.8)
-    a = comp(sampled(a, crackle=False), -20, 4, 0.003, 0.08)
+    a = stem(FT_BPM, 2, a_guitar, 0.06)
+    # petit ampli propre : passe-haut, compression, un peu de grain, présence, haut du spectre adouci
+    a = sos_filter(a, 'highpass', 140)
+    a = comp(a, -22, 3.5, 0.004, 0.09)
+    a = tape(a * 1.3, 1.7)
+    a = peak_eq(peak_eq(a, 2800, 3, 0.9), 400, -2, 1.0)
+    a = sos_filter(a, 'lowpass', 9500)
     return master(a, -15)
 
 
