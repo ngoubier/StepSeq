@@ -541,6 +541,14 @@ button { cursor: pointer; }
 .ph-micbtn { align-self: center; width: 88px; height: 88px; border-radius: 50%; border: 0; background: var(--c-red); color: var(--c-text); font-size: 34px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--c-red) 22%, transparent); }
 .ph-micbtn.on { background: var(--c-panel-2); color: var(--c-red); border: 3px solid var(--c-red); }
 .ph-micst { text-align: center; min-height: 1.4em; color: var(--c-text-2); font-size: var(--fs-md); }
+.ph-mictake { display: flex; align-items: center; gap: 10px; background: var(--c-panel-2); border-radius: 12px; padding: 8px 10px; border: 2px solid transparent; }
+.ph-mictake.go { border-color: var(--c-amber); }
+.ph-micpl { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--c-amber); color: var(--c-bg-deep); font-size: var(--fs-xl); font-weight: 700; }
+.ph-micwave { flex: 1; height: 46px; position: relative; min-width: 0; }
+.ph-micwave canvas { width: 100%; height: 100%; display: block; }
+.ph-michead { display: none; position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-text); }
+.ph-micloop { flex: none; border: 0; border-radius: 10px; padding: 6px 8px; background: var(--c-bg); color: var(--c-faint); font-size: var(--fs-lg); filter: grayscale(1); }
+.ph-micloop.on { color: var(--c-amber); background: var(--c-panel-3); filter: none; }
 
 /* Exporter ▸ Fichier StepSeq : joindre les sons de Mes sons */
 .ph-sndjoin { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-panel); font-size: var(--fs-sm); }

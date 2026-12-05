@@ -2117,7 +2117,7 @@
    * Libre : jusqu'à ■. En mesures : une mesure de décompte au clic, puis 1, 2 ou 4 mesures au tempo de la chanson,
    * coupées au temps près ; le son garde ses mesures et son tempo (la boucle tombe juste). */
   const MIC_BARS = [[0, 'Libre'], [1, '1 mes.'], [2, '2 mes.'], [4, '4 mes.']];
-  const mic = { bars: 2, h: null, phase: 'idle', res: null, timer: null, msg: '' };
+  const mic = { bars: 2, h: null, phase: 'idle', res: null, timer: null, msg: '', loop: true, raf: 0 };
   function micSheet() {
     stopSndPreview();
     closeSheet();
@@ -2137,12 +2137,71 @@
     const busy = mic.phase === 'count' || mic.phase === 'rec' || mic.phase === 'save';
     const chips = MIC_BARS.map(([n, l]) => `<button class="ph-chip${mic.bars === n ? ' on' : ''}" data-act="micbars" data-n="${n}"${busy ? ' disabled' : ''}>${l}</button>`).join('');
     const big = mic.phase === 'idle' || mic.phase === 'done' ? '●' : mic.phase === 'save' ? '…' : '■';
+    const on = !!mic.raf;
+    const take = mic.phase === 'done' && mic.res
+      ? `<div class="ph-mictake${on ? ' go' : ''}"><button class="ph-micpl" data-act="micplay" aria-label="${on ? 'Arrêter l’écoute' : 'Écouter la prise'}">${on ? '■' : '▶'}</button><div class="ph-micwave"><canvas></canvas><span class="ph-michead"></span></div><button class="ph-micloop${mic.loop ? ' on' : ''}" data-act="micloop" aria-pressed="${mic.loop}" aria-label="En boucle">🔁</button></div>`
+      : '';
     el.innerHTML = `<div class="ph-sheet ph-micsheet" role="dialog" aria-label="Enregistrer au micro"><div class="ph-sndhd"><h3>Enregistrer au micro</h3><span class="ph-micq"></span><button class="ph-sndx" data-act="micclose" aria-label="Fermer">✕</button></div>
       <div class="ph-chips">${chips}</div>
       <button class="ph-micbtn${busy ? ' on' : ''}" data-act="micgo" aria-label="${busy ? 'Arrêter' : 'Enregistrer'}"${mic.phase === 'save' ? ' disabled' : ''}>${big}</button>
       <div class="ph-micst" id="phMicSt">${esc(mic.msg)}</div>
-      <div class="ph-row"><button class="ph-more" data-act="micagain"${mic.phase === 'done' ? '' : ' disabled'}>Recommencer</button><button class="ph-next" data-act="micok"${mic.phase === 'done' ? '' : ' disabled'}>Garder</button></div></div>`;
-    el.querySelector('.ph-micq').appendChild(SS.helpTip('En mesures : une mesure de clic pour se préparer, puis le téléphone enregistre le nombre de mesures choisi au tempo de la chanson, et coupe juste. Libre : jusqu’à ce qu’on touche ■. « Garder » le range dans Mes sons et le donne au Sampler. Le son reste dans ce navigateur : pour l’envoyer avec la chanson, coche « Joindre mes sons » en exportant.', 'Micro'));
+      ${take}<div class="ph-row"><button class="ph-more" data-act="micagain"${mic.phase === 'done' ? '' : ' disabled'}>Recommencer</button><button class="ph-next" data-act="micok"${mic.phase === 'done' ? '' : ' disabled'}>Garder</button></div></div>`;
+    el.querySelector('.ph-micq').appendChild(SS.helpTip('En mesures : une mesure de clic pour se préparer, puis le téléphone enregistre le nombre de mesures choisi au tempo de la chanson, et coupe juste. Libre : jusqu’à ce qu’on touche ■. ▶ réécoute la prise avant de la garder (🔁 : en boucle, pour entendre si elle tombe juste). « Garder » le range dans Mes sons et le donne au Sampler. Le son reste dans ce navigateur : pour l’envoyer avec la chanson, coche « Joindre mes sons » en exportant.', 'Micro'));
+    if (take) micWave(el.querySelector('.ph-micwave'));
+  }
+  /** Forme d'onde de la prise, avec un trait fin à chaque mesure. */
+  async function micWave(box) {
+    const res = mic.res;
+    const ctx = SS.audio.ensureCtx();
+    if (!(await SS.sampler.loadRaw(ctx, res.src)) || mic.res !== res || !box.isConnected) return;
+    const cv = box.querySelector('canvas');
+    const w = box.clientWidth, h = box.clientHeight, dpr = window.devicePixelRatio || 1;
+    cv.width = Math.max(1, Math.round(w * dpr));
+    cv.height = Math.max(1, Math.round(h * dpr));
+    const n = Math.max(16, Math.floor(w / 3));
+    const pk = SS.sampler.peaks(ctx, { src: res.src }, n);
+    if (!pk) return;
+    const g = cv.getContext('2d');
+    const css = getComputedStyle(box);
+    g.scale(dpr, dpr);
+    g.fillStyle = css.getPropertyValue('--c-line').trim() || 'gray';
+    for (let b = 1; b < (mic.resBars || 0); b++) g.fillRect(Math.round((b * w) / mic.resBars), 0, 1, h);
+    g.fillStyle = css.getPropertyValue('--c-text-2').trim() || 'silver';
+    const top = Math.max(1e-3, ...pk);
+    pk.forEach((v, i) => {
+      const y = Math.max(1, (v / top) * (h - 4));
+      g.fillRect((i * w) / n, (h - y) / 2, Math.max(1, w / n - 1), y);
+    });
+  }
+  /** ▶ / ■ de la prise : en boucle si 🔁, le curseur suit. */
+  async function micListen() {
+    if (mic.raf) return micListenStop();
+    const res = mic.res;
+    if (!res) return;
+    stopSndPreview();
+    const me = {};
+    mic.play = me;
+    mic.raf = -1; // en cours (le son se charge)
+    micRender();
+    const ok = await SS.sampler.listen(res.src, { loop: mic.loop, onEnd: () => mic.play === me && micListenStop() });
+    if (mic.play !== me) return void (ok && SS.sampler.stopListen());
+    if (!ok) return micListenStop();
+    const tick = () => {
+      const at = SS.sampler.listenAt();
+      const hd = document.querySelector('.ph-michead');
+      if (at == null || mic.play !== me) return;
+      if (hd) (hd.style.left = `${at * 100}%`), (hd.style.display = 'block');
+      mic.raf = requestAnimationFrame(tick);
+    };
+    mic.raf = requestAnimationFrame(tick);
+  }
+  function micListenStop() {
+    const was = mic.raf;
+    if (was > 0) cancelAnimationFrame(was);
+    mic.raf = 0;
+    mic.play = null;
+    SS.sampler.stopListen();
+    if (was) micRender();
   }
   const micSay = (txt) => {
     mic.msg = txt;
@@ -2162,6 +2221,7 @@
     o.onended = () => g.disconnect();
   }
   async function micGo() {
+    micListenStop();
     if (mic.phase === 'count' || mic.phase === 'rec') return micStop();
     if (mic.res) SS.sampler.forget(mic.res.src.key); // une prise pas gardée s'en va
     mic.res = null;
@@ -2223,8 +2283,10 @@
       const late = (ctx.outputLatency || ctx.baseLatency || 0) + 0.02;
       mic.res = await h.stop(n ? { from: mic.down + late, secs: mic.secs, bars: n, bpm: S.recipe.tempo } : {});
       mic.phase = 'done';
+      mic.resBars = n;
+      mic.loop = n > 0; // en mesures : en boucle d'office
+      mic.msg = `Pris : ${n ? `${n} mesure${n > 1 ? 's' : ''}` : `${mic.res.dur.toFixed(1).replace('.', ',')} s`}`;
       micRender();
-      micSay(`Pris : ${n ? `${n} mesure${n > 1 ? 's' : ''}` : `${mic.res.dur.toFixed(1).replace('.', ',')} s`}. Écoutez-le en le gardant, ou recommencez.`);
     } catch (e) {
       console.warn('micro', e);
       mic.phase = 'idle';
@@ -2233,6 +2295,7 @@
     }
   }
   function micClose(keep = false) {
+    micListenStop();
     clearInterval(mic.timer);
     if (mic.h) mic.h.cancel();
     mic.h = null;
@@ -3638,6 +3701,12 @@
     }
     if (act === 'micgo') return void micGo();
     if (act === 'micagain') return void micGo();
+    if (act === 'micplay') return void micListen();
+    if (act === 'micloop') {
+      mic.loop = !mic.loop;
+      if (mic.raf) return micListenStop(), void micListen(); // reprend avec le nouveau réglage
+      return micRender();
+    }
     if (act === 'micok') return micKeep();
     if (act === 'micclose') return micClose();
     if (act === 'clear' || act === 'reset') {
