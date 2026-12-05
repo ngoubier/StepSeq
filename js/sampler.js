@@ -23,7 +23,7 @@
  * durée ; les octets restent dans IndexedDB).
  *
  * Fonctions pures testées sous Node (tests/sampler.test.js) : settings, clean, guessBars, beatsOfMeter, srcBpm,
- * loopSteps, slicePlan, library, findSound.
+ * loopSteps, slicePlan, library, findSound, silenceBounds, trimFit, trimBeats (Rogner).
  */
 window.SS = window.SS || {};
 SS.isSampler = (t) => !!t && t.type === 'instrument' && t.family === 'sampler';
@@ -1121,19 +1121,23 @@ SS.sampler = (() => {
   /* ---------- écoute dans « Mes sons » (hors lecture, droit à la sortie) ---------- */
   let audition = null;
   /** Écoute brute d'un son ; loop : en boucle jusqu'à stopListen(). */
-  async function listen(src, { onEnd, loop = false } = {}) {
+  async function listen(src, { onEnd, loop = false, from = 0, to = null } = {}) {
     stopListen();
     const ctx = SS.audio.ensureCtx();
     const buf = await loadRaw(ctx, src);
     if (!buf) return false;
+    // from..to (s) : seulement ce morceau (Rogner)
+    const a = clamp(from || 0, 0, buf.duration), b = to == null ? buf.duration : clamp(to, a + 0.001, buf.duration);
     const s = ctx.createBufferSource();
     s.buffer = buf;
     s.loop = !!loop;
+    if (loop) (s.loopStart = a), (s.loopEnd = b);
     const g = ctx.createGain();
     g.gain.value = 0.8;
     s.connect(g).connect(ctx.destination);
-    s.start();
-    const me = { s, g, ctx, t0: ctx.currentTime, dur: buf.duration, loop: !!loop };
+    if (loop) s.start(0, a);
+    else s.start(0, a, b - a);
+    const me = { s, g, ctx, t0: ctx.currentTime, dur: buf.duration, loop: !!loop, a, len: b - a };
     audition = me;
     s.onended = () => {
       g.disconnect();
@@ -1145,9 +1149,9 @@ SS.sampler = (() => {
   /** Où en est l'écoute : 0..1 dans le son (la boucle repart à 0), ou null si rien ne joue. */
   function listenAt() {
     const a = audition;
-    if (!a || !(a.dur > 0)) return null;
+    if (!a || !(a.dur > 0) || !(a.len > 0)) return null;
     const t = a.ctx.currentTime - a.t0;
-    return a.loop ? (t % a.dur) / a.dur : Math.min(1, t / a.dur);
+    return (a.a + (a.loop ? t % a.len : Math.min(a.len, t))) / a.dur;
   }
   function stopListen() {
     if (!audition) return;
@@ -1245,6 +1249,75 @@ SS.sampler = (() => {
     }
     return importFile(wavFile(L, R, sr, name.replace(/\.[a-z0-9]{2,5}$/i, '')), extra);
   }
+  /* ---------- Rogner : garder un morceau d'un son (début, fin) ---------- */
+  /**
+   * Bords du son sans les blancs (pure) : { a, b } (s), du premier au dernier échantillon au-dessus de frac × le pic
+   * (5 ms de marge avant, 20 ms après). data : échantillons (mono), sr : fréquence.
+   */
+  function silenceBounds(data, sr, frac = 0.06) {
+    let pk = 0;
+    for (let i = 0; i < data.length; i++) pk = Math.max(pk, Math.abs(data[i]));
+    const dur = data.length / sr;
+    if (!(pk > 0)) return { a: 0, b: dur };
+    const th = pk * frac;
+    let a = 0, b = data.length - 1;
+    while (a < b && Math.abs(data[a]) < th) a++;
+    while (b > a && Math.abs(data[b]) < th) b--;
+    return { a: Math.max(0, a / sr - 0.005), b: Math.min(dur, (b + 1) / sr + 0.02) };
+  }
+  const TRIM_MIN = 0.02; // morceau gardé le plus court (s)
+  /**
+   * Poignées du rognage (pure) : { a, b } bornés au son, a avant b. moved : 'a' ou 'b' (la poignée qu'on bouge) ;
+   * mag : 'off', 'att' (le début se cale sur l'attaque proche, à 120 ms près ; onsets : débuts des coups, s) ou 'tps'
+   * (la durée tombe sur un nombre entier de temps de beat secondes, au moins un).
+   */
+  function trimFit({ a, b }, { dur, moved = 'b', mag = 'off', onsets = [], beat = 0.5 } = {}) {
+    a = clamp(a, 0, dur);
+    b = clamp(b, 0, dur);
+    if (mag === 'att' && moved === 'a') {
+      let best = a, bd = 0.12;
+      onsets.forEach((t) => Math.abs(t - a) < bd && ((bd = Math.abs(t - a)), (best = t)));
+      a = best;
+    }
+    if (moved === 'a') a = Math.min(a, b - TRIM_MIN);
+    else b = Math.max(b, a + TRIM_MIN);
+    a = Math.max(0, a);
+    b = Math.min(dur, b);
+    if (mag === 'tps' && beat > 0 && dur >= beat) {
+      if (a > dur - beat) a = dur - beat; // la place d'un temps au moins
+      const n = Math.max(1, Math.min(Math.round((b - a) / beat), Math.floor((dur - a) / beat + 1e-6)));
+      b = a + n * beat;
+    }
+    return { a: Math.round(a * 10000) / 10000, b: Math.round(b * 10000) / 10000 };
+  }
+  /** Nombre de temps du morceau a..b s'il tombe juste (à 20 ms près), sinon 0 (pure). */
+  function trimBeats(a, b, beat) {
+    if (!(beat > 0)) return 0;
+    const n = Math.round((b - a) / beat);
+    return n >= 1 && Math.abs(b - a - n * beat) < 0.02 ? n : 0;
+  }
+  /**
+   * Rogner : le morceau from..to (s) d'un son devient un nouveau son de « Mes sons » (petits fondus aux deux bouts ;
+   * l'original reste). o : { name, bars, bpm } (une boucle tombée juste), coup (un coup, pas une boucle). -> { src, dur }.
+   */
+  async function trimSound(src, from, to, o = {}) {
+    const ctx = SS.audio.ensureCtx();
+    const buf = await loadRaw(ctx, src);
+    if (!buf) return null;
+    const sr = buf.sampleRate;
+    const a = clamp(Math.round(from * sr), 0, buf.length - 1);
+    const b = clamp(Math.round(to * sr), a + 1, buf.length);
+    const L = buf.getChannelData(0).slice(a, b);
+    const R = (buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)).slice(a, b);
+    const n = L.length, f = Math.min(Math.floor(n / 4), Math.round(0.004 * sr));
+    for (let j = 0; j < f; j++) {
+      const g = j / f;
+      L[j] *= g, R[j] *= g, L[n - 1 - j] *= g, R[n - 1 - j] *= g;
+    }
+    const extra = Number.isInteger(o.bars) && o.bars > 0 && o.bpm > 0 ? { bars: o.bars, bpm: o.bpm } : o.coup ? { coup: true } : {};
+    const name = String(o.name || (findSound(src) || {}).nom || 'Son').replace(/ \(rogné\)$/, '');
+    return importFile(wavFile(L, R, sr, `${name} (rogné)`), extra);
+  }
   /**
    * Enregistrement au micro (ou à l'entrée de la carte son) : start() -> { stop(o) -> Promise<{ src, dur }>, cancel() }.
    * clock : horloge (s) relevée quand l'enregistrement démarre ; stop({ from, secs, bars, bpm }) garde seulement le
@@ -1321,5 +1394,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, TAP_MAX, TAP_SNAPS, snapTap, tapSlice, moveSlice, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, remember, loaded, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, listenAt, stopListen, isAudioFile, importFile, peaks, duration };
+  return { wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, TAP_MAX, TAP_SNAPS, snapTap, tapSlice, moveSlice, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, silenceBounds, trimFit, trimBeats, trimSound, TRIM_MIN, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, remember, loaded, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, listenAt, stopListen, isAudioFile, importFile, peaks, duration };
 })();
