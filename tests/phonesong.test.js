@@ -960,6 +960,35 @@ test('Sampler : Tranches, notes écrites, son absent gardé à la relecture', ()
   assert.deepEqual(ev.slice(0, 2).map((e) => [e.step, e.notes[0]]), [[0, 36], [4, 39]]);
 });
 
+test('Sampler : Tranches toujours en 16 pads, Instrument joué en notes', () => {
+  const r = P.fresh('pop');
+  P.addPlayer(r, 'sampler');
+  P.setSmpMode(r, 'tranches');
+  assert.equal(P.smpSlices(r), 16, '16 pads, même pour une boucle courte');
+  P.setPart(r, 'sampler', 'chorus', 'filtree');
+  P.setSmpMode(r, 'instrument');
+  assert.equal(P.smpMode(r), 'instrument');
+  assert.deepEqual(P.motifs('sampler', r), [], 'pas de jeux de boucle en Instrument');
+  assert.equal(P.partLabel(r, 'sampler', 'chorus').plays, false, 'sans notes écrites, il se tait');
+  assert.equal(P.smpSettings(r).mode, 'instrument');
+  assert.equal(P.smpSettings(r).pitch, undefined, 'la hauteur vient des notes');
+  P.setSmpRoot(r, 57);
+  P.setSmpJeu(r, 'entier');
+  P.setEdit(r, 'sampler', 'verse', { abs: [[0, 4, 60, 0.8], [0, 4, 64, 0.8], [8, 2, 67, 0.9]] });
+  assert.equal(P.editOf(r, 'sampler', 'verse').abs.length, 3, 'accords permis');
+  const c = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.deepEqual([c.mus.sampler.mode, c.mus.sampler.root, c.mus.sampler.jeu], ['instrument', 57, 'entier']);
+  const proj = P.build(c);
+  const t = proj.tracks.find((x) => x.family === 'sampler');
+  assert.deepEqual([t.sampler.mode, t.sampler.root, t.sampler.jeu], ['instrument', 57, 'entier']);
+  const ev = proj.scenes.find((sc) => sc.sec === 'verse').data[t.id].events;
+  assert.deepEqual(ev.slice(0, 2).map((e) => [e.step, e.notes]), [[0, [60, 64]], [8, [67]]]);
+  const ch = proj.scenes.find((sc) => sc.sec === 'chorus');
+  assert.ok(!ch.data[t.id] || !(ch.data[t.id].events || []).length, 'le refrain sans notes : silence');
+  P.setSmpMode(r, 'boucle');
+  assert.equal(P.editOf(r, 'sampler', 'verse'), null, 'les notes ne vont pas à la Boucle');
+});
+
 test('Sampler : découpe au doigt gardée, relue, oubliée avec un autre son', () => {
   const r = P.fresh('pop');
   P.addPlayer(r, 'sampler');

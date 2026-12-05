@@ -505,7 +505,12 @@ button { cursor: pointer; }
 .ph-midisheet .ph-btns2 { grid-template-columns: 1fr; }
 
 /* Sampler (js/phone.js) : Boucle | Tranches, tonalité, pads d'effets et de tranches, Pas par pad, micro, Rattraper */
-.ph-smpmode { margin-bottom: 2px; }
+.ph-smpmode { margin-bottom: 2px; grid-template-columns: repeat(3, 1fr); }
+.ph-smproot span:first-child { color: var(--c-text-2); }
+.ph-smpstep { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.ph-smpkey .ph-smpstep button { margin-left: 0; min-width: 34px; }
+.ph-smpkey .ph-smpstep b { min-width: 44px; text-align: center; color: var(--c-text); font-size: var(--fs-lg); }
+.ph-pads.ph-smppads .ph-pad.off, .ph-smpsel:disabled { opacity: 0.3; }
 .ph-smpcut { display: flex; align-items: center; gap: 10px; font-size: var(--fs-sm); color: var(--c-text-2); }
 .ph-smpcut button { border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-panel); color: var(--c-text); font-size: var(--fs-sm); padding: 6px 10px; }
 .ph-cutsheet { gap: 12px; }
