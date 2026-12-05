@@ -1491,6 +1491,20 @@ longue), molette de pitch (±1 ton) et de modulation (vibrato) entendues mais pa
 piste de batterie, toute touche frappe la piste. Débranché : bouton en pointillé « Aucun clavier MIDI », notes tenues
 arrêtées. Code : `js/live.js` (porte `noteOn(src, midi, vel)`), `js/midiin.js` (commun avec le téléphone).
 
+### Looper : une boucle couche par couche (`js/looper.js`, `js/looperpanel.js`)
+
+Menu principal ▸ **Looper…** ouvre une fenêtre façon pédale de boucle. Le gros bouton enchaîne : **● Enregistrer**
+(une mesure de décompte si **1-2-3-4** est allumé), on joue, la boucle se ferme seule au bout de la **Longueur**
+choisie (1, 2, 4 ou 8 mesures) ou, en **Libre**, au deuxième toucher (arrondie à 1, 2, 4, 8 ou 16 mesures) ; elle tourne,
+**＋ Ajouter** enregistre une couche par-dessus, un toucher de plus la garde. On joue sur 8 pads (souris, doigt, touches
+Q S D F G H J K) ou au clavier MIDI branché : **Batterie** (8 éléments d'un kit au choix), **Basse** et **Clavier** (la
+gamme de la scène, un son au choix parmi ceux du téléphone). **Clic** (métronome), **Calé** (notes sur la double croche),
+**Tempo** (propre à la scène). Chaque couche a son volume, **M** (couper) et **×** (retirer) ; **↶ Annuler** (Ctrl+Z)
+retire la dernière, **↷** la remet ; **Tout effacer** (deux touchers). Les couches sont des pistes ordinaires de la
+Grille, rangées dans une scène « Looper 1 » où les autres pistes se taisent (`scene.looper`) ; **→ Chanson** ajoute
+cette scène à l'arrangement. Rouvrir le Looper depuis cette scène reprend ses couches ; fermé sans couche, la scène
+disparaît. Outil Claude : `looper`.
+
 ### Console Live : jouer les réglages pendant la lecture
 
 Le bouton **Live** de la barre du haut (écran des pistes) ouvre un bandeau en bas de l'écran : une tranche par piste,
