@@ -729,8 +729,10 @@ Modèles : « La lumière revient », « La poursuite », « Les grands espaces 
 Le bouton **🎓 Tutoriel** de la carte de scène du film ouvre un coach à droite de l'assistant : chaque leçon donne une
 consigne courte, éclaire le contrôle à utiliser, fait écouter, puis vérifie le geste toute seule. Les leçons travaillent
 sur une scène d'exercice et n'écrivent rien dans la chanson. La progression est gardée dans le navigateur. Aujourd'hui
-6 leçons (L'intention, Repérer et synchroniser, Le tempo calé, Le motif, L'harmonie de film, Tension et énergie) ; les
-suivantes s'ajoutent dans `SS.tutorial.LESSONS`.
+9 leçons (L'intention, Repérer et synchroniser, Le tempo calé, Le motif, L'harmonie de film, Tension et énergie,
+Orchestrer, Mixer à l'image, Livrer) ; les écoutes jouent le piano, les cordes et le cor de l'orchestre VSCO. La leçon
+Livrer règle l'export (WAV 48 kHz / 24 bits, stems par famille). Le projet guidé et « Ta scène » s'ajouteront dans
+`SS.tutorial.LESSONS`.
 
 ### Échantillonneur : pistes Boucle (`js/sampler.js`, `js/samplerui.js`)
 

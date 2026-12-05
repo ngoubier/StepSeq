@@ -1,9 +1,10 @@
 /*
- * Mode tutoriel « Musique de film » (js/tutorial.js) : le coach, la scène d'exercice et les leçons 1 à 6.
+ * Mode tutoriel « Musique de film » (js/tutorial.js) : le coach, la scène d'exercice et les leçons 1 à 9.
  *   node tests/e2e/tutorial.js [dossier-captures]
  * 🎓 Tutoriel sur la carte de scène → parcours ; la scène d'exercice ; une question fausse puis juste ; les gestes dans
  * l'assistant (émotion, entrée, fin, repère à 42 s, synchro, tempo 80 ; thème, sixte, mode opposé ; pédale ;
- * repère à 26 s placé avant un autre, tension et énergie) réussissent les étapes ; progression gardée ; Échap.
+ * repère à 26 s placé avant un autre, tension et énergie ; couleur Intime, Dialogue, Mono et Faible volume) réussissent
+ * les étapes ; rôles par pupitre, cases de livraison, réglage de l'export ; progression gardée ; Échap.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -49,7 +50,7 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
 
   await page.click('#bfmTuto');
   ok(await page.isVisible('#tutCoach'), 'le coach s’ouvre à droite de l’assistant');
-  ok((await page.locator('#tutCoach .tut-les').count()) === 6, 'parcours : six leçons');
+  ok((await page.locator('#tutCoach .tut-les').count()) === 9, 'parcours : neuf leçons');
   await shot(page, 'tuto-parcours.png');
   await page.click('#tutCoach .tut-go');
   ok(await page.isVisible('#tutCoach .tut-open-ex'), 'la scène d’exercice est proposée avant la première leçon');
@@ -194,9 +195,79 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
   await page.click('#tutCoach .tut-quiz .chip >> nth=2');
   await shot(page, 'tuto-lecon6.png');
   await next();
-  ok((await page.locator('#tutCoach .tut-les.done').count()) === 6, 'les six leçons sont cochées');
+
+  // Leçon 7 : trois perspectives (cordes et cor VSCO), un rôle par pupitre, la couleur Intime, les cuivres réservés
+  ok(/Orchestrer/.test(await page.textContent('#tutCoach .tut-title')), 'leçon 7 enchaînée');
+  for (const k of [0, 1, 2]) {
+    await page.click(`#tutCoach .tut-play >> nth=${k}`);
+    await page.waitForTimeout(400);
+  }
+  await page.click('#tutCoach .tut-play >> nth=2');
+  await next();
+  const roles = { 'Thème': 'Violons', 'Basse': 'Altos', 'Voix intérieures': 'Violoncelles', 'Soutien': 'Cor' };
+  for (const [r, v] of Object.entries(roles)) await page.selectOption(`#tutCoach .tut-roles select[aria-label="${r}"]`, v);
+  await page.waitForTimeout(300);
+  ok(/grave/.test(await fb()), 'basse aux altos : corrigée');
+  await page.selectOption('#tutCoach .tut-roles select[aria-label="Basse"]', 'Violoncelles');
+  await page.selectOption('#tutCoach .tut-roles select[aria-label="Voix intérieures"]', 'Altos');
+  await page.waitForTimeout(300);
+  ok(await fbOk(), 'un rôle par pupitre');
+  await next();
+  ok(await page.$eval('#bfmEns [data-ens="intime"]', (e) => e.classList.contains('tut-spot')), 'projecteur sur la couleur Intime');
+  await page.click('#bfmEns [data-ens="intime"]');
+  await page.waitForTimeout(800);
+  ok((await film()).orchestre === 'intime' && (await fbOk()), 'orchestre Intime');
+  await next();
+  await page.click('#tutCoach .tut-quiz .chip >> nth=1');
+  await shot(page, 'tuto-lecon7.png');
+  await next();
+
+  // Leçon 8 : la réplique, la case Dialogue, les écoutes de contrôle, le vide avant l'impact
+  ok(/Mixer/.test(await page.textContent('#tutCoach .tut-title')), 'leçon 8 enchaînée');
+  await page.click('#tutCoach .tut-quiz .chip >> nth=0');
+  ok(/attente/.test(await fb()), 'baisser tout : expliqué');
+  await page.click('#tutCoach .tut-quiz .chip >> nth=1');
+  await next();
+  await page.check('.bfm-cues tbody tr:nth-child(2) .bfm-dlg');
+  await page.waitForTimeout(800);
+  ok((await film()).reperes[1].dialogue && (await fbOk()), 'Dialogue sur la réplique');
+  await next();
+  await page.click('.bfm-mon [data-mon="mono"]');
+  await page.click('.bfm-mon [data-mon="low"]');
+  await page.waitForTimeout(800);
+  ok(/Coupe/.test(await fb()), 'écoutes de contrôle : il faut les couper ensuite');
+  await page.click('.bfm-mon [data-mon="mono"]');
+  await page.click('.bfm-mon [data-mon="low"]');
+  await page.waitForTimeout(800);
+  ok(await fbOk(), 'Mono et Faible volume essayés puis coupés');
+  await next();
+  await page.click('#tutCoach .tut-quiz .chip >> nth=1');
+  await shot(page, 'tuto-lecon8.png');
+  await next();
+
+  // Leçon 9 : les cases de la livraison, la vérification, l'export réglé
+  ok(/Livrer/.test(await page.textContent('#tutCoach .tut-title')), 'leçon 9 enchaînée');
+  for (const k of [0, 1, 2]) await page.click(`#tutCoach .tut-multi .chip >> nth=${k}`);
+  await page.click('#tutCoach .tut-check');
+  await page.waitForTimeout(200);
+  ok(/doubleraient/.test(await fb()), 'réverbe dans chaque stem : refusée');
+  await page.click('#tutCoach .tut-multi .chip >> nth=2');
+  await page.click('#tutCoach .tut-multi .chip >> nth=3');
+  await page.click('#tutCoach .tut-check');
+  await page.waitForTimeout(200);
+  ok(await fbOk(), 'livraison juste');
+  await next();
+  await page.click('#tutCoach .tut-quiz .chip >> nth=1');
+  await next();
+  await page.click('#tutCoach .tut-act');
+  await page.waitForTimeout(300);
+  const ex = await page.evaluate(() => SS.audioExport.prefs());
+  ok(ex.stems === 'family' && ex.sampleRate === 48000 && ex.bits === 24 && (await fbOk()), 'export réglé : stems par famille, 48 kHz, 24 bits');
+  await shot(page, 'tuto-lecon9.png');
+  await next();
+  ok((await page.locator('#tutCoach .tut-les.done').count()) === 9, 'les neuf leçons sont cochées');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('stepseq.tutorial.film')).done);
-  ok(saved.intent && saved.spot && saved.tempo && saved.motif && saved.harm && saved.curves, 'progression gardée dans le navigateur');
+  ok(['intent', 'spot', 'tempo', 'motif', 'harm', 'curves', 'orch', 'mix', 'deliv'].every((k) => saved[k]), 'progression gardée dans le navigateur');
 
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
