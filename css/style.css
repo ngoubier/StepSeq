@@ -5868,9 +5868,10 @@ body.wizard-mode #bandDialog.band-dialog.tut-on { flex-direction: row; }
 
 /* ---------- Nouvelle chanson : lecture (Chanson | Scène, têtes de lecture) ---------- */
 #bandDialog .bh-playmode { display: flex; flex-wrap: nowrap; flex: none; margin-top: 4px; }
-#bandDialog .bh-playmode button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; }
+#bandDialog .bh-playmode button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 5px; min-width: 0; }
 .bh-playmode button i { display: inline-flex; }
 .bh-playmode button svg { width: 13px; height: 13px; }
+#bandDialog .bh-playmode button[data-v="live"] { flex: none; }
 #bandDialog .bh-scene { position: relative; overflow: hidden; }
 .bh-scene.playing::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--pp, 0) * 100%); background: var(--accent-2); pointer-events: none; }
 .bh-scene.looping .bh-sname small::after { content: " · ↻"; color: var(--accent-2); }
@@ -6827,7 +6828,7 @@ dialog.gd-open { width: min(560px, calc(100vw - 32px)); height: min(560px, calc(
 
 /* ---------- Scènes en direct, mode Direct (js/scenelivepanel.js) ---------- */
 .sl-dock { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px 12px; background: var(--c-surface-1); border-top: 1px solid var(--c-line); }
-.sl-dock[hidden], body.wizard-mode #sceneLiveDock { display: none; }
+.sl-dock[hidden], body.wizard-mode #sceneLiveDock:not(.sl-wiz), body:not(.wizard-mode) #sceneLiveDock.sl-wiz { display: none; }
 .sl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sl-title { font-size: var(--fs-lg); }
 .sl-lbl { font-size: var(--fs-xs); color: var(--c-muted); }

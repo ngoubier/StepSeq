@@ -279,7 +279,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/ui.js` | `SS.ui` | la Grille : pistes, grille de pas, piano roll, fenêtre « Nouvelle piste », toasts |
 | `js/song.js` | `SS.song` | scènes et arrangement dans la Grille (frise, fenêtre Arrangement) |
 | `js/scenelive.js` | `SS.sceneLive` | pur : lancer les scènes en direct (départs au temps, à la mesure…, arrêt, ordre joué → arrangement) |
-| `js/scenelivepanel.js` | `SS.sceneLivePanel` | mode Direct de la Grille (bouton Direct de la frise) : gros boutons de scène, touches 1 à 9, MIDI, « Garder comme arrangement » |
+| `js/scenelivepanel.js` | `SS.sceneLivePanel` | mode Direct de la Grille (bouton Direct de la frise) et de l'Assistant (même bandeau, hôte donné par `js/band.js`) : gros boutons de scène, touches 1 à 9, MIDI, « Garder comme arrangement » |
 | `js/sceneloops.js` | `SS.sceneLoops` | mode Direct sur écoutes pré-calculées : chaque scène rendue en boucle, enchaînée pile au départ suivant (téléphone) |
 | `js/scenesheet.js` | `SS.sceneSheet` | fiche Scène (tiroir droit) |
 | `js/help.js` | `SS.helpTip`, `SS.setHelp`… | bulles d'aide « ? » |

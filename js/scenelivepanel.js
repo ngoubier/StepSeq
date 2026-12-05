@@ -6,8 +6,9 @@
  * « Garder comme arrangement » (une étape Ctrl+Z). Le moteur (js/audio.js, opts.live) demande à chaque pas s'il faut
  * changer de scène.
  *
- * Expose SS.sceneLivePanel : { init, on, toggle, engineOpts, launch, stop, keep, clear, state }.
- * Utilisé par js/main.js (lecture), js/song.js (bouton Direct) et js/claude-tools.js (outil scenesDirect).
+ * Expose SS.sceneLivePanel : { init, on, toggle(on, hôte), engineOpts, launch, stop, keep, clear, state, inWizard }.
+ * Utilisé par js/main.js (lecture), js/song.js (bouton Direct), js/band.js (Direct de l'Assistant, avec son hôte) et
+ * js/claude-tools.js (outil scenesDirect).
  */
 window.SS = window.SS || {};
 
@@ -15,6 +16,8 @@ SS.sceneLivePanel = (() => {
   const L = () => SS.sceneLive;
   const QKEY = 'stepseq.direct.quant';
   let app = null;
+  let host = null; // { project, play, stop, loadScene, keep(blocks), onVisible? } : la Grille, ou l'Assistant (toggle(true, hôte))
+  let grid = null;
   let dock, padsEl, orderEl, quantSel, keepBtn, beatsEl;
   let isOn = false;
   let st = null;
@@ -33,11 +36,21 @@ SS.sceneLivePanel = (() => {
     children.flat().forEach((c) => c != null && el.append(c));
     return el;
   };
-  const p = () => app.project();
+  const p = () => host.project();
   const colorOf = (sc) => SS.wizPlayBar.colorOf(String(sc.sec || sc.name || '').replace(/\s*\d+$/, ''));
   const sceneOf = (id) => p().scenes.find((s) => s.id === id);
   const playing = () => SS.audio.isPlaying();
 
+  /** Départ choisi (retenu d'une fois sur l'autre). */
+  function setQuant(q) {
+    state().quant = q;
+    if (quantSel) quantSel.value = q;
+    try {
+      localStorage.setItem(QKEY, q);
+    } catch (e) {
+      /* ignore */
+    }
+  }
   function readQuant() {
     try {
       return localStorage.getItem(QKEY) || '1';
@@ -64,14 +77,15 @@ SS.sceneLivePanel = (() => {
         if (act && act.scene != null && !sceneOf(act.scene)) return null; // scène supprimée entre-temps
         return act;
       },
-      onScene: (id) => app.loadScene(id),
+      onScene: (id) => host.loadScene(id),
       onVisible: (id) => {
         if (id != null) shownScene = id;
+        if (id != null && host.onVisible) host.onVisible(id);
         render();
       },
       onEnd: () => {
         shownScene = null;
-        app.stop();
+        host.stop();
         render();
       },
     };
@@ -81,7 +95,7 @@ SS.sceneLivePanel = (() => {
   function launch(id) {
     if (!sceneOf(id)) return false;
     L().launch(state(), id);
-    if (!playing()) app.play();
+    if (!playing()) host.play();
     render();
     return true;
   }
@@ -95,15 +109,9 @@ SS.sceneLivePanel = (() => {
   function keep() {
     const s = state();
     const blocks = L().toSong(s.log).filter((b) => sceneOf(b.scene));
-    if (!blocks.length) return false;
-    SS.commitScene(p());
-    p().song = blocks;
-    app.state.songStart = 0;
-    app.changed();
+    if (!blocks.length || !host.keep(blocks)) return false;
     s.log = s.cur != null ? [{ scene: s.cur }] : []; // le passage en cours continue d'être noté
-    SS.song.render();
     render();
-    SS.ui.toast('L’ordre joué est maintenant l’arrangement (Ctrl+Z pour revenir)', 2400);
     return true;
   }
   function clear() {
@@ -168,20 +176,24 @@ SS.sceneLivePanel = (() => {
   }
 
   /* ---------- ouverture ---------- */
-  function toggle(want = !isOn) {
+  function toggle(want = !isOn, other = null) {
+    if (want && isOn && (other || grid) !== host) toggle(false); // la Grille passe la main à l'Assistant (ou l'inverse)
     if (want === isOn) return;
     const wasPlaying = playing() || SS.audio.isPaused();
-    if (wasPlaying) app.stop();
+    if (wasPlaying) host.stop();
     isOn = want;
+    host = want && other ? other : grid;
     dock.hidden = !want;
+    dock.classList.toggle('sl-wiz', host !== grid);
     document.body.classList.toggle('scene-live', want);
     if (want) {
       st = null;
+      quantSel.value = state().quant;
       renderBeats();
       render();
       midiOn();
     } else midiOff();
-    SS.song.render();
+    if (host === grid) SS.song.render();
   }
 
   function midiOn() {
@@ -213,19 +225,29 @@ SS.sceneLivePanel = (() => {
 
   function init(a) {
     app = a;
+    // hôte par défaut : la Grille (l'ordre gardé devient project.song, une étape Ctrl+Z)
+    host = grid = {
+      project: () => app.project(),
+      play: () => app.play(),
+      stop: () => app.stop(),
+      loadScene: (id) => app.loadScene(id),
+      keep: (blocks) => {
+        const pr = app.project();
+        SS.commitScene(pr);
+        pr.song = blocks;
+        app.state.songStart = 0;
+        app.changed();
+        SS.song.render();
+        SS.ui.toast('L’ordre joué est maintenant l’arrangement (Ctrl+Z pour revenir)', 2400);
+        return true;
+      },
+    };
     dock = document.getElementById('sceneLiveDock');
     if (!dock) return;
     quantSel = h('select', { class: 'sl-quant', 'aria-label': 'Départ' },
       L().QUANTS.map(([v, label]) => h('option', { value: v }, label)));
     quantSel.value = readQuant();
-    quantSel.addEventListener('change', () => {
-      state().quant = quantSel.value;
-      try {
-        localStorage.setItem(QKEY, quantSel.value);
-      } catch (e) {
-        /* ignore */
-      }
-    });
+    quantSel.addEventListener('change', () => setQuant(quantSel.value));
     beatsEl = h('span', { class: 'sl-beats', 'aria-hidden': 'true' });
     padsEl = h('div', { class: 'sl-pads' });
     padsEl.addEventListener('pointerdown', (e) => {
@@ -250,5 +272,5 @@ SS.sceneLivePanel = (() => {
     document.addEventListener('keydown', onKey, true);
   }
 
-  return { init, on: () => isOn, toggle, engineOpts, launch, stop, keep, clear, setStep, render, state: () => state() };
+  return { init, setQuant, on: () => isOn, inWizard: () => isOn && host !== grid, toggle, engineOpts, launch, stop, keep, clear, setStep, render, state: () => state() };
 })();
