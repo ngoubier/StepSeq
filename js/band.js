@@ -475,6 +475,16 @@ SS.band = (() => {
         g.stroke();
       }
     },
+    vide(g, w, h) {
+      // un cadre en pointillé, rien dedans : la Grille sans aucune piste
+      g.setLineDash([7, 6]);
+      g.strokeStyle = '#8fa3c0';
+      g.globalAlpha = 0.55;
+      g.lineWidth = 2;
+      g.strokeRect(w / 2 - 70, h / 2 - 42, 140, 84);
+      g.setLineDash([]);
+      g.globalAlpha = 1;
+    },
     zero(g, w, h) {
       // une grille de pas encore vide, et un « + » au centre : tout reste à écrire
       const cols = 16;
@@ -648,7 +658,7 @@ SS.band = (() => {
   };
   const ART_BG = {
     synthwave: ['#1b0b2e', '#3a0d4a'], edm: ['#06121f', '#0a2a4a'], ambient: ['#0d1a1a', '#173a3a'], techno: ['#0b0c0f', '#232830'],
-    zero: ['#101216', '#1a1e26'], pop: ['#1c0d0d', '#3a1717'], funk: ['#1d1406', '#3a2a08'], hiphop: ['#0f140a', '#232f16'], dnb: ['#170812', '#2e0f24'], latin: ['#1f1006', '#3d2010'], soul: ['#170f0a', '#33221a'],
+    zero: ['#101216', '#1a1e26'], vide: ['#101216', '#16181d'], pop: ['#1c0d0d', '#3a1717'], funk: ['#1d1406', '#3a2a08'], hiphop: ['#0f140a', '#232f16'], dnb: ['#170812', '#2e0f24'], latin: ['#1f1006', '#3d2010'], soul: ['#170f0a', '#33221a'],
   };
   ART_BG.film = ['#0b0b10', '#1f1a12'];
   ART_BG.cliches = ['#1a0b0e', '#3a1219'];
@@ -725,8 +735,9 @@ SS.band = (() => {
     // puis la tuile 🎬 « Musique de film », qui n'existe qu'en « Créer » (une reprise part d'une grille, pas d'une image)
     const styles = [...B().STYLES.filter((s) => s.blank), ...(cover() ? [] : B().STYLES.filter((s) => s.film)), ...B().STYLES.filter((s) => !s.blank && !s.film)];
     box.replaceChildren(
-      ...styles.map((s) => {
-        if (s.blank) return blankCard(s);
+      ...styles.flatMap((s) => {
+        // « Chanson vide » à côté de « Créer de zéro » : seulement sur une chanson neuve (menu Nouvelle chanson)
+        if (s.blank) return S.wiz && S.wiz.fresh ? [blankCard(s), emptyCard()] : [blankCard(s)];
         if (s.film) return filmCard(s);
         const [lo, hi] = styleTempo(s);
         const on = s.id === S.styleId && !tplStyle();
@@ -786,6 +797,23 @@ SS.band = (() => {
           h('dt', {}, 'Structure'), h('dd', { class: 'clamp' }, styleForm(s)),
           h('dt', {}, 'Ensuite'), h('dd', {}, 'Tout se change à chaque étape')
         )
+      )
+    );
+  }
+  /** Tuile « Chanson vide » : ferme l'assistant et laisse la Grille sans aucune piste (rien n'est écrit). */
+  function emptyCard() {
+    const cv = h('canvas', { class: 'bsty-art', 'data-art': 'vide', 'aria-hidden': 'true' });
+    watchArt(cv);
+    return h(
+      'button',
+      { type: 'button', class: 'bsty bsty-blank', id: 'bwEmpty', title: 'Fermer l’assistant : la Grille s’ouvre sans aucune piste', onclick: () => leave() },
+      cv,
+      h(
+        'span',
+        { class: 'bsty-body' },
+        h('span', { class: 'bsty-name' }, 'Chanson vide'),
+        h('span', { class: 'bsty-desc' }, 'Rien du tout : ni instrument, ni piste.'),
+        h('dl', { class: 'bsty-list' }, h('dt', {}, 'Pistes'), h('dd', {}, 'Aucune'), h('dt', {}, 'Ouvre'), h('dd', {}, 'La Grille'))
       )
     );
   }
@@ -10133,7 +10161,6 @@ SS.band = (() => {
   /** Boutons du pied de la fenêtre selon l'étape. */
   function wizFoot() {
     const step = S.wiz.step;
-    $('#bwEmpty').hidden = step !== ST.style || !S.wiz.fresh;
     // #bwBack / #bwNext : cachés, ils servent aux tests et au clavier (Alt + flèches)
     $('#bwBack').disabled = step === 1;
     $('#bwNext').disabled = !canGo(step + 1);
@@ -13141,7 +13168,6 @@ SS.band = (() => {
     // chaque geste dans l'assistant (clic, saisie, choix, glissement) programme l'enregistrement du brouillon, débouncé
     ['click', 'input', 'change', 'keyup', 'pointerup'].forEach((t) => el.addEventListener(t, draftSoon));
     $('#bandGm').addEventListener('click', () => setGm(!gm()));
-    $('#bwEmpty').addEventListener('click', () => leave());
     $('#bwBack').addEventListener('click', () => stepBy(-1));
     $('#bwNext').addEventListener('click', () => stepBy(1));
     $('#bwCreate').addEventListener('click', () => createWizSong());

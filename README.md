@@ -355,7 +355,7 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
 
 1. **Style** : les deux portes **Créer** / **Reprendre**, le style musical (avec son **tempo conseillé**, de la plus
    lente à la plus rapide de ses inspirations, et sa description ; la fiche du style montre la zone sur l'échelle des
-   tempos) et l'inspiration (ou la reprise tapée) ; **Chanson vide** ferme l'assistant (comme Fermer). En haut à droite de la tête d'étape,
+   tempos) et l'inspiration (ou la reprise tapée) ; la tuile **Chanson vide**, à côté de « Créer de zéro », ferme l'assistant et ouvre la Grille sans aucune piste. En haut à droite de la tête d'étape,
    le gros bouton vert **▶ Générer et écouter** (« puis affine étape par étape ») joue toute la chanson aperçue : tous les
    instruments, toutes les scènes, comme l'écoute de l'étape Scènes et commandée par la barre du haut (Lecture, Stop, tempo). Sans
    inspiration choisie, il prend la première du style choisi (ou du premier style) ; pendant l'écoute il devient
