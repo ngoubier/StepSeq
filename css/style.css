@@ -6006,6 +6006,22 @@ dialog.smp-dialog.smp-withpads { width: min(1360px, calc(100vw - 32px)); }
 .smp-padscol { display: none; }
 .smp-withpads .smp-padscol { display: block; background: var(--c-surface-1); border: 1px solid var(--c-line); border-radius: 10px; padding: 10px; overflow: auto; min-height: 0; }
 .smp-tr { display: none; }
+.smpkit-dialog { width: min(820px, calc(100vw - 32px)); }
+.smpkit-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; }
+.smpkit-body > div { min-width: 0; }
+.smpkit-dialog .smp-pads-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 0; }
+.smpkit-dialog .smp-pad { min-width: 0; overflow: hidden; }
+.smpkit-files { max-height: 330px; overflow: auto; border: 1px solid var(--c-line); border-radius: 8px; }
+.smpkit-file { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-bottom: 1px solid var(--c-line); font-size: var(--fs-sm); cursor: pointer; }
+.smpkit-file:last-child { border-bottom: 0; }
+.smpkit-file .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smpkit-file .ty { font-size: var(--fs-xs); color: var(--c-faint); }
+.smpkit-file .to { color: var(--c-amber-soft); font-weight: 600; min-width: 52px; text-align: right; }
+.smpkit-file.off { opacity: .45; }
+.smpkit-dialog .smp-pad .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smpkit-ty { font-size: var(--fs-xs); color: var(--c-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smpkit-dialog .smp-pad.hit { filter: brightness(1.7); }
+.smpkit-keep { display: flex; gap: 8px; align-items: center; font-size: var(--fs-sm); color: var(--c-text-2); }
 .smp-tap.on { background: var(--c-red); border-color: var(--c-red); color: var(--c-text); font-weight: 600; }
 .smp-tap.smp-flash { filter: brightness(1.6); }
 .smp-tranches .smp-tr { display: flex; flex-direction: column; gap: 8px; }

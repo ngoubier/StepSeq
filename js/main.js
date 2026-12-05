@@ -772,6 +772,25 @@
     return made;
   }
 
+  /** Kit (un .zip de sons, js/samplerkitui.js) : une piste Tranches qui joue le son du kit, un son par pad. */
+  async function addKitTrack(src, name) {
+    const used = project.tracks.map((t) => t.color);
+    const color = SS.COLORS.find((c) => !used.includes(c)) || SS.COLORS[project.tracks.length % SS.COLORS.length];
+    const track = SS.newTrack({ type: 'instrument', family: 'sampler', instrument: 'boucle', name, color }, project);
+    track.sampler = SS.sampler.settingsFor(src, { tempo: project.tempo });
+    project.tracks.push(track);
+    SS.ui.renderAll();
+    SS.audio.prepareTrack(track);
+    changed();
+    SS.ui.toast(`Piste « ${name} » ajoutée : un son par pad.`, 3000, { label: 'Régler', run: () => SS.samplerPanel.open(track) });
+    return track;
+  }
+  /** Un .zip ouvert ou glissé : un kit de sons (true) ; sinon (projet Ableton) false. */
+  async function openZipKit(name, bytes) {
+    if (!SS.samplerKitUi || !SS.samplerKitUi.looksLikeKit(bytes)) return false;
+    return SS.samplerKitUi.open(name, bytes);
+  }
+
   /** Fenêtre Band : crée d'un coup les pistes du groupe (vierges de notes). */
   /** Pistes créées par la fenêtre Band (marquées track.band). */
   const bandTracks = () => project.tracks.filter((t) => t.band);
@@ -1138,6 +1157,7 @@
       await SS.autosave.saveNow();
       const p = await SS.files.open();
       if (!p) return;
+      if (p.midi && /\.zip$/i.test(p.midi.name) && (await openZipKit(p.midi.name, p.midi.buf))) return; // un kit de sons
       if (p.midi) return SS.midiPanel.openWith(p.midi.name, p.midi.buf); // fichier MIDI : la fenêtre « Importer MIDI »
       if (p.score) return SS.scorePanel.open(p.score); // partition : la fenêtre « Lire une partition »
       if (p.audio) return addLoopTracks([p.audio]); // un son : une piste Boucle dans la chanson en cours
@@ -1240,6 +1260,7 @@
   SS.soundDesign.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
   SS.junoPanel.init({ changed, renderTrack: (t) => SS.ui.renderTrack(t) });
   SS.ambientPanel.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
+  SS.samplerKitUi.init({ addTrack: addKitTrack });
   SS.samplerPanel.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
   // sons glissés sur la Grille : une piste Boucle chacun (js/sampler.js)
   (() => {
@@ -1258,6 +1279,12 @@
       if (!e.dataTransfer || !e.dataTransfer.files.length) return;
       e.preventDefault();
       const files = [...e.dataTransfer.files];
+      const zip = files.find((f) => /\.zip$/i.test(f.name));
+      if (zip)
+        return void zip.arrayBuffer().then(async (b) => {
+          const bytes = new Uint8Array(b);
+          if (!(await openZipKit(zip.name, bytes))) SS.midiPanel.openWith(zip.name, bytes); // un projet Ableton
+        });
       if (!files.some((f) => SS.sampler.isAudioFile(f))) return SS.ui.toast('Glisse un son (WAV, MP3, AIFF, FLAC, OGG, M4A) : il devient une piste Boucle.');
       addLoopTracks(files);
     });

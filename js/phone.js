@@ -300,7 +300,7 @@
     const own = m.label !== P.playerLabel(id);
     const title = `Son ${own ? 'de ' : OF[P.kindOf(id)] || 'de '}${m.label}`;
     const chips = fams.map((x) => `<button class="ph-chip${x.id === f.id ? ' on' : ''}" data-act="sndfam" data-f="${x.id}" aria-pressed="${x.id === f.id}">${esc(x.label)}<b>${x.idx.length}</b></button>`).join('');
-    const mic = smp && f.id === 'mine' ? `<button class="ph-sndmic" data-act="mic">● Enregistrer au micro…</button>${f.idx.length ? '' : '<div class="ph-meta">Aucun son pour l’instant.</div>'}` : '';
+    const mic = smp && f.id === 'mine' ? `<button class="ph-sndmic" data-act="mic">● Enregistrer au micro…</button><button class="ph-sndmic" data-act="smpimport">＋ Importer un son ou un kit (.zip)…</button>${f.idx.length ? '' : '<div class="ph-meta">Aucun son pour l’instant.</div>'}` : '';
     const rows = mic + f.idx.map((i) => {
       const o = list[i];
       const on = i === cur;
@@ -1835,7 +1835,11 @@
   const smpJouer = () => view() === 'partie' && S.tab === 'jouer' && !!S.cell && P.kindOf(S.cell.mu) === 'sampler';
   /** Pads du Sampler : [note, nom] (les 8 effets, ou une tranche par pad). */
   function smpPads() {
-    if (P.smpMode(S.recipe) === 'tranches') return Array.from({ length: P.smpSlices(S.recipe) }, (_, i) => [36 + i, String(i + 1)]);
+    if (P.smpMode(S.recipe) === 'tranches') {
+      const st = P.smpSettings(S.recipe);
+      const S1 = { ...st, info: SS.sampler.findSound(st.src) };
+      return Array.from({ length: P.smpSlices(S.recipe) }, (_, i) => [36 + i, (SS.samplerKit && SS.samplerKit.padName(S1, i)) || String(i + 1)]);
+    }
     return SS.sampler.FX.map((f, i) => [i, f.label]);
   }
   /** Boucle | Tranches, et la tonalité de la boucle face à la chanson (transposée ou d'origine). */
@@ -2215,6 +2219,45 @@
     live.prep = null;
     toast('Son gardé : il joue dans le Sampler');
     render();
+  }
+
+  /* ---------- Sampler : importer un son, ou un kit (.zip : un son par pad, rangés par type) ---------- */
+  function smpImport() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,.zip';
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      if (!f) return;
+      try {
+        let src, kit = null;
+        if (/\.zip$/i.test(f.name)) {
+          const k = await SS.samplerKit.read(new Uint8Array(await f.arrayBuffer()), f.name);
+          if (!k) return toast('Pas de sons dans ce zip');
+          const slots = SS.samplerKit.compact(SS.samplerKit.layout(k.items, 'type')); // rangés par type, sans trou
+          ({ src, kit } = await SS.samplerKit.save(k, slots));
+        } else if (SS.sampler.isAudioFile(f)) ({ src } = await SS.sampler.importFile(f));
+        else return toast('Ce fichier n’est pas un son');
+        smpKeep('user:' + src.key, kit);
+      } catch (e) {
+        console.warn(e);
+        toast('Son illisible sur ce téléphone');
+      }
+    };
+    inp.click();
+  }
+  /** Le Sampler joue ce son de Mes sons ; un kit passe en Tranches (un son par pad). */
+  function smpKeep(tok, kit) {
+    const r = S.recipe;
+    const i = P.sounds('sampler', r).findIndex((o) => o.tok === tok);
+    P.setPick(r, 'sampler', i);
+    if (kit && P.smpMode(r) !== 'tranches') P.setSmpMode(r, 'tranches');
+    S.padProj = null;
+    live.prep = null;
+    toast(kit ? `Kit de ${kit.names.filter(Boolean).length} sons : un son par pad` : 'Son importé : il joue dans le Sampler');
+    closeSnd();
+    render();
+    checkpoint('smpimport');
   }
 
   /* ---------- Sampler : découper au doigt (mode Tranches) ---------- */
@@ -2690,6 +2733,7 @@
     if (act === 'smporig') return { label: 'Tonalité de la boucle' };
     if (act === 'micok') return { label: 'Son du Sampler' };
     if (act === 'cutok') return { label: 'Tranches au doigt' };
+    if (act === 'smpimport') return { label: 'Son du Sampler' };
     if (act === 'reset') return { label: 'Revenir au motif' };
     if (act === 'len') return { label: 'Longueur de la piste' };
     if (act === 'motif' && S.cell) {
@@ -3508,6 +3552,7 @@
     }
     if (act === 'mic') return micSheet();
     if (act === 'smpcut') return void cutSheet();
+    if (act === 'smpimport') return smpImport();
     if (act === 'cutundo') {
       if (cut.hist.length) cut.sl = cut.hist.pop();
       return cutDraw();

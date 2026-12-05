@@ -439,6 +439,8 @@ SS.samplerPads = (() => {
     function padText(i, p, on) {
       if (inst()) return SS.noteNameFr(noteOf(i));
       if (!on) return '—';
+      const kn = !p.lv && SS.samplerKit ? SS.samplerKit.padName(host.S(), i) : null; // un kit : le nom du son
+      if (kn != null) return kn || '—';
       if (!p.lv) return `Tranche ${i + 1}`;
       const lvl = p.lv === 'force' ? `${Math.round((p.vol ?? 1) * 100)} %` : p.lv === 'filtre' ? (p.lp ? `${p.lp >= 1000 ? (p.lp / 1000).toFixed(1).replace('.', ',') + ' k' : p.lp}Hz` : 'ouvert') : `${p.tune > 0 ? '+' : ''}${p.tune || 0}`;
       return `T${p.slice + 1} · ${lvl}`;
