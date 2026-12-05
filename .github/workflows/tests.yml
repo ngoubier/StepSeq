@@ -1,0 +1,17 @@
+# Tests unitaires (node --test, une dizaine de secondes) à chaque PR et à chaque fusion dans master.
+# Les tests e2e (Playwright) et les rendus audio restent lancés à la main, seulement pour le sujet touché.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [master]
+jobs:
+  unitaires:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test
