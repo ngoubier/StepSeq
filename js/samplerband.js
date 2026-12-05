@@ -28,9 +28,9 @@ SS.samplerBand = (() => {
 
   /** Boucles ★ de chaque style (sons de départ, js/depart.js), la première est proposée d'office. */
   const STAR_LOOPS = {
-    funk: ['ch_disco', 'ch_funk', 'gt_disco_octaves', 'ml_sax_disco', 'bs_disco'],
+    funk: ['ch_disco', 'ft_disco_la', 'ft_disco_fa', 'ch_funk', 'gt_disco_octaves', 'ml_sax_disco', 'bs_disco'],
     synthwave: ['gt_arpeges_electrique', 'ml_piano_arpege', 'ch_disco_rhodes'],
-    edm: ['ml_piano_house', 'bs_house', 'ch_disco'],
+    edm: ['ml_piano_house', 'ft_disco_la_filtre', 'ft_piano_fa', 'bs_house', 'ch_disco'],
     techno: ['bs_house', 'ml_piano_house', 'bt_house'],
     pop: ['gt_folk_gratte', 'gt_picking', 'ch_folk'],
     hiphop: ['ch_lofi', 'ml_rhodes_lofi', 'bt_boombap'],

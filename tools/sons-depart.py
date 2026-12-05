@@ -13,7 +13,7 @@ jouées avec ces enregistrements : aucune n'est tirée d'un disque.
 
 Usage : python3 tools/sons-depart.py [dossier de téléchargement]   (défaut : /tmp/sons-depart)
         ONLY=disco_trio,jazz_trio python3 tools/sons-depart.py     (seulement ces sons ; le catalogue garde les autres)
-Nécessite numpy, ffmpeg et git (les dépôts sont clonés sans leurs fichiers ; seuls les échantillons utilisés sont
+Nécessite numpy, scipy, pyloudnorm (famille French touch), ffmpeg et git (les dépôts sont clonés sans leurs fichiers ; seuls les échantillons utilisés sont
 téléchargés).
 """
 import json, math, os, random, re, subprocess, sys

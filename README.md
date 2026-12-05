@@ -735,7 +735,7 @@ sur une scène d'exercice et n'écrivent rien dans la chanson. La progression es
 
 Une piste **Boucle** (famille « Échantillonneur » de la fenêtre Nouvelle piste ; `sampler` dans le code) joue un son
 enregistré calé sur le tempo de la chanson, comme un Clip de la MPC. Sa fenêtre (étiquette ◉ BOUCLE de l'en-tête, ou
-clic sur sa bande dans la Grille) : à gauche **Mes sons**, les 102 sons de départ libres de droits (`samples/depart`,
+clic sur sa bande dans la Grille) : à gauche **Mes sons**, les 116 sons de départ libres de droits, dont 14 boucles French touch (`samples/depart`,
 `js/depart.js`) et les sons importés (▷ pour écouter, **Importer un son** ou fichier glissé dans la fenêtre) ; à droite
 le son choisi, sa longueur en **mesures** (devinée d'après la durée, − / ＋ si elle est fausse ; le tempo d'origine en
 découle), **Normaliser**, **À l'envers**, **Écouter**, sa forme d'onde, le **Warp** (**Étirer** : suit le tempo sans

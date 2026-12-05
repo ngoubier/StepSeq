@@ -573,7 +573,7 @@ def _():
     return master(comp(a, -18, 3), -15)
 
 
-@sound('ft_disco_fa', 'Disco velours « Velours » (Fa mineur)', FT, FT_BPM, 4, 'Fa mineur',
+@sound('ft_disco_fa', 'Disco « Velours » (Fa mineur)', FT, FT_BPM, 4, 'Fa mineur',
        src=['virt', 'ebass', 'rhodes', 'vsco'])
 def _():
     a = sampled(disque_b(), lp=12500)
