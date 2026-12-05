@@ -40,11 +40,17 @@
 .lp-layer:has(.lp-dot.drums) .lp-lane { color: var(--c-teal); }
 .lp-layer:has(.lp-dot.bass) .lp-lane { color: var(--c-violet); }
 .lp-layer:has(.lp-dot.keys) .lp-lane { color: var(--c-amber); }
+.lp-layer:has(.lp-dot.mic) .lp-lane { color: var(--c-pink); }
 .lp-ph { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--c-text); opacity: .7; }
 .lp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .lp-dot.drums { background: var(--c-teal); }
 .lp-dot.bass { background: var(--c-violet); }
 .lp-dot.keys { background: var(--c-amber); }
+.lp-dot.mic { background: var(--c-pink); }
+.lp-mic { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-panel-2); }
+.lp-mic-ico { font-size: var(--fs-xl); }
+.lp-vu { flex: 1; height: 10px; border-radius: 5px; background: var(--c-bg-deep); overflow: hidden; }
+.lp-vu b { display: block; height: 100%; width: 0; background: var(--c-pink); transition: width .06s linear; }
 .lp-tabs { display: inline-flex; gap: 4px; flex-wrap: wrap; }
 .lp-tabs .btn { display: inline-flex; align-items: center; gap: 6px; }
 .lp-empty { color: var(--c-muted); padding: 10px; border: 1px dashed var(--c-line); border-radius: 7px; text-align: center; }

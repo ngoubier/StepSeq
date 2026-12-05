@@ -4,7 +4,8 @@
  *
  * Le gros bouton enchaîne : ● Enregistrer (décompte d'une mesure si 1-2-3-4) → la 1re prise tourne en boucle (seule à
  * la fin de la longueur choisie, ou au 2e toucher en longueur Libre) → ＋ Ajouter une couche par-dessus → la garder.
- * On joue sur 8 pads (souris, doigt, touches Q S D F G H J K) ou au clavier MIDI. Chaque couche est faite de pistes
+ * On joue sur 8 pads (souris, doigt, touches Q S D F G H J K) ou au clavier MIDI ; Micro : une prise d'une boucle
+ * entière (voix, guitare), du début de la boucle à sa fin, rangée dans « Mes sons » et jouée par une piste Échantillonneur. Chaque couche est faite de pistes
  * ordinaires (js/looper.js) : M la coupe, le curseur règle son volume, × la retire, ↶ retire la dernière, ↷ la remet.
  * La scène du Looper (« Looper 1 ») est une vraie scène : « → Chanson » l'ajoute à l'arrangement.
  *
@@ -65,7 +66,7 @@ SS.looperPanel = (() => {
   const posNow = () => (SS.audio.isPlaying() ? SS.audio.stepAt(SS.audio.heardTime()) : null);
 
   /* ---------------- Sons ---------------- */
-  const COLOR = { drums: SS.COLORS[5], bass: SS.COLORS[8], keys: SS.COLORS[2] };
+  const COLOR = { drums: SS.COLORS[5], bass: SS.COLORS[8], keys: SS.COLORS[2], mic: SS.COLORS[0] };
   const preview = new Map(); // `${src}|${son}|${pad}` -> piste hors projet, pour jouer les pads hors enregistrement
   function trackOpts(src, sound, pad) {
     if (src === 'drums') return SS.Band.pieceOpts(sound, L().DRUM_PADS[pad]).opts;
@@ -80,6 +81,7 @@ SS.looperPanel = (() => {
   /** Charge les sons des pads de la source en cours (avant le premier coup). */
   function preload() {
     const src = st.src;
+    if (src === 'mic') return;
     if (src === 'drums') L().DRUM_PADS.forEach((_, i) => SS.audio.preparePreview(previewTrack(src, i), null).catch(() => {}));
     else SS.audio.preparePreview(previewTrack(src, 0), padNotes()).catch(() => {});
   }
@@ -129,6 +131,7 @@ SS.looperPanel = (() => {
     sc.looper.layers.push(layer);
     st.cur = { layer, sound: soundOf(st.src), first: !!first };
     st.redo = [];
+    if (st.src === 'mic') micBegin(first);
     render();
     return layer;
   }
@@ -185,6 +188,7 @@ SS.looperPanel = (() => {
     const sc = scene();
     const index = sc.looper.layers.indexOf(layer);
     if (index < 0) return;
+    if (st.mic && st.cur && st.cur.layer === layer) return void micFinish(false);
     if (st.cur && st.cur.layer === layer) {
       releaseAll();
       st.cur = null;
@@ -256,7 +260,8 @@ SS.looperPanel = (() => {
       newLayer(false);
       st.mode = 'dub';
     } else if (st.mode === 'dub') {
-      endLayer();
+      if (st.mic) micFinish(false); // prise au micro pas finie : annulée
+      else endLayer();
       st.mode = 'play';
     }
     render();
@@ -279,11 +284,16 @@ SS.looperPanel = (() => {
       const spb = SS.stepsPerBar(p);
       const bars = L().roundBars(pos == null ? 1 : pos / spb);
       const n = bars * spb;
-      const tracks = layerTracks(st.cur.layer);
+      const tracks = st.mic ? [] : layerTracks(st.cur.layer);
       const content = tracks.map((t) => (t.type === 'drum' ? L().wrapSteps(t.steps, n) : L().wrapEvents(t.events, n)));
       app.setBarsQuiet(bars);
       tracks.forEach((t, i) => (t.type === 'drum' ? (t.steps = content[i]) : (t.events = content[i])));
       st.free = false;
+    }
+    if (st.mic) {
+      st.mode = 'play';
+      micFinish(true);
+      return render();
     }
     const kept = endLayer();
     if (!kept) return stopAll();
@@ -292,7 +302,8 @@ SS.looperPanel = (() => {
   }
   function stopAll() {
     releaseAll();
-    if (st.cur) endLayer();
+    if (st.mic) micFinish(false);
+    else if (st.cur) endLayer();
     clearInterval(watch);
     watch = null;
     if (SS.audio.isPlaying() || SS.audio.isPaused() || SS.audio.isLoading()) app.stop();
@@ -308,6 +319,13 @@ SS.looperPanel = (() => {
     }
     const pos = posNow();
     if (pos == null) return;
+    const m = st.mic;
+    if (m && m.from == null && st.mode === 'rec' && pos >= 0) m.from = SS.audio.heardTime() - pos * stepSec();
+    if (m && m.end != null && pos >= m.end) {
+      st.mode = 'play';
+      micFinish(true);
+      return;
+    }
     if (st.mode === 'count' && pos >= 0) {
       st.mode = 'rec';
       render();
@@ -318,6 +336,7 @@ SS.looperPanel = (() => {
   const held = new Map(); // source (« pad:3 », « key:KeyA », « midi:60 ») -> { track, midi, handle, start, vel }
   function noteOn(key, pad, midi, vel) {
     if (held.has(key)) noteOff(key);
+    if (st.src === 'mic' && !(st.cur && st.cur.layer.src !== 'mic')) return;
     SS.audio.ensureCtx();
     let pos = recording() ? posNow() : null;
     if (pos != null && pos < 0) pos = null;
@@ -359,6 +378,107 @@ SS.looperPanel = (() => {
     else if (m.type === 'off') noteOff('midi:' + m.note);
   }
 
+  /* ---------------- Micro ---------------- */
+  const stepSec = () => 60 / SS.tempoOf(P()) / 4;
+  /**
+   * Début d'une prise au micro. 1re prise : elle commence au début de la boucle (après le décompte) ; couche ajoutée :
+   * au prochain début de boucle, pour une boucle entière, puis elle est gardée seule. from : heure (horloge de ce
+   * qu'on entend, SS.audio.heardTime) du début de la boucle ; end : position (en pas) où la prise s'arrête.
+   */
+  function micBegin(first) {
+    const m = { pending: SS.sampler.micStart({ clock: () => SS.audio.heardTime() }), from: null, end: null };
+    m.pending.catch(() => {});
+    st.mic = m;
+    if (first) {
+      if (!st.free) m.end = steps();
+      return;
+    }
+    const pos = posNow();
+    const n = steps();
+    if (pos == null) return micFinish(false);
+    const k = Math.ceil(pos / n) * n;
+    m.from = SS.audio.heardTime() + (k - pos) * stepSec();
+    m.end = k + n;
+  }
+  /** Fin d'une prise : gardée (une boucle entière, rangée dans Mes sons, jouée par une piste Échantillonneur) ou annulée. */
+  async function micFinish(keep) {
+    const m = st.mic;
+    const c = st.cur;
+    st.mic = null;
+    st.cur = null;
+    if (!m || !c) return;
+    const drop = (msg) => {
+      const sc = scene();
+      if (sc && sc.looper) sc.looper.layers = sc.looper.layers.filter((l) => l !== c.layer);
+      if (msg) SS.ui.toast(msg, 4000);
+      render();
+    };
+    let rec;
+    try {
+      rec = await m.pending;
+    } catch (e) {
+      return drop('Micro indisponible : autorise le micro pour ce site dans le navigateur.');
+    }
+    if (!keep || m.from == null) {
+      rec.cancel();
+      return drop(keep ? '' : 'Prise au micro annulée.');
+    }
+    c.layer.busy = true;
+    render();
+    try {
+      const p = P();
+      const n = steps();
+      const tempo = SS.tempoOf(p);
+      const out = await rec.stop({ from: m.from, secs: n * stepSec(), bars: p.bars, bpm: tempo });
+      delete c.layer.busy;
+      if (!scene() || !scene().looper.layers.includes(c.layer)) return; // retirée entre-temps
+      const t = SS.newTrack({ type: 'instrument', family: 'sampler', instrument: 'boucle', name: c.layer.name, color: COLOR.mic }, p);
+      // un seul pad : la prise entière, jouée au début de la boucle (seulement dans cette scène)
+      t.sampler = { ...SS.sampler.settingsFor(out.src, { tempo }), mode: 'tranches', chop: { how: 'doigt' }, slices: [0] };
+      t.events = [{ step: 0, len: n, notes: [SS.sampler.PAD_NOTE], vel: 1 }];
+      p.tracks.push(t);
+      c.layer.tracks.push(t.id);
+      SS.audio.prepareTrack(t);
+      app.renderAll();
+      app.changed();
+      render();
+    } catch (e) {
+      console.warn(e);
+      delete c.layer.busy;
+      drop('Prise au micro impossible : ' + e.message);
+    }
+  }
+  /** Niveau du micro (onglet Micro) : un flux à part, seulement pour le vumètre. */
+  const meter = { stream: null, an: null, src: null, buf: null };
+  async function meterOn() {
+    if (meter.stream || !navigator.mediaDevices) return;
+    try {
+      meter.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (e) {
+      SS.ui.toast('Micro indisponible : autorise le micro pour ce site dans le navigateur.', 4000);
+      return;
+    }
+    if (!dlg.open || st.src !== 'mic') return meterOff();
+    const ctx = SS.audio.ensureCtx();
+    meter.src = ctx.createMediaStreamSource(meter.stream);
+    meter.an = ctx.createAnalyser();
+    meter.an.fftSize = 1024;
+    meter.buf = new Float32Array(meter.an.fftSize);
+    meter.src.connect(meter.an);
+  }
+  function meterOff() {
+    if (meter.src) meter.src.disconnect();
+    if (meter.stream) meter.stream.getTracks().forEach((t) => t.stop());
+    Object.assign(meter, { stream: null, an: null, src: null, buf: null });
+  }
+  function meterLevel() {
+    if (!meter.an) return 0;
+    meter.an.getFloatTimeDomainData(meter.buf);
+    let pk = 0;
+    for (let i = 0; i < meter.buf.length; i += 2) pk = Math.max(pk, Math.abs(meter.buf[i]));
+    return pk;
+  }
+
   /* ---------------- Affichage ---------------- */
   let gridT = 0;
   const gridSoon = () => {
@@ -378,7 +498,11 @@ SS.looperPanel = (() => {
     count: () => ['1-2-3-4…', ''],
     rec: () => ['● Enregistre', st.free ? 'fermer la boucle' : ''],
     play: () => ['＋ Ajouter', 'une couche'],
-    dub: () => ['● Ajoute…', 'garder'],
+    dub: () => {
+      if (!st.mic) return ['● Ajoute…', 'garder'];
+      const pos = posNow();
+      return st.mic.end != null && pos != null && pos < st.mic.end - steps() ? ['● Micro', 'au début de la boucle'] : ['● Micro', 'une boucle entière'];
+    },
   };
   function build() {
     dlg = document.createElement('dialog');
@@ -449,6 +573,8 @@ SS.looperPanel = (() => {
       const b = e.target.closest('button[data-s]');
       if (!b) return;
       st.src = b.dataset.s;
+      if (st.src === 'mic') meterOn();
+      else meterOff();
       preload();
       render();
     });
@@ -554,7 +680,7 @@ SS.looperPanel = (() => {
             const live = st.cur && st.cur.layer === l;
             return `<div class="lp-layer${muted ? ' muted' : ''}${live ? ' live' : ''}" data-i="${i}">
               <span class="lp-dot ${l.src}"></span>
-              <div class="lp-lname"><div>${esc(l.name)}</div><div class="lp-lane" data-i="${i}"><i class="lp-ph"></i></div></div>
+              <div class="lp-lname"><div>${esc(l.name)}${l.busy ? ' …' : ''}</div><div class="lp-lane" data-i="${i}"><i class="lp-ph"></i></div></div>
               <input type="range" min="0" max="150" value="${vol}" aria-label="Volume de ${esc(l.name)}">
               <button type="button" class="btn lp-tog${muted ? ' on' : ''}" data-a="m" aria-label="Couper ${esc(l.name)}">M</button>
               <button type="button" class="btn" data-a="x" aria-label="Retirer ${esc(l.name)}">×</button>
@@ -567,6 +693,13 @@ SS.looperPanel = (() => {
       .SRCS.map((s) => `<button type="button" class="btn${st.src === s.id ? ' on' : ''}" data-s="${s.id}"><span class="lp-dot ${s.id}"></span>${s.label}</button>`)
       .join('');
     renderSound();
+    if (st.src === 'mic') {
+      if (!$('#lpPads .lp-mic')) {
+        $('#lpPads').innerHTML = '<div class="lp-mic"><span class="lp-mic-ico">🎙</span><div class="lp-vu"><b id="lpVu"></b></div><span id="lpMicHelp"></span></div>';
+        $('#lpMicHelp').append(SS.helpTip('Une couche au micro (voix, guitare branchée) dure une boucle entière : ＋ Ajouter, elle commence au prochain début de la boucle et s’arrête seule à la fin. Un casque évite que le micro réentende la boucle. La prise est rangée dans Mes sons.', 'Micro'));
+      }
+      return;
+    }
     const labels = st.src === 'drums' ? L().DRUM_PADS.map((d) => SS.Band.drumLabel(d)) : padNotes().map((m) => SS.noteNameFr(m));
     const keys = 'QSDFGHJK';
     $('#lpPads').innerHTML = labels.map((t, i) => `<button type="button" class="lp-pad ${st.src}" data-i="${i}">${esc(t)}<kbd>${keys[i]}</kbd></button>`).join('');
@@ -574,6 +707,8 @@ SS.looperPanel = (() => {
   let soundSrc = '';
   function renderSound() {
     const sel = $('#lpSound');
+    sel.hidden = st.src === 'mic';
+    if (st.src === 'mic') return;
     if (soundSrc !== st.src) {
       soundSrc = st.src;
       const fams = (SS.phoneSounds && SS.phoneSounds.FAMS[st.src]) || [];
@@ -594,7 +729,8 @@ SS.looperPanel = (() => {
       if (!el) return;
       const marks = [];
       layerTracks(l).forEach((t) => {
-        if (t.type === 'drum') t.steps.forEach((v, s) => v > 0 && marks.push([s, 0.5, v]));
+        if (SS.isSampler(t)) marks.push([0, n, 0.7]);
+        else if (t.type === 'drum') t.steps.forEach((v, s) => v > 0 && marks.push([s, 0.5, v]));
         else t.events.forEach((e) => marks.push([e.step, Math.max(0.5, e.len), e.vel]));
       });
       el.querySelectorAll('b').forEach((b) => b.remove());
@@ -636,6 +772,9 @@ SS.looperPanel = (() => {
     const bEl = $('#lpBeats');
     if (bEl.childElementCount !== beats) bEl.innerHTML = Array.from({ length: beats }, (_, i) => `<i class="${i ? '' : 'one'}"></i>`).join('');
     [...bEl.children].forEach((x, i) => x.classList.toggle('on', i === beat));
+    const vu = dlg.querySelector('#lpVu');
+    if (vu) vu.style.width = Math.min(100, meterLevel() * 140).toFixed(0) + '%';
+    if (st.mic && st.mode === 'dub') $('#lpBigS').textContent = BIG.dub()[1];
     const ph = pos != null && pos >= 0 ? ((((pos % n) + n) % n) / n) * 100 : -10;
     dlg.querySelectorAll('.lp-ph').forEach((x) => (x.style.left = ph + '%'));
     raf = requestAnimationFrame(frame);
@@ -670,6 +809,7 @@ SS.looperPanel = (() => {
     $('#lpBig').focus();
     SS.audio.ensureCtx();
     preload();
+    if (st.src === 'mic') meterOn();
     // clavier MIDI : les notes viennent au Looper tant que la fenêtre est ouverte
     if (SS.midiIn && SS.midiIn.supported()) {
       st.prevMidi = SS.midiIn.handler();
@@ -679,6 +819,7 @@ SS.looperPanel = (() => {
   }
   function onClose() {
     stopAll();
+    meterOff();
     preview.forEach((t) => SS.audio.removeTrack(t.id));
     preview.clear();
     if (SS.midiIn && SS.midiIn.granted() && SS.midiIn.handler() === onMidi) SS.midiIn.start(st.prevMidi || (() => {}));

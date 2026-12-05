@@ -3,7 +3,8 @@
  *
  * Le Looper construit une scène couche par couche : on enregistre une phrase calée sur le tempo, elle tourne en
  * boucle, on ajoute une couche par-dessus, puis une autre. Chaque couche est faite de pistes ordinaires du projet
- * (une piste par élément de batterie frappé, une piste pour la basse ou le clavier) ; la scène garde la liste de ses
+ * (une piste par élément de batterie frappé, une piste pour la basse ou le clavier, une piste Échantillonneur pour une
+ * prise au micro) ; la scène garde la liste de ses
  * couches dans scene.looper = { layers: [{ name, src, tracks: [idPiste] }] }. La scène est donc jouée, exportée et
  * retouchée comme n'importe quelle autre.
  *
@@ -17,6 +18,7 @@ SS.looper = (() => {
     { id: 'drums', label: 'Batterie', color: 'teal', sound: 'livePop' },
     { id: 'bass', label: 'Basse', color: 'violet', sound: 'syn_moogbass' },
     { id: 'keys', label: 'Clavier', color: 'amber', sound: 'vcsl_steinway' },
+    { id: 'mic', label: 'Micro', color: 'pink', sound: null }, // une prise d'une boucle entière : piste Échantillonneur
   ];
   const srcOf = (id) => SRCS.find((s) => s.id === id) || null;
   /** Les 8 pads de la batterie (identifiants des éléments de SS.Band). */
