@@ -54,6 +54,16 @@ const ok = (c, m) => {
   await page.waitForSelector('.mot-menu');
   const nCards = (await page.$$('.mot-menu .mot-card')).length;
   ok(nCards >= 40, `panneau : ${nCards} motifs`);
+  // une carte choisie en bas de la liste : la liste reste où elle était
+  {
+    const top = () => page.evaluate(() => document.querySelector('.mot-menu .mot-cards').scrollTop);
+    await page.evaluate(() => { const c = document.querySelector('.mot-menu .mot-cards'); c.scrollTop = c.scrollHeight; });
+    const t0 = await top();
+    const cs = await page.$$('.mot-menu .mot-card');
+    await cs[cs.length - 2].click();
+    await page.waitForTimeout(200);
+    ok(t0 > 100 && Math.abs((await top()) - t0) < 2, `clic en bas de la liste : elle ne remonte pas (${t0} → ${await top()})`);
+  }
   const unsorted = await page.evaluate(() => SS.bassMotifs.all().filter((id) => !SS.bassMotifs.FAMS.some((f) => f[2].includes(id))));
   ok(!unsorted.length, `chaque motif de basse a sa famille (Tenues, Régulières, Syncopées, Lignes)${unsorted.length ? ' : manquent ' + unsorted.join(', ') : ''}`);
   ok((await page.$$('.mot-menu .mot-fam')).length === 5, 'carte Motif commune : quatre familles et Tous');

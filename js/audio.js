@@ -59,10 +59,13 @@ SS.audio = (() => {
       return 'auto';
     }
   }
+  // Page téléphone (js/phone.js) : le moteur ne sert qu'au jeu en direct (l'écoute a son propre lecteur), il garde la
+  // fréquence de la carte son : sans rééchantillonnage, Android peut lui donner sa sortie à faible latence.
+  let touchRate = TOUCH_RATE;
   /** Fréquence choisie par « auto » : 24 kHz sur un appareil tactile (téléphone, tablette), sinon null (carte son). */
   function autoRate() {
     try {
-      return window.matchMedia && matchMedia('(pointer: coarse)').matches ? TOUCH_RATE : null;
+      return window.matchMedia && matchMedia('(pointer: coarse)').matches ? touchRate : null;
     } catch (e) {
       return null;
     }
@@ -545,6 +548,7 @@ SS.audio = (() => {
       const inst = instOf(track);
       if (inst.kind === 'analog') await SS.juno.load(ctx);
       else if (inst.kind === 'ambient') await SS.ambient.prepare(ctx, track);
+      else if (inst.kind === 'sampler') await SS.sampler.prepare(ctx, track);
       else if (inst.kind === 'sf') await loadSoundfont(SS.sfFile(inst, track)).promise;
       else if (inst.kind === 'dirt') await loadBuffer(await dirtUrl(SS.sfFile(inst, track))).promise;
       else if (inst.kind === 'multi') {
@@ -1282,6 +1286,7 @@ SS.audio = (() => {
     glides.delete(id);
     if (SS.juno) SS.juno.remove(id);
     if (SS.ambient) SS.ambient.remove(id);
+    if (SS.sampler) SS.sampler.remove(id);
   }
 
   /* ---- Chorus : deux lignes à retard modulées en opposition (gauche / droite) ---- */
@@ -1354,6 +1359,60 @@ SS.audio = (() => {
     l.lfo.start();
     return l;
   }
+  /*
+   * ---- Distorsion de piste : première étape après le panoramique, seulement si elle est allumée ----
+   * Quatre courbes (Douce = tanh, Dure = écrêtage net, Fuzz = asymétrique très poussée, Bits = amplitude en
+   * marches d'escalier), un passe-bas « Ton » après la saturation, et un gain de rattrapage calculé avec la courbe
+   * pour que le volume reste à peu près le même quand on monte la quantité. Mélange au son direct (Mix).
+   */
+  const distCurves = new Map();
+  function distCurve(mode, drive) {
+    const key = mode + ':' + Math.round(drive * 50);
+    if (!distCurves.has(key)) {
+      const n = 2048;
+      const c = new Float32Array(n);
+      const a = Math.round(drive * 50) / 50;
+      const f = (x) => {
+        if (mode === 'soft') return Math.tanh(x * (1 + a * 5)) / Math.tanh(1 + a * 5);
+        if (mode === 'fuzz') {
+          const k = x * (1 + a * 40);
+          return Math.tanh(k + 0.35 * Math.abs(k)) * 0.9 - 0.1 * Math.tanh(Math.abs(k));
+        }
+        if (mode === 'bits') {
+          const steps = Math.max(2, Math.round(24 - a * 21));
+          return Math.round(Math.tanh(x * (1.5 + a * 2)) * steps) / steps;
+        }
+        return Math.max(-1, Math.min(1, x * (1 + a * 18))); // hard
+      };
+      for (let i = 0; i < n; i++) c[i] = f((i / (n - 1)) * 2 - 1);
+      // rattrapage : rapport des niveaux efficaces d'une sinusoïde à −6 dB avant et après la courbe
+      let si = 0, so = 0;
+      for (let i = 0; i < 512; i++) {
+        const x = 0.5 * Math.sin((2 * Math.PI * i) / 512);
+        const y = f(x);
+        si += x * x;
+        so += y * y;
+      }
+      distCurves.set(key, { curve: c, makeup: Math.min(1.5, Math.sqrt(si / Math.max(1e-6, so))) });
+    }
+    return distCurves.get(key);
+  }
+  function buildDist() {
+    const d = { in: ctx.createGain(), out: ctx.createGain(), dry: ctx.createGain(), wet: ctx.createGain(), ws: ctx.createWaveShaper(), tone: ctx.createBiquadFilter(), hp: ctx.createBiquadFilter(), key: '' };
+    d.ws.oversample = '2x';
+    d.tone.type = 'lowpass';
+    d.tone.Q.value = 0.7;
+    d.hp.type = 'highpass';
+    d.hp.frequency.value = 25; // retire la composante continue de la fuzz asymétrique
+    d.wet.gain.value = 0;
+    d.in.connect(d.dry).connect(d.out);
+    d.in.connect(d.ws).connect(d.hp).connect(d.tone).connect(d.wet).connect(d.out);
+    return d;
+  }
+  function disposeDist(d) {
+    if (!d) return;
+    [d.in, d.out, d.ws, d.hp, d.tone, d.wet, d.dry].forEach((n) => n.disconnect());
+  }
   function disposeMod(m) {
     if (!m) return;
     try {
@@ -1364,11 +1423,11 @@ SS.audio = (() => {
     }
     [m.in, m.out, m.fb, m.lfo].forEach((n) => n.disconnect());
   }
-  /** panoramique -> [filtre du téléphone penché] -> [phaser] -> [flanger] -> fader */
+  /** panoramique -> [distorsion] -> [filtre du téléphone penché] -> [phaser] -> [flanger] -> fader */
   function wireMod(b) {
     b.pan.disconnect();
     let prev = b.pan;
-    for (const m of [b.tilt, b.phaser, b.flanger]) {
+    for (const m of [b.dist, b.tilt, b.phaser, b.flanger]) {
       if (!m) continue;
       m.out.disconnect();
       prev.connect(m.in);
@@ -1484,7 +1543,29 @@ SS.audio = (() => {
       b.flanger = null;
       rewire = true;
     }
+    if (f.dist > 0 && !b.dist) {
+      b.dist = buildDist();
+      rewire = true;
+    } else if (!(f.dist > 0) && b.dist) {
+      disposeDist(b.dist);
+      b.dist = null;
+      rewire = true;
+    }
     if (rewire) wireMod(b);
+    if (b.dist) {
+      const d = b.dist;
+      const mode = SS.DIST_MODES.some((m) => m.id === f.distMode) ? f.distMode : 'hard';
+      const dc = distCurve(mode, Math.max(0, Math.min(1, f.distDrive)));
+      const key = mode + ':' + Math.round(f.distDrive * 50);
+      if (d.key !== key) {
+        d.ws.curve = dc.curve;
+        d.key = key;
+      }
+      const mix = Math.max(0, Math.min(1, f.dist));
+      ramp(d.wet.gain, mix * dc.makeup);
+      ramp(d.dry.gain, 1 - mix);
+      ramp(d.tone.frequency, Math.max(300, Math.min(20000, f.distTone)));
+    }
     const mov = b.movNow == null ? 1 : b.movNow;
     if (b.phaser) {
       const p = b.phaser;
@@ -1570,6 +1651,7 @@ SS.audio = (() => {
     if (!ctx) return;
     if (SS.juno) SS.juno.allOff();
     if (SS.ambient) SS.ambient.stopAll();
+    if (SS.sampler) SS.sampler.stopAll();
     const now = ctx.currentTime;
     // les pistes « sidechainées » reviennent à plein volume
     buses.forEach((b) => {
@@ -1661,6 +1743,28 @@ SS.audio = (() => {
       ws.oversample = '2x';
       last.connect(ws);
       last = ws;
+    }
+
+    // voyelles (formants) : trois passe-bande en parallèle réglés sur la voyelle du moment ; « Ouverture » part de
+    // « ou » et glisse vers la voyelle (bouche qui s'ouvre, talkbox)
+    const vow = p.vowel ? SS.vowelAt(p.vowel, (t * currentTempo) / 60, p.vowelStep) : null;
+    if (vow) {
+      const sum = ctx.createGain();
+      sum.gain.value = 1.7; // rattrape l'énergie retirée par les passe-bande étroits
+      const open = Math.max(0, p.vowelOpen || 0);
+      SS.VOWELS[vow].forEach((hz, k) => {
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.Q.value = [8, 10, 13][k];
+        if (open > 0) {
+          bp.frequency.setValueAtTime(SS.VOWELS.u[k], t);
+          bp.frequency.setTargetAtTime(hz, t + 0.01, open / 3);
+        } else bp.frequency.setValueAtTime(hz, t);
+        const g = ctx.createGain();
+        g.gain.value = [1.4, 1, 0.55][k];
+        last.connect(bp).connect(g).connect(sum);
+      });
+      last = sum;
     }
 
     // VCA (ADSR)
@@ -2233,6 +2337,14 @@ SS.audio = (() => {
       oscs.push(so);
       detunes.push({ param: so.detune, offset: 0 });
     }
+    // enveloppe de hauteur : la note part de `pitchFrom` cents et rejoint sa hauteur en `pitchTime` s (chute d'un
+    // demi-ton de la basse « slap », montée de deux octaves du riser)
+    if (p.pitchFrom && p.pitchTime > 0)
+      oscs.forEach((o) => {
+        const f = o.frequency.value;
+        o.frequency.setValueAtTime(f * Math.pow(2, p.pitchFrom / 1200), t);
+        o.frequency.exponentialRampToValueAtTime(f, t + p.pitchTime);
+      });
     const mods = applyLfos(p, chain, { pitch: oscs.map((o) => o.detune), pw: pws });
     register([...oscs, ...sources, ...mods], chain.amp, chain.flt.dispose);
     const v = trackVoice([...oscs, ...sources], chain, midi, detunes);
@@ -2258,6 +2370,11 @@ SS.audio = (() => {
     if (inst.kind === 'analog') {
       if (mod && mod.acc) vel = SS.accentVel(vel); // Juno-106 : l'accent passe par la vélocité
       SS.juno.play({ ctx, noise: noiseBuffer, register }, track, midi, Math.max(time, ctx.currentTime), dur, vel, out);
+      return;
+    }
+    if (inst.kind === 'sampler') {
+      // piste Boucle : le début de la boucle ; en mode Tranches, le pad de la note ; en mode Instrument, le son à sa hauteur
+      SS.sampler.note(ctx, track, Math.max(time, ctx.currentTime), dur, out, midi, vel); // Tranches : le pad ; Instrument : la note
       return;
     }
     if (inst.kind === 'ambient') {
@@ -2706,6 +2823,14 @@ SS.audio = (() => {
       // scène, horloge en secondes) ; les notes de la grille ne sont pas jouées
       if (SS.isAmbient && SS.isAmbient(track)) {
         SS.ambient.step({ ctx, project, track, tick, time, sd, dest: bus(track), song: seq.song ? { index: seq.song.index, rep: seq.song.rep } : null });
+        return;
+      }
+      // piste Boucle (js/sampler.js) : le son enregistré, calé sur la grille ; il repart au début de chaque bloc de
+      // l'arrangement (Chanson) ou suit la lecture (Scène). En mode Tranches, ce sont les notes de la piste qui jouent
+      // les pads (plus bas, comme toute piste instrument)
+      if (SS.isSampler && SS.isSampler(track) && SS.sampler.modeOf(track) === 'boucle') {
+        const pos = seq.song ? seq.song.rep * SS.totalSteps(project) + tick : (seq.loops || 0) * seq.cycle(project, SS.totalSteps(project)) + tick;
+        SS.sampler.step({ ctx, project, track, pos, time: base, sd, dest: bus(track), at: step, rec: !seq.song }); // at : pas de la piste (pads d'effets)
         return;
       }
       if (track.type === 'drum') {
@@ -3560,6 +3685,8 @@ SS.audio = (() => {
     reliefState,
     /** Latence : préférence enregistrée, latence du moteur en cours (null avant la première lecture). */
     latency: () => ({ pref: latencyPref(), active: ctxLatency }),
+    /** Fréquence d'« auto » sur appareil tactile (null : celle de la carte son), avant la création du moteur. */
+    setTouchRate: (r) => (touchRate = r),
     /** Échantillonnage de lecture : préférence ('auto' ou Hz), valeur d'auto (Hz ou null), fréquence du moteur en cours. */
     rate: () => ({ pref: ratePref(), auto: autoRate(), wanted: wantedRate(), active: ctx ? ctx.sampleRate : null, pending: !!ctx && ctxRate !== wantedRate() }),
     rates: RATES,
@@ -3640,7 +3767,7 @@ SS.audio = (() => {
     _modState: (id) => {
       const b = buses.get(id);
       if (!b) return null;
-      return { phaser: b.phaser ? b.phaser.stages : null, flanger: !!b.flanger, phaserAmt: b.phaser ? b.phaser.amt.gain.value : null, phaserDepth: b.phaser ? b.phaser.depth : null, mov: b.movNow == null ? 1 : b.movNow };
+      return { phaser: b.phaser ? b.phaser.stages : null, flanger: !!b.flanger, phaserAmt: b.phaser ? b.phaser.amt.gain.value : null, phaserDepth: b.phaser ? b.phaser.depth : null, mov: b.movNow == null ? 1 : b.movNow, dist: b.dist ? b.dist.key : null };
     },
     /** Tests : écart appliqué par la console Live aux voix tenues d'une piste (cents du cutoff), ou null. */
     _liveOffsets: (id) => [...(heldVoices.get(id) || [])].filter((v) => v.src.cut).map((v) => v.src.cut.offset.value),

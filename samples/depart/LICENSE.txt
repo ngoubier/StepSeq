@@ -1,0 +1,60 @@
+Sons de départ de l'échantillonneur StepSeq (samples/depart) — sources et licences
+
+Les boucles, extraits « type chanson », riffs, arpèges et accords sont des compositions originales écrites dans
+tools/sons-depart.py et jouées avec les enregistrements libres ci-dessous : aucun son n'est tiré d'un disque.
+Ces sons composés sont placés sous Creative Commons Zero (CC0 1.0), sauf la part due aux échantillons du Rhodes
+et du sax ténor (CC BY 4.0, à citer, voir plus bas).
+
+Enregistrements utilisés
+
+1. Batterie de club, percussions : Virtuosity Drums, Austin McMahon, Virtuosity Musical Instruments (Boston),
+   CC0 1.0 — https://github.com/sfzinstruments/virtuosity_drums
+2. Grosse batterie rock, balais, cymbales : Big Rusty Drums, Karoryfer Samples, CC0 1.0 —
+   https://github.com/sfzinstruments/karoryfer.big-rusty-drums
+3. Percussions (bongos, djembé, darbouka, cloche, charley) : Swirly Drums, Karoryfer Samples, CC0 1.0 —
+   https://github.com/sfzinstruments/karoryfer.swirly-drums
+4. Cajón : Gogodze Phu Vol. I, Karoryfer Samples, CC0 1.0 —
+   https://github.com/sfzinstruments/karoryfer.gogodze-phu-vol-i
+5. Contrebasse (pizzicato, archet) : Meatbass, Karoryfer Samples, CC0 1.0 —
+   https://github.com/sfzinstruments/karoryfer.meatbass
+6. Basse électrique (Squier Jazz Bass) : Growlybass, Karoryfer Samples, CC0 1.0 —
+   https://github.com/sfzinstruments/karoryfer.growlybass
+7. Guitare archtop (micro et capteur) : Shinyguitar, Karoryfer Samples, CC0 1.0 —
+   https://github.com/sfzinstruments/karoryfer.shinyguitar
+8. Guitare électrique Epiphone : Emilyguitar, Karoryfer Samples, CC0 1.0 —
+   https://github.com/sfzinstruments/karoryfer.emilyguitar
+9. Guitare Gretsch Anniversary : Black And Green Guitars, Karoryfer Samples (Brian Wood), CC0 1.0 —
+   https://github.com/sfzinstruments/karoryfer.black-and-green-guitars
+10. Saxophone baryton Conn 1926 : Bear Sax, Karoryfer Samples, CC0 1.0 —
+   https://github.com/sfzinstruments/karoryfer.bear-sax
+11. Piano à queue Steinway : Splendid Grand Piano, échantillons publiés dans le domaine public par Akai, mis en SFZ
+   par kinwie — https://github.com/sfzinstruments/SplendidGrandPiano
+12. Piano électrique Rhodes Mark I Stage 73 (1977) : jRhodes3d, Jeff Learman. Échantillons sous licence
+   Creative Commons Attribution 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/) : « samples from
+   jRhodes3d - https://github.com/sfzinstruments/jlearman.jRhodes3d ». Les sons qui l'utilisent (Rhodes) sont
+   à citer de la même façon.
+13. Voix (CC0 1.0, Freesound, rassemblées par https://github.com/vladmihaiP/strudel-samples) :
+   - « Hey » grave, « Oh yeah » : metrostock99 (https://freesound.org/people/metrostock99/sounds/345083/,
+     https://freesound.org/people/metrostock99/sounds/345086/)
+   - « Hey » de DJ : Sadiquecat (https://freesound.org/people/Sadiquecat/sounds/802501/)
+   - « Ah yeah » : unfa (https://freesound.org/people/unfa/sounds/155864/)
+   - « Ooh » : schroedel (https://freesound.org/people/schroedel/sounds/337727/)
+   - « Woo » de groupe : jayfrosting (https://freesound.org/people/jayfrosting/sounds/333418/)
+   - « Let's go » : dastudiospr (https://freesound.org/people/dastudiospr/sounds/529817/)
+   - Voix découpée : wenter13 (https://freesound.org/people/wenter13/sounds/161507/)
+14. Montée de bruit et craquements de vinyle : fabriqués par tools/sons-depart.py (CC0 1.0).
+15. Famille « French touch » (tools/sons-french-touch.py) : en plus des enregistrements ci-dessus,
+   - violons, altos, violoncelles, trompette : VSCO 2 Community Edition, Versilian Studios, CC0 1.0 —
+     https://github.com/sgossner/VSCO-2-CE (copie locale dans samples/vsco) ;
+   - trombone : University of Iowa Electronic Music Studios, Musical Instrument Samples (usage libre) —
+     https://theremin.music.uiowa.edu/MIS.html (copie locale dans samples/libre) ;
+   - sax ténor : « MTG Solo Saxophones », Music Technology Group, Universitat Pompeu Fabra, CC BY 4.0, à citer —
+     https://github.com/sfzinstruments/MTG.SoloSax (copie locale dans samples/libre). Les « Cuivres disco » et les
+     boucles « Néon de minuit » complètes l'utilisent et sont à citer de la même façon ;
+   - talkbox, basse synthé, clap : fabriqués par tools/sons-french-touch.py (CC0 1.0).
+   Méthode : des « disques » disco originaux sont joués, passés en son de vinyle et de bande, puis filtrés, pompés
+   par la grosse caisse et découpés en boucles, à 122 BPM.
+
+CC0 1.0 : https://creativecommons.org/publicdomain/zero/1.0/
+Modifications pour StepSeq : choix d'un échantillon par note et par force, transposition, mixage, légère
+réverbération, normalisation, conversion en MP3 128 kb/s.

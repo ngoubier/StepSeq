@@ -220,6 +220,7 @@ SS.ui = (() => {
       const t = SS.DRUM_TYPES.find((d) => d.id === track.sound);
       return `${track.machine} · ${t ? t.label : track.sound} ${(track.variant || 0) + 1}`;
     }
+    if (SS.isSampler(track)) return SS.samplerLane.subtitle(track); // piste Boucle : le son et sa longueur
     const mode = modeLabel(track);
     const cat = mode ? { label: mode } : null;
     const sep = cat ? ' · ' : '';
@@ -432,6 +433,15 @@ SS.ui = (() => {
     );
   }
 
+  /** Piste Boucle (js/sampler.js) : à la place des interrupteurs ARP / ACCORDS ; clic : sa fenêtre. */
+  function samplerChip(track) {
+    return h(
+      'span',
+      { class: 'th-modes' },
+      h('button', { type: 'button', class: 'th-mode on', title: 'Échantillonneur : clic pour choisir le son, sa découpe et ses pads', onclick: (e) => { e.stopPropagation(); if (!frozenGuard(track)) SS.samplerPanel.open(track); } }, { tranches: '▦ TRANCHES', instrument: '♪ INSTRUMENT' }[SS.sampler.modeOf(track)] || '◉ BOUCLE')
+    );
+  }
+
   function modeToggles(track) {
     const arp = SS.arpOn(track);
     const fol = SS.follows(track);
@@ -515,6 +525,8 @@ SS.ui = (() => {
   let motifGroup = 'all';
   let motifFam = 'all';
   let motifTimers = [];
+  // écoutes en cours (motif, phrase d'essai) : minuteries, ou { abort } pour les notes déjà parties
+  const stopMotifTimers = () => motifTimers.forEach((t) => (t && t.abort ? t.abort() : clearTimeout(t)));
   function openMotifMenu(track, x, y) {
     closeChordMenu();
     if (frozenGuard(track)) return;
@@ -538,7 +550,7 @@ SS.ui = (() => {
     };
     // écoute : les deux premières mesures du motif, au tempo de la scène (coupée par une nouvelle écoute)
     const preview = () => {
-      motifTimers.forEach(clearTimeout);
+      stopMotifTimers();
       motifTimers = [];
       if (SS.audio.isPlaying()) return;
       const sd = 60 / SS.tempoOf(p) / 4;
@@ -578,6 +590,9 @@ SS.ui = (() => {
       );
     menuEl = h('div', { class: 'ctx-menu fol-menu mot-menu mot-modal mot-pick', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Motif de basse' });
     function render() {
+      SS.motifPicker.keepScroll(menuEl, draw); // un clic en bas de la liste ne la remonte pas
+    }
+    function draw() {
       const on = SS.playsMotif(track);
       const f = cur();
       const now = SS.bassMotifOf({ follow: f }, sc);
@@ -1270,7 +1285,8 @@ SS.ui = (() => {
     const ref = { el: null, cells: [], roll: new Map() };
     refs.set(track.id, ref);
 
-    const amb = SS.isAmbient(track); // piste générative : pas de notes à écrire, une bande de présence (js/ambientlane.js)
+    const loop = SS.isSampler(track) && SS.sampler.modeOf(track) === 'boucle'; // piste Boucle : la forme d'onde du son à la place des cases (js/samplerui.js)
+    const amb = SS.isAmbient(track) || loop; // piste générative : pas de notes à écrire, une bande de présence (js/ambientlane.js)
     const isOpen = !amb && app.state.openRolls.has(track.id);
     const autoOpen = openAutos().has(track.id);
     const instr = track.type === 'instrument';
@@ -1309,7 +1325,7 @@ SS.ui = (() => {
         { class: 'th-name', title: 'Double-clic pour renommer', ondblclick: (e) => rename(track, e.currentTarget) },
         h('b', {}, track.name),
         h('small', {}, gmBadge(track), trackSubtitle(track)),
-        SS.isAmbient(track) ? ambientChip(track) : instr ? modeToggles(track) : null
+        SS.isAmbient(track) ? ambientChip(track) : SS.isSampler(track) ? samplerChip(track) : instr ? modeToggles(track) : null
       ),
       h(
         'div',
@@ -1377,7 +1393,7 @@ SS.ui = (() => {
               class: 'th-btn th-sd',
               title: SS.isAnalog(track) ? `Sound design : façade du ${SS.findAnalog(track.instrument).label}` : 'Sound design',
               html: ICONS.sliders,
-              onclick: () => frozenGuard(track) || (SS.isAnalog(track) ? SS.junoPanel.open(track) : SS.isAmbient(track) ? SS.ambientPanel.open(track) : SS.soundDesign.open(track)),
+              onclick: () => frozenGuard(track) || (SS.isAnalog(track) ? SS.junoPanel.open(track) : SS.isAmbient(track) ? SS.ambientPanel.open(track) : SS.isSampler(track) ? SS.samplerPanel.open(track) : SS.soundDesign.open(track)),
             })
           : h('button', { class: 'th-btn th-sd', disabled: true, title: 'Sound design : pas sur une piste de batterie (le son se choisit avec ⚙)', html: ICONS.sliders }),
         h('button', {
@@ -1543,7 +1559,7 @@ SS.ui = (() => {
       SS.freeze.wave(track, grid);
     }
     // piste générative : la présence dans la scène, les accords suivis et les notes jouées, à la place des cases
-    if (amb && !(SS.freeze && SS.freeze.isOn(track))) SS.ambientLane.build(track, grid, app);
+    if (amb && !(SS.freeze && SS.freeze.isOn(track))) (loop ? SS.samplerLane : SS.ambientLane).build(track, grid, app);
     SS.audio.setTrackGain(track, track.volume);
     paint(track);
     return el;
@@ -1912,7 +1928,7 @@ SS.ui = (() => {
           type: 'button',
           class: 'roll-sd',
           title: SS.isAnalog(track) ? `Sound design : façade du ${SS.findAnalog(track.instrument).label}` : 'Sound design : oscillateur, filtre, enveloppe',
-          onclick: () => (SS.isAnalog(track) ? SS.junoPanel.open(track) : SS.isAmbient(track) ? SS.ambientPanel.open(track) : SS.soundDesign.open(track)),
+          onclick: () => (SS.isAnalog(track) ? SS.junoPanel.open(track) : SS.isAmbient(track) ? SS.ambientPanel.open(track) : SS.isSampler(track) ? SS.samplerPanel.open(track) : SS.soundDesign.open(track)),
         },
         h('span', { html: ICONS.sliders }),
         'Sound design'
@@ -2409,6 +2425,7 @@ SS.ui = (() => {
     if (!ref) return;
     applyLen(track, ref);
     if (SS.isAmbient(track)) SS.ambientLane.refresh(track);
+    if (SS.isSampler(track)) SS.samplerLane.refresh(track);
     if (track.type === 'drum') {
       ref.cells.forEach((c, s) => {
         const v = track.steps[s] || 0;
@@ -3985,6 +4002,7 @@ SS.ui = (() => {
     nowStep = step;
     const p = app.project();
     SS.ambientLane.at(step);
+    SS.samplerLane.at(step);
     if (step < 0) {
       litCells.forEach((el) => el.classList.remove('now'));
       litCells = [];
@@ -4555,7 +4573,7 @@ SS.ui = (() => {
       const res = ok ? { ...dlg.s, name: dlg.s.name.trim() } : null;
       if (res && res.motif && !res.editingId && dlg.role === 'bass' && res.type !== 'drum') res.follow = { play: 'motif', motif: res.motif };
       if (res) delete res.motif;
-      motifTimers.forEach(clearTimeout);
+      stopMotifTimers();
       dlg.resolve && dlg.resolve(res);
       dlg.resolve = null;
     });
@@ -4984,7 +5002,7 @@ SS.ui = (() => {
       const sd = 60 / SS.tempoOf(app.project()) / 4;
       const bl = SS.stepsPerBar(app.project()); // pas par mesure du morceau (12 en 3/4 et 6/8)
       const sp = [{ step: 0, len: bl, bar: 0, chord: { rootPc: 9, type: 'min', tok: 'Am' } }, { step: bl, len: bl, bar: 1, chord: { rootPc: 5, type: 'maj', tok: 'F' } }];
-      motifTimers.forEach(clearTimeout);
+      stopMotifTimers();
       motifTimers = SS.bandSong.bassEvents(sp, id, () => 0.5, [9, 11, 0, 2, 4, 5, 7], { spb: bl, beat: SS.bandSong.beatOf(app.project().timeSig) }).map((e) => setTimeout(() => SS.audio.preview(fake, e.notes[0], Math.max(0.08, e.len * sd * 0.9), { velocity: e.vel }), (e.step + (e.shift || 0)) * sd * 1000));
     }
   }
@@ -5071,11 +5089,41 @@ SS.ui = (() => {
     const synth = s.type === 'synth';
     const family = synth ? 'analog' : s.family;
     const fake = dialogFake();
-    if (s.type === 'drum') SS.audio.preview(fake);
-    else {
+    if (s.type === 'drum') return SS.audio.preview(fake);
+    if (s.arpOn) {
+      // l'arpégiateur joue l'accord : on lui donne l'accord
       const root = (SS.findFamily(family).octave + 1) * 12;
-      SS.audio.preview(fake, s.arpOn || s.follow ? SS.chordNotes(root, 'min') : root);
+      return SS.audio.preview(fake, SS.chordNotes(root, 'min'));
     }
+    if (dlg.role === 'bass' && s.motif && SS.bassMotifs) return setDlgMotif(s.motif); // le motif choisi
+    playDialogPhrase(fake);
+  }
+
+  /**
+   * Phrase d'essai adaptée au rôle du son (js/previewphrase.js) : riff de basse, accords, grattage, nappe tenue,
+   * mélodie, arpège… au tempo du projet. Chaque clic arrête la phrase précédente.
+   */
+  function playDialogPhrase(fake) {
+    const P = SS.previewPhrase;
+    const role = dlg.role || 'synth';
+    const inst = dlg.s.type === 'instrument' && SS.findInstrument(dlg.s.family, dlg.s.instrument);
+    const kind = P.kindOf(role, inst && inst.sub);
+    const fam = (SS.catalog.ROLE[role] || {}).families || [];
+    const octave = SS.findFamily(fam[0] || fake.family).octave;
+    const sd = 60 / SS.tempoOf(app.project()) / 4;
+    const notes = P.notes(kind, (octave + 1) * 12, sd);
+    stopMotifTimers();
+    const ctl = new AbortController();
+    motifTimers = [{ abort: () => ctl.abort() }];
+    // les notes d'un même instant partent ensemble (accord : une voix par note, le glide relie les rangs)
+    const groups = new Map();
+    notes.forEach((n) => (groups.get(n.at) || groups.set(n.at, []).get(n.at)).push(n));
+    SS.audio.preparePreview(fake, [...new Set(notes.map((n) => n.midi))]).then(() => {
+      if (ctl.signal.aborted) return;
+      groups.forEach((g, at) =>
+        motifTimers.push(setTimeout(() => SS.audio.preview(fake, g.map((n) => n.midi), g[0].dur, { velocity: g[0].vel, signal: ctl.signal }), at * 1000))
+      );
+    });
   }
 
   /* ---------- Mode General MIDI (project.gm) ---------- */

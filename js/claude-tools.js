@@ -579,6 +579,7 @@ SS.claudeTools = (() => {
   /* ---------------- Effets et automation ---------------- */
   // nom en français → réglage de track.fx (js/fx.js), avec ses bornes
   const FX_KEYS = {
+    distorsion: ['dist', 0, 1], distorsionQuantite: ['distDrive', 0, 1], distorsionTon: ['distTone', 500, 20000],
     chorus: ['chorus', 0, 1], chorusVitesse: ['chorusRate', 0.1, 6], chorusProfondeur: ['chorusDepth', 0, 1],
     phaser: ['phaser', 0, 1], phaserVitesse: ['phaserRate', 0.03, 10], phaserMesures: ['phaserSync', 0, 8], phaserProfondeur: ['phaserDepth', 0, 1], phaserCentre: ['phaserCenter', 200, 4000], phaserResonance: ['phaserFb', 0, 0.9], phaserEtages: ['phaserStages', 4, 12],
     flanger: ['flanger', 0, 1], flangerVitesse: ['flangerRate', 0.03, 10], flangerMesures: ['flangerSync', 0, 8], flangerProfondeur: ['flangerDepth', 0, 1], flangerRetard: ['flangerDelay', 0.5, 10], flangerResonance: ['flangerFb', -0.9, 0.9],
@@ -587,7 +588,7 @@ SS.claudeTools = (() => {
     sidechainProfondeur: ['scDepth', 0, 1], sidechainRelachement: ['scRelease', 0.03, 1],
     envoiPlate: ['sendPlate', 0, 1], envoiHall: ['sendHall', 0, 1], envoiEcho: ['sendEcho', 0, 1], envoiCosmos: ['sendSpace', 0, 1],
   };
-  function effets({ piste: ref, aucun, delayTemps, sidechainSource, scene, ...vals } = {}) { // eslint-disable-line no-unused-vars
+  function effets({ piste: ref, aucun, delayTemps, sidechainSource, distorsionMode, scene, ...vals } = {}) { // eslint-disable-line no-unused-vars
     // les effets sont communs à toutes les scènes : `scene` est ignorée
     const p = P();
     const t = findTrack(ref);
@@ -600,13 +601,19 @@ SS.claudeTools = (() => {
     for (const [k, v] of Object.entries(vals)) {
       if (v == null) continue;
       const spec = FX_KEYS[k];
-      if (!spec) fail(`réglage d'effet inconnu : « ${k} ». Réglages : ${Object.keys(FX_KEYS).join(', ')}, delayTemps, sidechainSource, aucun`);
+      if (!spec) fail(`réglage d'effet inconnu : « ${k} ». Réglages : ${Object.keys(FX_KEYS).join(', ')}, distorsionMode, delayTemps, sidechainSource, aucun`);
       const n = Number(v);
       if (!(n >= spec[1] && n <= spec[2])) fail(`${k} : entre ${spec[1]} et ${spec[2]}`);
       if (spec[0] === 'phaserStages' && !SS.PHASER_STAGES.includes(n)) fail(`phaserEtages : ${SS.PHASER_STAGES.join(', ')}`);
       if ((spec[0] === 'phaserSync' || spec[0] === 'flangerSync') && !SS.MOD_SYNCS.some((x) => x.id === n)) fail(`${k} : ${SS.MOD_SYNCS.map((x) => x.id).join(', ')} (0 = vitesse libre, 0.25 = un temps)`);
       patch[spec[0]] = n;
       what.push(`${k} ${n}`);
+    }
+    if (distorsionMode != null) {
+      const m = SS.DIST_MODES.find((x) => x.id === String(distorsionMode) || fold(x.label) === fold(distorsionMode));
+      if (!m) fail(`distorsionMode : ${SS.DIST_MODES.map((x) => `"${x.id}" (${x.label})`).join(', ')}`);
+      patch.distMode = m.id;
+      what.push(`distorsion ${m.label}`);
     }
     if (delayTemps != null) {
       const d = SS.DELAY_TIMES.find((x) => x.id === String(delayTemps) || fold(x.label) === fold(delayTemps));
@@ -654,6 +661,179 @@ SS.claudeTools = (() => {
     SS.ui.renderTrack(t);
     changedNow(`présence de « ${t.name} » dans ${sc.name} : ${v0 === v1 ? v0 : `${v0} → ${v1}`}`);
     return { message: `${t.name}, ${sc.name} : présence ${v0 === v1 ? v0 : `${v0} → ${v1}`}` };
+  }
+
+  /**
+   * Piste Boucle (échantillonneur, js/sampler.js) : crée une piste qui joue un son enregistré calé sur le tempo, ou
+   * règle celle donnée (piste). son : id ou bout de nom d'un son de « Mes sons » (voir mesSons()).
+   */
+  async function boucle({ piste: ref, son, nom, mesures, warp, hauteur, envers, normaliser, filtre, mode, decoupe, seuil, parts, division, traits, motif, racine, jeu } = {}) {
+    const p = P();
+    const M = SS.sampler;
+    let t = ref ? findTrack(ref) : null;
+    if (t && !SS.isSampler(t)) fail(`« ${t.name} » n’est pas une piste Boucle`);
+    let src = null;
+    if (son != null) {
+      const all = M.library('').flatMap((g) => g.sons);
+      const f = fold(son);
+      const hit = all.find((x) => x.src.id === son || x.src.key === son) || all.find((x) => fold(x.nom) === f) || all.find((x) => fold(x.nom).includes(f));
+      if (!hit) fail(`son introuvable : « ${son} ». Liste : StepSeq.mesSons()`);
+      src = hit.src;
+    } else if (!t) fail('son manquant (voir mesSons())');
+    const WARP = { etirer: 'stretch', stretch: 'stretch', rythmique: 'beats', beats: 'beats', platine: 'platine', sans: 'off', off: 'off' };
+    if (warp != null && !WARP[fold(warp)]) fail('warp : etirer, rythmique, platine ou sans');
+    if (hauteur != null && !(Number.isInteger(+hauteur) && Math.abs(+hauteur) <= M.PITCH_MAX)) fail(`hauteur : demi-tons entiers de -${M.PITCH_MAX} à ${M.PITCH_MAX}`);
+    if (mesures != null && !(Number.isInteger(+mesures) && +mesures >= 1 && +mesures <= M.MAX_BARS)) fail(`mesures : un entier de 1 à ${M.MAX_BARS}`);
+    if (filtre != null && !(Math.abs(+filtre) <= 1)) fail('filtre : de -1 (passe-bas) à 1 (passe-haut), 0 ouvert');
+    if (mode != null && !['boucle', 'tranches', 'instrument'].includes(fold(mode))) fail('mode : boucle, tranches ou instrument');
+    const root = racine == null ? null : Number.isFinite(+racine) ? +racine : SS.parseNote(String(racine).replace('♯', '#').replace('♭', 'b'));
+    if (racine != null && !(Number.isInteger(root) && root >= M.ROOT_MIN && root <= M.ROOT_MAX)) fail('racine : la note d’origine du son, "A3" ou 57');
+    if (jeu != null && !['tenue', 'entier'].includes(fold(jeu))) fail('jeu : tenue ou entier');
+    if (decoupe != null && !M.CHOPS.some((c) => c.id === fold(decoupe))) fail('decoupe : attaques, egales, temps ou doigt');
+    if (motif != null && !['origine', 'melanger', 'effacer'].includes(fold(motif))) fail('motif : origine, melanger ou effacer');
+    const made = !t;
+    if (!t) {
+      const used = p.tracks.map((x) => x.color);
+      const color = SS.COLORS.find((c) => !used.includes(c)) || SS.COLORS[p.tracks.length % SS.COLORS.length];
+      t = SS.newTrack({ type: 'instrument', family: 'sampler', instrument: 'boucle', name: nom || M.findSound(src).nom, color }, p);
+      p.tracks.push(t);
+    } else if (nom) t.name = String(nom);
+    if (src) t.sampler = { ...M.settingsFor(src, { tempo: p.tempo }), ...(t.sampler && t.sampler.dj ? { dj: t.sampler.dj } : {}) };
+    t.sampler = t.sampler || {};
+    if (mesures != null) t.sampler.bars = +mesures;
+    if (warp != null) t.sampler.warp = WARP[fold(warp)];
+    if (hauteur != null) t.sampler.pitch = +hauteur || undefined;
+    if (envers != null) t.sampler.rev = !!envers || undefined;
+    if (normaliser != null) t.sampler.norm = !!normaliser || undefined;
+    if (filtre != null) t.sampler.dj = +filtre;
+    if (mode != null) t.sampler.mode = fold(mode) === 'boucle' ? undefined : fold(mode);
+    if (racine != null) t.sampler.root = root;
+    if (jeu != null) t.sampler.jeu = fold(jeu) === 'entier' ? 'entier' : undefined;
+    t.sampler = M.clean(t.sampler);
+    // mode Tranches : découpe (débuts des tranches rangés dans la piste) et motif des notes de la scène
+    if (t.sampler.mode === 'tranches' && (decoupe != null || motif != null || !t.sampler.slices)) {
+      const ctx = SS.audio.ensureCtx();
+      const S0 = M.settings(t);
+      const buf = (await M.loadRaw(ctx, S0.src)) && M.bufferFor(ctx, S0);
+      if (!buf) fail('son introuvable');
+      if (decoupe != null || !t.sampler.slices) {
+        const how = decoupe != null ? fold(decoupe) : 'attaques';
+        const chop = how === 'attaques' ? { how, seuil: seuil != null ? +seuil : 0.5 } : how === 'egales' ? { how, n: parts != null ? +parts : 16 } : how === 'doigt' ? { how } : { how, div: division != null ? +division : 8 };
+        if (how === 'doigt') {
+          if (!Array.isArray(traits) || !traits.length) fail('decoupe doigt : donner traits (débuts des tranches en secondes, 16 au plus)');
+          t.sampler = M.clean({ ...t.sampler, chop, slices: M.moveSlice([0, ...traits.map(Number)], -1, 0, buf.duration) });
+        } else t.sampler = M.clean({ ...t.sampler, chop, slices: M.chopTimes(chop, { dur: buf.duration, bars: S0.bars, beats: (S0.info && S0.info.beats) || 4, data: buf.getChannelData(0), sr: buf.sampleRate }) });
+      }
+      const m = motif != null ? fold(motif) : !(t.events || []).length ? 'origine' : null;
+      const sl = t.sampler.slices || [];
+      if (m === 'effacer') t.events = [];
+      else if (m === 'melanger') t.events = (t.events || []).map((e) => ({ ...e, notes: [M.PAD_NOTE + Math.floor(Math.random() * sl.length)] }));
+      else if (m === 'origine') {
+        const L = M.loopSteps(p, M.settings(t).bars);
+        const one = M.originalPattern(sl, buf.duration, L);
+        const n = SS.trackLen(p, t);
+        const evs = [];
+        for (let o = 0; o < n; o += L) one.forEach((e) => o + e.step < n && evs.push({ ...e, step: o + e.step, len: Math.min(e.len, n - o - e.step), notes: e.notes.slice() }));
+        t.events = evs;
+      }
+    }
+    refresh();
+    SS.audio.prepareTrack(t);
+    const S = M.settings(t);
+    const txt = S.mode === 'instrument' ? `${S.info ? S.info.nom : 'aucun son'} en instrument, note d’origine ${SS.noteName(S.root)}, jeu ${S.jeu || 'tenue'} (notes de la piste : ecrireNotes)` : S.mode === 'tranches' ? `${S.info ? S.info.nom : 'aucun son'} en tranches, ${(S.slices || []).length} pads, ${(t.events || []).length} notes dans la scène` : `${S.info ? S.info.nom : 'aucun son'}, ${S.bars} mesure(s), ${M.WARPS.find((w) => w.id === S.warp).label}${S.pitch ? `, ${S.pitch > 0 ? '+' : ''}${S.pitch} demi-tons` : ''}${S.rev ? ', à l’envers' : ''}${S.norm ? ', normalisé' : ''}${S.dj ? `, filtre ${S.dj}` : ''}`;
+    changedNow(made ? `piste Boucle « ${t.name} » ajoutée (${txt})` : `boucle « ${t.name} » : ${txt}`);
+    return { message: `Boucle « ${t.name} » : ${txt}`, id: t.id };
+  }
+  /** Réglages d'un pad d'une piste en mode Tranches : hauteur, volume, groupe de coupure, sens. */
+  function pad({ piste: ref, pad: num, hauteur, volume, coupure, envers, niveaux } = {}) {
+    const t = findTrack(ref);
+    if (!SS.isSampler(t) || SS.sampler.modeOf(t) !== 'tranches') fail(`« ${t.name} » n’est pas une piste en mode Tranches (boucle({ piste, mode: "tranches" }))`);
+    const i = Number(num) - 1;
+    if (!(Number.isInteger(i) && i >= 0 && i < SS.sampler.MAX_PADS)) fail('pad : un numéro de 1 à 64');
+    if (niveaux != null) {
+      const how = fold(niveaux);
+      if (!SS.sampler.LEVELS.some((l) => l.id === how)) fail('niveaux : force, filtre ou hauteur');
+      const n = (t.sampler.slices || []).length;
+      if (!SS.sampler.padOn(t.sampler, i, n)) fail(`le pad ${i + 1} ne joue aucune tranche`);
+      const r = SS.sampler.applyLevels(t.sampler.pads, n, i, how);
+      if (r.bank < 0) fail('plus de banque libre pour 16 niveaux');
+      t.sampler = SS.sampler.clean({ ...t.sampler, pads: r.pads });
+      refresh();
+      changedNow(`16 niveaux (${how}) du pad ${i + 1} de « ${t.name} »`);
+      return { message: `16 niveaux (${how}) du pad ${i + 1} sur les pads ${r.bank * 16 + 1} à ${r.bank * 16 + 16} (notes ${SS.noteName(36 + r.bank * 16)} à ${SS.noteName(51 + r.bank * 16)})`, banque: 'ABCD'[r.bank] };
+    }
+    const list = (t.sampler.pads || []).slice();
+    while (list.length <= i) list.push(null);
+    const cur = list[i] || {};
+    if (hauteur == null && volume == null && coupure == null && envers == null) return { piste: t.name, pad: i + 1, hauteur: cur.tune || 0, volume: cur.vol ?? 1, coupure: cur.cut || 0, envers: !!cur.rev };
+    list[i] = SS.sampler.cleanPad({ ...cur, ...(hauteur != null ? { tune: +hauteur } : {}), ...(volume != null ? { vol: +volume } : {}), ...(coupure != null ? { cut: +coupure || undefined } : {}), ...(envers != null ? { rev: !!envers || undefined } : {}) });
+    t.sampler = SS.sampler.clean({ ...t.sampler, pads: list });
+    refresh();
+    changedNow(`pad ${i + 1} de « ${t.name} » réglé`);
+    return { message: `Pad ${i + 1} de « ${t.name} » réglé`, ...(list[i] || {}) };
+  }
+  /** Rééchantillonner : la piste seule, telle qu'on l'entend dans la scène en cours, devient un son de « Mes sons ». */
+  async function reechantillonner({ piste: ref, scene, nom } = {}) {
+    const t = findTrack(ref);
+    goScene(scene);
+    const p = P();
+    const r = await SS.sampler.resample(p, t, nom || `${t.name} rééch. ${p.tempo}`);
+    if (!r) fail(`« ${t.name} » ne joue rien dans cette scène`);
+    return { message: `« ${r.src.name.replace(/\.wav$/, '')} » ajouté à Mes sons (${r.bars} mesure(s), ${Math.round(r.dur * 10) / 10} s)`, son: r.src.key };
+  }
+  /** Tranches -> nouveaux sons : chaque tranche d'une piste en mode Tranches devient un coup de « Mes sons ». */
+  async function tranchesEnSons({ piste: ref } = {}) {
+    const t = findTrack(ref);
+    if (!SS.isSampler(t) || SS.sampler.modeOf(t) !== 'tranches') fail(`« ${t.name} » n’est pas une piste en mode Tranches`);
+    const ctx = SS.audio.ensureCtx();
+    await SS.sampler.loadRaw(ctx, SS.sampler.settings(t).src);
+    const made = await SS.sampler.slicesToSounds(ctx, t);
+    return { message: `${made.length} sons ajoutés à Mes sons`, sons: made.map((x) => ({ son: x.src.key, nom: x.src.name })) };
+  }
+  /** Un .zip de sons = un kit : une piste Tranches, un son par pad (comme la fenêtre « Un kit de N sons »). */
+  async function kit({ octets, base64, url, nom, ranger = 'type', garderChaque = false, fenetre = false } = {}) {
+    const bytes = await midiBytes({ octets, base64, url });
+    const name = String(nom || 'Kit.zip');
+    if (fenetre) {
+      if (!(await SS.samplerKitUi.open(name.endsWith('.zip') ? name : name + '.zip', bytes))) fail('pas de sons dans ce zip');
+      return { message: 'fenêtre « Un kit » ouverte : l’utilisateur vérifie les pads, puis Créer la piste' };
+    }
+    const k = await SS.samplerKit.read(bytes, name);
+    if (!k) fail('pas de sons dans ce zip (ou c’est un projet Ableton : importerMidi)');
+    const slots = SS.samplerKit.layout(k.items, fold(ranger) === 'nom' ? 'nom' : 'type');
+    const out = await SS.samplerKit.save(k, slots, { keepEach: !!garderChaque });
+    const t = await SS.samplerKitUi.addTrack(out.src, k.name);
+    return { message: `piste « ${t.name} » : ${out.kit.names.filter(Boolean).length} sons sur ${slots.length} pads`, piste: t.id, pads: out.kit.names.map((n, i) => `${i + 1} ${n || '—'}`) };
+  }
+  /** Pads d'effets d'une piste en mode Boucle : écrit (ou efface) un effet sur des pas de la scène. */
+  function effet({ piste: ref, scene, effet: id, pas, duree = 1, effacer = false } = {}) {
+    const t = findTrack(ref);
+    if (!SS.isSampler(t) || SS.sampler.modeOf(t) !== 'boucle') fail(`« ${t.name} » n’est pas une piste en mode Boucle`);
+    const sc = goScene(scene);
+    const M = SS.sampler;
+    if (effacer) {
+      t.events = (t.events || []).filter((e) => !M.isFxEvent(e));
+      refresh();
+      changedNow(`effets de « ${t.name} » effacés (${sc.name})`);
+      return { message: `Effets de « ${t.name} » effacés dans ${sc.name}` };
+    }
+    const f = M.FX.find((x) => fold(x.id) === fold(id) || fold(x.label) === fold(id));
+    if (!f) fail(`effet : ${M.FX.map((x) => x.id).join(', ')}`);
+    const n = SS.trackLen(P(), t);
+    const at = Number(pas);
+    const len = Number(duree);
+    if (!(Number.isInteger(at) && at >= 0 && at < n)) fail(`pas : de 0 à ${n - 1}`);
+    if (!(Number.isInteger(len) && len >= 1)) fail('duree : un nombre de pas, 1 ou plus');
+    let evs = t.events || [];
+    for (let k = at; k < Math.min(n, at + len); k++) evs = M.writeFx(evs, k, f.id);
+    t.events = evs;
+    refresh();
+    changedNow(`effet ${f.label} sur « ${t.name} », pas ${at}–${Math.min(n, at + len) - 1}`);
+    return { message: `${f.label} sur « ${t.name} » (${sc.name}), pas ${at} à ${Math.min(n, at + len) - 1}` };
+  }
+  /** Sons de « Mes sons » (sons de départ et importés), par groupe. */
+  function mesSons({ cherche } = {}) {
+    return SS.sampler.library(cherche || '').map((g) => ({ groupe: g.nom, sons: g.sons.map((x) => ({ son: x.src.id || x.src.key, nom: x.nom, ...(x.bpm ? { bpm: x.bpm, mesures: x.bars } : { boucle: x.boucle }), ...(x.tonalite ? { tonalite: x.tonalite } : {}) })) }));
   }
 
   /** Paramètres et formes d'automation proposés pour une piste. */
@@ -1181,10 +1361,10 @@ SS.claudeTools = (() => {
    * L'assistant s'affiche et avance comme sous les clics. Ses réglages sont un brouillon (enregistré tout seul, pas de
    * Ctrl+Z) ; seule assistantCreer() écrit dans la grille, en une étape Ctrl+Z. */
   const W = () => SS.band.claude;
-  const TYPE_FR = { batterie: 'drums', drums: 'drums', percu: 'drums', basse: 'bass', bass: 'bass', nappe: 'chords', accords: 'chords', chords: 'chords', pad: 'chords', clavier: 'keys', claviers: 'keys', piano: 'keys', pianiste: 'keys', keys: 'keys', arpege: 'arp', arp: 'arp', guitariste: 'guitar', guitare: 'guitar', guitar: 'guitar', melodie: 'melody', melody: 'melody', lead: 'melody', orchestre: 'orch', orch: 'orch', cuivres: 'horns', horns: 'horns', section: 'horns', ambient: 'ambient', generatif: 'ambient' };
+  const TYPE_FR = { batterie: 'drums', drums: 'drums', percu: 'drums', basse: 'bass', bass: 'bass', nappe: 'chords', accords: 'chords', chords: 'chords', pad: 'chords', clavier: 'keys', claviers: 'keys', piano: 'keys', pianiste: 'keys', keys: 'keys', arpege: 'arp', arp: 'arp', guitariste: 'guitar', guitare: 'guitar', guitar: 'guitar', melodie: 'melody', melody: 'melody', lead: 'melody', orchestre: 'orch', orch: 'orch', cuivres: 'horns', horns: 'horns', section: 'horns', ambient: 'ambient', generatif: 'ambient', sampler: 'sampler', echantillon: 'sampler', echantillonneur: 'sampler', boucle: 'sampler' };
   function typeOf(t) {
     const id = TYPE_FR[fold(t)];
-    if (!id) fail(`type de musicien inconnu : « ${t} » (batterie, basse, clavier, nappe, arpege, guitariste, melodie, orchestre, cuivres, ambient)`);
+    if (!id) fail(`type de musicien inconnu : « ${t} » (batterie, basse, clavier, nappe, arpege, guitariste, melodie, orchestre, cuivres, ambient, sampler)`);
     return id;
   }
   const STEP_FR = { style: 'style', instruments: 'inst', inst: 'inst', tempo: 'tempo', tonalite: 'tempo', scenes: 'scenes', accords: 'chords', chords: 'chords', arrangement: 'arr', arr: 'arr', effets: 'fx', transitions: 'fx', fx: 'fx', mix: 'mix', integration: 'pick', pick: 'pick', creer: 'pick' };
@@ -1194,7 +1374,7 @@ SS.claudeTools = (() => {
     const q = fold(son);
     const hit = list.find((x) => fold(x.son) === q) || list.find((x) => fold(x.nom) === q) || list.find((x) => fold(x.nom).includes(q) || fold(x.son).includes(q));
     if (hit) return hit.son;
-    if (type === 'drums' || type === 'orch' || type === 'horns' || type === 'ambient') fail(`« ${son} » : choisis parmi ${list.map((x) => `${x.son} (${x.nom})`).join(', ')}`);
+    if (type === 'drums' || type === 'orch' || type === 'horns' || type === 'ambient' || type === 'sampler') fail(`« ${son} » : choisis parmi ${list.map((x) => `${x.son} (${x.nom})`).join(', ')}`);
     if (/^j:/i.test(son)) return 'j:' + soundOpts(son).patch;
     return soundOpts(son).instrument;
   }
@@ -1673,12 +1853,12 @@ SS.claudeTools = (() => {
     const D = SS.gdrive;
     const p = D.prefs();
     const out = { configure: D.configured(), connecte: !!p.connected, compte: p.account && p.account.name, audio: { never: 'jamais', ask: 'demander', always: 'toujours' }[p.audio], avecCtrlS: !!p.withSave, dossier: D.folderLink() };
-    if (D.signedIn()) out.chansons = (await D.list()).map((f) => ({ id: f.id, titre: f.title, modifiee: new Date(f.modified).toISOString(), audio: !!f.audioId }));
+    if (D.signedIn()) out.chansons = (await D.list()).map((f) => ({ id: f.id, titre: f.title, modifiee: new Date(f.modified).toISOString(), audio: !!f.audioId, sons: !!f.soundsId }));
     else if (p.connected) out.note = 'connexion à rafraîchir : driveEnregistrer ou driveOuvrir la refont (fenêtre Google)';
     return out;
   }
-  async function driveEnregistrer({ audio } = {}) {
-    const r = await SS.drivePanel.save({ audio: typeof audio === 'boolean' ? audio : undefined });
+  async function driveEnregistrer({ audio, sons } = {}) {
+    const r = await SS.drivePanel.save({ audio: typeof audio === 'boolean' ? audio : undefined, sounds: typeof sons === 'boolean' ? sons : undefined });
     if (!r) throw new Error('envoi sur Drive annulé ou impossible (voir le message à l’écran)');
     return { message: `« ${P().title} » enregistrée sur Drive${r.audio ? ' avec l’audio' : ''}`, fichier: r.file.id, dossier: r.folderLink };
   }
@@ -1710,7 +1890,7 @@ SS.claudeTools = (() => {
 
     { nom: 'fermer', assistant: true, description: 'Menu ▸ Fermer : ferme la chanson en cours (et l’assistant s’il est ouvert) ; elle reste dans « Mes chansons ». On repart d’une chanson vide. Pas d’étape Ctrl+Z : on la rouvre par « Mes chansons ». Asynchrone : await.', params: { forcer: S('booléen', 'fermer même si « Mes chansons » est indisponible (modifications perdues)') }, faire: fermer },
     { nom: 'drive', lecture: true, description: 'Google Drive : configuré, connecté, compte, réglages, et les chansons du dossier StepSeq (si la connexion est active). Asynchrone : await.', params: {}, faire: drive },
-    { nom: 'driveEnregistrer', assistant: true, description: 'Menu ▸ Enregistrer sur Drive : la chanson en cours (et son audio .wav si audio: true) dans le dossier StepSeq du Drive de l’utilisateur. La première fois, l’utilisateur doit se connecter lui-même (fenêtre Google). Asynchrone : await.', params: { audio: S('booléen', 'true : avec l’audio (.wav) ; absent : selon le réglage Options ▸ Google Drive') }, faire: driveEnregistrer },
+    { nom: 'driveEnregistrer', assistant: true, description: 'Menu ▸ Enregistrer sur Drive : la chanson en cours (et son audio .wav si audio: true) dans le dossier StepSeq du Drive de l’utilisateur. La première fois, l’utilisateur doit se connecter lui-même (fenêtre Google). Asynchrone : await.', params: { audio: S('booléen', 'true : avec l’audio (.wav) ; absent : selon le réglage Options ▸ Google Drive'), sons: S('booléen', 'true : joindre les sons de « Mes sons » que la chanson utilise (seulement si l’utilisateur le demande : droits)') }, faire: driveEnregistrer },
     { nom: 'driveOuvrir', description: 'Menu ▸ Ouvrir depuis Drive : ouvre une chanson du dossier StepSeq (elle remplace la chanson en cours, qui reste dans « Mes chansons »). Pas d’étape Ctrl+Z. Asynchrone : await.', params: { nom: S('texte', 'titre (ou bout de titre, ou id) d’une chanson listée par drive()', true) }, faire: driveOuvrir },
     { nom: 'importerMidi', description: 'Importe un fichier MIDI ou un projet Ableton Live (.als, nom en .als) comme menu ▸ Ouvrir un fichier… : une nouvelle chanson (pistes, scènes, arrangement) remplace celle en cours, qui reste dans « Mes chansons ». Asynchrone : await.', params: { url: S('texte', 'adresse du fichier .mid (le site doit l’autoriser)'), base64: S('texte', 'ou le fichier en base64'), octets: S('liste', 'ou ses octets (Uint8Array ou liste de nombres)'), nom: S('texte', 'nom du fichier (titre de la chanson)'), decoupage: S('texte', 'scènes : fidele, equilibre (défaut), compact ; clips (défaut d’un .als : d’après les clips d’Ableton)'), batterie: S('texte', 'gm (défaut, sons d’origine), RolandTR808, RolandTR909, LinnDrum, RolandTR707'), quantize: S('booléen', 'caler les notes sur la grille (défaut : réglage Quantize de l’app)'), apercu: S('booléen', 'seulement le bilan, sans importer'), fenetre: S('booléen', 'ouvrir la fenêtre d’import réglée ainsi : l’utilisateur relit et confirme') }, faire: importerMidi },
     { nom: 'partition', lecture: true, description: 'État de la fenêtre « Lire une partition » (menu ▸ Lire une partition…) : fichier déposé, pages, contenu (auto, melodie, piano, ensemble), résultat ; et le format attendu par lirePartition.', params: {}, faire: partition },
@@ -1730,8 +1910,15 @@ SS.claudeTools = (() => {
     { nom: 'son', description: 'Change le son d’une piste (batterie : le kit).', params: { piste: PISTE, son: S('texte', 'id ou bout de nom (voir sons()), "j:A48", ou un kit pour la batterie', true) }, faire: son },
     { nom: 'figer', description: 'Fige une piste instrument en audio (bouton ❄) : elle est jouée depuis un enregistrement et ne fait presque plus calculer le moteur audio (son qui décroche avec plusieurs synthés). figer: false la dégèle.', params: { piste: PISTE, figer: S('booléen', 'false : dégeler') }, faire: figer },
     { nom: 'mix', description: 'Volume, muet, solo d’une piste.', params: { piste: PISTE, volume: S('nombre', '0 à 1'), muet: S('booléen', ''), solo: S('booléen', '') }, faire: mix },
+    { nom: 'boucle', description: 'Piste Boucle (échantillonneur) : sans piste, en crée une qui joue un son enregistré calé sur le tempo ; avec piste, la règle. Warp : etirer (suit le tempo, même hauteur), rythmique (tranches, pour la batterie), platine (vitesse et hauteur), sans. Mode tranches : le son découpé sur des pads ; mode instrument : le son joué à toutes les hauteurs. Asynchrone : await.', params: { piste: S('texte', 'id ou nom d’une piste Boucle à régler (sinon : nouvelle piste)'), son: S('texte', 'id ou bout de nom d’un son (voir mesSons())'), nom: S('texte', 'nom de la piste'), mesures: S('nombre', 'longueur de la boucle en mesures (1–32)'), warp: S('texte', 'etirer (continu, voix/accords), rythmique (tranches, batterie), platine ou sans'), hauteur: S('nombre', 'transposition en demi-tons (-12 à 12), durée gardée'), envers: S('booléen', 'à l’envers'), normaliser: S('booléen', 'normaliser le volume'), filtre: S('nombre', 'filtre DJ : -1 passe-bas … 0 ouvert … 1 passe-haut'), mode: S('texte', 'boucle (le son entier calé sur le tempo), tranches (découpé, un pad par tranche, joué par les notes de la piste : pad 1 = note 36) ou instrument (le son joué à la hauteur des notes de la piste, comme un clavier)'), racine: S('texte', 'instrument : note d’origine du son, "A3" ou 57 (devinée d’après le son sinon)'), jeu: S('texte', 'instrument : tenue (s’arrête avec la note) ou entier'), decoupe: S('texte', 'tranches : attaques, egales, temps ou doigt (traits posés à la main)'), traits: S('liste', 'découpe doigt : débuts des tranches en secondes du son, ex. [0.5, 1.2] (le début du son est ajouté)'), seuil: S('nombre', 'découpe aux attaques : 0 (tout) … 1 (coups nets)'), parts: S('nombre', 'parts égales : 4, 8, 16 ou 32'), division: S('nombre', 'au temps : 4 (noires), 8 (croches), 16'), motif: S('texte', 'notes de la scène : origine (la boucle telle quelle), melanger, effacer') }, faire: boucle },
+    { nom: 'pad', description: 'Pad d’une piste Boucle en mode Tranches : hauteur (demi-tons), volume (0–1,5), coupure (groupe 1–3, 0 = aucun), envers ; niveaux : 16 niveaux du pad (force, filtre ou hauteur) copiés sur une banque libre. Sans réglage : le lit.', params: { piste: PISTE, pad: S('nombre', 'numéro du pad (1–64)', true), hauteur: S('nombre', 'demi-tons, -24 à 24'), volume: S('nombre', '0 à 1,5'), coupure: S('nombre', 'groupe de coupure 1–3, 0 aucun'), envers: S('booléen', 'tranche jouée à l’envers'), niveaux: S('texte', '16 niveaux : force, filtre ou hauteur') }, faire: pad },
+    { nom: 'reechantillonner', description: 'Rééchantillonner (Resample) : la piste seule, telle qu’on l’entend dans la scène (motif, Warp, effets), devient un son de « Mes sons » calé sur les mesures de la scène. Asynchrone : await.', params: { piste: PISTE, scene: SCENE, nom: S('texte', 'nom du nouveau son') }, faire: reechantillonner },
+    { nom: 'kit', description: 'Un .zip de sons courts (grosse caisse, caisse claire…) devient une piste Tranches, un son par pad, rangé par type d’après les noms (comme Ouvrir un fichier… avec un zip). Les sons restent dans le navigateur (Mes sons). Asynchrone : await.', params: { octets: S('liste', 'octets du zip'), base64: S('texte', 'ou le zip en base64'), url: S('texte', 'ou son adresse'), nom: S('texte', 'nom du fichier ou de la piste'), ranger: S('texte', 'type (défaut : grosse caisse pad 1, caisse claire pad 2…) ou nom'), garderChaque: S('booléen', 'aussi chaque son à part dans Mes sons'), fenetre: S('booléen', 'ouvrir la fenêtre du kit pour que l’utilisateur vérifie') }, faire: kit },
+    { nom: 'tranchesEnSons', description: 'Chaque tranche d’une piste en mode Tranches devient un son à part de « Mes sons » (un coup). Asynchrone : await.', params: { piste: PISTE }, faire: tranchesEnSons },
+    { nom: 'effet', description: 'Pads d’effets d’une piste Boucle (mode Boucle) : pose un effet sur des pas de la scène (begaie, begaie8, envers, scratch, coupure, filtre, arret, silence), ou les efface tous.', params: { piste: PISTE, scene: SCENE, effet: S('texte', 'begaie (1/16), begaie8 (1/8), envers, scratch, coupure (1/32), filtre, arret (arrêt de bande), silence'), pas: S('nombre', 'premier pas (0 = début de la scène)'), duree: S('nombre', 'nombre de pas (défaut 1)'), effacer: S('booléen', 'efface les effets de la scène') }, faire: effet },
+    { nom: 'mesSons', description: 'Sons de « Mes sons » pour les pistes Boucle : sons de départ (libres de droits) et sons importés, par groupe.', params: { cherche: S('texte', 'filtre sur le nom, le groupe ou la tonalité') }, faire: mesSons },
     { nom: 'presence', description: 'Piste générative (Jardin, Paysage, Fresque) : sa présence dans une scène, comme la bande de la Grille (ses notes viennent du module, pas de la grille). Sans valeur : la lit.', params: { piste: PISTE, scene: SCENE, valeur: S('nombre', 'présence constante 0–1'), debut: S('nombre', 'rampe : présence au début de la scène 0–1'), fin: S('nombre', 'rampe : présence à la fin de la scène 0–1') }, faire: presence },
-    { nom: 'effets', description: 'Règle les effets d’une piste (comme la fenêtre Effets). Seuls les réglages donnés changent.', params: { piste: PISTE, chorus: S('nombre', 'mix 0–1'), chorusVitesse: S('nombre', 'Hz 0.1–6'), chorusProfondeur: S('nombre', '0–1'), phaser: S('nombre', 'mix 0–1 (0 = éteint)'), phaserVitesse: S('nombre', 'Hz 0.03–10 (vitesse libre)'), phaserMesures: S('nombre', 'période au tempo : 0 (libre), 0.25 (un temps), 1, 2, 4, 8 mesures'), phaserProfondeur: S('nombre', '0–1'), phaserCentre: S('nombre', 'Hz 200–4000'), phaserResonance: S('nombre', '0–0.9'), phaserEtages: S('nombre', '4, 6, 8 ou 12'), flanger: S('nombre', 'mix 0–1 (0 = éteint)'), flangerVitesse: S('nombre', 'Hz 0.03–10'), flangerMesures: S('nombre', 'comme phaserMesures'), flangerProfondeur: S('nombre', '0–1'), flangerRetard: S('nombre', 'ms 0.5–10'), flangerResonance: S('nombre', '−0.9–0.9 (négatif : son creusé)'), delay: S('nombre', 'mix de l’écho 0–1'), delayTemps: S('texte', '"1/16", "1/8", "3/16" (croche pointée), "1/4"…'), delayRepetitions: S('nombre', 'feedback 0–0.9'), reverb: S('nombre', 'mix 0–1'), reverbTaille: S('nombre', 'secondes 0.2–10'), reverbBrillance: S('nombre', 'Hz 500–20000'), sidechainSource: S('texte', 'piste qui fait pomper celle-ci (souvent le kick) ; "" pour retirer'), sidechainProfondeur: S('nombre', '0–1'), sidechainRelachement: S('nombre', 'secondes 0.03–1'), envoiPlate: S('nombre', 'envoi vers la reverb Plate commune (batterie) 0–1'), envoiHall: S('nombre', 'envoi vers la reverb Hall commune (instruments) 0–1'), envoiEcho: S('nombre', 'envoi vers l’écho à bande commun 0–1'), envoiCosmos: S('nombre', 'envoi vers Cosmos, reverb longue ambient 0–1'), aucun: S('booléen', 'retirer tous les effets d’abord') }, faire: effets },
+    { nom: 'effets', description: 'Règle les effets d’une piste (comme la fenêtre Effets). Seuls les réglages donnés changent.', params: { piste: PISTE, distorsion: S('nombre', 'mix 0–1 (0 = éteinte)'), distorsionMode: S('texte', 'soft (Douce), hard (Dure), fuzz (Fuzz), bits (Bits : son écrasé)'), distorsionQuantite: S('nombre', '0–1'), distorsionTon: S('nombre', 'Hz 500–20000 (passe-bas après la saturation)'), chorus: S('nombre', 'mix 0–1'), chorusVitesse: S('nombre', 'Hz 0.1–6'), chorusProfondeur: S('nombre', '0–1'), phaser: S('nombre', 'mix 0–1 (0 = éteint)'), phaserVitesse: S('nombre', 'Hz 0.03–10 (vitesse libre)'), phaserMesures: S('nombre', 'période au tempo : 0 (libre), 0.25 (un temps), 1, 2, 4, 8 mesures'), phaserProfondeur: S('nombre', '0–1'), phaserCentre: S('nombre', 'Hz 200–4000'), phaserResonance: S('nombre', '0–0.9'), phaserEtages: S('nombre', '4, 6, 8 ou 12'), flanger: S('nombre', 'mix 0–1 (0 = éteint)'), flangerVitesse: S('nombre', 'Hz 0.03–10'), flangerMesures: S('nombre', 'comme phaserMesures'), flangerProfondeur: S('nombre', '0–1'), flangerRetard: S('nombre', 'ms 0.5–10'), flangerResonance: S('nombre', '−0.9–0.9 (négatif : son creusé)'), delay: S('nombre', 'mix de l’écho 0–1'), delayTemps: S('texte', '"1/16", "1/8", "3/16" (croche pointée), "1/4"…'), delayRepetitions: S('nombre', 'feedback 0–0.9'), reverb: S('nombre', 'mix 0–1'), reverbTaille: S('nombre', 'secondes 0.2–10'), reverbBrillance: S('nombre', 'Hz 500–20000'), sidechainSource: S('texte', 'piste qui fait pomper celle-ci (souvent le kick) ; "" pour retirer'), sidechainProfondeur: S('nombre', '0–1'), sidechainRelachement: S('nombre', 'secondes 0.03–1'), envoiPlate: S('nombre', 'envoi vers la reverb Plate commune (batterie) 0–1'), envoiHall: S('nombre', 'envoi vers la reverb Hall commune (instruments) 0–1'), envoiEcho: S('nombre', 'envoi vers l’écho à bande commun 0–1'), envoiCosmos: S('nombre', 'envoi vers Cosmos, reverb longue ambient 0–1'), aucun: S('booléen', 'retirer tous les effets d’abord') }, faire: effets },
     { nom: 'automations', lecture: true, description: 'Les paramètres automatisables d’une piste et leurs formes toutes prêtes.', params: { piste: PISTE }, faire: automations },
     { nom: 'automation', description: 'Fait évoluer un réglage au fil d’une scène : une forme toute prête ou des points (les valeurs glissent d’un point à l’autre).', params: { piste: PISTE, parametre: S('texte', 'filter, res, volume, reverb, echo, space, vcf, pw, fdecay, lfoamt, sustain, mod, bend (voir automations())', true), forme: S('texte', 'ex. "lp-open", "hp-rise", "in", "pump" (voir automations())'), points: S('liste', '[{ pas, valeur }] ; filter : −1 passe-bas fermé … 0 ouvert … +1 passe-haut'), effacer: S('booléen', 'retirer cette automation'), scene: SCENE }, faire: automation },
     { nom: 'consoleLive', lecture: true, description: 'Console Live (bouton Live, écran des pistes) : un bouton par réglage et par piste (cutoff, résonance, enveloppe, decay, filtre DJ, écho, reverb, volume) que Nicolas tourne pendant la lecture ; « Enregistrer les gestes » les écrit en courbes par temps. Ouvre ou ferme la console, et dit ce qui est tenu.', params: { ouvrir: S('booléen', 'true : ouvrir, false : fermer ; absent : état seulement') }, faire: consoleLive },
@@ -1753,7 +1940,7 @@ SS.claudeTools = (() => {
     { nom: 'retablir', lecture: true, description: 'Rétablit l’action annulée (comme Ctrl+Y).', params: {}, faire: retablir },
     { nom: 'assistantStyles', lecture: true, assistant: true, description: 'Assistant « Nouvelle chanson » : les styles et leurs inspirations (chanson, artiste, tempo).', params: {}, faire: assistantStyles },
     { nom: 'assistantEtat', lecture: true, assistant: true, description: 'Assistant : ouvert ou non, étape, style, inspiration, musiciens (id, type, son), tempo, tonalité, scènes (id, mesures, tonalité, grille), structure.', params: {}, faire: assistantEtat },
-    { nom: 'assistantSons', lecture: true, assistant: true, description: 'Assistant : les sons conseillés pour un type de musicien (batterie : les kits ; orchestre : les effectifs ; ambient : les modules Jardin, Paysage, Fresque).', params: { type: S('texte', 'batterie, basse, nappe, arpege, melodie, orchestre, ambient', true) }, faire: assistantSons },
+    { nom: 'assistantSons', lecture: true, assistant: true, description: 'Assistant : les sons conseillés pour un type de musicien (batterie : les kits ; orchestre : les effectifs ; ambient : les modules Jardin, Paysage, Fresque ; sampler : les boucles, ★ du style d’abord, puis Mes sons et la bibliothèque).', params: { type: S('texte', 'batterie, basse, nappe, arpege, melodie, orchestre, ambient, sampler', true) }, faire: assistantSons },
     { nom: 'assistantOuvrir', assistant: true, description: 'Ouvre l’assistant « Nouvelle chanson » sur la chanson (reprend son brouillon s’il y en a un).', params: {}, faire: assistantOuvrir },
     { nom: 'assistantEtape', assistant: true, description: 'Affiche une étape de l’assistant.', params: { etape: S('texte', 'style, instruments, tempo, scenes, accords, arrangement, effets, mix, integration'), instrument: S('texte', 'ou l’étape d’un instrument : id ou nom du musicien') }, faire: assistantEtape },
     { nom: 'assistantSonInstrument', assistant: true, description: 'Assistant : effets d’un instrument (pastilles sous le nom du son : phaser, flanger, écho, ceux du modèle et les retouches) et origine de ses courbes d’automation par scène (« modèle » ou « à moi »). Sans réglage : lecture. Écrit : effets retouchés, retour aux effets du modèle, courbes du modèle retirées ou retouches effacées dans une scène.', params: { musicien: S('texte', 'id ou nom', true), effets: S('objet', '{ phaser (mix 0–1), phaserSync (0, 0.25, 1, 2, 4, 8 mesures), phaserDepth, phaserFb (0–0.9), phaserStages (4, 6, 8, 12), flanger, flangerSync, flangerDepth, sendEcho (envoi vers l’écho 0–1) } ; null efface une retouche'), revenirEffets: S('booléen', 'efface toutes les retouches : effets du modèle'), scene: SCENE, retirer: S('liste', 'réglages dont la courbe disparaît dans la scène (filter, res, volume, echo, reverb…) ; celle du modèle aussi'), revenir: S('liste', 'réglages dont la retouche est effacée : la courbe du modèle revient') }, faire: assistantSonInstrument },
@@ -1763,7 +1950,7 @@ SS.claudeTools = (() => {
     { nom: 'assistantFermer', assistant: true, description: 'Revient à la grille ; le brouillon de l’assistant est gardé.', params: {}, faire: assistantFermer },
     { nom: 'assistantEmotion', assistant: true, description: 'Assistant « Nouvelle chanson » › « D’après une émotion » : déduit tempo, tonalité, groupe, scènes et accords d’un style et d’une à trois émotions pondérées (chansons de référence). appliquer: true règle l’assistant (inspiration la plus proche, scènes, accords, émotion de chaque scène). Par scène (parScene ou trajectoire) : l’émotion évolue au fil des scènes, chaque scène a sa tonalité (relative ou homonyme), sa charnière V7, son énergie et ses musiciens. Style film (Musique de film) : une émotion par passage de l’image (passages ou histoire) ou un mélange (emotions + duree) → repères, tempo calé ou par passage, tonalité, effectif, thème ; appliquer ouvre « Ma scène » réglée.', params: { style: S('texte', 'id du style (synthwave, edm, ambient, techno, pop, funk, hiphop, dnb, latin, soul, cliches, film)', true), passages: S('liste', 'film : [{ emotion (' + SS.FILM_EMOTIONS.map((e) => e.k).join(', ') + '), secondes, nom, synchro, dialogue }]'), histoire: S('texte', 'film, histoire toute faite : danger, adieux, decouverte, traque, retour'), duree: S('nombre', 'film avec emotions : durée de la scène en secondes (défaut 50)'), tempo: S('texte', 'film : cale (un tempo calé sur la synchro) ou passage (un tempo par passage) ; défaut : le conseil'), orchestre: S('texte', 'film : intime, romantique, epique, mystere (défaut : déduit)'), emotions: S('texte', 'toute la chanson : émotions et poids, ex. "nostalgie:60 espoir:40" ou [{ emotion, poids }]'), parScene: S('objet', 'par scène : { couplet, montee, refrain, pont, fin } → émotion, ex. { couplet: "melancolie", refrain: "euphorie" }'), trajectoire: S('texte', 'par scène, trajectoire toute faite : lumiere, puissance, brise, tempete, reve (parScene la complète)'), relatives: S('objet', 'par scène : { refrain: "homonyme" } pour garder la tonique au lieu de la tonalité relative'), dernierRefrain: S('booléen', 'par scène : dernier refrain un ton plus haut quand il est proposé (true par défaut)'), appliquer: S('booléen', 'true : régler l’assistant (sinon : seulement la proposition)') }, faire: assistantEmotion },
     { nom: 'assistantStyle', assistant: true, description: 'Choisit le style et l’inspiration (le groupe, le tempo et le plan de la chanson suivent).', params: { style: S('texte', 'synthwave, edm, ambient, techno, pop, funk, hiphop, dnb, latin, soul, cliches (Clichés : recettes de tubes connus), zero (Créer de zéro : départ neutre sans inspiration)', true), inspiration: S('texte', 'id, titre ou artiste d’une inspiration (voir assistantStyles())') }, faire: assistantStyle },
-    { nom: 'assistantMusicien', assistant: true, description: 'Ajoute un musicien, ou change le son, le type ou le nom d’un musicien, ou le retire.', params: { ajouter: S('texte', 'type du musicien à ajouter : batterie, basse, clavier, nappe, arpege, guitariste, melodie, orchestre, cuivres (section : une piste par musicien), ambient (piste générative)'), musicien: S('texte', 'id ou nom d’un musicien (voir assistantEtat())'), son: S('texte', 'id ou nom d’un son conseillé (assistantSons), ou tout son du catalogue (sons()), "j:A48"… ; ambient : le module jardin, paysage ou fresque ; cuivres : la formation (bigband, soul, funk, disco, salsa, ska, rock, film, nola, brit)'), type: S('texte', 'nouveau type'), nom: S('texte', 'nouveau nom'), retirer: S('booléen', 'retirer ce musicien') }, faire: assistantMusicien },
+    { nom: 'assistantMusicien', assistant: true, description: 'Ajoute un musicien, ou change le son, le type ou le nom d’un musicien, ou le retire.', params: { ajouter: S('texte', 'type du musicien à ajouter : batterie, basse, clavier, nappe, arpege, guitariste, melodie, orchestre, cuivres (section : une piste par musicien), ambient (piste générative), sampler (une boucle enregistrée, jouée scène par scène)'), musicien: S('texte', 'id ou nom d’un musicien (voir assistantEtat())'), son: S('texte', 'id ou nom d’un son conseillé (assistantSons), ou tout son du catalogue (sons()), "j:A48"… ; ambient : le module jardin, paysage ou fresque ; cuivres : la formation (bigband, soul, funk, disco, salsa, ska, rock, film, nola, brit) ; sampler : la boucle (assistantSons(\'sampler\') : id de départ comme ch_disco, ou « user:clé » de Mes sons)'), type: S('texte', 'nouveau type'), nom: S('texte', 'nouveau nom'), retirer: S('booléen', 'retirer ce musicien') }, faire: assistantMusicien },
     { nom: 'assistantTempo', assistant: true, description: 'Tempo de la chanson à créer.', params: { bpm: S('nombre', '40 à 240', true) }, faire: assistantTempo },
     { nom: 'assistantTonalite', assistant: true, description: 'Tonalité de la chanson : toutes les scènes sont transposées.', params: { tonique: S('texte', '"D", "Ré", "F#"…', true), mode: S('texte', 'majeur (défaut), mineur, dorien…') }, faire: assistantTonalite },
     { nom: 'assistantScene', assistant: true, description: 'Longueur, nom, copie ou suppression d’une scène de l’assistant.', params: { scene: S('texte', 'id ou nom (voir assistantEtat())', true), mesures: S('nombre', '1 à 64'), nom: S('texte', 'nouveau nom'), dupliquer: S('booléen', 'faire une copie (les autres réglages s’appliquent à la copie)'), supprimer: S('booléen', 'supprimer la scène') }, faire: assistantScene },
@@ -1771,14 +1958,14 @@ SS.claudeTools = (() => {
     { nom: 'assistantAccords', assistant: true, description: 'La grille d’une scène, une mesure par élément ("C G" = deux accords), répétée pour couvrir la scène ; ou sa tonalité seule.', params: { scene: S('texte', 'id ou nom (défaut : la scène affichée)'), accords: S('liste', '["Am", "F", "C", "G"]'), tonalite: S('objet', '{ tonique, mode } : tonalité de la scène') }, faire: assistantAccords },
     { nom: 'assistantChangement', assistant: true, description: 'Assistant, étape Accords : change la tonalité ou le mode d’une scène par rapport à la scène jouée juste avant (monter d’un demi-ton ou d’un ton, accord pivot, relatif, parallèle, dorien, lydien…). Sans geste : la liste des gestes possibles.', params: { scene: S('texte', 'id ou nom (défaut : la scène affichée)'), geste: S('texte', 'demi, ton, pivot, rel, par, mixo, lyd, loin (depuis le majeur) ; demi, ton, relM, parM, dor, phr, loin (depuis le mineur)'), passage: S('texte', 'direct ou prepare (dominante de la nouvelle tonalité au dernier temps de la scène d’avant)'), accords: S('texte', 'miens (la scène garde ses accords) ou geste (la grille du geste)'), suivent: S('booléen', 'les scènes qui ne jouent qu’après passent aussi dans la nouvelle tonalité'), ou: S('texte', 'dernier : seulement la dernière fois que la scène joue (elle devient « … final », même mélodie transposée) ; sinon chaque fois') }, faire: assistantChangement },
     { nom: 'assistantMelodie', assistant: true, description: 'Une autre mélodie pour toute la chanson (comme 🎲).', params: {}, faire: assistantMelodie },
-    { nom: 'assistantFilm', lecture: true, assistant: true, description: 'Assistant, style « Musique de film » : la scène (entrée, fin, tempo calé), ses repères (temps, émotion, tension, énergie, synchro, dialogue, point d’orgue, harmonie, accords, nuance, articulations).', params: {}, faire: assistantFilm },
+    { nom: 'assistantFilm', lecture: true, assistant: true, description: 'Assistant, style « Musique de film » : la scène (entrée, fin, tempo calé), ses repères (temps, émotion, tension, énergie, synchro, dialogue, point d’orgue, harmonie, accords, nuance, articulations, traitement du thème), le motif du thème (contour, intervalle, rythme, notes) et la couleur de l’orchestre.', params: {}, faire: assistantFilm },
     { nom: 'assistantRepere', assistant: true, description: 'Assistant, musique de film : change un repère (un modèle devient une scène libre), en ajoute un (ajouter: temps en s) ou le retire.', params: { index: S('nombre', 'n° du repère (voir assistantFilm())'), ajouter: S('nombre', 'temps en secondes d’un nouveau repère'), supprimer: S('booléen', 'retire le repère'), temps: S('nombre', 'secondes'), emotion: S('texte', SS.FILM_EMOTIONS.map((e) => e.k).join(', ')), nom: S('texte', 'nom du passage'), tension: S('nombre', '1 à 5'), energie: S('nombre', '1 à 5'), tempo: S('nombre', 'BPM propre au passage (0 : celui de la scène)'), synchro: S('booléen', 'synchro forte (une seule par scène)'), dialogue: S('booléen', 'on parle : la musique s’efface (−4 dB)'), pointDOrgue: S('booléen', 'la dernière mesure tient l’accord'), harmonie: S('texte', 'pedal, common, mediant, lydian, chrom, hero, susp, open, song, ou auto'), articulations: S('objet', '{ trem, pizz, glock, marimba, bells } : true / false') }, faire: assistantRepere },
     { nom: 'assistantEffets', lecture: true, assistant: true, description: 'Assistant : les transitions (n°, recette, effets), ce que joue le musicien Effets dans chaque scène, les boucles du Percussionniste, les mouvements de son de l’étape Arrangement.', params: {}, faire: assistantEffets },
     { nom: 'assistantTransition', assistant: true, description: 'Assistant : règle une transition entre deux scènes, par une recette ou effet par effet (les effets non donnés gardent leur réglage). Le réglage vaut pour toutes les transitions entre les mêmes scènes.', params: { transition: S('texte', 'n° (voir assistantEffets()), "Couplet > Refrain", ou la scène d’arrivée', true), recette: S('texte', 'Aucune, Douce, Montée, Montée + coupure, Coupure sèche, Explosion'), effets: S('objet', '{ montee: { mesures, filtre: passeBas|passeHaut|aucun }, filtre: { hz 200–4000 }, cymbaleInversee: { temps }, silence: { temps }, impact: { type: grave+crash|crash|grave, niveau 0.2–1 }, descente: { mesures 2|4 }, retraitBatterie: { mesures 1|2 }, fragmentation, pedale: { mesures 2|4, note: dominante|tonique }, elargissement: { mesures 2|4 }, suspension: { temps 1|2 } } ; true / false pour allumer / éteindre'), reset: S('booléen', 'revenir à ce que fait le plan') }, faire: assistantTransition },
     { nom: 'assistantEffetsScene', assistant: true, description: 'Assistant : ce que joue le musicien Effets dans une scène (hors transitions) et les boucles du Percussionniste ; ou ajoute l’un de ces musiciens.', params: { scene: S('texte', 'id ou nom'), role: S('texte', 'ambiance, montee, descente, rien'), niveau: S('nombre', '0.2–1.5 (1 = normal)'), rythme: S('nombre', 'ambiance : mesures entre deux souffles (1, 2, 4) ou "tenue"'), couleur: S('texte', 'ambiance : sombre ou claire'), longueur: S('nombre', 'montée : en mesures (défaut : toute la scène)'), filtre: S('texte', 'montée : passeBas, passeHaut, aucun'), dureeDescente: S('nombre', 'descente : 1, 2 ou 4 mesures'), percussions: S('objet', '{ shaker, conga, tom } : true / false dans cette scène'), stylePercussions: S('texte', 'techno, latin, minimal (toute la chanson)'), ajouter: S('texte', '"effets" ou "percussionniste" : l’ajoute au groupe') }, faire: assistantEffetsScene },
     { nom: 'assistantMouvements', assistant: true, description: 'Assistant : garde ou retire les mouvements de son proposés à l’étape Arrangement (courbes de cutoff, vélocité, résonance d’après l’énergie).', params: { garder: S('liste', 'ids ou noms : open, qa, acid (voir assistantEffets())'), retirer: S('liste', 'ids ou noms') }, faire: assistantMouvements },
     { nom: 'assistantCreer', assistant: true, description: 'Crée la chanson dans la grille (une étape Ctrl+Z). Si la grille a déjà des pistes, la fenêtre de confirmation s’ouvre : l’utilisateur choisit.', params: {}, faire: assistantCreer },
-    { nom: 'assistantMotifs', lecture: true, assistant: true, description: 'Assistant : les motifs possibles d’un musicien (batterie, basse, nappe ou guitare, arpège ; cuivres : les 13 jeux de la section ; orchestre : les jeux de cordes (Orchestration, Tenues, Pizzicato, Trémolo…) ; avec leur famille et « conseille » = ★ pour la scène affichée) dans la mesure de la chanson, et ce qu’il joue dans chaque scène.', params: { musicien: S('texte', 'id ou nom (voir assistantEtat().musiciens)', true), tous: S('booléen', 'batterie : les motifs de tous les styles (sinon ceux du style)') }, faire: assistantMotifs },
+    { nom: 'assistantMotifs', lecture: true, assistant: true, description: 'Assistant : les motifs possibles d’un musicien (batterie, basse, nappe ou guitare, arpège ; cuivres : les 13 jeux de la section ; orchestre : les jeux de cordes (Orchestration, Tenues, Pizzicato, Trémolo…) ; sampler : les 7 jeux de la boucle (entiere, filtree, ouvre, ferme, hachee, begaie, non) ; avec leur famille et « conseille » = ★ pour la scène affichée) dans la mesure de la chanson, et ce qu’il joue dans chaque scène.', params: { musicien: S('texte', 'id ou nom (voir assistantEtat().musiciens)', true), tous: S('booléen', 'batterie : les motifs de tous les styles (sinon ceux du style)') }, faire: assistantMotifs },
     { nom: 'assistantMotifBasse', assistant: true, description: 'Assistant : écrire son propre motif de basse (bouton Avancé… de l’étape Basse) : une ou deux mesures en degrés qui suivent les accords, joué dans les scènes choisies et gardé dans « Mes motifs ».', params: { musicien: S('texte', 'la basse : id ou nom', true), scene: SCENE, scenes: S('liste', 'plusieurs scènes, ou "toutes"'), nom: S('texte', 'nom du motif'), notes: S('liste', '[{ pas (0–15, puis 16–31 pour une 2e mesure, en doubles-croches), note : fondamentale, tierce, quinte, sixte, septieme, octave, quarte, seconde, quinteHaute, quinteGrave, approche, accordSuivant, chromatique (ou demi-tons), dur (en pas, 1 = piqué), vel (0,4 fantôme ; 0,72 ; 0,92 appuyé), glisse (true) }]', true), garder: S('booléen', 'garder dans « Mes motifs » (oui par défaut)'), motif: S('texte', 'id « my_… » d’un motif à soi à réécrire') }, faire: assistantMotifBasse },
     { nom: 'assistantJeu', assistant: true, description: 'Assistant : ce que joue un musicien dans une ou plusieurs scènes : un motif (assistantMotifs ; orchestre : le jeu des cordes), ou joue: false pour qu’il se taise, joue: true pour qu’il revienne. Musicien Ambient : sa présence, son mouvement et son hasard dans la scène.', params: { musicien: S('texte', 'id ou nom', true), scene: SCENE, scenes: S('liste', 'plusieurs scènes, ou "toutes"'), motif: S('texte', 'id ou nom d’un motif (assistantMotifs) ; guitariste : « g:travis », « g:pop », « strum », « r:power »… (jeu arpèges, accords ou riffs) ; clavier : « k:pop8 », « montuno23 », « k:alberti », ou un des 150 motifs du fichier « kf:f001 » à « kf:f150 » (dans sa mesure)…'), joue: S('booléen', 'false : muet dans ces scènes ; true : il rejoue'), presence: S('texte', 'ambient : lointain, discret, present, premier plan'), mouvement: S('texte', 'ambient : stable, monte, descend, respire'), hasard: S('nombre', 'ambient : 0–1 (part d’improvisation dans la scène)'), mainGauche: S('texte', 'clavier : basse (comme écrit), octaves, aucune (main droite seule)'), clavier: S('objet', 'clavier : réglages des boutons et de la fenêtre Avancé, de 0 à 1 sauf mention : voicing, energie, pedale, mainHumaine, registre, accent ; septieme, neuvieme, sus4 (oui/non) ; etalement (0–60 ms), swing, equilibre (0 main gauche ↔ 1 main droite), octaves (1–3, arpèges) ; pas : le motif réécrit, 16 pas séparés par des espaces (« . » = rien ; main droite C C9 c k T M1 M3 M5 M8 1 3 5 7 8 9 10 12 15, main gauche B b O F L1 L5 L8, plusieurs par pas avec +) ; null efface un réglage') }, faire: assistantJeu },
     { nom: 'assistantEcrireMelodie', assistant: true, description: 'Assistant : écrit la mélodie d’une scène note par note (remplace celle de l’inspiration ou du 🎲). Renvoie les notes qui frottent avec les accords.', params: { musicien: S('texte', 'musicien de type mélodie (par défaut : le premier)'), scene: SCENE, notes: S('liste', '[{ pas (0 = début de la scène), note ("E4", "Do5", 64), dur (pas, défaut 2), vel (0–1) }]'), effacer: S('booléen', 'revenir à la mélodie de l’inspiration') }, faire: assistantEcrireMelodie },

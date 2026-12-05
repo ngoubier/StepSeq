@@ -2131,7 +2131,7 @@ SS.bandSong = (() => {
 
   /* ---------- types d'instrument ---------- */
   const KINDS = ['drums', 'bass', 'chords', 'keys', 'arp', 'guitar', 'melody'];
-  const DEFAULT_KIND = { drums: 'drums', perc: 'drums', bass: 'bass', pad: 'chords', strings: 'chords', keys: 'keys', guitar: 'guitar', brass: 'chords', arp: 'arp', arpchord: 'arp', lead: 'melody', vox: 'melody', sax: 'melody', orch: 'orch', horns: 'horns', ambient: 'ambient' };
+  const DEFAULT_KIND = { drums: 'drums', perc: 'drums', bass: 'bass', pad: 'chords', strings: 'chords', keys: 'keys', guitar: 'guitar', brass: 'chords', arp: 'arp', arpchord: 'arp', lead: 'melody', vox: 'melody', sax: 'melody', orch: 'orch', horns: 'horns', ambient: 'ambient', sampler: 'sampler' };
   const DEFAULT_MODE = { bass: '8', chords: 'sustain', keys: 'block4', arp: 'up16', guitar: 'g:pop', melody: 'verse', drums: 'both' };
   const ARP_MODES = ['up16', 'updown16', 'up8', 'bells', 'strobe', 'pluck16', 'rise', 'ost16', 'dotted', 'toll', 'alb3', 'wave6', 'tri8'];
   const MODES = () => ({
@@ -2416,6 +2416,8 @@ SS.bandSong = (() => {
       const leadTrack = ownLead ? primaryMel : null;
       const doubles = []; // instruments mélodiques qui doublent le premier (inst.double)
       // pièces du kit (hors percussionniste) : la caisse claire, sinon le clap, joue le roulement de la montée
+      const smpLoops = []; // pistes Sampler en Boucle : elles se taisent aussi dans le trou de fin de scène
+      const smpOut = {}; // jeu de chaque musicien Sampler dans la scène (rapport pour l'assistant)
       const kitSounds = new Set(tracks.filter((x) => x.type === 'drum' && roleOfTrack(x) !== 'perc').map((x) => ((x.band && x.band.key ? x.band.key : '').split(':')[1]) || x.sound));
       tracks.forEach((t, ti) => {
         // réglages de cet instrument dans la scène (clé : id d'instrument, id de piste ; pour un kit, id du musicien)
@@ -2463,6 +2465,24 @@ SS.bandSong = (() => {
         if (role === 'orch') return; // orchestre : écrit après les autres (il part de la mélodie de la scène), voir plus bas
         if (role === 'horns') return; // section de cuivres : écrite après les autres (js/horns.js), voir plus bas
         if (role === 'ambient') return void (data[t.id] = { events: [] }); // musicien Ambient : le moteur génératif joue seul (courbe de présence, plus bas)
+        if (role === 'sampler') {
+          // musicien Sampler (js/samplerband.js) : la boucle joue seule ; son jeu de la scène (★ d'après l'énergie) pose
+          // des pads d'effets ou des notes de tranches, et une courbe de Filtre DJ
+          const SB = SS.samplerBand;
+          const smp = t.sampler || {};
+          // un modèle peut écrire le filtre de sa boucle (sec.auto.sampler, « Disque rayé ») : son ★ est le jeu le plus proche,
+          // joué avec la courbe du modèle
+          const plan = sec.auto && sec.auto.sampler;
+          const star = SB.jeuOfPlan(plan) || SB.starJeu(id, { energy, drums: sec.drums, last: form.length > 0 && form[form.length - 1].id === id });
+          const jeu = muted.includes(role) || (ie && ie.off) ? 'non' : SB.ownJeu(parts, id, ids[ti].id) || star;
+          const tr = smp.mode === 'tranches';
+          const part = SB.partFor(jeu, { bars, spb: SPB, beat: BEAT, mode: tr ? 'tranches' : 'boucle', loopSteps: Math.max(1, (smp.bars || 2) * SPB), nSlices: (smp.chop && smp.chop.n) || 16, seed: `${presetId}/${id}/${ids[ti].id}` });
+          if (plan && jeu === star && part.auto) part.auto = planAuto(plan, bars);
+          data[t.id] = { events: part.events, ...(part.auto ? { auto: part.auto } : {}) };
+          if (!tr) smpLoops.push(t);
+          smpOut[ids[ti].id] = { jeu, star };
+          return;
+        }
         const kd = kindOfT.get(t); // type de l'instrument (null : fx)
         const extra = isExtra(t); // musicien ajouté : jamais muet d'office, réglages de l'instrument seulement
         const changed = !!kd && (extra || kd !== kindOfRole(role)); // type différent de celui du rôle : pas de réglages du rôle
@@ -2791,9 +2811,14 @@ SS.bandSong = (() => {
       if (fx && (oj || ij))
         writeTransitions(data, tracks, (t) => (t.type === 'drum' ? 'drums' : ['guitar', 'keys'].includes(kindOfT.get(t)) ? 'chords' : kindOfT.get(t) || null), { bars, key: k, spans, out: oj ? outE : null, inn: ij ? inE : null });
       if (gapSteps) gapEnd(data, bars, gapSteps, oj ? new Set(tracks.filter((t) => roleOfTrack(t) === 'fx').map((t) => t.id)) : null);
+      if (gapSteps) smpLoops.forEach((t) => {
+        const e = SS.samplerBand.silenceFrom(bars * SPB - gapSteps, bars * SPB);
+        if (e && data[t.id]) data[t.id].events = [...data[t.id].events.filter((x) => x.step < e.step), e];
+      });
       const sc = { id: SS.uid(), sec: id, name: sec.name || NAMES[id] || id, bars, key: k, data, spans };
       if (orchMus.length) Object.defineProperty(sc, 'orch', { value: orchOut, enumerable: false }); // rapport de l'étape Orchestration (pas dans le projet)
       if (hornsMus.length) Object.defineProperty(sc, 'horns', { value: hornsOut, enumerable: false }); // rapport de l'étape Cuivres
+      if (Object.keys(smpOut).length) Object.defineProperty(sc, 'smp', { value: smpOut, enumerable: false }); // jeux du musicien Sampler
       // grille de la scène (piste Accords du projet) : la même que celle de l'étape Accords de l'assistant
       const gch = sceneGrid(grid, spans0, k, bars);
       if (gch.length) sc.grid = { chords: gch, ...(peds.length ? { pedals: peds.map((x) => ({ ...x })) } : {}), initialized: true };
@@ -2867,6 +2892,30 @@ SS.bandSong = (() => {
     hades: [[2, 1, 0, 0.9], [6, 1, 0, 0.9], [10, 1, 0, 0.9], [14, 1, 0, 0.9]],
     mythos: [[1, 1, 0, 0.66], [2, 1, 0, 0.9], [5, 1, 0, 0.66], [6, 1, 12, 0.9], [7, 1, 0, 0.66], [9, 1, 0, 0.66], [10, 1, 12, 0.9], [13, 1, 0, 0.66], [14, 1, 12, 0.9], [15, 1, 0, 0.66]],
     thebes: [[1, 1, 0, 0.66], [2, 1, 0, 0.9], [3, 1, 0, 0.66], [5, 1, 0, 0.66], [6, 1, 0, 0.9], [7, 1, 0, 0.66], [9, 1, 0, 0.66], [10, 1, 0, 0.9], [11, 1, 0, 0.66], [13, 1, 0, 0.66], [14, 1, 0, 0.9], [15, 1, 0, 0.66]],
+    // déc. 2026 : basses French touch, motifs originaux (jamais la ligne d'un morceau) ; les nuances font le groove :
+    // temps appuyés (0,9 et plus), contretemps moyens, notes fantômes (0,35 à 0,45) ; 'g' = glissé depuis la note d'avant.
+    // Dans l'esprit de Kavinsky (synthwave de nuit) : doubles qui pulsent, accent sur le temps, octave en relance
+    kv_nuit: Array.from({ length: 16 }, (_, s) => [s, 1, s === 14 ? 12 : 0, s % 4 === 0 ? (s % 8 ? 0.88 : 0.96) : s % 2 ? 0.4 : 0.68]),
+    kv_neon: [0, 4, 8, 12].flatMap((s) => [[s, 1, 0, s % 8 ? 0.86 : 0.95], [s + 1, 1, 0, 0.4], [s + 2, 1, 12, 0.74], [s + 3, 1, s === 12 ? 'a' : 0, s === 12 ? 0.66 : 0.44]]),
+    kv_chrome: [[0, 2, 0, 0.95], [2, 1, 0, 0.45], [3, 1, 0, 0.62], [4, 2, 0, 0.86], [6, 1, 0, 0.45], [7, 1, 12, 0.62], [8, 2, 0, 0.92], [10, 1, 0, 0.45], [11, 1, 0, 0.62], [12, 2, 12, 0.88], [14, 1, 7, 0.5], [15, 1, 'a', 0.72]],
+    kv_pompe: [0, 4, 8, 12].flatMap((s) => [[s, 1, 0, 0.38], [s + 2, 2, s === 12 ? 12 : 0, s % 8 ? 0.84 : 0.92]]),
+    kv_course: [...Array.from({ length: 12 }, (_, s) => [s, 1, 0, s % 4 ? (s % 2 ? 0.4 : 0.66) : 0.94]), [12, 2, 12, 0.86], [14, 1, 7, 0.5], [15, 1, 0, 0.62],
+      ...Array.from({ length: 8 }, (_, s) => [16 + s, 1, 0, s % 4 ? (s % 2 ? 0.4 : 0.66) : 0.94]), [24, 2, 't', 0.84], [26, 1, 't', 0.42], [27, 1, 7, 0.7], [28, 2, 12, 0.88], [30, 1, 7, 0.55], [31, 1, 'a', 0.8]],
+    // Dans l'esprit de Justice (électro saturée) : coups secs et décalés, octaves, septième en dessous, glissés, silences
+    jt_hache: [[0, 1, 0, 0.98], [3, 1, 0, 0.82], [4, 1, 12, 0.45], [6, 1, 0, 0.92], [8, 1, 0, 0.4], [10, 1, 0, 0.95], [11, 1, 12, 0.55], [13, 1, -2, 0.78], [14, 2, 0, 0.88]],
+    jt_glisse: [[0, 3, 0, 0.96], [3, 2, 12, 0.84, 'g'], [6, 1, 0, 0.42], [7, 1, 0, 0.8], [10, 2, 10, 0.88], [12, 1, 0, 0.42], [13, 1, 0, 0.72], [14, 2, 12, 0.9, 'g']],
+    jt_disco: [[0, 1, 0, 0.98], [2, 1, 12, 0.8], [3, 1, 0, 0.38], [5, 1, 0, 0.74], [6, 1, 12, 0.86], [8, 1, 0, 0.95], [10, 1, 12, 0.8], [11, 1, 0, 0.38], [12, 1, 7, 0.84], [13, 1, 7, 0.4], [14, 1, 12, 0.88], [15, 1, 'a', 0.7]],
+    jt_arret: [[0, 2, 0, 0.98], [2, 1, 0, 0.4], [6, 1, 0, 0.92], [7, 1, 12, 0.62], [11, 1, 0, 0.9], [12, 1, 0, 0.38], [14, 2, 'a', 0.86]],
+    // déc. 2026 : doubles croches continues, la syncope vient des nuances (accents hors des temps, fantômes entre eux) ;
+    // dc(accents, octaves, silences) : accent 0,92-0,96, fantômes 0,36 / 0,5 en alternance
+    ...((dc) => ({
+      dc_332: dc([0, 3, 6, 8, 11, 14], [6, 14]),
+      dc_decale: dc([0, 3, 7, 11, 15], [11]),
+      dc_respire: dc([2, 6, 10, 14], [10], [4, 12]),
+      dc_clave: dc([0, 3, 6, 10, 12], [10]),
+    }))((acc, oct = [], rest = []) => Array.from({ length: 16 }, (_, s) => s).filter((s) => !rest.includes(s)).map((s) => [s, 1, oct.includes(s) ? 12 : 0, acc.includes(s) ? (s === 0 ? 0.96 : 0.9) : s % 2 ? 0.36 : 0.5])),
+    // vague : chaque temps monte en force (0,4 → 0,9), l'appui tombe sur le « a » et pousse vers le temps suivant
+    dc_vague: Array.from({ length: 16 }, (_, s) => [s, 1, s === 15 ? 12 : 0, [0.62, 0.4, 0.58, 0.92][s % 4]]),
     // nov. 2026 : motifs « célèbres » = des procédés de bassistes et de genres connus, rejoués avec des notes originales
     // (jamais la ligne d'un morceau) ; 14 = neuvième, 10 = septième mineure, 9 = sixte, -5 = quinte sous la fondamentale
     cel_chic: [[0, 2, 0, 0.92], [3, 1, 0, 0.45], [4, 1, 12, 0.8], [6, 2, 0, 0.85], [8, 1, 0, 0.9], [10, 1, 12, 0.78], [11, 1, 0, 0.4], [12, 2, 7, 0.8], [14, 1, 12, 0.75], [15, 1, 'a', 0.7]],
@@ -3040,6 +3089,21 @@ SS.bandSong = (() => {
     ['hades', 'Hades', 'Une double sur chaque « et », piquée : la basse house (aussi Prometheus, Epoch)', rhythmDraw('hades')],
     ['mythos', 'Mythos', 'Doubles grave, octave sur les « et » des temps 2 à 4 : tech house', rhythmDraw('mythos')],
     ['thebes', 'Thebes', 'Trois doubles après chaque kick, le « et » appuyé : basse roulante', rhythmDraw('thebes')],
+    // déc. 2026 : French touch (motifs originaux)
+    ['kv_nuit', 'Autoroute de nuit', 'Dans l’esprit de Kavinsky : seize doubles qui pulsent, le temps appuyé, les « e » et « a » fantômes, octave en relance', rhythmDraw('kv_nuit')],
+    ['kv_neon', 'Néon pulsé', 'Dans l’esprit de Kavinsky : grave, fantôme, octave, fantôme à chaque temps ; approche de l’accord suivant', rhythmDraw('kv_neon')],
+    ['kv_chrome', 'Chrome au galop', 'Dans l’esprit de Kavinsky : galop croche-deux doubles, la première double fantôme, octave sur le 4', rhythmDraw('kv_chrome')],
+    ['kv_pompe', 'Pompe nocturne', 'Dans l’esprit de Kavinsky : le temps effleuré, le contretemps appuyé, comme écrasé par le kick', rhythmDraw('kv_pompe')],
+    ['kv_course', 'Course de nuit', 'Dans l’esprit de Kavinsky, sur deux mesures : doubles qui pulsent, puis la ligne monte vers l’accord suivant', rhythmDraw('kv_course')],
+    ['jt_hache', 'Basse hachée', 'Dans l’esprit de Justice : coups secs et décalés, octave fantôme, septième en dessous ; avec de la distorsion', rhythmDraw('jt_hache')],
+    ['jt_glisse', 'Saturée qui glisse', 'Dans l’esprit de Justice : grave appuyé qui glisse à l’octave, septième, fantômes ; avec de la distorsion', rhythmDraw('jt_glisse')],
+    ['jt_disco', 'Disco saturée', 'Dans l’esprit de Justice : octaves disco en doubles, fantômes entre les coups, quinte sur le 4', rhythmDraw('jt_disco')],
+    ['jt_arret', 'Arrêts nets', 'Dans l’esprit de Justice : trois coups décalés et des silences, l’accord suivant annoncé', rhythmDraw('jt_arret')],
+    ['dc_332', 'Doubles 3-3-2', 'Seize doubles, les accents en 3-3-2 (1, « a » du 1, « et » du 2, 3…), octave sur deux d’entre eux, fantômes entre', rhythmDraw('dc_332')],
+    ['dc_decale', 'Accent décalé', 'Seize doubles, accent sur le « a » de chaque temps : la basse tire vers le temps suivant', rhythmDraw('dc_decale')],
+    ['dc_respire', 'Doubles qui respirent', 'Doubles sans le 2 ni le 4 (le kick et la caisse respirent), accent sur chaque « et »', rhythmDraw('dc_respire')],
+    ['dc_clave', 'Doubles en clave', 'Seize doubles, accents sur la clave 3-2, le reste en fantômes : syncope latine en électro', rhythmDraw('dc_clave')],
+    ['dc_vague', 'Vague', 'Seize doubles qui enflent à chaque temps, l’appui sur le « a », octave en fin de mesure', rhythmDraw('dc_vague')],
     // nov. 2026 : ★ Célèbres (procédés de bassistes connus, notes originales)
     ['cel_chic', 'Octaves new-yorkaises', 'Dans l’esprit de la disco de Bernard Edwards : syncopes, octaves, notes fantômes', rhythmDraw('cel_chic')],
     ['cel_hitsville', 'Hitsville', 'Dans l’esprit de James Jamerson (Motown) : un doigt, approches chromatiques, fantômes', rhythmDraw('cel_hitsville')],

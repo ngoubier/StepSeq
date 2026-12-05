@@ -21,11 +21,13 @@
  * La recette et la chanson viennent de js/phonesong.js ; la chanson est enregistrée dans « Mes chansons » (js/store.js)
  * comme un projet ordinaire. L'écoute est toujours pré-calculée (js/prelisten.js), à fréquence réduite (RATE : moitié
  * moins de calcul), et jouée par le lecteur léger (js/phoneplayer.js) : le moteur complet (js/audio.js) ne sert qu'aux
- * pads, et se met en veille quand on ne les touche plus.
+ * pads, et se met en veille quand on quitte Jouer (un moteur endormi met du temps à repartir au premier pad).
  * Le bouton Retour du téléphone suit les écrans (une entrée d'historique par écran).
  */
 (() => {
   const P = SS.phoneSong;
+  // Le moteur complet ne sert qu'au jeu en direct : il garde la fréquence de la carte son (sortie rapide d'Android)
+  if (SS.audio && SS.audio.setTouchRate) SS.audio.setTouchRate(null);
   const $ = (q) => document.querySelector(q);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const STEPS = ['style', 'tempo', 'musiciens', 'scenes', 'parties', 'mix'];
@@ -51,6 +53,8 @@
     slot: 0, // case d'accord choisie à l'écran Accords
     gridsOpen: false, // « Grilles toutes prêtes » dépliées
     mix: { mute: [], solo: [] }, // M et S : écoute seulement, pas enregistrés dans la chanson
+    smpPad: null, // Sampler, écran Pas : le pad choisi (effet 0–7 ou tranche 36…)
+    catch: [], // Rattraper : ce qui a été joué sans ● ({ k: case, st: pas, at: heure, fn: écriture })
   };
   // lecture : { id, title, proj, block, calc (pourcent ou null), ctrl, live }
   let play = null;
@@ -155,7 +159,7 @@
     if (!box || !box.isConnected) return;
     const day = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
     box.innerHTML = S.drive.length
-      ? S.drive.map((f, i) => `<button class="ph-song" data-act="drget" data-id="${esc(f.id)}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(f.title)}</span><span class="m">${day(f.modified)}${f.audioId ? ' · ♪ audio' : ''}</span></span></button>`).join('')
+      ? S.drive.map((f, i) => `<button class="ph-song" data-act="drget" data-id="${esc(f.id)}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(f.title)}</span><span class="m">${day(f.modified)}${f.audioId ? ' · ♪ audio' : ''}${f.soundsId ? ' · ◉ sons' : ''}</span></span></button>`).join('')
       : '<div class="ph-empty">Aucune chanson sur Drive</div>';
   }
   /** Range une chanson du Drive dans « Mes chansons » (elle remplace la même chanson si elle y est déjà). */
@@ -164,6 +168,8 @@
     if (box) box.innerHTML = '<div class="ph-meta">Ouverture…</div>';
     try {
       const p = await SS.gdrive.load(id);
+      const f = (S.drive || []).find((x) => x.id === id);
+      if (f && f.soundsId) await SS.gdrive.loadSounds(f.soundsId).catch((e) => console.warn('sons joints', e)); // les sons joints rejoignent Mes sons
       await SS.store.keepVersion(p.id).catch(() => {});
       await SS.store.put(p, SS.serialize(p));
       SS.gdrive.markSent(p.id, id);
@@ -246,6 +252,8 @@
     guitar: '<path d="M19.5 12.5L25 7M23.5 5.5l3-3 3 3-3 3zM24 2l1 1M27 1l1 1M29 5l1 1M28 8l1 1M13 13c-1.6-1.4-4.2-1-5.3.9L6.6 16c-2.4.2-4.6 2-4.6 4.8C2 25 7 30 11.2 30c2.8 0 4.6-2.2 4.8-4.6l2.1-1.1c1.9-1.1 2.3-3.7.9-5.3zM9 23l-2-2M14.5 17.5l-3 3"/><circle cx="12" cy="20" r="1.6"/>',
     // flûte traversière : le tube, l'embouchure, les clés
     solo: '<path d="M3 24L25 6l3 3L6 27zM8.5 20.5l1.5 1.5M12 17.5l1.5 1.5M15.5 14.5l1.5 1.5M19 11.5l1.5 1.5"/><circle cx="22.5" cy="10" r="1.3"/>',
+    // Sampler : quatre pads d'une MPC
+    sampler: '<rect x="4" y="4" width="24" height="24" rx="3"/><rect x="8" y="8" width="6" height="6" rx="1"/><rect x="18" y="8" width="6" height="6" rx="1"/><rect x="8" y="18" width="6" height="6" rx="1"/><rect x="18" y="18" width="6" height="6" rx="1"/>',
   };
   const icon = (m) => `<svg class="ph-ico" viewBox="0 0 32 32" aria-hidden="true">${ICONS[m.kind || m.id] || ''}</svg>`;
 
@@ -258,17 +266,26 @@
       const st = r.mus[m.id];
       const lb = esc(m.label);
       const sel = S.muSel === m.id;
-      const snd = P.sounds(m.id, r)[st.pick] || P.sounds(m.id, r)[0];
+      const snd = curSnd(m.id);
       // toucher la ligne sélectionne le musicien (Renommer, Retirer en bas) ; le bouton du son ouvre la feuille des sons
       return `<div class="ph-mus on${sel ? ' sel' : ''}" style="--mc:${m.vivid}" data-act="musel" data-id="${m.id}" role="button" aria-pressed="${sel}">${icon(m)}<div><div class="t">${lb}</div><button class="ph-snd" data-act="snd" data-id="${m.id}" aria-label="Son : ${lb}, ${esc(snd.label)}"><span>${esc(snd.label)}</span>${tagHtml(snd.tag)}<i>›</i></button></div></div>`;
     }).join('');
     const full = list.length >= P.MAX_PLAYERS;
     $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter un musicien</button>`;
   }
+  /** Son choisi d'un musicien : indice dans sa liste (le Sampler : par son nom, la liste change avec Mes sons). */
+  function curIdx(id, list = P.sounds(id, S.recipe)) {
+    if (P.kindOf(id) === 'sampler') return list.findIndex((o) => o.tok === P.smpTok(S.recipe));
+    return S.recipe.mus[id].pick;
+  }
+  const curSnd = (id) => {
+    const list = P.sounds(id, S.recipe);
+    return list[curIdx(id, list)] || list[0] || { label: '' };
+  };
   /* ---------- Feuille « Son de … » : les sons d'un musicien par familles, ▶ pour écouter ---------- */
   const TAGS = { rec: 'enregistré', syn: 'synthé', gm: 'GM' };
   const tagHtml = (tag) => (TAGS[tag] ? `<em class="ph-tag ${tag}">${TAGS[tag]}</em>` : '');
-  const OF = { drums: 'de la ', bass: 'de la ', keys: 'du ', pad: 'de la ', horns: 'des ', guitar: 'du ', solo: 'du ' };
+  const OF = { drums: 'de la ', bass: 'de la ', keys: 'du ', pad: 'de la ', horns: 'des ', guitar: 'du ', solo: 'du ', sampler: 'du ' };
   /** Ouvre (ou redessine) la feuille des sons du musicien id, sur la famille fam (sinon celle du son choisi). */
   function sndSheet(id, fam) {
     const r = S.recipe;
@@ -276,7 +293,8 @@
     if (!m || !r.mus[id]) return;
     const list = P.sounds(id, r);
     const fams = P.soundFamilies(id, r);
-    const cur = r.mus[id].pick;
+    const cur = curIdx(id, list);
+    const smp = P.kindOf(id) === 'sampler';
     const f = fams.find((x) => x.id === fam) || fams.find((x) => x.idx.includes(cur)) || fams[0];
     const open = document.querySelector('.ph-sndveil');
     if (!open) closeSheet();
@@ -284,7 +302,8 @@
     const own = m.label !== P.playerLabel(id);
     const title = `Son ${own ? 'de ' : OF[P.kindOf(id)] || 'de '}${m.label}`;
     const chips = fams.map((x) => `<button class="ph-chip${x.id === f.id ? ' on' : ''}" data-act="sndfam" data-f="${x.id}" aria-pressed="${x.id === f.id}">${esc(x.label)}<b>${x.idx.length}</b></button>`).join('');
-    const rows = f.idx.map((i) => {
+    const mic = smp && f.id === 'mine' ? `<button class="ph-sndmic" data-act="mic">● Enregistrer au micro…</button><button class="ph-sndmic" data-act="smpimport">＋ Importer un son ou un kit (.zip)…</button>${f.idx.length ? '' : '<div class="ph-meta">Aucun son pour l’instant.</div>'}` : '';
+    const rows = mic + f.idx.map((i) => {
       const o = list[i];
       const on = i === cur;
       const pl = sndPrev && sndPrev.i === i;
@@ -301,7 +320,7 @@
     }
     const left = el.querySelector('.ph-chips') ? el.querySelector('.ph-chips').scrollLeft : 0;
     el.innerHTML = html;
-    el.querySelector('.ph-sndq').appendChild(SS.helpTip('▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré (VCSL, VSCO 2, FreePats, batteries enregistrées) ; « synthé » : le synthé intégré ; « GM » : General MIDI, plus léger. « ★ Style » : les sons du style de la chanson.', 'Sons'));
+    el.querySelector('.ph-sndq').appendChild(SS.helpTip(smp ? '▶ fait entendre la boucle telle qu’elle a été enregistrée ; toucher son nom la choisit. Dans la chanson, elle est calée au tempo et transposée dans la tonalité. « ★ Style » : les boucles conseillées pour le style ; « Mes sons » : tes sons (importés sur l’ordinateur ou pris au micro), rangés dans ce navigateur : pour les retrouver sur un autre appareil, coche « Joindre mes sons » en exportant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré (VCSL, VSCO 2, FreePats, batteries enregistrées) ; « synthé » : le synthé intégré ; « GM » : General MIDI, plus léger. « ★ Style » : les sons du style de la chanson.', 'Sons'));
     const chipsEl = el.querySelector('.ph-chips');
     chipsEl.scrollLeft = left;
     const onChip = chipsEl.querySelector('.on');
@@ -319,6 +338,8 @@
     if (!id) return;
     closeSnd();
     P.setPick(S.recipe, id, i); // Cuivres, Guitariste : les parties qui ne vont plus sont oubliées
+    S.padProj = null;
+    if (view() !== 'musiciens') return render();
     renderMus();
     renderFoot();
   }
@@ -329,6 +350,7 @@
    */
   let sndPrev = null; // { i, timers }
   function stopSndPreview() {
+    if (SS.sampler) SS.sampler.stopListen();
     if (!sndPrev) return;
     sndPrev.timers.forEach(clearTimeout);
     sndPrev = null;
@@ -344,6 +366,7 @@
     if (!id || again) return;
     const r = S.recipe;
     const kind = P.kindOf(id);
+    if (kind === 'sampler') return smpListen(id, i);
     const tracks = P.soundTrackOpts(r, id, i).map((o) => {
       const t = SS.newTrack(o, { timeSig: [4, 4], bars: 1 });
       delete t.id; // pas de tranche de console pour une écoute
@@ -374,6 +397,19 @@
     plan.hits.forEach(([t, at, notes, len]) => me.timers.push(setTimeout(() => SS.audio.preview(t, notes, len * step).catch(() => {}), at * step * 1000)));
     me.timers.push(setTimeout(() => sndPrev === me && stopSndPreview(), (plan.steps * step + 0.6) * 1000));
     quietLater();
+  }
+  /** Sampler : la boucle telle qu'elle a été enregistrée (12 s au plus). */
+  async function smpListen(id, i) {
+    const me = { i, timers: [] };
+    sndPrev = me;
+    const btn = () => document.querySelector(`.ph-sndpl[data-i="${i}"]`);
+    const show = (cls, txt) => btn() && (btn().classList.remove('go', 'wait'), btn().classList.add(cls), (btn().textContent = txt));
+    show('wait', '…');
+    const ok = await SS.sampler.listen(P.smpSrc(P.sounds(id, S.recipe)[i].tok), { onEnd: () => sndPrev === me && stopSndPreview() });
+    if (sndPrev !== me) return SS.sampler.stopListen();
+    if (!ok) return stopSndPreview();
+    show('go', '■');
+    me.timers.push(setTimeout(() => sndPrev === me && stopSndPreview(), 12000));
   }
   /** Ce que joue l'écoute : { hits: [[piste, pas, notes, durée en pas]], steps, notesOf(piste) }. */
   function sndPlan(kind, r, tracks, tok) {
@@ -441,7 +477,7 @@
     el.className = 'ph-veil';
     const tiles = P.MUSICIANS.map((m) => {
       const ok = P.canAdd(r, m.id);
-      const why = ok ? '' : m.id === 'drums' && r.mus.drums.on ? 'déjà là' : r.mus[m.id].on && r.mus[m.id + '2'] && r.mus[m.id + '2'].on ? 'déjà deux' : '';
+      const why = ok ? '' : (m.id === 'drums' || m.id === 'sampler') && r.mus[m.id].on ? 'déjà là' : r.mus[m.id].on && r.mus[m.id + '2'] && r.mus[m.id + '2'].on ? 'déjà deux' : '';
       return `<button class="ph-kind" style="--mc:${m.vivid}" data-act="maddk" data-k="${m.id}"${ok ? '' : ' disabled'}>${icon(m)}${m.label}${why ? `<small>${why}</small>` : ''}</button>`;
     }).join('');
     el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Ajouter un musicien"><h3>Ajouter un musicien</h3><div class="ph-kinds">${tiles}</div><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
@@ -682,6 +718,8 @@
     const rects = rows.flatMap(([lane, y]) => [...lane].map((c, i) => (c === '-' ? '' : `<rect x="${i * 10 + 1}" y="${y}" width="8" height="7" rx="1.5" fill="currentColor" opacity="${c === 'x' ? 1 : c === 'o' ? 0.7 : 0.4}"/>`))).join('');
     return `<svg viewBox="0 0 ${P.STEPS * 10} 34" preserveAspectRatio="none" aria-hidden="true">${rects}</svg>`;
   }
+  /** Petits dessins des jeux du Sampler : le filtre (haut = ouvert), les coupures, le bégaiement. */
+  const SMP_SVG = { entiere: 'M2 5h56', filtree: 'M2 15h56', ouvre: 'M2 17C30 17 40 4 58 4', ferme: 'M2 4C20 4 30 17 58 17', hachee: 'M2 10h8v6h6V4h8v12h8v-6h8V4h8v12h8', begaie: 'M2 10h38M42 6v8M46 6v8M50 6v8M54 6v8M58 6v8' };
   function motifSvg(mu0, id) {
     const mu = P.kindOf(mu0);
     try {
@@ -689,6 +727,7 @@
       if (mu === 'bass') return SS.bassMotifs.svg(id, P.STEPS);
       if (mu === 'pad') return SS.padMotifs.svg(id);
       if (mu === 'horns' || mu === 'guitar' || mu === 'solo') return '';
+      if (mu === 'sampler') return SMP_SVG[id] ? `<svg viewBox="0 0 60 20" preserveAspectRatio="none" aria-hidden="true"><path d="${SMP_SVG[id]}" fill="none" stroke="currentColor" stroke-width="2"/></svg>` : '';
       return SS.keyboardist.svg(id);
     } catch (e) {
       return '';
@@ -709,7 +748,8 @@
     if (motifsOnly) S.tab = 'motifs';
     const tabs = [['motifs', 'Motifs'], ['pas', 'Pas'], ['jouer', 'Jouer']].map(([id, l]) => `<button data-act="tab" data-tab="${id}" class="${S.tab === id ? 'on' : ''}"${motifsOnly && id !== 'motifs' ? ' disabled' : ''}>${l}</button>`).join('');
     const abs = m.kind === 'bass' || m.kind === 'keys' || m.kind === 'guitar' || solo; // notes au clavier de pads (Pas, Jouer)
-    const body = S.tab === 'pas' ? (abs ? pasAbsHtml(m) : pasHtml(m)) : S.tab === 'jouer' ? (abs ? jouerAbsHtml(m) : jouerHtml(m)) : motifsHtml();
+    const smp = m.kind === 'sampler'; // Sampler : pads d'effets ou tranches (js/sampler.js)
+    const body = smp ? (S.tab === 'pas' ? smpPasHtml(m) : S.tab === 'jouer' ? smpJouerHtml(m) : smpHeadHtml() + motifsHtml()) : S.tab === 'pas' ? (abs ? pasAbsHtml(m) : pasHtml(m)) : S.tab === 'jouer' ? (abs ? jouerAbsHtml(m) : jouerHtml(m)) : motifsHtml();
     $('#phBody').innerHTML = `<div class="ph-tabrow"><div class="ph-seg ph-tabs">${tabs}</div><span id="phTip"></span></div>${body}`;
     if (abs && S.tab !== 'motifs') {
       const wk = `${mu}|${S.tab}|${kbOf(m.kind).oct}`;
@@ -718,9 +758,11 @@
         warmPads(m.kind);
       }
     }
-    const tip = S.tab === 'pas'
+    const tip = smp && S.tab !== 'motifs'
+      ? (S.tab === 'pas' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Choisissez un pad, puis touchez les pas : en Boucle, l’effet joue jusqu’à la note suivante (un temps au plus) ; en Tranches, la tranche part sur le pas. Ce qui est écrit remplace le jeu de la scène.` : P.smpMode(S.recipe) === 'tranches' ? 'Chaque pad joue une tranche de la boucle. Avec ● (après une mesure de décompte), ce que vous jouez est posé sur le pas le plus proche et remplace le jeu de la scène. Sans ●, Rattraper pose ce que vous venez de jouer pendant le dernier tour de la scène.' : 'La scène tourne ; tenez un pad : la boucle bégaie, part à l’envers, est scratchée, coupée, filtrée, s’arrête ou se tait tant que le doigt reste posé. Avec ● (après une mesure de décompte), les effets sont posés dans la scène. Sans ●, Rattraper pose ce que vous venez de jouer pendant le dernier tour de la scène.')
+      : S.tab === 'pas'
       ? (solo ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Choisissez un pas, puis touchez une note : elle tient jusqu’à la suivante. Les notes restent celles que vous tapez.` : m.kind === 'bass' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Les lignes suivent l’accord en cours : « Fondamentale » joue la note de l’accord, « Quinte » sa quinte… Une note tient jusqu’à la suivante.`   : m.kind === 'guitar' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Choisissez un pas, puis touchez des notes : une seule pour une ligne ou un solo, plusieurs pour un accord (6 au plus). Les notes restent celles que vous tapez, même là où le motif était un solo.` : m.kind === 'keys' ? `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. « Accord » : la main droite joue l’accord en cours ; « Basse » : la main gauche joue sa fondamentale. Un accord tient jusqu’au suivant.` : `Chaque mesure a ${P.STEPS} pas ; la piste se répète sur toute la scène. Touchez un pas pour poser ou enlever un coup.`)
-      : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● une mesure de décompte passe (« 1, 2, 3, 4 »), puis la scène tourne en boucle depuis son début et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat (pendant le décompte, ● l’annule). Le bouton métronome allume ou éteint le clic pendant que la scène tourne ; il ne s’entend que sur le téléphone.' : '';
+      : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● une mesure de décompte passe (« 1, 2, 3, 4 »), puis la scène tourne en boucle depuis son début et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat (pendant le décompte, ● l’annule). Le bouton métronome allume ou éteint le clic pendant que la scène tourne ; il ne s’entend que sur le téléphone. Rattraper : sans avoir touché ●, pose ce que vous venez de jouer pendant le dernier tour de la scène.' : '';
     if (tip) $('#phTip').appendChild(SS.helpTip(tip, S.tab === 'pas' ? 'Pas' : 'Jouer'));
     if ($('#phLenLbl')) $('#phLenLbl').appendChild(SS.helpTip('Le nombre de mesures de la piste, parmi ceux qui tombent juste dans la scène : la piste se répète jusqu’à la fin de la scène. Rallonger recopie ce qui est écrit ; raccourcir garde les mesures en trop, qui reviennent si on rallonge. En dessous, une case par mesure, coupée en pages (pas 1–8 et 9–16 en 4/4, un temps de 6 pas en 6/8 et 12/8) : touchez-en une pour l’ouvrir.', 'Longueur'));
     if ($('#phBendLbl')) $('#phBendLbl').appendChild(SS.helpTip('La corde poussée pendant que la note sonne : elle monte d’un demi-ton à trois tons après l’attaque. « Monte et revient » la fait redescendre sur la fin ; « Vibrato » la fait onduler. La note écrite est celle de départ.', 'Bend'));
@@ -729,8 +771,11 @@
     if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (trois tons au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
     if ($('#phBrkLbl')) $('#phBrkLbl').appendChild(SS.helpTip('Ce que fait la batterie sur la dernière mesure de la scène, juste avant la suivante : un roulement, un kick qui accélère, une coupure… Auto garde le jeu du modèle ; Aucun laisse le motif continuer. Crash : une cymbale au début de la scène. ▶ fait entendre la fin de la scène et le début de la suivante.', 'Break de fin'));
     if ($('#phFlangerLbl')) $('#phFlangerLbl').appendChild(SS.helpTip('Le son de la Nappe tourne et chuinte, comme un avion qui passe. Léger : un mouvement discret ; Fort : bien audible. Réglé pour cette scène ; on le retrouve sur l’ordinateur, sur une piste « Flanger » de la Nappe.', 'Flanger'));
+    if ($('#phSmpKey')) $('#phSmpKey').appendChild(SS.helpTip('La boucle est transposée pour aller avec la tonalité de la chanson (sa vitesse ne change pas). « Garder l’original » la joue dans sa tonalité d’enregistrement.', 'Tonalité'));
     if ($('#phBendsLbl')) $('#phBendsLbl').appendChild(SS.helpTip('Dans les solos et les thèmes joués par le moteur, une note longue sur deux est poussée depuis le ton du dessous, et la fin d’une phrase prend un vibrato.', 'Bends dans les solos'));
     nowLoop();
+    smpSync();
+    catchShow();
   }
   /** Bouton M ou S du musicien ouvert. */
   function msBtn(kind, label, aria) {
@@ -1047,7 +1092,9 @@
     const t = noteTrack();
     if (!t) return;
     const { top, bottom } = padsOf(kind);
-    SS.audio.preparePreview(t, [...top, ...bottom].map((p) => p.n)).catch(() => {});
+    // clavier MIDI : toutes ses touches peuvent jouer, pas seulement les 16 pads (un son pas encore chargé reste muet)
+    const all = midiLive() ? Array.from({ length: 61 }, (_, i) => 36 + i) : [];
+    SS.audio.preparePreview(t, [...new Set([...top, ...bottom].map((p) => p.n).concat(all))]).catch(() => {});
   }
   /** Fait entendre les notes d'un pas avec leur bend (au moins une demi-seconde). */
   function previewBend(notes) {
@@ -1125,7 +1172,7 @@
   const CLIC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8l-2.5-17h-3z"/><path d="M12 15l5-8"/></svg>';
   function recBtns() {
     const lab = S.counting ? 'Arrêter le décompte' : S.rec ? 'Arrêter l’enregistrement' : 'Enregistrer';
-    return `<button class="ph-rec${S.rec && !S.counting ? ' on' : ''}${S.counting ? ' cnt' : ''}" data-act="rec" aria-label="${lab}" id="phRec">${S.counting ? countNow() : '●'}</button><button class="ph-clic${S.clic ? ' on' : ''}" data-act="clic" id="phClic" aria-pressed="${S.clic}" aria-label="Clic">${CLIC_ICON}</button>`;
+    return `<button class="ph-rec${S.rec && !S.counting ? ' on' : ''}${S.counting ? ' cnt' : ''}" data-act="rec" aria-label="${lab}" id="phRec">${S.counting ? countNow() : '●'}</button><button class="ph-clic${S.clic ? ' on' : ''}" data-act="clic" id="phClic" aria-pressed="${S.clic}" aria-label="Clic">${CLIC_ICON}</button><button class="ph-catch" data-act="catch" id="phCatch" aria-label="Rattraper ce qui vient d’être joué" disabled>⟲<span>Rattraper</span></button>`;
   }
   /** Surimpression du décompte sur les pads. */
   const countHtml = () => `<div class="ph-count" id="phCount"${S.counting ? '' : ' hidden'}><b id="phCountN">${S.counting ? countNow() : ''}</b></div>`;
@@ -1271,14 +1318,19 @@
    */
   function keyDown(key, n, { b = null, y0 = 0, vel = null } = {}) {
     if (b) b.classList.add('hit');
-    keysAwake = Date.now();
     const t = noteTrack();
     SS.audio.ensureCtx();
+    quietLater();
     const held = { b, t, n, h: t ? SS.audio.liveNoteOn(t, n, vel == null ? 0.8 : vel) : null, st: null, y0, bend: 0, top: 0 };
     liveKeys.set(key, held);
-    if (!S.rec) return held;
     const st = heardStep();
     if (st == null) return held;
+    if (!S.rec) {
+      // sans ● : la note est gardée pour Rattraper quand le doigt se lève (sa durée est connue)
+      held.cst = Math.round(st) % LS();
+      held.vel = vel;
+      return held;
+    }
     held.st = Math.round(st) % LS();
     saveAbs(putNote(absNow(), held.st, n, { toggle: false, vel }), { relaunch: false });
     S.recDirty = true;
@@ -1328,7 +1380,6 @@
     pedal.id = e.pointerId;
     pedal.at = Date.now();
     pedal.mu = S.cell.mu;
-    keysAwake = Date.now();
     pedalShow();
   });
   function pedalLift(e) {
@@ -1352,7 +1403,7 @@
       if (pedal.down || pedal.latch) pedal.notes.push(held); // pédale enfoncée : la note sonne jusqu'à ce qu'on la lâche
       else SS.audio.liveNoteOff(held.t, held.h);
     }
-    keysAwake = Date.now();
+    if (held.cst != null && !S.rec) return catchNote(held);
     if (held.st == null || !S.rec) return;
     const now = heardStep();
     if (now == null) return;
@@ -1371,6 +1422,23 @@
   }
   document.addEventListener('pointerup', liftKey);
   document.addEventListener('pointercancel', liftKey);
+  /** Note du clavier de pads jouée sans ● : gardée pour Rattraper, avec sa durée et son bend. */
+  function catchNote(held) {
+    const now = heardStep();
+    const W = LS();
+    const len = now == null ? 2 : Math.max(1, Math.min(W - held.cst, Math.round((((now - held.cst) % W) + W) % W)));
+    const amt = held.top < 0.5 ? 0 : P.BEND_AMTS.reduce((a, v) => (Math.abs(v * 2 - held.top) < Math.abs(a * 2 - held.top) ? v : a));
+    const bend = amt && P.canBend(S.recipe, S.cell.mu) ? { amt, kind: held.bend < held.top / 3 ? 'back' : 'hold' } : null;
+    catchPush(held.cst, (st) => {
+      const list = putNote(absNow(), st, held.n, { toggle: false, vel: held.vel });
+      const x = list.find((y) => y[0] === st && y[2] === held.n);
+      if (x) {
+        x[1] = Math.max(1, Math.min(len, W - st));
+        if (bend) x[4] = bend;
+      }
+      saveAbs(list, { relaunch: false });
+    });
+  }
 
   /*
    * Clavier MIDI branché (Jouer et Pas ; js/midiin.js, Chrome sur Android). Les touches jouent le musicien ouvert comme
@@ -1383,7 +1451,7 @@
   const MIDI_LAST = 'ss.phone.midi.last';
   const MIDI_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="2"/><path d="M7 7v6M11 7v6M15 7v6M19 7v6M6 13h2M10 13h2M14 13h2"/></svg>';
   const GM_KEY = { bd: 36, sd: 38, cp: 39, hh: 42, oh: 46 }; // la touche montrée sur chaque pad de batterie
-  const midi = { mod: 0, bend: 0, pedal: false };
+  const midi = { mod: 0, bend: 0, pedal: false, lag: [] }; // lag : attente des dernières notes avant d'être jouées (ms)
   const store = (k, v) => {
     try {
       if (v === undefined) return localStorage.getItem(k);
@@ -1434,11 +1502,21 @@
     if (view() === 'partie') renderPart();
     midiSheet();
   }
+  /**
+   * Délai mesuré (état, pour savoir d'où vient un retard) : la sortie du son du téléphone, et l'attente des notes du
+   * clavier avant que la page ne les joue (médiane des dernières).
+   */
+  function midiDelayRow() {
+    const c = SS.audio.ensureCtx();
+    const out = Math.round(((c.baseLatency || 0) + (c.outputLatency || 0)) * 1000);
+    const lag = [...midi.lag].sort((x, y) => x - y)[midi.lag.length >> 1];
+    return `<div class="ph-midirow dim">Délai : son ${out} ms${lag == null ? '' : ` · clavier ${Math.max(0, Math.round(lag))} ms`}</div>`;
+  }
   function midiSheet() {
     closeSheet();
     const names = SS.midiIn.inputs();
     const last = store(MIDI_LAST);
-    const rows = names.length ? names.map((n) => `<div class="ph-midirow">${esc(n)}</div>`).join('') : `<div class="ph-midirow">Aucun clavier branché</div>${last ? `<div class="ph-midirow dim">Dernier clavier : ${esc(shortMidi(last))}</div>` : ''}`;
+    const rows = names.length ? names.map((n) => `<div class="ph-midirow">${esc(n)}</div>`).join('') + midiDelayRow() : `<div class="ph-midirow">Aucun clavier branché</div>${last ? `<div class="ph-midirow dim">Dernier clavier : ${esc(shortMidi(last))}</div>` : ''}`;
     const on = midiWanted();
     const el = document.createElement('div');
     el.className = 'ph-veil';
@@ -1482,6 +1560,8 @@
     if (m.type === 'off') return midiOff(m);
     const mode = keysMode();
     if (m.type === 'on') {
+      const lag = performance.now() - m.at;
+      if (m.at > 0 && lag >= 0 && lag < 10000) midi.lag = [...midi.lag, lag].slice(-8);
       if (!mode) return;
       const vel = 0.2 + 0.8 * (m.vel / 127);
       if (mode === 'drums') {
@@ -1507,7 +1587,6 @@
         if (mode !== 'abs' || S.tab !== 'jouer') return void (midi.pedal = false);
         pedal.down = true;
         pedal.mu = S.cell.mu;
-        keysAwake = Date.now();
         return pedalShow();
       }
       if (pedal.id == null) pedalUp(); // le pouce n'est pas sur le bouton Pédale de l'écran
@@ -1654,14 +1733,17 @@
     const notes = id === 'B' ? [48 + root] : id === 'O' ? [36 + root, 48 + root] : [60 + root, 60 + root + third, 60 + root + 7].map((n) => (n > 72 ? n - 12 : n));
     return SS.audio.preview(t, notes, id === 'c' ? 0.18 : 0.7);
   }
-  /** Le moteur complet (pads) se met en veille 4 s après le dernier pad : il ne calcule plus rien pendant l'écoute. */
+  /**
+   * Le moteur complet (pads) se met en veille 4 s après le dernier pad, hors de Jouer : il ne calcule plus rien pendant
+   * l'écoute. Dans Jouer (ou clavier MIDI branché), il reste éveillé : réveillé par une touche, il ne rend le son
+   * qu'après avoir rouvert la sortie du téléphone (jusqu'à une seconde sur Android).
+   */
   let quietTimer = null;
-  let keysAwake = 0; // dernier pad du clavier touché dans Jouer
   function quietLater() {
     clearTimeout(quietTimer);
     quietTimer = setTimeout(() => {
       if (play && play.live) return; // lecture en direct : c'est lui qui joue
-      if (liveKeys.size || (view() === 'partie' && S.tab === 'jouer' && Date.now() - keysAwake < 60000)) return quietLater(); // on joue : le moteur reste éveillé (1 min après le dernier pad)
+      if (liveKeys.size || (view() === 'partie' && (S.tab === 'jouer' || midiLive()))) return quietLater(); // on joue : le moteur reste éveillé
       const c = SS.audio.ensureCtx();
       if (c.state === 'running') c.suspend();
     }, 4000);
@@ -1673,16 +1755,20 @@
       setTimeout(() => el.classList.remove('hit'), 120);
     }
     previewPad(id, null, vel);
-    if (!S.rec) return;
     const st = heardStep();
     if (st == null) return;
     const i = Math.round(st) % (P.kindOf(S.cell.mu) === 'drums' ? LS() : P.STEPS);
+    if (!S.rec) return catchPush(i, (k) => padWrite(id, k)); // sans ● : gardé pour Rattraper
+    padWrite(id, i);
+    S.recDirty = true;
+  }
+  /** Écrit le coup du pad id au pas i (Batterie, Basse, Clavier). */
+  function padWrite(id, i) {
     const mu = P.kindOf(S.cell.mu);
     const e = cellEdit();
     if (mu === 'drums') e[id] = e[id].slice(0, i) + 'x' + e[id].slice(i + 1);
     const v = mu === 'drums' ? e : mu === 'bass' ? P.toggleBass(e, i, /^-?\d+$/.test(id) ? +id : id, { keep: true }) : P.keysPat(P.toggleKeys(e, i, P.isLH(id) ? 'lh' : 'rh', { tok: id, keep: true }));
     saveEdit(v, { relaunch: false });
-    S.recDirty = true;
   }
   document.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('[data-pad]');
@@ -1742,6 +1828,557 @@
       nowRaf = requestAnimationFrame(tick);
     };
     nowRaf = requestAnimationFrame(tick);
+  }
+
+  /* ---------- Sampler : Boucle | Tranches, pads d'effets ou de tranches, Pas, jeu en direct ----------
+   * Dans Jouer, la scène qui tourne est calculée sans le Sampler (play.noSmp) : sa boucle est jouée en direct par
+   * js/sampler.js dans le contexte du lecteur, au pas près de l'horloge de l'écoute, pour que les pads d'effets la
+   * changent tant qu'on les tient. Notes écrites : effets 0–7 (Boucle) ou tranches 36… (Tranches), une par pas. */
+  const smpJouer = () => view() === 'partie' && S.tab === 'jouer' && !!S.cell && P.kindOf(S.cell.mu) === 'sampler';
+  /** Pads du Sampler : [note, nom] (les 8 effets, ou une tranche par pad). */
+  function smpPads() {
+    if (P.smpMode(S.recipe) === 'tranches') {
+      const st = P.smpSettings(S.recipe);
+      const S1 = { ...st, info: SS.sampler.findSound(st.src) };
+      return Array.from({ length: P.smpSlices(S.recipe) }, (_, i) => [36 + i, (SS.samplerKit && SS.samplerKit.padName(S1, i)) || String(i + 1)]);
+    }
+    return SS.sampler.FX.map((f, i) => [i, f.label]);
+  }
+  /** Boucle | Tranches, et la tonalité de la boucle face à la chanson (transposée ou d'origine). */
+  function smpHeadHtml() {
+    const r = S.recipe;
+    const mode = P.smpMode(r);
+    const seg = `<div class="ph-seg ph-smpmode">${[['boucle', 'Boucle'], ['tranches', 'Tranches']].map(([id, l]) => `<button data-act="smpmode" data-m="${id}" class="${mode === id ? 'on' : ''}" aria-pressed="${mode === id}">${l}</button>`).join('')}</div>`;
+    const k = P.smpKey(r);
+    const orig = !!(r.mus.sampler && r.mus.sampler.orig);
+    const sign = (n) => (n > 0 ? `+${n}` : `−${-n}`);
+    const key = k.known && !k.ok ? `<div class="ph-smpkey"><span id="phSmpKey">${orig ? `Tonalité d’origine : <b>${esc(k.tonalite)}</b>` : `Transposée ${sign(k.played)} : <b>${esc(k.now)}</b>`}</span><button data-act="smporig" aria-pressed="${orig}">${orig ? 'Transposer' : 'Garder l’original'}</button></div>` : '';
+    const cutB = mode === 'tranches' ? `<div class="ph-smpcut"><button data-act="smpcut">✂ Au doigt</button><span>${P.smpSlices(r)} tranches${r.mus.sampler && r.mus.sampler.cut ? ' au doigt' : ''}</span></div>` : '';
+    return seg + key + cutB;
+  }
+  function smpJouerHtml(m) {
+    const tr = P.smpMode(S.recipe) === 'tranches';
+    const pads = smpPads().map(([n, l]) => `<button class="ph-pad" data-smp="${n}" aria-label="${tr ? `Tranche ${esc(l)}` : esc(l)}">${esc(l)}</button>`).join('');
+    return `${smpHeadHtml()}${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-pads ph-smppads ${tr ? 'tr' : 'fx'}" style="--mc:${m.color}">${pads}${countHtml()}</div>
+      <div class="ph-row">${recBtns()}<button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
+  }
+  /** Nom court d'une note du Sampler (effet ou tranche). */
+  const smpName = (n) => (n < 8 ? SS.sampler.FX[n].label : `T${n - 35}`);
+  function smpPasHtml(m) {
+    const pads = smpPads();
+    if (!pads.some(([n]) => n === S.smpPad)) S.smpPad = pads[0][0];
+    const list = absNow();
+    const from = S.page * PG();
+    const cols = Array.from({ length: PG() }, (_, k) => from + k);
+    const head = cols.map((i) => `<span class="ph-pash${beatCls(i)}" data-col="${i}">${markOf(i).lab || '·'}</span>`).join('');
+    const sel = pads.map(([n, l]) => `<button class="ph-smpsel${n === S.smpPad ? ' on' : ''}" data-act="smppad" data-n="${n}" aria-pressed="${n === S.smpPad}">${esc(l)}</button>`).join('');
+    const cells = cols.map((i) => {
+      const x = list.find((y) => i >= y[0] && i < y[0] + y[1]);
+      const mine = !!x && x[2] === S.smpPad;
+      const c = !x ? '' : (x[0] === i ? 'on' : 'hold') + (mine ? '' : ' other');
+      const txt = x && x[0] === i && !mine ? smpName(x[2]) : '';
+      return `<button class="ph-pc ${c}${beatCls(i)}" data-act="smppas" data-i="${i}" data-col="${i}" aria-label="Pas ${i + 1}${x ? ` : ${esc(smpName(x[2]))}` : ''}">${esc(txt)}</button>`;
+    }).join('');
+    const edited = !!P.editOf(S.recipe, m.id, S.cell.sc);
+    return `${smpHeadHtml()}${lenHtml()}${mapHtml(absHas(list))}<div class="ph-smpsels ${P.smpMode(S.recipe) === 'tranches' ? 'tr' : 'fx'}">${sel}</div>
+      <div class="ph-pas" style="--mc:${m.color};--pg:${PG()}"><span></span>${head}<span class="ph-pasl">${esc(smpName(S.smpPad))}</span>${cells}</div>
+      <div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button>${edited ? '<button class="ph-more" data-act="reset">Revenir au jeu</button>' : ''}</div>`;
+  }
+  /** Pose la note n au pas st pour len pas : ce qui commence dedans s'en va, la note d'avant s'arrête là. */
+  function smpPut(list, st, len, n) {
+    const W = LS();
+    const L = Math.max(1, Math.min(len, W - st));
+    const out = list.filter((x) => x[0] < st || x[0] >= st + L).map((x) => (x[0] < st && x[0] + x[1] > st ? [x[0], st - x[0], x[2], x[3]] : x));
+    return [...out, [st, L, n, 0.9]].sort((a, b) => a[0] - b[0]);
+  }
+  /** Écran Pas : le pad choisi est posé (ou retiré) sur le pas touché ; un effet dure jusqu'à la note suivante, un temps au plus. */
+  function smpTapPas(i) {
+    const list = absNow();
+    const at = list.find((y) => y[0] === i);
+    if (at && at[2] === S.smpPad) return saveAbs(list.filter((y) => y !== at));
+    const next = list.filter((y) => y[0] > i).reduce((a, y) => Math.min(a, y[0]), LS());
+    const len = S.smpPad < 8 ? Math.min(Math.max(1, PG() / 2), next - i) : 1;
+    saveAbs(smpPut(list, i, len, S.smpPad));
+    if (S.smpPad >= 36) smpHit(S.smpPad);
+  }
+  /** Sortie du jeu en direct dans le contexte du lecteur : volume de la piste, Filtre DJ de la scène. */
+  const live = { k: null, when: null, proj: null, g: null, lp: null, hp: null, ctx: null, fx: null };
+  function smpOut(ctx, t) {
+    if (live.ctx !== ctx) {
+      live.ctx = ctx;
+      live.g = ctx.createGain();
+      live.lp = ctx.createBiquadFilter();
+      live.hp = ctx.createBiquadFilter();
+      live.lp.type = 'lowpass';
+      live.hp.type = 'highpass';
+      live.lp.frequency.value = 20000;
+      live.hp.frequency.value = 10;
+      live.g.connect(live.lp).connect(live.hp).connect(ctx.destination);
+    }
+    const id = P.playerOfTrack(t);
+    const off = !!id && (S.mix.mute.includes(id) || (S.mix.solo.length > 0 && !S.mix.solo.includes(id)));
+    live.g.gain.value = off ? 0 : Math.min(1.5, t.volume ?? 0.8) * P.dbGain(P.mixerOf(S.recipe, 'sampler').db);
+    return live.g;
+  }
+  /** Piste du Sampler qui sonne : celle de la scène en boucle, sinon celle des pads (sons chargés dans le lecteur). */
+  function smpTrack() {
+    const proj = play && play.id === DRAFT && play.proj ? play.proj : null;
+    const t = (proj ? proj.tracks : padTracks()).find((x) => x.family === 'sampler');
+    if (t && live.prep !== t) {
+      live.prep = t;
+      SS.sampler.prepare(player().ctx, t);
+    }
+    return t || null;
+  }
+  /** Un pad de tranche tout de suite. */
+  function smpHit(n) {
+    const t = smpTrack();
+    if (!t) return;
+    const ctx = player().ctx;
+    player().resume();
+    SS.sampler.note(ctx, t, ctx.currentTime, 0.5, smpOut(ctx, t), n, 0.9);
+  }
+  let smpTimer = null;
+  /** Jouer du Sampler ouvert ou fermé : la scène en boucle est recalculée avec ou sans lui, le jeu en direct suit. */
+  function smpSync() {
+    const want = smpJouer();
+    if (want && !smpTimer) smpTimer = setInterval(smpTick, 25);
+    if (!want && smpTimer) {
+      clearInterval(smpTimer);
+      smpTimer = null;
+      live.k = null;
+      SS.sampler.stopAll();
+    }
+    if (want) smpTrack(); // la boucle se charge dans le lecteur
+    if (play && play.id === DRAFT && play.scene && !play.passage && !play.live && !!play.noSmp !== want && !S.counting) playDraft(play.sec);
+  }
+  /** Programme les pas du Sampler à venir (150 ms d'avance) sur l'horloge de l'écoute. */
+  function smpTick() {
+    if (!smpJouer()) return smpSync();
+    const c = play && play.id === DRAFT && !play.live && play.scene && play.noSmp && play.proj ? player().clock() : null;
+    if (!c || !(c.step > 0)) {
+      if (live.k != null) (live.k = null), SS.sampler.stopAll();
+      return;
+    }
+    const ctx = player().ctx;
+    const proj = play.proj;
+    const t = proj.tracks.find((x) => x.family === 'sampler');
+    const sc = proj.scenes.find((x) => x.id === play.scene);
+    if (!t || !sc) return;
+    smpTrack();
+    if (live.proj !== proj || live.when !== c.when || live.k == null) {
+      live.proj = proj;
+      live.when = c.when;
+      live.k = Math.max(0, Math.ceil((ctx.currentTime - c.when) / c.step));
+    }
+    const d = sc.data[t.id] || {};
+    t.events = d.events || [];
+    const len = Math.max(1, (sc.bars || 1) * P.STEPS);
+    const tr = SS.sampler.modeOf(t) === 'tranches';
+    const out = smpOut(ctx, t);
+    if (SS.sampler.fxHeld(t.id) !== live.fx) SS.sampler.fxHold(t.id, live.fx);
+    for (let time = c.when + live.k * c.step; time < ctx.currentTime + 0.15; time = c.when + ++live.k * c.step) {
+      if (time < ctx.currentTime - 0.005) continue;
+      const pos = live.k % len;
+      const v = d.auto && d.auto.filter ? SS.autoValue(d.auto.filter, pos, len) || 0 : 0;
+      const f = SS.autoFilterHz(v);
+      live.lp.frequency.setValueAtTime(Math.min(ctx.sampleRate / 2 - 100, f.lp), time);
+      live.hp.frequency.setValueAtTime(f.hp, time);
+      if (tr) t.events.filter((e) => e.step === pos).forEach((e) => SS.sampler.note(ctx, t, time, e.len * c.step, out, e.notes[0], e.vel ?? 0.9));
+      else SS.sampler.step({ ctx, project: proj, track: t, pos, time, sd: c.step, dest: out, at: pos, rec: false });
+    }
+  }
+  /** Pads du Sampler : un effet tenu tant que le doigt reste posé (la scène se lance s'il le faut), une tranche tout de suite. */
+  const smpHeld = new Map(); // doigt → { n, el, st }
+  function smpDown(n, el, key) {
+    el.classList.add('hit');
+    const st0 = heardStep();
+    const st = st0 == null ? null : Math.round(st0) % LS();
+    smpHeld.set(key, { n, el, st });
+    if (n < 8) {
+      live.fx = SS.sampler.FX[n].id;
+      const t = smpTrack();
+      if (t) SS.sampler.fxHold(t.id, live.fx);
+      if (!(play && play.id === DRAFT && play.scene)) playDraft(S.cell.sc);
+      return;
+    }
+    smpHit(n);
+    if (st != null) smpWrite(st, 1, n);
+  }
+  function smpUp(key) {
+    const h = smpHeld.get(key);
+    if (!h) return;
+    smpHeld.delete(key);
+    h.el.classList.remove('hit');
+    if (h.n >= 8) return;
+    const other = [...smpHeld.values()].reverse().find((x) => x.n < 8);
+    live.fx = other ? SS.sampler.FX[other.n].id : null;
+    const t = smpTrack();
+    if (t) SS.sampler.fxHold(t.id, live.fx);
+    const now = heardStep();
+    if (h.st == null || now == null) return;
+    const W = LS();
+    smpWrite(h.st, Math.max(1, Math.round((((now - h.st) % W) + W) % W)), h.n);
+  }
+  /** Note jouée au doigt : posée tout de suite avec ●, gardée pour Rattraper sinon. */
+  function smpWrite(st, len, n) {
+    const fn = (s) => saveAbs(smpPut(absNow(), s, len, n), { relaunch: false });
+    if (S.rec) {
+      fn(st);
+      S.recDirty = true;
+    } else catchPush(st, fn);
+  }
+  document.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('[data-smp]');
+    if (!b || view() !== 'partie') return;
+    e.preventDefault();
+    try {
+      b.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* pas de capture */
+    }
+    smpDown(+b.dataset.smp, b, e.pointerId);
+  });
+  document.addEventListener('pointerup', (e) => smpUp(e.pointerId));
+  document.addEventListener('pointercancel', (e) => smpUp(e.pointerId));
+
+  /* ---------- Rattraper : ce qu'on vient de jouer sans ● ----------
+   * Dans Jouer, pendant que la scène tourne, chaque note jouée est retenue (25 s au plus) avec le pas où elle tombe.
+   * Rattraper pose celles du dernier tour (une longueur de piste avant la dernière note), comme si ● avait été touché. */
+  const CATCH_MS = 25000;
+  const catchKey = () => (S.cell ? `${S.cell.mu}|${S.cell.sc}` : '');
+  function catchPush(st, fn) {
+    if (!(play && play.id === DRAFT && play.scene && !S.counting)) return;
+    const k = catchKey();
+    const now = Date.now();
+    S.catch = S.catch.filter((x) => x.k === k && now - x.at < CATCH_MS);
+    S.catch.push({ k, st, at: now, fn });
+    catchShow();
+  }
+  /** Notes du dernier tour : une longueur de piste avant la dernière note jouée. */
+  function catchList() {
+    const k = catchKey();
+    const list = S.catch.filter((x) => x.k === k && Date.now() - x.at < CATCH_MS);
+    if (!list.length) return [];
+    const c = play && play.id === DRAFT ? player().clock() : null;
+    const stepMs = (c && c.step > 0 ? c.step : 15 / S.recipe.tempo) * 1000;
+    const end = list[list.length - 1].at;
+    return list.filter((x) => x.at > end - LS() * stepMs + stepMs / 2);
+  }
+  function catchShow() {
+    const b = $('#phCatch');
+    if (!b) return;
+    const on = !S.rec && catchList().length > 0;
+    b.disabled = !on;
+    b.classList.toggle('on', on);
+  }
+  function catchDo() {
+    const list = catchList();
+    if (!list.length) return;
+    S.catch = [];
+    list.forEach((x) => x.fn(x.st));
+    toast(`Rattrapé : ${list.length} note${list.length > 1 ? 's' : ''} posée${list.length > 1 ? 's' : ''}`, 'undo');
+    renderPart();
+    if (play && play.id === DRAFT) playDraft(S.cell.sc); // la boucle reprend avec ce qui a été rattrapé
+  }
+
+  /* ---------- Micro : un son pris au micro, rangé dans Mes sons (Sampler) ----------
+   * Libre : jusqu'à ■. En mesures : une mesure de décompte au clic, puis 1, 2 ou 4 mesures au tempo de la chanson,
+   * coupées au temps près ; le son garde ses mesures et son tempo (la boucle tombe juste). */
+  const MIC_BARS = [[0, 'Libre'], [1, '1 mes.'], [2, '2 mes.'], [4, '4 mes.']];
+  const mic = { bars: 2, h: null, phase: 'idle', res: null, timer: null, msg: '' };
+  function micSheet() {
+    stopSndPreview();
+    closeSheet();
+    S.snd = null;
+    mic.phase = 'idle';
+    mic.res = null;
+    mic.msg = '';
+    const el = document.createElement('div');
+    el.className = 'ph-veil ph-micveil';
+    el.addEventListener('click', (e) => e.target === el && micClose());
+    document.body.appendChild(el);
+    micRender();
+  }
+  function micRender() {
+    const el = document.querySelector('.ph-micveil');
+    if (!el) return;
+    const busy = mic.phase === 'count' || mic.phase === 'rec' || mic.phase === 'save';
+    const chips = MIC_BARS.map(([n, l]) => `<button class="ph-chip${mic.bars === n ? ' on' : ''}" data-act="micbars" data-n="${n}"${busy ? ' disabled' : ''}>${l}</button>`).join('');
+    const big = mic.phase === 'idle' || mic.phase === 'done' ? '●' : mic.phase === 'save' ? '…' : '■';
+    el.innerHTML = `<div class="ph-sheet ph-micsheet" role="dialog" aria-label="Enregistrer au micro"><div class="ph-sndhd"><h3>Enregistrer au micro</h3><span class="ph-micq"></span><button class="ph-sndx" data-act="micclose" aria-label="Fermer">✕</button></div>
+      <div class="ph-chips">${chips}</div>
+      <button class="ph-micbtn${busy ? ' on' : ''}" data-act="micgo" aria-label="${busy ? 'Arrêter' : 'Enregistrer'}"${mic.phase === 'save' ? ' disabled' : ''}>${big}</button>
+      <div class="ph-micst" id="phMicSt">${esc(mic.msg)}</div>
+      <div class="ph-row"><button class="ph-more" data-act="micagain"${mic.phase === 'done' ? '' : ' disabled'}>Recommencer</button><button class="ph-next" data-act="micok"${mic.phase === 'done' ? '' : ' disabled'}>Garder</button></div></div>`;
+    el.querySelector('.ph-micq').appendChild(SS.helpTip('En mesures : une mesure de clic pour se préparer, puis le téléphone enregistre le nombre de mesures choisi au tempo de la chanson, et coupe juste. Libre : jusqu’à ce qu’on touche ■. « Garder » le range dans Mes sons et le donne au Sampler. Le son reste dans ce navigateur : pour l’envoyer avec la chanson, coche « Joindre mes sons » en exportant.', 'Micro'));
+  }
+  const micSay = (txt) => {
+    mic.msg = txt;
+    if ($('#phMicSt')) $('#phMicSt').textContent = txt;
+  };
+  /** Un tic du décompte (sortie directe du lecteur). */
+  function micTick(ctx, at, accent) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = accent ? 1760 : 1175;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(accent ? 0.35 : 0.22, at + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+    o.connect(g).connect(ctx.destination);
+    o.start(at);
+    o.stop(at + 0.06);
+    o.onended = () => g.disconnect();
+  }
+  async function micGo() {
+    if (mic.phase === 'count' || mic.phase === 'rec') return micStop();
+    if (mic.res) SS.sampler.forget(mic.res.src.key); // une prise pas gardée s'en va
+    mic.res = null;
+    stopPlay();
+    const ctx = player().ctx;
+    player().resume();
+    try {
+      mic.h = await SS.sampler.micStart({ clock: () => ctx.currentTime });
+    } catch (e) {
+      mic.phase = 'idle';
+      micRender();
+      return micSay('Micro refusé ou absent : autorisez-le dans les réglages du navigateur.');
+    }
+    const n = mic.bars;
+    if (!n) {
+      mic.phase = 'rec';
+      micRender();
+      return micSay('Enregistrement… touchez ■ pour arrêter.');
+    }
+    const pt = SS.phoneClick.pattern(P.meterOf(S.recipe));
+    const stepSec = 15 / S.recipe.tempo;
+    const tickSec = pt.every * stepSec;
+    const bar = P.STEPS * stepSec;
+    const t1 = ctx.currentTime + 0.3;
+    const down = t1 + bar;
+    for (let k = 0; k < pt.ticks * (n + 1); k++) micTick(ctx, t1 + k * tickSec, k % pt.ticks === 0);
+    mic.phase = 'count';
+    mic.down = down;
+    mic.secs = n * bar;
+    micRender();
+    clearInterval(mic.timer);
+    mic.timer = setInterval(() => {
+      const now = ctx.currentTime;
+      if (now < down) return micSay(`Décompte : ${pt.ticks - Math.floor((down - now) / tickSec)}`);
+      if (mic.phase === 'count') (mic.phase = 'rec'), micRender();
+      if (now < down + mic.secs + 0.15) return micSay(`Mesure ${Math.min(n, Math.floor((now - down) / bar) + 1)} / ${n}`);
+      micStop();
+    }, 60);
+  }
+  async function micStop() {
+    clearInterval(mic.timer);
+    const h = mic.h;
+    mic.h = null;
+    if (!h) return;
+    const ctx = player().ctx;
+    const n = mic.bars;
+    if (mic.phase === 'count' || (n && ctx.currentTime < mic.down + mic.secs)) {
+      // arrêté avant la fin des mesures : rien n'est gardé
+      h.cancel();
+      mic.phase = 'idle';
+      micRender();
+      return micSay('Arrêté.');
+    }
+    mic.phase = 'save';
+    micRender();
+    micSay('Rangement…');
+    try {
+      // le clic sort avec la latence de la carte son : la mesure enregistrée commence d'autant plus tard
+      const late = (ctx.outputLatency || ctx.baseLatency || 0) + 0.02;
+      mic.res = await h.stop(n ? { from: mic.down + late, secs: mic.secs, bars: n, bpm: S.recipe.tempo } : {});
+      mic.phase = 'done';
+      micRender();
+      micSay(`Pris : ${n ? `${n} mesure${n > 1 ? 's' : ''}` : `${mic.res.dur.toFixed(1).replace('.', ',')} s`}. Écoutez-le en le gardant, ou recommencez.`);
+    } catch (e) {
+      console.warn('micro', e);
+      mic.phase = 'idle';
+      micRender();
+      micSay('Le son n’a pas pu être rangé.');
+    }
+  }
+  function micClose(keep = false) {
+    clearInterval(mic.timer);
+    if (mic.h) mic.h.cancel();
+    mic.h = null;
+    if (!keep && mic.res) SS.sampler.forget(mic.res.src.key);
+    mic.res = null;
+    mic.phase = 'idle';
+    closeSheet();
+  }
+  function micKeep() {
+    const res = mic.res;
+    if (!res) return;
+    micClose(true);
+    const tok = 'user:' + res.src.key;
+    const i = P.sounds('sampler', S.recipe).findIndex((o) => o.tok === tok);
+    P.setPick(S.recipe, 'sampler', i);
+    S.padProj = null;
+    live.prep = null;
+    toast('Son gardé : il joue dans le Sampler');
+    render();
+  }
+
+  /* ---------- Sampler : importer un son, ou un kit (.zip : un son par pad, rangés par type) ---------- */
+  function smpImport() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aif,.aiff,.zip';
+    inp.onchange = async () => {
+      const f = inp.files[0];
+      if (!f) return;
+      try {
+        let src, kit = null;
+        if (/\.zip$/i.test(f.name)) {
+          const k = await SS.samplerKit.read(new Uint8Array(await f.arrayBuffer()), f.name);
+          if (!k) return toast('Pas de sons dans ce zip');
+          const slots = SS.samplerKit.compact(SS.samplerKit.layout(k.items, 'type')); // rangés par type, sans trou
+          ({ src, kit } = await SS.samplerKit.save(k, slots));
+        } else if (SS.sampler.isAudioFile(f)) ({ src } = await SS.sampler.importFile(f));
+        else return toast('Ce fichier n’est pas un son');
+        smpKeep('user:' + src.key, kit);
+      } catch (e) {
+        console.warn(e);
+        toast('Son illisible sur ce téléphone');
+      }
+    };
+    inp.click();
+  }
+  /** Le Sampler joue ce son de Mes sons ; un kit passe en Tranches (un son par pad). */
+  function smpKeep(tok, kit) {
+    const r = S.recipe;
+    const i = P.sounds('sampler', r).findIndex((o) => o.tok === tok);
+    P.setPick(r, 'sampler', i);
+    if (kit && P.smpMode(r) !== 'tranches') P.setSmpMode(r, 'tranches');
+    S.padProj = null;
+    live.prep = null;
+    toast(kit ? `Kit de ${kit.names.filter(Boolean).length} sons : un son par pad` : 'Son importé : il joue dans le Sampler');
+    closeSnd();
+    render();
+    checkpoint('smpimport');
+  }
+
+  /* ---------- Sampler : découper au doigt (mode Tranches) ---------- */
+  const cut = { S: null, sl: null, hist: [], tap: null };
+  async function cutSheet() {
+    stopSndPreview();
+    stopPlay();
+    closeSheet();
+    const ctx = SS.audio.ensureCtx();
+    const st = P.smpSettings(S.recipe);
+    if (!st.src || !(await SS.sampler.loadRaw(ctx, st.src))) return toast('Son absent : choisis un son du Sampler');
+    cut.S = st;
+    cut.sl = (SS.sampler.slicesOf(ctx, st) || [0]).slice(0, SS.sampler.TAP_MAX);
+    cut.hist = [];
+    const el = document.createElement('div');
+    el.className = 'ph-veil ph-cutveil';
+    el.addEventListener('click', (e) => e.target === el && cutClose());
+    document.body.appendChild(el);
+    el.innerHTML = `<div class="ph-sheet ph-cutsheet" role="dialog" aria-label="Découper au doigt"><div class="ph-sndhd"><h3>Découper au doigt</h3><span class="ph-cutq"></span><button class="ph-sndx" data-act="cutclose" aria-label="Fermer">✕</button></div>
+      <canvas class="ph-cutwave"></canvas>
+      <button class="ph-cutbtn" id="phCutTap"></button>
+      <div class="ph-row"><button class="ph-more" data-act="cutundo">↶ Dernière</button><button class="ph-next" data-act="cutok">Garder</button></div></div>`;
+    el.querySelector('.ph-cutq').appendChild(SS.helpTip('Touche le gros bouton : la boucle joue. Touche-le ensuite à chaque coup où une tranche doit commencer (16 au plus) ; la tranche se cale sur l’attaque la plus proche. « Garder » : les pads de Jouer et du Pas suivent tes tranches.', 'Au doigt'));
+    el.querySelector('#phCutTap').addEventListener('pointerdown', (e) => (e.preventDefault(), cutHit()));
+    cutDraw();
+  }
+  function cutDraw() {
+    const el = document.querySelector('.ph-cutveil');
+    if (!el) return;
+    const b = el.querySelector('#phCutTap');
+    b.classList.toggle('on', !!cut.tap);
+    b.innerHTML = cut.tap ? `Tape !<small>${cut.sl.length} tranche${cut.sl.length > 1 ? 's' : ''}</small>` : `✂ Taper<small>${cut.sl.length} tranches</small>`;
+    el.querySelector('[data-act="cutundo"]').disabled = !cut.hist.length;
+    const cv = el.querySelector('.ph-cutwave');
+    const ctx = SS.audio.ensureCtx();
+    const buf = SS.sampler.bufferFor(ctx, cut.S);
+    const pk = SS.sampler.peaks(ctx, cut.S, 400);
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== W || cv.height !== H) (cv.width = W), (cv.height = H);
+    const g = cv.getContext('2d');
+    const css = getComputedStyle(document.body);
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = css.getPropertyValue('--c-amber').trim() || '#f5a524';
+    if (pk) for (let x = 0; x < W; x++) {
+      const v = pk[Math.min(pk.length - 1, Math.floor((x / W) * pk.length))] || 0;
+      const h = Math.max(1, v * (H / 2 - 2));
+      g.fillRect(x, H / 2 - h, 1, h * 2);
+    }
+    g.fillStyle = css.getPropertyValue('--c-text').trim() || '#fff';
+    g.font = `${10 * dpr}px system-ui, sans-serif`;
+    if (buf) cut.sl.forEach((t, i) => {
+      const x = Math.round((t / buf.duration) * W);
+      g.fillRect(x, 0, Math.max(1, dpr), H);
+      g.fillText(String(i + 1), x + 3 * dpr, 11 * dpr);
+    });
+    if (cut.tap && buf) {
+      g.fillStyle = css.getPropertyValue('--c-red').trim() || '#e5484d';
+      g.fillRect(Math.round((cutPos() / buf.duration) * W), 0, Math.max(1, 2 * dpr), H);
+    }
+  }
+  /** Ce qu'on entend (s) dans la boucle qui tourne, latence de sortie déduite. */
+  function cutPos() {
+    const ctx = SS.audio.ensureCtx();
+    const t = ctx.currentTime - (ctx.outputLatency || 0) - cut.tap.t0;
+    return ((t % cut.tap.dur) + cut.tap.dur) % cut.tap.dur;
+  }
+  function cutHit() {
+    const ctx = SS.audio.ensureCtx();
+    const buf = SS.sampler.bufferFor(ctx, cut.S);
+    if (!buf) return;
+    if (!cut.tap) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0.8;
+      src.connect(g).connect(ctx.destination);
+      const t0 = ctx.currentTime + 0.05;
+      src.start(t0);
+      cut.tap = { src, g, t0, dur: buf.duration, onsets: SS.sampler.detectOnsets(buf.getChannelData(0), buf.sampleRate, 0.15, 64) };
+      cut.hist.push(cut.sl);
+      cut.sl = [0];
+      const anim = () => {
+        if (!cut.tap) return;
+        cutDraw();
+        cut.tap.raf = requestAnimationFrame(anim);
+      };
+      return anim();
+    }
+    const sl = SS.sampler.tapSlice(cut.sl, cutPos(), { dur: cut.tap.dur, onsets: cut.tap.onsets });
+    if (sl.length !== cut.sl.length) (cut.hist.push(cut.sl), (cut.sl = sl));
+    if (navigator.vibrate) navigator.vibrate(8);
+  }
+  function cutStop() {
+    const t = cut.tap;
+    if (!t) return;
+    cut.tap = null;
+    cancelAnimationFrame(t.raf);
+    try {
+      t.src.stop();
+    } catch (e) {
+      /* déjà arrêtée */
+    }
+    t.g.disconnect();
+  }
+  function cutClose() {
+    cutStop();
+    closeSheet();
+  }
+  function cutKeep() {
+    const sl = cut.sl;
+    cutClose();
+    P.setSmpCut(S.recipe, sl);
+    S.padProj = null;
+    live.prep = null;
+    S.catch = [];
+    toast(`${sl.length} tranches au doigt`);
+    renderPart();
   }
 
   /* ---------- Mixeur : une tranche par musicien ---------- */
@@ -2093,6 +2730,12 @@
     const r = S.recipe;
     if (S.recTook) return { label: 'Prise enregistrée (●)' };
     if (act === 'clear') return { label: 'Effacer' };
+    if (act === 'catch') return { label: 'Rattraper' };
+    if (act === 'smpmode') return { label: 'Boucle | Tranches' };
+    if (act === 'smporig') return { label: 'Tonalité de la boucle' };
+    if (act === 'micok') return { label: 'Son du Sampler' };
+    if (act === 'cutok') return { label: 'Tranches au doigt' };
+    if (act === 'smpimport') return { label: 'Son du Sampler' };
     if (act === 'reset') return { label: 'Revenir au motif' };
     if (act === 'len') return { label: 'Longueur de la piste' };
     if (act === 'motif' && S.cell) {
@@ -2348,11 +2991,29 @@
     el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Exporter"><h3>Exporter « ${esc(s.title)} »</h3>
       ${hasDrive() ? `<div class="ph-destbox"><div class="ph-lbl">Où</div><div class="ph-seg ph-dest">${[['phone', 'Téléphone'], ['drive', '☁ Drive']].map(([d, l]) => `<button data-act="dest" data-d="${d}" class="${d === S.dest ? 'on' : ''}" aria-pressed="${d === S.dest}">${l}</button>`).join('')}</div><div class="ph-lbl">Quoi</div></div>` : ''}
       <div class="ph-fmts">${FORMATS.map((f) => `<div class="ph-fmt${f.id === S.fmt ? ' on' : ''}" data-f="${f.id}"><button data-act="fmt" data-f="${f.id}" aria-pressed="${f.id === S.fmt}"><span class="ic">${f.ic}</span><span><b>${f.label}</b><i>${esc(f.ext)}</i></span></button></div>`).join('')}</div>
+      <label class="ph-sndjoin" hidden><input type="checkbox" id="phSndJoin"><span><b>Joindre mes sons</b><small id="phSndJoinInfo"></small></span></label>
       <div class="ph-expwait" hidden><div class="ph-meta" id="phExpMsg"></div><div class="ph-prog"><i id="phExpBar"></i></div></div>
       <button class="ph-next" data-act="expok" data-id="${esc(s.id)}">${S.dest === 'drive' ? 'Envoyer sur Drive' : 'Exporter'}</button><button class="ph-more" data-act="expno">Annuler</button></div>`;
     el.querySelectorAll('.ph-fmt').forEach((row) => row.appendChild(SS.helpTip(FORMATS.find((f) => f.id === row.dataset.f).tip, row.dataset.f)));
     el.addEventListener('click', (e) => e.target === el && !S.exp && closeSheet());
     document.body.appendChild(el);
+    el.querySelector('.ph-sndjoin span').appendChild(SS.helpTip('Les sons de « Mes sons » que la chanson utilise (micro, kits, sons importés) vont avec le fichier StepSeq (.stepseq.zip), ou à côté sur Drive : la chanson les retrouve sur l’ordinateur ou un autre téléphone. Ne joins que des sons que tu as le droit de partager.', 'Joindre mes sons'));
+    sndJoinCheck(s.id);
+  }
+  /** La case « Joindre mes sons » : seulement pour le fichier StepSeq d'une chanson qui utilise des sons de Mes sons. */
+  async function sndJoinCheck(id) {
+    S.sndJoin = null;
+    try {
+      const proj = SS.normalizeProject(JSON.parse(await SS.store.get(id)));
+      const sum = SS.songSounds.soundsOf(proj).length ? await SS.songSounds.summary(proj) : null;
+      S.sndJoin = sum && sum.count ? sum : null;
+    } catch (e) {
+      S.sndJoin = null;
+    }
+    const row = $('.ph-sndjoin');
+    if (!row) return;
+    if (S.sndJoin) $('#phSndJoinInfo').textContent = `${S.sndJoin.count} son${S.sndJoin.count > 1 ? 's' : ''} · ${SS.songSounds.mb(S.sndJoin.bytes)}`;
+    row.hidden = !(S.sndJoin && S.fmt === 'ss');
   }
   function pickFormat(f) {
     S.fmt = f;
@@ -2363,6 +3024,8 @@
       row.classList.toggle('on', row.dataset.f === f);
       row.querySelector('button').setAttribute('aria-pressed', row.dataset.f === f);
     });
+    const join = $('.ph-sndjoin');
+    if (join) join.hidden = !(S.sndJoin && f === 'ss');
   }
   /** Exporte la chanson au format choisi, puis la partage. L'audio se calcule d'abord (barre, Annuler). */
   async function exportSong(id) {
@@ -2373,7 +3036,7 @@
     const bar = $('#phExpBar');
     const busy = (m) => {
       if (wait) wait.hidden = false;
-      document.querySelectorAll('.ph-fmts, .ph-destbox, [data-act="expok"]').forEach((x) => (x.hidden = true));
+      document.querySelectorAll('.ph-fmts, .ph-destbox, .ph-sndjoin, [data-act="expok"]').forEach((x) => (x.hidden = true));
       if (msg) msg.textContent = m;
     };
     if (drive) {
@@ -2410,8 +3073,10 @@
     const fmt = S.fmt || 'wav';
     const proj = SS.normalizeProject(JSON.parse(text));
     if (fmt === 'ss') {
-      if (drive) return toDrive(proj, text);
+      const join = !!S.sndJoin && !!($('#phSndJoin') && $('#phSndJoin').checked); // avec les sons de Mes sons
+      if (drive) return toDrive(proj, text, join ? { sounds: await SS.songSounds.packSounds(proj) } : {});
       closeSheet();
+      if (join) return shareFile(await SS.songSounds.pack(proj), SS.songSounds.fileName({ title: s.title }), s.title);
       return shareFile(new Blob([text], { type: 'application/json' }), SS.fileName({ title: s.title }), s.title);
     }
     if (fmt === 'mid') {
@@ -2508,11 +3173,11 @@
       () => P.meterOf(S.recipe)
     );
   }
-  async function startPlay(id, built = null, scene = null, { count = false } = {}) {
+  async function startPlay(id, built = null, scene = null, { count = false, noSmp = false } = {}) {
     stopPlay();
     const s = S.songs.find((x) => x.id === id);
     const sec = built && scene ? (built.scenes.find((x) => x.id === scene) || {}).sec : null; // type de la scène en boucle
-    const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: 0, scene, sec, calc: 0, ctrl: new AbortController(), live: false, count });
+    const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: 0, scene, sec, calc: 0, ctrl: new AbortController(), live: false, count, noSmp: noSmp && !!scene });
     player().resume(); // dans le geste de l'utilisateur (politique autoplay)
     if (SS.phoneWake) SS.phoneWake.hold(true); // écran allumé pendant l'écoute
     render();
@@ -2599,10 +3264,14 @@
     if (view() === 'partie') renderPart();
   }
   function playDraft(sceneType, opts) {
-    const proj = P.listenMix(P.build(S.recipe, { id: 'telephone', title: 'Écoute' }), S.mix);
+    // Jouer du Sampler : la scène tourne sans lui, il joue en direct par-dessus (pads d'effets)
+    const cut = !!sceneType && smpJouer();
+    const solo = S.mix.solo.filter((x) => x !== 'sampler');
+    const mix = cut ? { mute: S.mix.solo.includes('sampler') && !solo.length ? P.players(S.recipe).map((m) => m.id) : [...S.mix.mute, 'sampler'], solo } : S.mix;
+    const proj = P.listenMix(P.build(S.recipe, { id: 'telephone', title: 'Écoute' }), mix);
     if (!proj) return;
     const sc = sceneType ? proj.scenes.find((x) => x.sec === sceneType) : null;
-    startPlay(DRAFT, proj, sc ? sc.id : null, opts);
+    startPlay(DRAFT, proj, sc ? sc.id : null, { ...(opts || {}), noSmp: cut });
   }
 
   /* ---------- Gestes ---------- */
@@ -2799,7 +3468,6 @@
       if (S.tab === 'jouer') {
         padTracks(); // les sons des pads se chargent tout de suite
         SS.audio.ensureCtx(); // et le moteur se réveille dans ce geste : le premier pad sonne sans attendre
-        keysAwake = Date.now();
         quietLater();
       }
       return renderPart();
@@ -2887,6 +3555,42 @@
       tapPas(b.dataset.row, +b.dataset.i);
       return renderPart();
     }
+    if (act === 'catch') return catchDo();
+    if (act === 'smpmode' || act === 'smporig') {
+      if (act === 'smpmode') P.setSmpMode(r, b.dataset.m);
+      else P.setSmpOrig(r, !(r.mus.sampler && r.mus.sampler.orig));
+      S.padProj = null;
+      live.prep = null;
+      S.catch = [];
+      renderPart();
+      return play && play.id === DRAFT ? playDraft(S.cell.sc) : null;
+    }
+    if (act === 'smppad') {
+      S.smpPad = +b.dataset.n;
+      if (S.smpPad >= 36) smpHit(S.smpPad);
+      return renderPart();
+    }
+    if (act === 'smppas') {
+      smpTapPas(+b.dataset.i);
+      return renderPart();
+    }
+    if (act === 'mic') return micSheet();
+    if (act === 'smpcut') return void cutSheet();
+    if (act === 'smpimport') return smpImport();
+    if (act === 'cutundo') {
+      if (cut.hist.length) cut.sl = cut.hist.pop();
+      return cutDraw();
+    }
+    if (act === 'cutok') return cutKeep();
+    if (act === 'cutclose') return cutClose();
+    if (act === 'micbars') {
+      mic.bars = +b.dataset.n;
+      return micRender();
+    }
+    if (act === 'micgo') return void micGo();
+    if (act === 'micagain') return void micGo();
+    if (act === 'micok') return micKeep();
+    if (act === 'micclose') return micClose();
     if (act === 'clear' || act === 'reset') {
       const mu = P.kindOf(S.cell.mu);
       if (act === 'reset') saveEdit(null);
@@ -2904,6 +3608,7 @@
         return renderPart();
       }
       playDraft(S.cell.sc, { count: true }); // la scène repart de son début après une mesure de décompte
+      S.catch = [];
       S.rec = !!play;
       S.counting = !!play;
       S.recDirty = false;

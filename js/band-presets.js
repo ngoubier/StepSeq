@@ -37,12 +37,14 @@ window.SS = window.SS || {};
     fx: { label: 'Effets (montées, impacts)', short: 'Effets', cat: 'mono', color: '#7a8a99', icon: 'fx', families: ['fx', 'pads'] },
     // musicien génératif (js/ambient.js) : une piste générative, un module (Jardin, Paysage, Fresque)
     ambient: { label: 'Ambient', short: 'Ambient', cat: 'mono', color: '#6fe3c8', icon: 'ambient', families: ['ambient'] },
+    // musicien Sampler (js/samplerband.js) : une piste Échantillonneur qui joue une boucle, son jeu choisi par scène
+    sampler: { label: 'Sampler', short: 'Sampler', cat: 'mono', color: '#f5a524', icon: 'sampler', families: ['sampler'] },
   };
 
   /* Ordre de placement sur la scène : fond (rythmique), milieu (claviers), devant (solistes). */
   const STAGE_ROWS = [
     ['perc', 'drums', 'fx'],
-    ['pad', 'keys', 'strings', 'orch', 'ambient', 'arp'],
+    ['pad', 'keys', 'strings', 'orch', 'ambient', 'sampler', 'arp'],
     ['bass', 'lead', 'vox', 'sax', 'brass', 'horns', 'guitar'],
   ];
 
@@ -133,6 +135,35 @@ window.SS = window.SS || {};
       },
       fx: { sd: { gated: 0.7 }, cp: { gated: 0.55 }, lt: { gated: 0.5 }, mt: { gated: 0.5 }, ht: { gated: 0.5 } },
     },
+    // kits French touch / électro saturée : boîtes à rythmes avec distorsion et pièce par élément (`fx`)
+    ElectroPunch: {
+      label: 'Électro qui tape (909 saturée)',
+      year: 2007,
+      source: 'tdm',
+      map: {
+        bd: 'RolandTR909', sd: 'RolandTR909', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
+        lt: 'RolandTR909', mt: 'RolandTR909', ht: 'RolandTR909', cr: 'RolandTR909', rd: 'RolandTR909', cb: 'RolandTR808', tb: 'RolandTR707', sh: 'RolandTR808', perc: 'RolandTR808',
+      },
+      fx: {
+        bd: { dist: 0.8, distMode: 'soft', distDrive: 0.65, distTone: 9000 },
+        sd: { dist: 0.6, distMode: 'hard', distDrive: 0.45, distTone: 8000 },
+        cp: { dist: 0.5, distMode: 'hard', distDrive: 0.4, distTone: 9000, room: 0.15, roomSize: 0.5 },
+        hh: { dist: 0.4, distMode: 'bits', distDrive: 0.3, distTone: 14000 },
+      },
+    },
+    HouseComp: {
+      label: 'House compressé (909 + pièce)',
+      year: 1997,
+      source: 'tdm',
+      map: {
+        bd: 'RolandTR909', sd: 'RolandTR909', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
+        lt: 'RolandTR909', mt: 'RolandTR909', ht: 'RolandTR909', cr: 'RolandTR909', rd: 'RolandTR909', cb: 'RolandTR808', tb: 'RolandTR707', sh: 'RolandTR808', perc: 'RolandTR808',
+      },
+      fx: {
+        bd: { dist: 0.4, distMode: 'soft', distDrive: 0.35, distTone: 12000 },
+        cp: { room: 0.25, roomSize: 0.6, roomLp: 7000 },
+      },
+    },
     // batterie General MIDI (bibliothèque « gm ») : seul kit proposé en mode General MIDI
     gm: {
       label: 'Batterie General MIDI',
@@ -198,8 +229,8 @@ window.SS = window.SS || {};
             kit('drums', 'bd sd cp hh oh cr', 'LinnDrum RolandTR808 OberheimDMX RolandTR707 EmuSP12 dirt808'),
             m('bass', 'syn_moogbass j:B68 syn_reese syn_sawbass dirt_moog j:A55', { note: 'Grosse basse ladder, notes longues' }),
             m('pad', 'j:B43 j:B81 syn_superpad gm_pad_warm gm_synth_strings_2 j:B56', { note: 'Ensemble sombre, accords mineurs' }),
-            m('vox', 'gm_lead_6_voice gm_synth_choir j:A17 gm_pad_choir gm_voice_oohs syn_square', { label: 'Voix robot (vocoder)' }),
-            m('lead', 'j:A53 gm_lead_2_sawtooth syn_saw j:A51 gm_lead_8_bass_lead j:B37', { note: 'Le thème en dent de scie' }),
+            m('vox', 'syn_vocoder gm_lead_6_voice gm_synth_choir j:A17 gm_pad_choir gm_voice_oohs', { label: 'Voix robot (vocoder)' }),
+            m('lead', 'j:A53 syn_guitsynth gm_lead_2_sawtooth syn_saw j:A51 gm_lead_8_bass_lead', { note: 'Le thème en dent de scie' }),
             m('arp', 'j:A46 syn_pluck j:B24 dirt_arpy gm_lead_1_square j:B17', opt),
           ],
         },
@@ -967,9 +998,47 @@ window.SS = window.SS || {};
             kit('perc', 'tb sh perc', KPERC, opt),
             m('bass', 'gm_electric_bass_finger gm_slap_bass_1 gm_fretless_bass dirt_jvbass syn_moogbass gm_synth_bass_2', { note: 'Disco syncopée' }),
             m('guitar', 'gm_electric_guitar_muted gm_electric_guitar_clean gm_electric_guitar_jazz dirt_gtr gm_acoustic_guitar_steel gm_acoustic_guitar_nylon', { note: 'Accords hachés en doubles' }),
-            m('keys', 'gm_epiano1 gm_clavinet gm_epiano2 piano j:A27 vcsl_fmpiano', { label: 'Clavier (Rhodes, clavinet)' }),
-            m('strings', 'gm_string_ensemble_1 gm_synth_strings_1 gm_string_ensemble_2 gm_tremolo_strings j:A36 gm_violin', opt),
-            m('vox', 'gm_lead_6_voice gm_synth_choir gm_voice_oohs gm_choir_aahs j:A17 syn_square', { label: 'Voix robot (vocoder)' }),
+            m('keys', 'gm_epiano1 gm_clavinet syn_housekeys gm_epiano2 piano vcsl_fmpiano', { label: 'Clavier (Rhodes, clavinet)' }),
+            m('strings', 'gm_string_ensemble_1 syn_discostrings gm_synth_strings_1 gm_string_ensemble_2 gm_tremolo_strings gm_violin', opt),
+            m('vox', 'syn_talkbox syn_vocoder gm_lead_6_voice gm_synth_choir gm_voice_oohs j:A17', { label: 'Voix robot (talkbox, vocoder)' }),
+          ],
+        },
+        {
+          id: 'disque',
+          song: 'Disque rayé',
+          artist: 'Filter house française, fin des années 90 (esprit)',
+          year: '',
+          tempo: 123,
+          mix: 'frenchtouch',
+          loop: ['strings', 'brass', 'guitar'], // « La boucle du disque » : ces musiciens, ou « Ta boucle » (musicien Sampler)
+          desc: 'Filter house : une boucle disco de deux mesures (cordes, cuivres et guitare enregistrés) qui tourne derrière un filtre DJ, s’ouvre, se referme, et pompe sur la grosse caisse ; talkbox au refrain. Titre, boucle et mélodie originaux.',
+          musicians: [
+            kit('drums', 'bd sd cp hh oh cr', 'HouseComp ElectroPunch RolandTR909 RolandTR808 LinnDrum AkaiMPC60'),
+            m('bass', 'syn_housebass syn_slapsyn syn_octfuzz syn_chainsaw syn_moogbass gm_synth_bass_1', { label: 'Basse filter house', note: 'Octaves en croches, filtre qui claque' }),
+            m('strings', 'vsco_violins syn_discostrings gm_string_ensemble_1 gm_synth_strings_1 vsco_violas gm_string_ensemble_2', { label: 'Boucle : cordes', note: 'Enregistrées, derrière le filtre DJ' }),
+            m('brass', 'vsco_trumpet syn_housebrass syn_discobrass vsco_horn gm_brass_section gm_synth_brass_1', { label: 'Boucle : cuivres', note: 'Stabs courts sur les contretemps' }),
+            m('guitar', 'libre_guitar_jazz gm_electric_guitar_muted gm_electric_guitar_clean dirt_gtr gm_electric_guitar_jazz gm_acoustic_guitar_steel', { label: 'Boucle : guitare', note: 'Accords hachés en doubles' }),
+            m('keys', 'syn_housekeys gm_epiano1 gm_epiano2 piano vcsl_fmpiano gm_clavinet', { label: 'Piano house', note: 'Contretemps, phaser lent', optional: true }),
+            m('vox', 'syn_talkbox syn_vocoder syn_robotlead gm_lead_6_voice gm_synth_choir j:A17', { label: 'Talkbox', note: 'Le refrain qui chante' }),
+            m('fx', 'syn_riser syn_noiseriser syn_wind gm_reverse_cymbal gm_fx_atmosphere gm_fx_sci_fi', { note: 'Montée saturée avant la reprise' }),
+          ],
+        },
+        {
+          id: 'court',
+          song: 'Court-circuit',
+          artist: 'Électro saturée française, années 2000 (esprit)',
+          year: '',
+          tempo: 120,
+          mix: 'electrosat',
+          desc: 'Électro saturée : riff de stabs passés à la distorsion en doubles décalées, basse hachée à la fuzz qui pompe, lead de guitare synthé ; coupure aux cordes disco et au chœur robot avant la reprise. Titre, riff et mélodie originaux.',
+          musicians: [
+            kit('drums', 'bd sd cp hh oh cr', 'ElectroPunch HouseComp RolandTR909 RolandTR808 LinnDrum AkaiMPC60'),
+            m('bass', 'syn_chainsaw syn_octfuzz syn_moogsat syn_housebass syn_moogbass gm_synth_bass_1', { label: 'Basse saturée', note: 'Hachée, fuzz, sidechain' }),
+            m('keys', 'syn_satstab syn_housebrass syn_discobrass syn_supersaw gm_synth_brass_1 gm_lead_2_sawtooth', { label: 'Stabs saturés', note: 'Le riff en doubles décalées' }),
+            m('lead', 'syn_guitsynth syn_robotlead syn_luckyman gm_lead_2_sawtooth gm_overdriven_guitar gm_lead_1_square', { label: 'Lead guitare synthé', note: 'La phrase du drop' }),
+            m('strings', 'syn_discostrings vsco_violins gm_string_ensemble_1 gm_synth_strings_1 gm_string_ensemble_2 gm_tremolo_strings', { label: 'Cordes disco', note: 'Coupure et reprise' }),
+            m('vox', 'syn_vocoder gm_choir_aahs gm_synth_choir syn_talkbox gm_voice_oohs j:A17', { label: 'Chœur robot', note: 'Accords tenus à la coupure' }),
+            m('fx', 'syn_riser syn_noiseriser syn_wind gm_reverse_cymbal gm_fx_atmosphere gm_fx_sci_fi', { note: 'Montée saturée' }),
           ],
         },
       ],

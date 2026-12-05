@@ -53,7 +53,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   Sur téléphone elle est calculée à 24 kHz (moitié moins de calcul) et jouée par un lecteur léger (`js/phoneplayer.js`) :
   le moteur complet ne tourne que pour les pads, et se met en veille ensuite ; un morceau en retard est attendu, pas sauté.
 - **Nouvelle chanson** : d'abord le **Style** (Pop rock, Dance, Latino : tempo et tonalité de départ, sons, motifs et parties du modèle, d'après les modèles « Créer de zéro », EDM « levels » et salsa « Calle » de l'assistant), puis **Tempo et tonalité** (− / ＋, curseur, « Taper » ; **Mesure** 4/4, 3/4, 6/8 ou 12/8 : motifs de la mesure, Pas en 12 ou 24 pas par mesure par pages de 6, parties écrites effacées après confirmation si on en change ; 12 notes, Majeur | Mineur),
-  **Musiciens** (une liste où l'on ajoute et retire : Batterie, Basse, Clavier, Nappe, Cuivres, Guitariste, Soliste, chacun avec son son ; « ＋ Ajouter un musicien » permet une deuxième Basse, un deuxième Clavier, une deuxième Nappe, un deuxième Cuivres, un deuxième Guitariste ou un deuxième Soliste, une seule Batterie, 6 musiciens au plus ; le second joue comme un musicien ajouté de l'assistant, avec sa propre partie, le ★ de la scène au départ ; toucher le son d'un musicien ouvre la feuille **Son de …** : des familles en pastilles qui défilent (« ★ Style » : les sons du style, puis par exemple Pianos, Électriques, Orgues, Clavecins, Mallets, Harpes pour le Clavier ; Enregistrées, Boîtes à rythmes, Électro pour la Batterie ; Cordes d'orchestre VSCO 2, Chœurs, Synthé, ★ Célèbres pour la Nappe ; Électriques, Contrebasse, Synthé, Dirt-Samples pour la Basse ; Acoustiques, Électriques, Cordes pincées pour le Guitariste ; Sections et Solistes pour les Cuivres), ▶ pour écouter chaque son dans la tonalité et au tempo de la chanson sans la calculer, une pastille « enregistré » (VCSL, VSCO 2, FreePats, batteries enregistrées), « synthé » ou « GM » ; toucher un nom choisit le son. Une trentaine à une cinquantaine de sons par musicien (`js/phonesounds.js`), tous déjà sur l'ordinateur, sans le Juno-106 (trop lourd pour un téléphone) ; leurs niveaux sont mesurés pour le mix automatique. Le son est rangé par son nom dans la chanson ; toucher un musicien le sélectionne et la barre du bas montre **Renommer** (un nom à lui, « Orgue Hammond », repris dans Qui joue quoi, les écrans Motifs, Pas et Jouer, le Mixeur et le nom de sa piste sur l'ordinateur) et **Retirer**, qui demande confirmation si le musicien a des retouches. La Nappe, cordes ou pad, a les motifs de nappe de l'assistant, sans Pas ni Jouer ; sous ses motifs, un interrupteur **Flanger** par scène (Léger, Moyen, Fort ; « ∿ » dans Qui joue quoi), joué sur une seconde piste « Nappe · Flanger » dans ces scènes (`r.flanger`, `applyFlanger`). Les **Cuivres** jouent, selon leur son, en **section** (une des 10 formations de l'assistant, celle du style d'abord : Rock à cuivres, Disco-funk, Salsa ; ses 13 jeux et les motifs du fichier, le ★ de la scène au départ, une piste par musicien sur l'ordinateur) ou en **soliste** (Trompette, Sax alto, Sax ténor, Sax baryton, Cor, Trombone, Trombone basse ou Tuba solo : une mélodie originale du moteur de l'assistant, jeux Solo, Thème, Réponse, Riff, Tenues longues, Montée ; le modèle joue le thème au refrain et à la fin, un solo au pont ; **Pas** et **Jouer** comme la Basse : une note à la fois au clavier de pads, dans l'octave de l'instrument, même dans une scène où le modèle se tait). La section n'a que ses motifs. Le **Guitariste** joue selon sa guitare : **Guitare folk** ou **classique** (celle du style d'abord : folk en Pop rock, classique en Latino), des arpèges et des accords grattés, comme le **Strumstick** et le **Banjo** (cordes pincées ; la **Harpe**, le **Đàn tranh**, le **Psaltérion**, le **Sitar** et le **Koto** en arpèges seulement) ; **Électrique** claire, jazz (General MIDI ou FreePats), étouffée, saturée ou distorsion (claire d'abord en Dance), des accords grattés ou étouffés, des riffs et des solos (une mélodie originale du moteur, sur une seconde piste du même musicien : Solo, Thème, Réponse, Tenues longues). Ses motifs sont ceux du Guitariste de l'assistant en 4/4, le jeu sous chaque nom ; le modèle arpège la folk à l'intro et la gratte au refrain, et donne à l'électrique les étouffés au couplet, un riff au refrain, le solo au pont et le thème à la fin. **Pas** et **Jouer** au clavier de pads comme le Clavier, autour du Do3 : une note pour une ligne ou un solo, jusqu'à 6 pour un accord ; ces notes jouent sur la guitare, même là où le motif était un solo. Les électriques **bendent** : dans Pas, une ligne Bend pour les notes du pas choisi (½ ton à 3 tons ; Monte et tient, Monte et revient, Vibrato) ; dans Jouer, le doigt qui monte sur le pad tenu pousse la corde, et avec ● le bend est posé avec la note ; le solo du moteur prend des bends tout seul (une note longue sur deux poussée depuis le ton du dessous, vibrato en fin de phrase), interrupteur « Bends dans les solos » sous les motifs, allumé d'office pour la saturée et la distorsion. Le moteur audio joue `ev.bend` (js/audio.js, `bendVoice`). Le **Soliste** joue une mélodie originale du moteur de l'assistant (jeux Solo, Thème, Réponse, Riff, Tenues longues, Montée ; le modèle tient des notes à l'intro et à la fin, joue le thème au refrain et un solo au pont) avec un bois (flûte, piccolo, hautbois, clarinette, basson VSCO 2, flûtes à bec et ocarinas VCSL…), un sax (alto, ténor, baryton), un violon, un harmonica ou un lead de synthé (★ Axel F, Lucky Man, Popcorn…) ; celui du style d'abord (harmonica en Pop rock, lead synthwave en Dance, flûte en Latino), dans le registre de l'instrument (piccolo une octave plus haut, basson, ténor, baryton et violoncelle une octave plus bas) ; **Pas** et **Jouer** une note à la fois, comme le soliste des Cuivres), **Scènes** (Intro, Couplet, Refrain, Pont, Fin, dans
+  **Musiciens** (une liste où l'on ajoute et retire : Batterie, Basse, Clavier, Nappe, Cuivres, Guitariste, Soliste, Sampler, chacun avec son son ; « ＋ Ajouter un musicien » permet une deuxième Basse, un deuxième Clavier, une deuxième Nappe, un deuxième Cuivres, un deuxième Guitariste ou un deuxième Soliste, une seule Batterie, un seul Sampler, 6 musiciens au plus ; le second joue comme un musicien ajouté de l'assistant, avec sa propre partie, le ★ de la scène au départ ; toucher le son d'un musicien ouvre la feuille **Son de …** : des familles en pastilles qui défilent (« ★ Style » : les sons du style, puis par exemple Pianos, Électriques, Orgues, Clavecins, Mallets, Harpes pour le Clavier ; Enregistrées, Boîtes à rythmes, Électro pour la Batterie ; Cordes d'orchestre VSCO 2, Chœurs, Synthé, ★ Célèbres pour la Nappe ; Électriques, Contrebasse, Synthé, Dirt-Samples pour la Basse ; Acoustiques, Électriques, Cordes pincées pour le Guitariste ; Sections et Solistes pour les Cuivres), ▶ pour écouter chaque son dans la tonalité et au tempo de la chanson sans la calculer, une pastille « enregistré » (VCSL, VSCO 2, FreePats, batteries enregistrées), « synthé » ou « GM » ; toucher un nom choisit le son. Une trentaine à une cinquantaine de sons par musicien (`js/phonesounds.js`), tous déjà sur l'ordinateur, sans le Juno-106 (trop lourd pour un téléphone) ; leurs niveaux sont mesurés pour le mix automatique. Le son est rangé par son nom dans la chanson ; toucher un musicien le sélectionne et la barre du bas montre **Renommer** (un nom à lui, « Orgue Hammond », repris dans Qui joue quoi, les écrans Motifs, Pas et Jouer, le Mixeur et le nom de sa piste sur l'ordinateur) et **Retirer**, qui demande confirmation si le musicien a des retouches. La Nappe, cordes ou pad, a les motifs de nappe de l'assistant, sans Pas ni Jouer ; sous ses motifs, un interrupteur **Flanger** par scène (Léger, Moyen, Fort ; « ∿ » dans Qui joue quoi), joué sur une seconde piste « Nappe · Flanger » dans ces scènes (`r.flanger`, `applyFlanger`). Les **Cuivres** jouent, selon leur son, en **section** (une des 10 formations de l'assistant, celle du style d'abord : Rock à cuivres, Disco-funk, Salsa ; ses 13 jeux et les motifs du fichier, le ★ de la scène au départ, une piste par musicien sur l'ordinateur) ou en **soliste** (Trompette, Sax alto, Sax ténor, Sax baryton, Cor, Trombone, Trombone basse ou Tuba solo : une mélodie originale du moteur de l'assistant, jeux Solo, Thème, Réponse, Riff, Tenues longues, Montée ; le modèle joue le thème au refrain et à la fin, un solo au pont ; **Pas** et **Jouer** comme la Basse : une note à la fois au clavier de pads, dans l'octave de l'instrument, même dans une scène où le modèle se tait). La section n'a que ses motifs. Le **Guitariste** joue selon sa guitare : **Guitare folk** ou **classique** (celle du style d'abord : folk en Pop rock, classique en Latino), des arpèges et des accords grattés, comme le **Strumstick** et le **Banjo** (cordes pincées ; la **Harpe**, le **Đàn tranh**, le **Psaltérion**, le **Sitar** et le **Koto** en arpèges seulement) ; **Électrique** claire, jazz (General MIDI ou FreePats), étouffée, saturée ou distorsion (claire d'abord en Dance), des accords grattés ou étouffés, des riffs et des solos (une mélodie originale du moteur, sur une seconde piste du même musicien : Solo, Thème, Réponse, Tenues longues). Ses motifs sont ceux du Guitariste de l'assistant en 4/4, le jeu sous chaque nom ; le modèle arpège la folk à l'intro et la gratte au refrain, et donne à l'électrique les étouffés au couplet, un riff au refrain, le solo au pont et le thème à la fin. **Pas** et **Jouer** au clavier de pads comme le Clavier, autour du Do3 : une note pour une ligne ou un solo, jusqu'à 6 pour un accord ; ces notes jouent sur la guitare, même là où le motif était un solo. Les électriques **bendent** : dans Pas, une ligne Bend pour les notes du pas choisi (½ ton à 3 tons ; Monte et tient, Monte et revient, Vibrato) ; dans Jouer, le doigt qui monte sur le pad tenu pousse la corde, et avec ● le bend est posé avec la note ; le solo du moteur prend des bends tout seul (une note longue sur deux poussée depuis le ton du dessous, vibrato en fin de phrase), interrupteur « Bends dans les solos » sous les motifs, allumé d'office pour la saturée et la distorsion. Le moteur audio joue `ev.bend` (js/audio.js, `bendVoice`). Le **Soliste** joue une mélodie originale du moteur de l'assistant (jeux Solo, Thème, Réponse, Riff, Tenues longues, Montée ; le modèle tient des notes à l'intro et à la fin, joue le thème au refrain et un solo au pont) avec un bois (flûte, piccolo, hautbois, clarinette, basson VSCO 2, flûtes à bec et ocarinas VCSL…), un sax (alto, ténor, baryton), un violon, un harmonica ou un lead de synthé (★ Axel F, Lucky Man, Popcorn…) ; celui du style d'abord (harmonica en Pop rock, lead synthwave en Dance, flûte en Latino), dans le registre de l'instrument (piccolo une octave plus haut, basson, ténor, baryton et violoncelle une octave plus bas) ; **Pas** et **Jouer** une note à la fois, comme le soliste des Cuivres). Le **Sampler** est le musicien Sampler de l'assistant (`js/samplerband.js`) : une boucle choisie dans sa feuille « Son du Sampler » (« ★ Style » : les boucles conseillées du style, Piano house en Dance, Grattage folk en Pop rock, Bossa en Latino ; « Mes sons » : les sons importés sur l'ordinateur ou pris au **micro** ; puis toute la bibliothèque), calée au tempo et transposée dans la tonalité de la chanson (« Transposée −3 : La mineur », bouton **Garder l'original**) ; ses motifs sont les jeux de l'assistant (Entière, Filtrée, Le filtre s'ouvre, Le filtre se ferme, Hachée, Bégaie en fin ; ★ d'après la scène : filtrée à l'intro, entière au couplet et au refrain, qui se ferme à la fin) ; **Boucle | Tranches** : la boucle entière, ou découpée en parts égales (jusqu'à 16) ; en Tranches, **✂ Au doigt** ouvre une feuille où la boucle tourne et chaque toucher du gros bouton pose une tranche (recalée sur l'attaque proche, 16 au plus, ↶ Dernière) ; « Garder » : les pads de Jouer et du Pas suivent ces tranches (`mus.sampler.cut`). Mes sons ▸ **Importer un son ou un kit (.zip)** : un son devient la boucle du Sampler, un .zip de sons courts un kit (rangé par type, un son par pad, en Tranches, pads nommés). Dans **Jouer**, en Boucle, 8 **pads d'effets** (Bégaie 1/16, Bégaie 1/8, À l'envers, Scratch, Coupure, Filtre, Arrêt, Silence) changent la boucle tant que le doigt reste posé : la scène calculée tourne sans le Sampler et sa boucle est jouée en direct par-dessus, au pas près de l'écoute ; en Tranches, un pad par tranche. **Pas** : on choisit un pad, puis les pas. Ce qui est écrit remplace le jeu de la scène (effets 0–7 ou tranches 36…, `edits[scène].sampler.abs`). **Micro** (dans « Mes sons ») : Libre, ou 1, 2, 4 mesures au tempo après une mesure de clic, coupées juste ; « Garder » range le son dans Mes sons (ce navigateur seulement : la chanson ne garde que son nom, « Son absent » ailleurs, sauf avec **Joindre mes sons** dans Exporter ▸ Fichier StepSeq), **Scènes** (Intro, Couplet, Refrain, Pont, Fin, dans
   l'ordre voulu, avec leurs accords dans la tonalité ; toucher une scène la sélectionne et la barre du bas montre ses actions : **Répéter** − ×2 ＋, de 1 à 8 fois de suite, le « ×n » de son bloc sur l'ordinateur ; **Mesures** − 8 ＋, de 1 à 16 mesures, pour toutes les scènes du même type ; **Accords**, de 1 à 8 cases au-dessus d'une règle de mesures, chacune d'une longueur de ½, 1, 2 ou 4 mesures (deux demi-mesures partagent une mesure ; la grille se répète sur la scène), à remplir depuis la palette de la tonalité et quelques emprunts, ou depuis les grilles toutes prêtes de l'assistant, la scène tournant en boucle pendant qu'on cherche ; **Dupliquer**, qui crée juste après une nouvelle scène indépendante (« Couplet 2 », d'une autre couleur, avec une copie des accords, mesures et parties, puis modifiable sans toucher l'original ; « ＋ Couplet 2 » la rejoue) ; **Renommer** (le nom change partout où la scène revient ; quelques idées en un toucher) ; **Supprimer** ; on change l'ordre en faisant glisser une scène par ⋮⋮ ou en restant appuyé dessus), **Qui joue quoi** (un tableau avec une ligne par scène, dans l’ordre de la chanson, et une colonne par musicien ; toucher le nom d’une scène la joue en boucle ; rempli avec la
   partie du modèle ; toucher une case ouvre la partie du musicien dans cette scène : une ligne **Modèle** (celle du
   modèle) | **🎲 Varier** (un autre motif du style tiré au hasard, jamais le même, deux fois sur trois parmi les ★ ; une
@@ -79,6 +79,9 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   côté de ● allume le **Clic** pendant que la scène tourne dans Jouer (retenu sur le téléphone, jamais dans la chanson ni
   l'export). Le décompte n'ajoute aucune étape à Annuler. Tics joués dans le contexte du lecteur (`js/phoneclick.js`,
   `clock()` et `lead` de js/phoneplayer.js).
+- **Rattraper** (Jouer, tous les musiciens) : sans avoir touché ●, pendant que la scène tourne, ce que l'on joue est
+  retenu (25 s au plus) ; le bouton s'allume, et un toucher pose le dernier tour joué (une longueur de piste avant la
+  dernière note), comme une prise ●, avec une bulle « Annuler » (une étape ↶).
 - **Basse et Clavier : clavier de pads** (à la façon du Novation Circuit Tracks). Dans **Pas**, on choisit un pas en haut
   puis on touche une note sur deux rangées de 8 pads : deux octaves de la gamme de la chanson, la tonique en violet,
   l'octave affichée (Do2) avec ‹ › pour monter ou descendre. La Basse joue une note par pas et passe au pas suivant ; le
@@ -97,7 +100,8 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   `liveTone`, `liveVibrato`). Le geste agit aussi sur la scène en boucle (ce que le musicien y joue, notes du Pas comprises : le reste du groupe et le musicien sont alors calculés à part, `layers` de js/phoneplayer.js). Il s'entend mais ne s'enregistre pas ; Pencher s'éteint quand on quitte Jouer.
   **Clavier MIDI** (Chrome sur Android, clavier USB « class compliant » comme le MiniFreak ; js/midiin.js) : bouton
   **MIDI** à côté de Pencher (absent sans Web MIDI, sur iPhone), qui demande l'accord de Chrome au premier toucher puis
-  affiche le nom du clavier (en pointillé quand il est débranché ; son toucher ouvre une feuille d'état). Les touches
+  affiche le nom du clavier (en pointillé quand il est débranché ; son toucher ouvre une feuille d'état, avec le délai
+  mesuré du son et des touches). Les touches
   jouent le musicien ouvert dans Jouer comme les doigts, avec leur force, et s'enregistrent avec ● ; dans Pas, elles
   posent la note sur le pas choisi. Pédale de sustain (CC 64) = Pédale, pitch = bend (±1 ton ; guitare électrique :
   jusqu'à 3 tons, enregistré), mod = vibrato (entendus seulement). Batterie : carte General MIDI, la touche écrite sur
@@ -119,7 +123,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   d'un triangle vert, le curseur et la case jouée avancent avec la lecture (« Scène : Refrain · 3/16 », temps / durée).
   Clic : éditer la scène et partir d'ici ; double-clic : sa fiche ; clic droit : répétition de plus ou de moins, nouvelle
   scène (copie ou vide), ouvrir l'Arrangement, retirer le bloc. Au bout, la lecture **Chanson | Scène**.
-- **En-tête** : icône de l'application (menu **Nouvelle chanson…** (assistant sur une chanson vide), **Mes chansons…**, **Ouvrir un fichier…** (projet .json, MIDI .mid ou partition, Ctrl+O), **Lire une partition…** (image, PDF ou MusicXML → pistes MIDI : lecture par Claude dans Chrome, par Audiveris ou MusicXML exact ; mesures à vérifier en orange ; Enregistrer le .mid ou Importer dans StepSeq), **Enregistrer** (Ctrl+S), **Ouvrir depuis Drive…** et **Enregistrer sur Drive** (dossier StepSeq de Google Drive), **Exporter…** (audio WAV ou MIDI, Ctrl+E), **Fermer** (ferme la chanson, dans la Grille comme dans l'assistant ; elle reste dans « Mes chansons » et l'on repart d'une chanson vide ; Enregistrer / Ne pas enregistrer / Annuler seulement si « Mes chansons » est indisponible), **Options…** ; l'assistant sur le projet en cours s'ouvre par le bouton **✦ Assistant**), titre du projet, tempo (BPM), un bouton ∿ à icône seule dont la bulle (au survol, au clic ou au clavier)
+- **En-tête** : icône de l'application (menu **Nouvelle chanson…** (assistant sur une chanson vide), **Mes chansons…**, **Ouvrir un fichier…** (projet .json, MIDI .mid, partition, ou un son qui devient une piste Boucle, Ctrl+O), **Lire une partition…** (image, PDF ou MusicXML → pistes MIDI : lecture par Claude dans Chrome, par Audiveris ou MusicXML exact ; mesures à vérifier en orange ; Enregistrer le .mid ou Importer dans StepSeq), **Enregistrer** (Ctrl+S), **Ouvrir depuis Drive…** et **Enregistrer sur Drive** (dossier StepSeq de Google Drive), **Exporter…** (audio WAV ou MIDI, Ctrl+E), **Fermer** (ferme la chanson, dans la Grille comme dans l'assistant ; elle reste dans « Mes chansons » et l'on repart d'une chanson vide ; Enregistrer / Ne pas enregistrer / Annuler seulement si « Mes chansons » est indisponible), **Options…** ; l'assistant sur le projet en cours s'ouvre par le bouton **✦ Assistant**), titre du projet, tempo (BPM), un bouton ∿ à icône seule dont la bulle (au survol, au clic ou au clavier)
   regroupe le chiffrage de mesure (4/4 par défaut, x/4 ou x/8), le nombre de mesures et le groove (swing, humanisation), **Lecture** et **Stop**, puis les fenêtres regroupées
   **Tonalité** (la tonalité de la scène en sous-titre ; un clic ouvre un petit menu tonique / mode, proposé d'après les notes ;
   la composition à partir d'une émotion, les grilles de référence, les essais A/B et la vérification sont dans l'assistant « Nouvelle chanson »), **Arrangement** (fenêtre Arrangement : scènes en colonne avec ▶ et ⋯ ; chanson en blocs larges comme leur durée, à glisser
@@ -175,7 +179,11 @@ choix, `SS.harmony.suggestKeys`, avec une petite ligne d'émotion), puis des **a
 Accords (`SS.harmony.harmonize`, la basse désigne la fondamentale) : **↻ Autre grille**, **Annuler** (la piste revient
 comme avant) ou **Garder** (accords normaux, tonalité de la scène réglée, Ctrl+Z). Test : `node tests/e2e/chord-auto.js`.
 
-Le bouton **Écouter** permet d'entendre le son avant de valider.
+Le bouton **Écouter** permet d'entendre le son avant de valider : deux mesures au tempo du projet (La mineur puis Fa),
+jouées selon le rôle du son (`js/previewphrase.js`) : riff de basse (ou le motif choisi), accords et mélodie au piano et à
+l'orgue, rythmique grattée à la guitare, accord tenu pour les cordes, nappes et chœurs, mélodie pour les cuivres, bois et
+leads, arpège pour les arpèges, plucks et mallets, note longue pour les effets ; avec l'arpégiateur, un accord. Un nouveau
+clic arrête la phrase en cours. « ▶ Écouter une phrase » du sound design joue la même phrase. Test : `node tests/e2e/preview-phrase.js`.
 
 ### Styles et groupe de l'assistant
 
@@ -449,7 +457,12 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    Pop-rock, Funk & Disco, Soul & Jazz, Hip-hop & Lo-fi, Électro, Drum & bass, Latin & Reggae, Film & ambient, plus
    Célèbres pour la basse et 3/4 · 6/8 hors 4/4 ; le style de la chanson en tête, les styles sans motif absents ; il
    revient au style de la chanson à chaque scène), le **dé** Surprends-moi et Avancé ; des cartes au même gabarit
-   (dessin, badge « Inspiration ») ; au pied **Scènes : Cette scène | Même type | Toutes**. Basse : **hauteur** C1 à C3,
+   (dessin, badge « Inspiration ») ; au pied **Scènes : Cette scène | Même type | Toutes**. Choisir une carte en bas de
+   la liste la laisse à sa place (`SS.motifPicker.keepScroll`). Basse French touch (motifs originaux, déc. 2026) : dans
+   l'esprit de Kavinsky (Synthwave & 80s : Autoroute de nuit, Néon pulsé, Chrome au galop, Pompe nocturne, Course de
+   nuit) et de Justice (Électro : Basse hachée, Saturée qui glisse, Disco saturée, Arrêts nets), doubles croches continues où la syncope vient des accents (Doubles 3-3-2,
+   Accent décalé, Doubles qui respirent, Doubles en clave, Vague ; dans ces deux styles), aussi dans Célèbres,
+   avec des nuances (temps appuyés, notes fantômes plus pâles sur le dessin). Basse : **hauteur** C1 à C3,
    **pédale** (aucune, tonique, dominante), note d'approche. Basse, **Avancé…** (maquette validée le 2026-11-26) : la
    fenêtre **Mon motif de basse** (`js/bassedit.js`) pour écrire son motif sur une ou deux mesures, en doubles-croches.
    Les lignes sont des degrés (quinte haute, octave, septième, sixte, quinte, quarte, tierce, seconde, fondamentale,
@@ -716,7 +729,88 @@ Modèles : « La lumière revient », « La poursuite », « Les grands espaces 
 Le bouton **🎓 Tutoriel** de la carte de scène du film ouvre un coach à droite de l'assistant : chaque leçon donne une
 consigne courte, éclaire le contrôle à utiliser, fait écouter, puis vérifie le geste toute seule. Les leçons travaillent
 sur une scène d'exercice et n'écrivent rien dans la chanson. La progression est gardée dans le navigateur. Aujourd'hui
-3 leçons (L'intention, Repérer et synchroniser, Le tempo calé) ; les suivantes s'ajoutent dans `SS.tutorial.LESSONS`.
+9 leçons (L'intention, Repérer et synchroniser, Le tempo calé, Le motif, L'harmonie de film, Tension et énergie,
+Orchestrer, Mixer à l'image, Livrer) ; les écoutes jouent le piano, les cordes et le cor de l'orchestre VSCO. La leçon
+Livrer règle l'export (WAV 48 kHz / 24 bits, stems par famille). Puis le **projet guidé** « La lumière revient » :
+le modèle s'ouvre dans l'assistant, on ajoute et on écoute ses couches avec l'image (piano, altos et violoncelles,
+violons, cor, synchro avec les percussions d'orchestre), puis « Générer et écouter ». Enfin l'**examen « Ta scène »** : on part
+de sa propre scène (ou d'une scène vierge), et une fiche de 10 points se remplit toute seule depuis l'assistant
+(intention, trajectoire, repères, tempo calé, thème, harmonie à la synchro, courbes, dialogue, couleur de
+l'orchestre, export). Chaque point à revoir a un bouton « Montrer » qui éclaire le bon réglage ; 5 exercices du guide
+se cochent à la main.
+
+### Échantillonneur : pistes Boucle (`js/sampler.js`, `js/samplerui.js`)
+
+Une piste **Boucle** (famille « Échantillonneur » de la fenêtre Nouvelle piste ; `sampler` dans le code) joue un son
+enregistré calé sur le tempo de la chanson, comme un Clip de la MPC. Sa fenêtre (étiquette ◉ BOUCLE de l'en-tête, ou
+clic sur sa bande dans la Grille) : à gauche **Mes sons**, les 116 sons de départ libres de droits, dont 14 boucles French touch (`samples/depart`,
+`js/depart.js`) et les sons importés (▷ pour écouter, **Importer un son** ou fichier glissé dans la fenêtre) ; à droite
+le son choisi, sa longueur en **mesures** (devinée d'après la durée, − / ＋ si elle est fausse ; le tempo d'origine en
+découle), **Normaliser**, **À l'envers**, **Écouter**, sa forme d'onde, le **Warp** (**Étirer** : suit le tempo sans
+changer de hauteur, d'un seul tenant (étirement WSOLA calculé à l'avance, pour les voix, accords, guitares) ;
+**Rythmique** : chaque double croche repart sur son temps, attaques intactes (batterie, choisi d'office pour les boucles
+de batterie) ; **Platine** : la vitesse et la hauteur suivent le
+tempo ; **Sans** : vitesse d'origine), la **Hauteur** (− / ＋ en demi-tons, durée gardée) et le **filtre DJ**. Dans la Grille, la bande montre la forme d'onde répétée sur
+la scène ; la boucle repart au début de chaque bloc de l'arrangement ; Muet par scène, volume, effets, automation,
+Figer et Exporter fonctionnent comme sur toute piste. Un son glissé sur la Grille, ou ouvert par **Ouvrir un
+fichier…** (WAV, MP3, AIFF, FLAC, OGG, M4A), devient une piste Boucle. Un son importé reste dans le navigateur
+(IndexedDB « stepseq-sounds », liste « Mes sons » dans localStorage) : la chanson ne garde que sa clé et son nom.
+**Une chanson avec ses sons** (`js/songsounds.js`, `js/songsoundsui.js`) : Enregistrer sous… d'une chanson qui utilise
+des sons de Mes sons propose **Joindre mes sons** (décoché d'office ; nombre et poids des sons) : coché, elle devient un
+`.stepseq.zip` (la chanson + ses sons), qui s'ouvre par Ouvrir un fichier… et range ses sons dans Mes sons. Sur Google
+Drive, les sons vont à côté (« Titre - sons.zip ») et reviennent à l'ouverture ; le téléphone a la même case dans Exporter
+▸ Fichier StepSeq. Une chanson ouverte sans ses sons signale **Son absent** (message, et bandeau dans la fenêtre du
+Sampler) avec **Retrouver…** : on choisit le fichier (plusieurs à la fois : les autres sons absents de même nom suivent).
+**Mode Tranches** (bouton Boucle | Tranches | Instrument en haut de la fenêtre, `js/samplerpads.js`) : le son est découpé et chaque
+tranche va sur un **pad** (programme Drum de la MPC). **Découper** : Aux attaques (seuil), en Parts égales (4, 8, 16, 32)
+Au temps (1/4, 1/8, 1/16) ou **Au doigt** : ● Taper (ou Espace) fait tourner la boucle et chaque Espace (ou pad du
+clavier) pose le début d'une tranche, recalé sur l'attaque la plus proche ou, avec Aimanter, sur la grille 1/16 ou 1/8
+(16 tranches au plus, ↶ Dernière, Tout effacer, Échap arrête) ; sur la forme d'onde, un trait se glisse (hors du son :
+il disparaît, et la découpe passe Au doigt), double-clic en ajoute un, clic droit l'enlève. **Un .zip = un kit**
+(`js/samplerkit.js`, `js/samplerkitui.js`) : un .zip de sons courts (Ouvrir un fichier…, glissé sur la Grille, ou
+Importer de la fenêtre) ouvre « Un kit de N sons » : chaque son va sur un pad, **Par type** d'après son nom (grosse
+caisse pad 1, caisse claire 2, charleston fermée 3, clap 4, toms 5–6, charleston ouverte 7, percussion 8…) ou **Par
+nom**, 32 au plus (banque B), un son de plus de 4 s décoché, deux pads s'échangent en les glissant, clic pour écouter,
+« Garder aussi chaque son dans Mes sons ». Les sons sont mis bout à bout dans un seul son de Mes sons (« kit · N pads »,
+noms et débuts des pads gardés) et la piste Tranches a une tranche par son ; un .zip de projet Ableton s'ouvre toujours
+comme un projet. Les pads (4 banques de 16, pad 1 en bas à gauche) se jouent au clic ou au clavier
+(1 2 3 4 / A Z E R / Q S D F / W X C V) ; chacun a sa Hauteur, son Volume, son groupe de **Coupure** (un pad coupe ceux
+du même groupe) et son Sens. Le **Motif des tranches** est fait des notes de la piste (pad 1 = Do1, note 36) : on le
+dessine dans la fenêtre ou dans la Grille ; **D'origine** remet chaque tranche à sa place (la boucle se rejoue telle
+quelle, et suit le tempo de la chanson), **Mélanger** les redistribue, **Effacer** vide la scène. En Tranches, la piste
+a ses cases et son piano roll comme toute piste instrument. **16 niveaux** (16 Levels de la MPC) : le pad choisi est
+copié sur les 16 pads d'une banque libre, du plus doux au plus fort (Force), du plus fermé au plus ouvert (Filtre) ou du
+plus grave au plus aigu (Hauteur, pad 5 = sa hauteur) ; les copies restent dans la piste, le motif peut les jouer ;
+**Non** vide la banque affichée. **Répétition** (Note Repeat) : un pad tenu (souris ou touche) se répète en 1/8, 1/16,
+1/16 T ou 1/32 du tempo de la chanson.
+**Mode Instrument** (Keygroup de la MPC) : le son est joué à la hauteur des notes de la piste, comme un clavier (piano
+roll de la Grille). **Note d'origine** : la note que le son joue tel quel (devinée d'après la tonalité du son, ex. « Mi3 »,
+sinon Do4) ; **Jeu** : Tenue (le son s'arrête avec la note) ou Entier (jusqu'au bout). Les 16 pads jouent les notes de
+la note d'origine − 4 (pad 5 = note d'origine) à + 11, une banque plus haut à chaque lettre ; la répétition marche aussi.
+**Pads d'effets** (mode Boucle, colonne de droite, `js/samplerfx.js`, Flex Beat de la MPC) : Bégaie 1/16 et 1/8, À
+l'envers, Scratch, Coupure (1/32), Filtre, Arrêt (de bande), Silence ; tenus pendant la lecture (souris ou 1 2 3 4 /
+A Z E R), ils changent ce que joue la boucle. **● Enregistrer** : pendant la lecture de la scène en boucle, l'effet tenu
+s'écrit dans la piste au pas près (des notes 0 à 7, propres à la scène), une prise = un Ctrl+Z ; **Effacer** les retire.
+**● Rééchantillonner** (Resample) : la piste seule, telle qu'on l'entend dans la scène (motif, Warp, effets, filtre),
+devient un son de « Mes sons » calé sur les mesures de la scène. **Tranches → sons** (mode Tranches) : chaque tranche
+devient un coup de « Mes sons ». **● Micro** (sous Importer) : enregistre le micro ou l'entrée de la carte son (une
+minute au plus) dans « Mes sons » ; comme tout son importé, il reste dans le navigateur.
+Outils Claude : `boucle` (dont `mode: "tranches"` ou `"instrument"`, `decoupe`, `motif`, `racine`, `jeu`), `pad` (dont
+`niveaux`), `effet`, `reechantillonner`, `tranchesEnSons`, `mesSons`. Tests : `node --test tests/sampler.test.js`, `node tests/e2e/sampler.js`.
+
+**Musicien Sampler de l'assistant** (`js/samplerband.js`, `js/samplerbandui.js`). Dans Nouvelle chanson, « + Musicien »
+propose le type **Sampler** : on choisit sa boucle (★ du style d'abord, puis Mes sons et toute la bibliothèque) ; la
+**Tonalité** compare celle de la boucle à celle de la chanson et propose **Transposer de −1**… quand elles ne
+s'accordent pas. Son étape règle, scène par scène, l'un des **7 jeux** : Entière, Filtrée, Le filtre s'ouvre, Le filtre se
+ferme (courbe du Filtre DJ de la piste), Hachée (en Boucle : pads d'effets Coupure, À l'envers, Bégaie en rythme ; en
+Tranches : les tranches mélangées), Bégaie en fin (dernière mesure), Ne joue pas (effet Silence) ; le jeu ★ suit
+l'énergie de la scène (intro filtrée, montée qui s'ouvre, coupure muette, fin qui se ferme). La carte « La boucle, pour
+toute la chanson » règle Jouée (Boucle | Tranches), le Warp et la transposition. À la création, il devient une piste
+Échantillonneur ; dans l'autre sens, une piste Boucle ou Tranches de la Grille redevient un musicien Sampler. Le modèle
+**Disque rayé** propose « La boucle du disque » : jouée par les musiciens (cordes, cuivres, guitare) ou **Ta boucle**,
+un musicien Sampler qui suit le filtre écrit dans le modèle (`sec.auto.sampler`). Outils Claude : `assistantMusicien({
+ajouter: 'sampler', son })`, `assistantSons({ type: 'sampler' })`, `assistantJeu({ musicien, scene, motif: 'filtree' })`.
+Tests : `node --test tests/samplerband.test.js`, `node tests/e2e/sampler-musician.js`.
 
 ### Pistes génératives (`js/ambient.js`, `js/ambientpanel.js`, `js/ambientlane.js`)
 
@@ -941,6 +1035,21 @@ Le bouton à curseurs de l'en-tête ouvre la fenêtre de **sound design** (oscil
   (sauf PWM) ;
 - enveloppes longues pour les nappes et drones : attaque et decay jusqu'à 10 s, release jusqu'à 20 s ;
 - **sous-oscillateur** : un carré une ou deux octaves sous la note (niveau et octave), qui suit le glide ;
+- **basses Moog grasses** (famille Basse, aussi dans la feuille « Son de … » du téléphone) : **Minimoog grasse** (trois scies
+  légèrement désaccordées + sous-oscillateur dans le filtre ladder saturé, glissés entre notes liées), **Moog ronde et
+  chaude** (filtre plus fermé qui s'ouvre doucement, pour les notes tenues) et **Moog saturée qui mord** (ladder et
+  saturation à fond, enveloppe courte) ;
+- **basses courtes et mordantes** pour les doubles croches et les arpèges (même famille, sans glide) : **SH-101 piquée**
+  (scie + sous-oscillateur, filtre 24 dB, légère), **SH-101 impulsion** (impulsion étroite qui sautille), **Moog doubles
+  croches** (ladder saturé, gras mais précis) et **Moog qui claque** (ladder très résonant, pour les arpèges) ;
+- **basses SH-101 « dans l'esprit de »** (★ Sons célèbres, le son seulement, jamais la mélodie) : **Basse SH synthpop
+  géante** (We Close Our Eyes, Go West), et **Basse SH acid house** (Voodoo Ray, A Guy Called Gerald) ; filtre 24 dB, donc légères
+  (la basse de Sweet Dreams, autre SH-101 célèbre, est déjà là : **Basse SH rebondissante**) ;
+- **basses célèbres du guide « VCO, VCF, VCA »** (★ Sons célèbres) : **Basse SH impulsion qui rebondit** (The Walk,
+  Eurythmics), **Basse SH qui évolue** (Decompression, Mathew Jonson : ampli et filtre lent), **Basse Moog « wow » funk**
+  (Flash Light, Parliament), **Basse Moog carrée funk** (One Nation Under a Groove, Funkadelic), **Basse Moog de
+  doublure** (Cars, Gary Numan), **Basse Moog sombre et précise** (Baby Be Mine, Michael Jackson) ; Sweet Dreams et I Feel
+  Love réglés d'après les mêmes recettes ;
 - **bruit** (bloc Bruit de l'onglet VCO) : générateur de bruit blanc, rose ou brun mélangé à l'oscillateur, comme le mixeur d'un Minimoog ou d'un Juno ; « Niveau de l'oscillateur » à 0 pour n'entendre que le bruit (presets Noise Riser, Wind, Rumble). Les anciennes chansons avec une onde de bruit sont converties à l'ouverture (version 3 du format) ;
 - **force de l'accent** (section Sortie) : effet des notes accentuées.
 
@@ -1356,11 +1465,24 @@ la vélocité (40…130 %) multiplie celle des notes et des coups de batterie. S
 tranche suit aussi ses courbes : **Filtre DJ** (passe-bas … passe-haut), envois **Écho** et **Reverb**, **Volume** (×0…×1,5),
 ajoutés à l'automation de la scène (`scheduleAuto` dans `js/audio.js`).
 
+### Jouer au clavier (ordinateur ou clavier MIDI)
+
+Le bouton ⌨ de la barre du haut (touche <kbd>²</kbd>) ouvre le bandeau **Jouer** sous la Grille : la piste armée (●)
+se joue au clavier de l'ordinateur (2 octaves et demie, ←→ octave, ↑↓ vélocité, Maj accent) et s'enregistre avec
+<kbd>Entrée</kbd> (Remplacer ou Fusionner, quantification, décompte, métronome ; un enregistrement = un Ctrl+Z).
+Un **clavier MIDI** branché en USB (Chrome ou Edge ; pas Safari) joue en même temps : bouton « Clavier MIDI » de la
+colonne Sources (Chrome demande l'accord au premier clic, ensuite le clavier se branche seul), nom du clavier et voyant
+vert (un point vert aussi sur ⌨), vraie vélocité (enregistrée), pédale de sustain (la note tient et s'enregistre plus
+longue), molette de pitch (±1 ton) et de modulation (vibrato) entendues mais pas enregistrées, pastilles Pédale / Bend
+/ Modulation, dernière note jouée (« Mi4 · 87 ») et flèche au bord pour une note hors du clavier affiché. Sur une
+piste de batterie, toute touche frappe la piste. Débranché : bouton en pointillé « Aucun clavier MIDI », notes tenues
+arrêtées. Code : `js/live.js` (porte `noteOn(src, midi, vel)`), `js/midiin.js` (commun avec le téléphone).
+
 ### Console Live : jouer les réglages pendant la lecture
 
 Le bouton **Live** de la barre du haut (écran des pistes) ouvre un bandeau en bas de l'écran : une tranche par piste,
-avec un bouton rotatif par réglage (cutoff, résonance, enveloppe, decay, écho, reverb, volume ; batterie et Juno-106 :
-filtre DJ, écho, reverb, volume). On tourne en glissant vers le haut ou le bas (Maj : réglage fin), double-clic = retour
+avec un bouton rotatif par réglage (cutoff, résonance, enveloppe, decay, filtre DJ, écho, reverb, volume ; batterie et
+Juno-106 : filtre DJ, écho, reverb, volume). Le filtre DJ sur un synthé ou des cordes fait les boucles filtrées de la house. On tourne en glissant vers le haut ou le bas (Maj : réglage fin), double-clic = retour
 à la courbe. Un pavé **Cutoff × Résonance** joue les deux à la fois sur la piste choisie, et la courbe du réglage choisi
 s'affiche sur toute la chanson sous les tranches. Le geste s'entend aussitôt, y compris sur une note tenue (drone, nappe).
 - Sans enregistrement, le réglage reste où on le laisse jusqu'à l'arrêt.
@@ -1380,6 +1502,41 @@ creux). Préréglages : phaser Lent (nappe), Disco 70, Psyché, Piano électriqu
 - Dans la tranche de la piste, avant le volume ; un effet éteint est débranché. Code : `js/audio.js` (`buildPhaser`,
   `buildFlanger`), `SS.modRate` dans `js/sounds.js`, fenêtre `js/fx.js`. Courbe par temps : **Mouvement** (`mov`).
 - Outil Claude : `effets` (`phaser`, `phaserMesures`, `phaserEtages`, `flanger`…). Test : `tests/e2e/phaser-flanger.js`.
+
+### Distorsion
+
+Premier onglet de la fenêtre **Effets** d'une piste. Quatre modes : **Douce** (chaleur à lampes), **Dure** (écrêtage
+net), **Fuzz** (très poussée et sale, basses électro saturées), **Bits** (son écrasé en marches d'escalier, batteries).
+Réglages Mix, Quantité et **Ton** (passe-bas après la saturation) ; le volume est rattrapé quand on monte la quantité.
+Préréglages : Chaude, Basse électro, Stabs saturés, Batterie écrasée.
+- Dans la tranche, juste après le panoramique et avant le phaser ; éteinte, elle est débranchée. Code : `js/audio.js`
+  (`distCurve`, `buildDist`), `SS.DIST_MODES` dans `js/sounds.js`. Outil Claude : `effets` (`distorsion`,
+  `distorsionMode`, `distorsionQuantite`, `distorsionTon`). Test : `tests/e2e/distortion.js`.
+- Un preset du synthé peut la suggérer (`fx: { dist: { mode, drive } }`) : elle est posée à la création de la piste,
+  et dans l'assistant elle fait partie du son (`js/bandmix.js`).
+
+### Sons French touch, électro saturée, synthwave
+
+Dans l'esprit de Kavinsky, Justice et Daft Punk (sons originaux du synthé intégré) : **Basse tronçonneuse** (fuzz),
+**Guitare synthé saturée** (solo, vibrato tardif), **Talkbox qui chante** et **Chœur robot vocodé** (voyelles),
+**Stabs saturés**, **Piano house à phaser**, **Cordes disco** et **Cuivres disco courts** (à filtrer dans la console
+Live). Nightcall propose le chœur vocodé et la guitare saturée, Get Lucky le talkbox, le piano house et les cordes disco.
+- Deuxième série : **Basse filter house**, **Basse octaves saturée**, **Basse synthé « slap »** (l'attaque tombe d'un
+  demi-ton : enveloppe de hauteur `pitchFrom` en cents, `pitchTime` en secondes), **Lead robot filtré**, **Arpège
+  Outrun**, **Stab cuivré filtré house**, **Montée saturée** (deux octaves en 8 s). Kits **Électro qui tape** (909
+  saturée) et **House compressé** (909, pièce sur le clap) : distorsion et reverb posées par élément (`fx` du kit).
+- Modèle original **« Disque rayé »** (Funk & Disco, filter house, 123 BPM, La dorien) : une boucle de deux mesures
+  jouée comme un échantillon (cordes VSCO, trompette, guitare enregistrées), cachée puis révélée par le filtre DJ,
+  talkbox au drop. Pas d'échantillon de disque (droits) : on peut importer ses propres boucles avec « Ouvrir un
+  fichier… » (dossier .zip). Son mix **French touch** (`mix: 'frenchtouch'`, `js/bandmix.js`) : tout pompe sur la
+  grosse caisse sauf elle, saturation douce sur la basse, la grosse caisse et la caisse claire, salle courte.
+- Modèle original **« Court-circuit »** (Funk & Disco, électro saturée, 120 BPM, Fa♯ mineur) : riff de stabs saturés
+  en doubles décalées sur Fa♯m Fa♯m Ré Mi, basse à la fuzz qui pompe, lead de guitare synthé au drop, coupure aux
+  cordes disco et au chœur robot. Mix **électro saturée** (`mix: 'electrosat'`) : la French touch avec la grosse caisse
+  et la caisse claire plus en avant.
+- **Voyelles** du synthé intégré (`vowel`, `vowelStep`, `vowelOpen`) : trois filtres de formants réglés sur une voyelle
+  (a, e, i, o, u) ; la suite avance d'une lettre tous les `vowelStep` temps, et `vowelOpen` fait partir chaque note de
+  « ou » vers la voyelle (bouche qui s'ouvre). `SS.VOWELS`, `SS.vowelAt` dans `js/sounds.js`.
 ### Conditions de déclenchement
 
 Inspirées des « trig conditions » des machines Elektron (et de la probabilité des notes d'Ableton Live) : une note

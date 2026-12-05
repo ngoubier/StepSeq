@@ -20,7 +20,7 @@
     })();
   </script>
   <link rel="stylesheet" href="css/palette.css">
-  <link rel="stylesheet" href="css/style.css?v=chunks-1">
+  <link rel="stylesheet" href="css/style.css?v=midi-1">
   <link rel="stylesheet" href="css/help.css">
 </head>
 <body>
@@ -36,7 +36,7 @@
           <button id="newProject" type="button" role="menuitem"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="am-lab">Nouvelle chanson…</span></button>
           <button id="songsBtn" type="button" role="menuitem"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="am-lab">Mes chansons…</span></button>
           <hr class="app-menu-sep" role="separator">
-          <button id="openProject" type="button" role="menuitem" title="Un projet StepSeq (.json), un fichier MIDI (.mid), ou une partition (image, PDF, MusicXML)"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="am-lab">Ouvrir un fichier…</span><kbd>Ctrl+O</kbd></button>
+          <button id="openProject" type="button" role="menuitem" title="Un projet StepSeq (.json), un fichier MIDI (.mid), une partition (image, PDF, MusicXML), ou un son (WAV, MP3…) qui devient une piste Boucle"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="am-lab">Ouvrir un fichier…</span><kbd>Ctrl+O</kbd></button>
           <button id="driveOpen" type="button" role="menuitem"><svg class="gd-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gdLogo"/></svg><span class="am-lab">Ouvrir depuis Drive…</span></button>
           <button id="scoreBtn" type="button" role="menuitem" title="Image, PDF ou MusicXML → pistes MIDI"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><circle cx="9" cy="16" r="2.2"/><path d="M11.2 16V5l5 2"/></svg><span class="am-lab">Lire une partition…</span></button>
           <button id="saveProject" type="button" role="menuitem" title="Maj+clic : enregistrer sous"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span class="am-lab">Enregistrer</span><kbd>Ctrl+S</kbd></button>
@@ -454,6 +454,11 @@
         <label class="opt-label" for="gdSendAudio">Avec l’audio (.wav)</label>
         <input type="checkbox" id="gdSendAudio">
         <small class="opt-help" data-helpify>L’audio de toute la chanson, calculé puis rangé à côté du fichier StepSeq. Environ 10 Mo par minute de musique. Le choix par défaut se règle dans Options ▸ Google Drive.</small>
+      </div>
+      <div class="opt-row" id="gdSendSoundsRow" hidden>
+        <label class="opt-label" for="gdSendSounds">Joindre mes sons <small class="amb-muted" id="gdSendSoundsInfo"></small></label>
+        <input type="checkbox" id="gdSendSounds">
+        <small class="opt-help" data-helpify>Les sons de « Mes sons » que la chanson utilise, rangés à côté du fichier StepSeq (« Titre - sons.zip ») : ouverte depuis Drive sur un autre appareil, la chanson les retrouve. Ne joins que des sons que tu as le droit de partager.</small>
       </div>
       <div class="dlg-footer">
         <span class="spacer"></span>
@@ -1065,6 +1070,7 @@
       <div class="fx-layout">
         <nav class="fx-tabs" id="fxTabs" aria-label="Sections des effets">
           <span class="fx-tabs-group">Cette piste</span>
+          <button type="button" class="fx-tab" data-tab="dist"><span>Distorsion</span><small id="fxDistState" class="fx-state"></small></button>
           <button type="button" class="fx-tab" data-tab="chorus"><span>Chorus</span><small id="fxChorusState" class="fx-state"></small></button>
           <button type="button" class="fx-tab" data-tab="phaser"><span>Phaser</span><small id="fxPhaserState" class="fx-state"></small></button>
           <button type="button" class="fx-tab" data-tab="flanger"><span>Flanger</span><small id="fxFlangerState" class="fx-state"></small></button>
@@ -1083,6 +1089,13 @@
         </nav>
 
         <div class="fx-panes">
+          <section class="fx-pane" data-pane="dist" aria-labelledby="fxDistTitle">
+            <div class="fx-pane-head"><h3 id="fxDistTitle">Distorsion</h3></div>
+            <p class="fx-help">Sature le son de la piste. Douce : chaleur à lampes. Dure : écrêtage net, mordant. Fuzz : très poussée et sale (basses électro saturées). Bits : son écrasé en marches d'escalier (batteries, effets). Ton adoucit les aigus après la saturation ; le volume est rattrapé quand on monte la quantité.</p>
+            <div class="gv-presets" data-presets="dist"></div>
+            <div class="sd-row fx-wide"><label>Mode</label><output></output><div class="segmented fx-seg" id="fxDistMode" role="group" aria-label="Mode de la distorsion"></div></div>
+            <div class="sd-sliders" id="fxDistSliders"></div>
+          </section>
           <section class="fx-pane" data-pane="chorus" aria-labelledby="fxChorusTitle">
             <div class="fx-pane-head"><h3 id="fxChorusTitle">Chorus</h3></div>
             <p class="fx-help">Élargit et épaissit le son avec deux copies légèrement désaccordées.</p>
@@ -1257,7 +1270,11 @@
   <script src="js/juno.js?v=light-1"></script>
   <script src="js/usersamples.js"></script>
   <script src="js/ambient.js"></script>
+  <script src="js/depart.js"></script>
+  <script src="js/sampler.js"></script>
+  <script src="js/samplerband.js"></script>
   <script src="js/catalog.js?v=vsco-1"></script>
+  <script src="js/previewphrase.js?v=1"></script>
   <script src="js/expression.js"></script>
   <script src="js/arp.js"></script>
   <script src="js/guitar-arp.js"></script>
@@ -1281,10 +1298,19 @@
   <script src="js/audio.js?v=midi-1"></script>
   <script src="js/trackloop.js"></script>
   <script src="js/sounddesign.js?v=loop-1"></script>
-  <script src="js/live.js"></script>
+  <script src="js/midiin.js"></script>
+  <script src="js/live.js?v=midi-1"></script>
   <script src="js/junopanel.js"></script>
   <script src="js/ambientpanel.js"></script>
   <script src="js/ambientlane.js"></script>
+  <script src="js/samplerpads.js"></script>
+  <script src="js/samplerkit.js"></script>
+  <script src="js/samplerkitui.js"></script>
+  <script src="js/songsounds.js"></script>
+  <script src="js/songsoundsui.js"></script>
+  <script src="js/samplerfx.js"></script>
+  <script src="js/samplerui.js"></script>
+  <script src="js/samplerbandui.js"></script>
   <script src="js/motifs.js"></script>
   <script src="js/arppanel.js"></script>
   <script src="js/groove.js"></script>

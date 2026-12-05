@@ -41,7 +41,7 @@ SS.liveConsolePanel = (() => {
   /** Réglages d'une tranche, dans l'ordre ; le premier est le gros bouton. */
   function knobsFor(track) {
     const ok = new Set(BA().paramsFor(track).map((x) => x.id));
-    const list = BA().hasFilter(track) ? ['cut', 'res', 'env', 'dec', 'mov', 'echo', 'hall', 'vol'] : ['dj', 'mov', 'echo', 'hall', 'vol'];
+    const list = BA().hasFilter(track) ? ['cut', 'res', 'env', 'dec', 'dj', 'mov', 'echo', 'hall', 'vol'] : ['dj', 'mov', 'echo', 'hall', 'vol'];
     return list.filter((k) => ok.has(k)); // Mouvement : seulement avec un phaser ou un flanger
   }
   const stripSig = (list) => list.map((t) => t.id + ':' + knobsFor(t).join('.')).join(',');

@@ -90,6 +90,7 @@ SS.band = (() => {
     vox: '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
     fx: '<path d="M3 19c3 0 4-2 5-5s2-8 4-8 3 5 4 8 2 5 5 5"/><path d="M17 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',
     ambient: '<circle cx="12" cy="12" r="2.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+    sampler: '<path d="M2 12h2l1.5-4 2 9 2-12 2 14 2-10 2 6 1.5-3H22"/>',
   };
   const icon = (role) => `<svg viewBox="0 0 24 24">${ICON[(B().ROLES[role] || {}).icon] || ICON.keys}</svg>`;
   const PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" class="fill"/></svg>';
@@ -164,6 +165,7 @@ SS.band = (() => {
     else if (rec.type === 'orch') Object.assign(mu, { orch: true, pick: rc.pick, cat: rc.cat });
     else if (rec.type === 'horns') Object.assign(mu, { horns: true, pick: rc.pick, cat: rc.cat, form: rc.form });
     else if (rec.type === 'ambient') Object.assign(mu, { amb: true, pick: rc.pick, cat: rc.cat });
+    else if (rec.type === 'sampler') Object.assign(mu, { pick: rc.pick, cat: rc.cat });
     else Object.assign(mu, { pick: rc.pick, cat: rc.cat });
     return mu;
   }
@@ -180,6 +182,7 @@ SS.band = (() => {
     if (mu.orch) return 'orch';
     if (mu.horns) return 'horns';
     if (mu.amb) return 'ambient';
+    if (isSmp(mu)) return 'sampler';
     const def = BG().typeOfRole(mu.role);
     const k = S.wiz && S.wiz.kinds && S.wiz.kinds[`${mu.id}:${mu.role}`];
     return def && k && BG().TYPES.includes(k) ? k : def;
@@ -198,6 +201,7 @@ SS.band = (() => {
     if (mu.orch) return { on: true, ens: (mu.ens && mu.ens[0]) || 'chamber' }; // effectif de départ : le premier proposé par l'inspiration
     if (mu.amb) return { on: true, mod: BG().ambMod(mu.pick && mu.pick[0]), amb: {} }; // module de départ : Jardin
     if (mu.horns) return { on: true, form: mu.form || SS.horns.formFor(S.styleId) }; // formation de départ : celle du style
+    if (isSmp(mu)) return { on: true, smp: SS.sampler.settingsFor(mu.smp || SS.samplerBand.defaultSrc(S.styleId), { tempo: S.wiz ? tempo() : 110 }) }; // boucle de départ : la ★ du style
     return { on: true, pick: 0, custom: null, ...(mu.added ? { tok: mu.pick[0] } : {}) };
   }
   /** Choix de son de chaque musicien du groupe, par id (état gardé par inspiration ; celui d'un musicien ajouté vit dans le groupe). */
@@ -268,6 +272,15 @@ SS.band = (() => {
   /** Module d'un musicien Ambient (js/ambient.js) : { id, label, icon, color, sub }. */
   const ambMod = (ms) => BG().ambMod(ms && ms.mod);
   const ambInfo = (ms) => SS.ambient.MODULES[ambMod(ms)];
+  /** Musicien Sampler (js/samplerband.js) : une piste Échantillonneur qui joue une boucle. */
+  const isSmp = (mu) => !!mu && mu.role === 'sampler';
+  const SMU = () => SS.samplerBandUI;
+  const smpKey = () => {
+    const k = S.wiz && spec() ? songKey() : null;
+    return k ? `${k.tonic} ${k.mode}` : null;
+  };
+  /** Choix de la boucle d'un musicien Sampler (panneau du musicien, ajout au groupe). */
+  const smpCards = (ms, changed) => SMU().loopCards(ms, { h, sndCard, nowCard, detBlock }, { styleId: S.styleId, styleLabel: (style() || {}).label, songKey: smpKey(), tempo: S.wiz ? tempo() : 110, changed });
   const AMB_SPACE = 0.5; // envoi Cosmos de départ (celui des pistes génératives de la grille)
   /** Effectif d'un orchestre (js/orchestra.js). */
   const ensOf = (ms) => SS.orchestra.ENS[(ms && ms.ens) || 'chamber'] || SS.orchestra.ENSEMBLES[0];
@@ -300,6 +313,9 @@ SS.band = (() => {
         const ambient = { ...BG().clone(ms.amb || {}), ...(ms.drawn ? { presence: ms.drawn.slice() } : {}) };
         const space = typeof ms.space === 'number' ? ms.space : AMB_SPACE;
         out.push({ type: 'instrument', family: 'ambient', instrument: ambMod(ms), category: 'mono', name: nameOf0(mu) || roleOf(mu).short, color, band: tag(p, mu, null, ms), levelKey: null, keep: { ambient, fx: { sendSpace: space } } });
+      } else if (isSmp(mu)) {
+        // musicien Sampler (js/samplerband.js) : une piste Échantillonneur, son son et ses réglages ; son jeu vient des scènes
+        out.push({ type: 'instrument', family: 'sampler', instrument: 'boucle', category: 'mono', name: nameOf0(mu) || roleOf(mu).short, color, band: tag(p, mu, null, ms), levelKey: null, keep: { sampler: BG().clone(ms.smp) } });
       } else if (mu.horns) {
         // section de cuivres : une piste par musicien de la formation (js/horns.js), clé « formation-musicien »
         hplayersOf(ms).forEach((x) => out.push({ ...toGm(B().choiceOpts(x.tok, 'mono')), category: 'mono', name: `${mu.name} · ${x.label}`, color, band: tag(p, mu, x.key, ms), levelKey: `horns|${x.tok}|mono` }));
@@ -964,7 +980,41 @@ SS.band = (() => {
         ...p.musicians.map((mu) =>
           h('li', { style: `--c:${colorOf(mu)}`, title: mu.note || '' }, h('i', { 'aria-hidden': 'true' }), h('span', {}, labelOf(mu)), mu.optional ? h('small', {}, 'facultatif') : null)
         )
-      )
+      ),
+      p.loop ? loopChoice(p) : null
+    );
+  }
+  /* « La boucle du disque » d'un modèle (preset.loop : les rôles qui jouent sa boucle, « Disque rayé ») : jouée par ces
+   * musiciens, ou par un musicien Sampler (js/samplerband.js) qui suit le filtre écrit dans le plan (sec.auto.sampler). */
+  const loopRole = (p, r) => !!r.base && p.loop.includes((p.musicians.find((m) => m.id === r.base) || {}).role);
+  const loopMine = (p) => group().list.some((r) => r.type === 'sampler') && !group().list.some((r) => loopRole(p, r));
+  function setLoopMine(p, mine) {
+    const g = group();
+    const drop = g.list.filter((r) => (mine ? loopRole(p, r) : r.type === 'sampler'));
+    if (mine && !g.list.some((r) => r.type === 'sampler')) {
+      const rec = BG().add(g, 'sampler');
+      if (rec) rec.ms = newMs(resolveMu(rec));
+    }
+    if (!mine) p.musicians.filter((m) => p.loop.includes(m.role) && !m.optional && !g.list.some((r) => r.id === m.id)).forEach((m) => g.list.length < BG().MAX && g.list.push({ id: m.id, base: m.id, name: BG().freeName(g.list, labelOf(m)) }));
+    drop.forEach((r) => {
+      const ids = new Set([r.id]);
+      if (S.wiz) wizCols().filter((c) => c.musician === r.id).forEach((c) => ids.add(c.id));
+      BG().remove(g, r.id);
+      if (S.wiz) BG().purge(S.wiz, [...ids]);
+    });
+    groupChanged();
+  }
+  function loopChoice(p) {
+    const mine = loopMine(p);
+    const rec = group().list.find((r) => r.type === 'sampler');
+    const opt = (v, title, sub) =>
+      h('label', { class: 'bs-loopopt' + (v === mine ? ' on' : '') }, h('input', { type: 'radio', name: 'bsLoop', id: v ? 'bsLoopMine' : 'bsLoopBand', checked: v === mine, onchange: () => setLoopMine(p, v) }), h('span', {}, h('b', {}, title), h('small', {}, sub)));
+    return h(
+      'div',
+      { class: 'bs-loop', role: 'radiogroup', 'aria-label': 'La boucle du disque' },
+      h('div', { class: 'bs-loop-h' }, 'La boucle du disque', SS.helpTip('Dans ce modèle, la boucle filtrée est jouée par des musiciens (sons enregistrés libres). Tu peux la remplacer par une boucle : le musicien Sampler la joue, avec le même filtre qui s’ouvre et se ferme. Son son se choisit à l’étape Instruments (bibliothèque ou Mes sons, qui restent dans ton navigateur).', 'La boucle du disque')),
+      opt(false, 'Jouée par les musiciens', p.musicians.filter((m) => p.loop.includes(m.role)).map(labelOf).map((x) => x.replace(/^Boucle : /, '')).join(', ')),
+      opt(true, 'Ta boucle', mine && rec ? `Sampler : ${SMU().about(musState()[rec.id].smp.src).nom}` : 'Un musicien Sampler, calé sur le tempo')
     );
   }
 
@@ -989,6 +1039,8 @@ SS.band = (() => {
   function filmEdit(fn) {
     if (filmTpl()) return;
     fn(S.film);
+    // les lignes du tableau suivent les repères triés (FM().timing) : l'ordre de S.film.cues doit être le même
+    S.film.cues.sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0));
     filmChanged();
   }
   /** Le modèle devient une scène libre (mêmes repères, accords et thème gardés là où les passages ne changent pas de longueur). */
@@ -1581,6 +1633,7 @@ SS.band = (() => {
     if (mu.orch) return `${ensOf(ms).label} · ${ensOf(ms).parts.length} pistes`;
     if (mu.horns) return `${hformOf(ms).label} · ${hplayersOf(ms).length} pistes`;
     if (mu.amb) return `${ambInfo(ms).icon} ${ambInfo(ms).label}`;
+    if (isSmp(mu)) return `◉ ${SMU().about(ms.smp.src).nom}`;
     return B().describe(instOpts(mu)).name;
   }
 
@@ -1770,7 +1823,7 @@ SS.band = (() => {
 
   /** Nom par défaut d'un musicien (celui du rôle ou du type) : celui qu'on retrouve en vidant le nom. */
   const baseNameOf = (mu) => (mu.added ? BG().BASE_NAME[mu.type] : (preset().musicians.find((m) => m.id === mu.id) || mu).label || roleOf(mu).label);
-  const soundName = (mu, ms = musState()[mu.id]) => (mu.kits ? (B().KITS[kitOf(ms)] || {}).label || '' : mu.orch ? ensOf(ms).label : mu.horns ? hformOf(ms).label : mu.amb ? ambInfo(ms).label : B().describe(instOpts(mu, ms)).name);
+  const soundName = (mu, ms = musState()[mu.id]) => (mu.kits ? (B().KITS[kitOf(ms)] || {}).label || '' : mu.orch ? ensOf(ms).label : mu.horns ? hformOf(ms).label : mu.amb ? ambInfo(ms).label : isSmp(mu) ? SMU().about(ms.smp.src).nom : B().describe(instOpts(mu, ms)).name);
   const kindName = (mu) => (kindNow(mu) ? KIND_LABEL[kindNow(mu)] : 'Effets');
 
   /** Renommer : le musicien, sa tuile et son onglet suivent (sans refaire le panneau, pour garder la saisie). */
@@ -2116,6 +2169,7 @@ SS.band = (() => {
     orch: 'Un effectif (cordes, cor, bois) qui se partage mélodie, accords et basse : une piste par pupitre.',
     horns: 'Une section (trompettes, trombones, saxes…) qui joue ensemble, chacun sa partie : une piste par musicien.',
     ambient: 'Un module génératif qui joue seul, sur les accords de chaque scène : Jardin, Paysage ou Fresque.',
+    sampler: 'Une boucle enregistrée (bibliothèque ou tes sons), calée sur le tempo : entière, filtrée, hachée… scène par scène.',
   };
   const kindIcon = (k) => `<svg viewBox="0 0 30 30" aria-hidden="true">${KIND_ICON[k]}</svg>`;
   function startAdd() {
@@ -2197,6 +2251,7 @@ SS.band = (() => {
     let body;
     if (mu.orch) body = ensCards(ms, refresh);
     else if (mu.horns) body = hornCards(ms, refresh);
+    else if (isSmp(mu)) body = smpCards(ms, refresh);
     else if (mu.amb)
       body = modCards(ms, (prev) => {
         // tant qu'on ne l'a pas renommé, il porte le nom de son module
@@ -2259,6 +2314,7 @@ SS.band = (() => {
     else if (mu.orch) $('#bandPanel').replaceChildren(panelHead(mu, ms), ...ensCards(ms, () => groupChanged()), groupActions(mu));
     else if (mu.horns) $('#bandPanel').replaceChildren(panelHead(mu, ms), ...hornCards(ms, () => groupChanged()), groupActions(mu));
     else if (mu.amb) $('#bandPanel').replaceChildren(panelHead(mu, ms), ...modCards(ms, (prev) => ambRenamed(mu, prev)), groupActions(mu));
+    else if (isSmp(mu)) $('#bandPanel').replaceChildren(panelHead(mu, ms), ...smpCards(ms, () => groupChanged()), groupActions(mu));
     else renderInstPanel(mu, ms);
   }
 
@@ -2449,7 +2505,7 @@ SS.band = (() => {
     if (!mu || !kind || !BG().canAdd(g)) return;
     const src = musState()[id];
     let ms;
-    if (mu.kits || mu.orch || mu.horns || mu.amb) ms = { ...BG().clone(src), on: true };
+    if (mu.kits || mu.orch || mu.horns || mu.amb || isSmp(mu)) ms = { ...BG().clone(src), on: true };
     else {
       const rc = recFor(kind);
       const tok = picksOf(mu)[effPick(mu, src)];
@@ -2562,13 +2618,13 @@ SS.band = (() => {
     get pick() { return 9 + insSteps().length; },
   };
   /** Types d'instrument : nom, résumé du fil des étapes, couleur de rôle (batterie rose, basse verte, nappe bleue, arpège turquoise, mélodie violette). */
-  const KIND_LABEL = { drums: 'Drums', bass: 'Basse', keys: 'Clavier', chords: 'Accords', arp: 'Arpèges', guitar: 'Guitariste', melody: 'Mélodie', orch: 'Orchestre', horns: 'Cuivres', ambient: 'Ambient' };
-  const KIND_SUM = { drums: 'Drums', bass: 'Basse', keys: 'Clavier', chords: 'Nappe', arp: 'Arpège', guitar: 'Guitare', melody: 'Mélodie', orch: 'Orchestre', horns: 'Cuivres', ambient: 'Ambient' };
+  const KIND_LABEL = { drums: 'Drums', bass: 'Basse', keys: 'Clavier', chords: 'Accords', arp: 'Arpèges', guitar: 'Guitariste', melody: 'Mélodie', orch: 'Orchestre', horns: 'Cuivres', ambient: 'Ambient', sampler: 'Sampler' };
+  const KIND_SUM = { drums: 'Drums', bass: 'Basse', keys: 'Clavier', chords: 'Nappe', arp: 'Arpège', guitar: 'Guitare', melody: 'Mélodie', orch: 'Orchestre', horns: 'Cuivres', ambient: 'Ambient', sampler: 'Sampler' };
   /** Étiquette du type dans la tête d'étape instrument : « Nappe » et non « Accords », qui est l'étape 5. */
   const KIND_STEP = { ...KIND_LABEL, chords: 'Nappe', orch: 'Orchestration' };
-  const KIND_COLOR = { drums: '#e3179c', bass: '#3fcf3f', keys: '#f5c400', chords: '#4f6bff', arp: '#13c2a3', guitar: '#ff4d6d', melody: '#9b5cff', orch: '#ff8a3d', horns: '#e8b23a', ambient: '#6fe3c8' };
-  const KIND_DESC = { drums: 'Motifs rythmiques et fills', bass: 'Mode de jeu sur la fondamentale', keys: 'Accords à deux mains et arpèges de piano', chords: 'Joue la grille en nappe ou plaqué', arp: 'Arpège les accords (Arp One)', guitar: 'Arpèges et accords de guitare (Arp One Guitare)', melody: 'Ligne mélodique générée', orch: 'Répartit mélodie, accords et basse entre les pupitres', horns: 'Le jeu de la section, scène par scène', ambient: 'Présence du module génératif, scène par scène' };
-  const KIND_SLOT = { drums: 'drums', bass: 'bass', keys: 'keys', chords: 'pad', arp: 'arp', guitar: 'gtr', melody: 'lead', orch: 'orch', horns: 'horns', ambient: 'amb' }; // suffixe des identifiants de test (#bwp-on-bass…)
+  const KIND_COLOR = { drums: '#e3179c', bass: '#3fcf3f', keys: '#f5c400', chords: '#4f6bff', arp: '#13c2a3', guitar: '#ff4d6d', melody: '#9b5cff', orch: '#ff8a3d', horns: '#e8b23a', ambient: '#6fe3c8', sampler: '#f5a524' };
+  const KIND_DESC = { drums: 'Motifs rythmiques et fills', bass: 'Mode de jeu sur la fondamentale', keys: 'Accords à deux mains et arpèges de piano', chords: 'Joue la grille en nappe ou plaqué', arp: 'Arpège les accords (Arp One)', guitar: 'Arpèges et accords de guitare (Arp One Guitare)', melody: 'Ligne mélodique générée', orch: 'Répartit mélodie, accords et basse entre les pupitres', horns: 'Le jeu de la section, scène par scène', ambient: 'Présence du module génératif, scène par scène', sampler: 'Le jeu de la boucle, scène par scène' };
+  const KIND_SLOT = { drums: 'drums', bass: 'bass', keys: 'keys', chords: 'pad', arp: 'arp', guitar: 'gtr', melody: 'lead', orch: 'orch', horns: 'horns', ambient: 'amb', sampler: 'smp' }; // suffixe des identifiants de test (#bwp-on-bass…)
   const KIND_ICON = {
     drums: '<ellipse cx="15" cy="17" rx="9" ry="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 17v5c0 2 4 4 9 4s9-2 9-4v-5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 4l7 9M23 4l-7 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
     bass: '<path d="M3 15h4l3-9 4 18 3-12 2 3h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>',
@@ -2579,6 +2635,7 @@ SS.band = (() => {
     melody: '<path d="M3 20c4-12 7-12 10-3s6 8 9-4c1-4 3-5 5-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="25" cy="9" r="2" fill="currentColor"/>',
     orch: '<path d="M15 3v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 10h8c0 2.5-2 3-2 5s3 2.5 3 5.5S18 26 15 26s-5-2-5-5.5 3-3.5 3-5.5-2-2.5-2-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M5 27L25 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
     horns: '<path d="M4 11v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 15h12l9-7v14l-9-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 15v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 10h3M14 10h0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    sampler: '<path d="M2 15h3l2-6 3 13 3-17 3 19 3-14 3 8 2-3h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
     ambient: '<circle cx="15" cy="15" r="3.5" fill="currentColor"/><path d="M15 3v5M15 22v5M3 15h5M22 15h5M6.5 6.5l3.5 3.5M20 20l3.5 3.5M6.5 23.5l3.5-3.5M20 10l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   };
   /**
@@ -2604,7 +2661,7 @@ SS.band = (() => {
       const mu = muById(c.musician);
       out.push({
         id, key: id, kit, orch, col: c, cols: [c], role: c.role, musician: c.musician, kind: instKind(c), def: defaultKind(c),
-        title: nameOf0(mu) || roleOf(mu).short, name: nameOf0(mu) || (kit ? roleOf(mu).short : B().describe(c.o).name.replace(/^[A-Z]\d+\s*[–-]\s*/, '')), sound: kit ? (B().KITS[kitOf(musState()[mu.id])] || {}).label || labelOf(mu) : c.role === 'ambient' ? ambInfo(musState()[mu.id]).label : c.role === 'horns' ? hformOf(musState()[mu.id]).label : orch ? ensOf(musState()[mu.id]).label : B().describe(c.o).name,
+        title: nameOf0(mu) || roleOf(mu).short, name: nameOf0(mu) || (kit ? roleOf(mu).short : B().describe(c.o).name.replace(/^[A-Z]\d+\s*[–-]\s*/, '')), sound: kit ? (B().KITS[kitOf(musState()[mu.id])] || {}).label || labelOf(mu) : c.role === 'ambient' ? ambInfo(musState()[mu.id]).label : c.role === 'sampler' ? SMU().about(musState()[mu.id].smp.src).nom : c.role === 'horns' ? hformOf(musState()[mu.id]).label : orch ? ensOf(musState()[mu.id]).label : B().describe(c.o).name,
       });
     });
     insMemo = { sig, wiz: S.wiz, val: out };
@@ -3153,7 +3210,7 @@ SS.band = (() => {
     const sig = JSON.stringify([sigOf(), SS.myBass ? SS.myBass.version() : 0, p.id, cover() && S.cover, film() && !filmTpl() && S.film, S.wiz.seed, melodyOpts(), harmony, JSON.stringify(parts, (k, v) => (k === 'hidden' ? undefined : v)), S.wiz.kinds, S.wiz.form, S.wiz.secs, S.wiz.skey, cols.map((c) => [c.id, c.o]), S.wiz.fx]);
     if (S.wiz.sig !== sig) {
       const sp = specEff();
-      const fake = cols.map((c) => ({ id: c.id, type: c.o.type, sound: c.o.sound, band: c.o.band }));
+      const fake = cols.map((c) => ({ id: c.id, type: c.o.type, sound: c.o.sound, band: c.o.band, ...(c.o.keep && c.o.keep.sampler ? { sampler: c.o.keep.sampler } : {}) }));
       S.wiz.res = sp ? SS.bandSong.build(sp, p.id, fake, { melodySeed: S.wiz.seed, melody: melodyOpts(), harmony, parts, kinds: S.wiz.kinds, fx: fxOpts(), sig: sigOf() }) : null;
       S.wiz.sig = sig;
     }
@@ -7405,7 +7462,7 @@ SS.band = (() => {
   /** Réglage d'un instrument dans une scène, en une ligne pour la colonne des scènes et le fil des étapes. */
   function instSub(T, x) {
     if (mutedIn(x.sec, T)) return 'muette';
-    const k = T.kind === 'drums' ? (T.kit ? drumsSub : drumsLiteSub) : { bass: bassSub, chords: padSub, keys: keysSub, arp: arpSub, guitar: gtrSub, melody: melSub, orch: orchSub, horns: hornsSub, ambient: ambSub }[T.kind];
+    const k = T.kind === 'drums' ? (T.kit ? drumsSub : drumsLiteSub) : { bass: bassSub, chords: padSub, keys: keysSub, arp: arpSub, guitar: gtrSub, melody: melSub, orch: orchSub, horns: hornsSub, ambient: ambSub, sampler: smpSub }[T.kind];
     return k(x, T);
   }
   /** Menus « Style » des cartes Motif : le style choisi vaut pour la scène ; dans une autre scène, celui de la chanson revient. */
@@ -7423,11 +7480,13 @@ SS.band = (() => {
     if (!res) return box.replaceChildren(h('p', { class: 'dlg-hint' }, 'Cette inspiration n’a pas de plan de chanson.'));
     const sc = curScene(res);
     motifStyleScene(sc.sec);
-    const body = { drums: () => (T.kit ? drumsBody(sc, T) : drumsLiteBody(sc, T)), bass: () => bassBody(sc, T), chords: () => padBody(sc, T), arp: () => arpBody(sc, T), keys: () => keysBody(sc, T), guitar: () => guitarBody(sc, T), orch: () => orchBody(sc, T), horns: () => hornsBody(sc, T), ambient: () => ambBody(sc, T) }[T.kind]();
+    const body = { drums: () => (T.kit ? drumsBody(sc, T) : drumsLiteBody(sc, T)), bass: () => bassBody(sc, T), chords: () => padBody(sc, T), arp: () => arpBody(sc, T), keys: () => keysBody(sc, T), guitar: () => guitarBody(sc, T), orch: () => orchBody(sc, T), horns: () => hornsBody(sc, T), ambient: () => ambBody(sc, T), sampler: () => smpBody(sc, T) }[T.kind]();
     const prev = $('#bwParts');
     const top = prev && prev.dataset.ins === T.id && prev.dataset.kind === T.kind ? prev.scrollTop : 0; // un clic bas dans la liste ne la remonte pas
     const content = h('div', { class: 'bwc bwp', id: 'bwParts', 'data-kind': T.kind, 'data-ins': T.id, style: `--c:${KIND_COLOR[T.kind]}` }, ...body);
-    splitView(sceneNav(res, sc, (x) => withAutoBadge(T.kind === 'bass' ? bassSceneSub(x, T) : instSub(T, x), x, T)), trackbar(T), content);
+    // un clic en bas d'une liste de motifs ne la remonte pas (même musicien, même liste affichée)
+    const same = prev && prev.dataset.ins === T.id && prev.dataset.kind === T.kind;
+    SS.motifPicker.keepScroll(() => (same ? $('#bwParts') : null), () => splitView(sceneNav(res, sc, (x) => withAutoBadge(T.kind === 'bass' ? bassSceneSub(x, T) : instSub(T, x), x, T)), trackbar(T), content));
     content.scrollTop = top;
     syncAutoScroll(content);
   }
@@ -7671,6 +7730,28 @@ SS.band = (() => {
       )
     );
     return [head, friseCard, sceneCard, modCard];
+  }
+
+  /* --- Musicien Sampler (js/samplerband.js, interface js/samplerbandui.js) : le jeu de la boucle scène par scène ---
+   * Réglage de la scène : parts[sec].inst[id].smp = { jeu } ; sans réglage, le jeu ★ (SS.bandSong.build le rapporte dans sc.smp). */
+  const smpReport = (x, T) => (x.smp && x.smp[T.key]) || null;
+  const smpSub = (x, T) => SMU().sub(smpReport(x, T));
+  function smpBody(sc, T) {
+    const ms = musState()[T.musician];
+    return SMU().stepBody({ h }, {
+      sc,
+      ms,
+      report: smpReport(sc, T),
+      songKey: smpKey(),
+      head: partHead(sc, T, `sampler · ${SMU().about(ms.smp.src).nom}`, true),
+      setJeu: (j) => {
+        if (mutedIn(sc.sec, T)) putOff(sc.sec, T, false);
+        const r = smpReport(sc, T);
+        putPart(sc.sec, T, { smp: r && j === r.star ? undefined : { jeu: j } });
+        partChanged(`#bwSmpJeux [data-jeu="${j}"]`);
+      },
+      changed: (focus) => ambChanged(focus),
+    });
   }
 
   /* --- Orchestre (étape Orchestration) : densité par scène, puis une ligne par pupitre (joue / coupé, rôle, registre, pourquoi, Muet / Solo) ---
@@ -12600,6 +12681,7 @@ SS.band = (() => {
   }
   function gridType(p, t) {
     if (SS.isAmbient(t)) return 'ambient'; // piste générative (Jardin, Paysage, Fresque) : un musicien Ambient
+    if (SS.isSampler && SS.isSampler(t)) return SS.sampler.modeOf(t) === 'instrument' ? null : 'sampler'; // piste Échantillonneur (Boucle, Tranches) : un musicien Sampler ; en Instrument, elle reste dans la Grille
     const role = t.band && typeof t.band.key === 'string' ? t.band.key.split(':')[0] : null;
     if (role && B().ROLES[role]) return role === 'fx' ? null : role === 'perc' || role === 'drums' ? 'drums' : BG().typeOfRole(role);
     if (t.type === 'drum') return 'drums';
@@ -13029,6 +13111,8 @@ SS.band = (() => {
       if (typeof g.space === 'number') ms.space = g.space;
       if (g.drawn) ms.drawn = t.ambient.presence.slice();
       else delete ms.drawn;
+    } else if (isSmp(mu)) {
+      ms.smp = SS.sampler.clean(tracks[0].sampler); // musicien Sampler : le son et les réglages de sa piste Échantillonneur
     } else if (!mu.orch && !mu.horns) {
       ms.custom = soundOf(tracks[0]);
       ms.picked = true;
@@ -13594,6 +13678,12 @@ SS.band = (() => {
       if (type === 'orch') return SS.orchestra.ENSEMBLES.map((e) => ({ son: e.id, nom: e.label }));
       if (type === 'horns') return SS.horns.FORMS.map((f) => ({ son: f.id, nom: `${f.label} (${SS.horns.players(f.id).map((x) => x.label).join(', ')})` }));
       if (type === 'ambient') return BG().AMB_MODS.map((id) => ({ son: id, nom: `${SS.ambient.MODULES[id].label} (${SS.ambient.MODULES[id].sub})` }));
+      if (type === 'sampler') {
+        // boucles ★ du style, puis Mes sons (« user:clé »), puis toute la bibliothèque de départ
+        const star = new Set(rc.pick);
+        const row = (son, src) => ({ son, nom: SMU().about(src).nom, info: SMU().about(src).meta, ...(star.has(son) ? { conseille: true } : {}) });
+        return [...rc.pick.map((id) => row(id, { lib: 'depart', id })), ...SS.sampler.userList().filter((x) => !x.coup).map((x) => row('user:' + x.key, { lib: 'user', key: x.key, name: x.name })), ...SS.samplerBand.departLoops().flatMap((g) => g.sons).filter((x) => !star.has(x.id)).map((x) => row(x.id, { lib: 'depart', id: x.id }))];
+      }
       return rc.pick.map((tok) => ({ son: tok, nom: B().describe(B().choiceOpts(tok, rc.cat)).name }));
     }
     function ouvrir() {
@@ -13640,6 +13730,14 @@ SS.band = (() => {
         const prev = ambInfo(ms).label;
         ms.mod = tok;
         if (BG().stripNum(mu.name) === prev) BG().rename(group(), mu.id, BG().freeName(group().list, ambInfo(ms).label, mu.id), baseNameOf(mu)); // il porte le nom de son module
+      } else if (isSmp(mu)) {
+        // musicien Sampler : un son de départ (id) ou de Mes sons (« user:clé »)
+        const u = /^user:/.test(tok) ? SS.sampler.userList().find((x) => x.key === tok.slice(5)) : null;
+        const src = u ? { lib: 'user', key: u.key, name: u.name } : { lib: 'depart', id: tok };
+        if (!SS.sampler.findSound(src)) err(`son inconnu : « ${tok} » (assistantSons('sampler'))`);
+        const mode = ms.smp && ms.smp.mode;
+        ms.smp = SS.sampler.settingsFor(src, { tempo: tempo() });
+        if (mode === 'tranches') Object.assign(ms.smp, { mode, chop: SMU().chopFor(ms.smp) });
       } else {
         const i = picksOf(mu).indexOf(tok);
         if (i >= 0) setPick(mu, ms, i);
@@ -13804,6 +13902,7 @@ SS.band = (() => {
       const tm = FM().timing(f);
       const sp = spec();
       const last = tm.sections.length - 1;
+      const orchMu = musicians().find((m) => m.orch);
       return {
         modele: filmTpl() ? preset().id : null,
         titre: f.title || '',
@@ -13817,14 +13916,20 @@ SS.band = (() => {
           const auto = s ? FM().autoHarm(s, i === last, parseKeyStr(f.key || 'D minor').mode) : null;
           return {
             index: i, temps: m.t, mesure: m.bar + 1, emotion: FM().emoOf(m.emo).k, nom: m.name || '', tension: m.ten, energie: m.ene, tempo: m.own ? m.bpm : null,
-            synchro: !!m.sync, dialogue: !!m.dlg, pointDOrgue: !!m.hold,
+            synchro: !!m.sync, ecart: Math.round((m.drift || 0) * 1000) / 1000, dialogue: !!m.dlg, pointDOrgue: !!m.hold,
             harmonie: m.harm && FM().HARM[m.harm] ? m.harm : auto, harmonieAuto: auto,
+            theme: f.motif && s ? FM().treatOf(f, s) : null,
             accords: sec && sec.grid ? sec.grid.map((g) => chordOf(sec.key ? parseKeyStr(sec.key) : parseKeyStr(f.key || 'D minor'), g).name) : [],
             nuance: sec ? sec.dyn || null : null,
             articulations: sec && sec.art ? Object.keys(sec.art).filter((k) => sec.art[k]) : [],
           };
         }),
+        motif: f.motif
+          ? { contour: f.motif.cont, intervalle: f.motif.intv, rythme: f.motif.rhy, notes: f.motif.n, choix: f.motif.pick || 0, phrase: f.motif.ph || 'qr', hauteurs: FM().motifOf(f).map((n) => SS.noteName(n.m)), midi: FM().motifOf(f).map((n) => n.m) }
+          : null,
+        orchestre: orchMu ? ensOf(musState()[orchMu.id]).id : null,
         emotions: FM().EMOS.map((x) => x.k),
+        traitements: Object.keys(FM().TREATMENTS),
         harmonies: FM().HARMONY.map((x) => x.k),
         articulations: ['trem', 'pizz', 'glock', 'marimba', 'bells'],
       };
@@ -14133,7 +14238,7 @@ SS.band = (() => {
     }
     /** La scène jouée (vue des étapes instrument) : celle de l'arrangement, sinon la section seule. */
     const sceneRef = (sec) => ((wizSong().res || { scenes: [] }).scenes.find((x) => x.sec === sec) || sceneOf(sec));
-    const kindFr = { drums: 'batterie', bass: 'basse', keys: 'clavier', chords: 'nappe', arp: 'arpège', guitar: 'guitariste', melody: 'mélodie', orch: 'orchestre', horns: 'cuivres', ambient: 'ambient' };
+    const kindFr = { drums: 'batterie', bass: 'basse', keys: 'clavier', chords: 'nappe', arp: 'arpège', guitar: 'guitariste', melody: 'mélodie', orch: 'orchestre', horns: 'cuivres', ambient: 'ambient', sampler: 'sampler' };
     /** Motifs d'un instrument : [{ id, nom, … }] dans la mesure de la chanson. */
     function motifList(T, tous) {
       // ★ de la scène affichée (Basse, Nappe, Guitariste : js/scenestars.js)
@@ -14148,6 +14253,11 @@ SS.band = (() => {
         return M.all().filter((id) => SPB() === 16 || BS().meterOK('bass', id)).map((id) => ({ id, nom: M.name(id), description: M.desc(id), groupe: (M.GROUPS.find((g) => g[2].includes(id)) || [null, null])[1], famille: (M.FAMS.find((f) => f[0] === M.familyOf(id)) || [])[1], conseille: starIds('bass').includes(id) }));
       }
       if (T.kind === 'chords') return padModes(T).filter(([id]) => (/^g:/.test(id) ? gtrFits(id) : BS().meterOK('chords', id))).map(([id, nom, description]) => ({ id, nom, description, ...(/^g:/.test(id) ? {} : { famille: (SS.padMotifs.FAMS.find((f) => f[0] === SS.padMotifs.familyOf(id)) || [])[1], conseille: starIds('chords').includes(id) }) }));
+      if (T.kind === 'sampler') {
+        // musicien Sampler : les 7 jeux de la boucle, ★ = le jeu conseillé dans la scène affichée
+        const r = shown ? smpReport(shown, T) : null;
+        return SS.samplerBand.JEUX.map((j) => ({ id: j.id, nom: j.label, description: j.sub, conseille: !!r && r.star === j.id }));
+      }
       if (T.kind === 'arp') return SS.MOTIFS.map((m) => ({ id: m.id, nom: m.name, categorie: ((SS.MOTIF_CATS.find((c) => c.id === m.cat) || {}).label || m.cat) }));
       if (T.kind === 'horns') {
         const stars = SS.horns.sceneStars(S.wiz.hscene ? (S.wiz.res.scenes.find((x) => x.id === S.wiz.hscene) || {}).sec : '', hformOf(musState()[T.musician]).id);
@@ -14248,7 +14358,8 @@ SS.band = (() => {
           if (cur.p === 'mid') delete cur.p;
           if (cur.mv === 'stable') delete cur.mv;
           putPart(sec, T, { amb: Object.keys(cur).length ? cur : undefined });
-        } else if (m && T.kind === 'horns') putPart(sec, T, { horns: { ...((partOf(sec, T) || {}).horns || {}), jeu: m.id } });
+        } else if (m && T.kind === 'sampler') putPart(sec, T, { smp: { jeu: m.id } });
+        else if (m && T.kind === 'horns') putPart(sec, T, { horns: { ...((partOf(sec, T) || {}).horns || {}), jeu: m.id } });
         else if (m && T.kind === 'orch') putPart(sec, T, { orch: { ...((partOf(sec, T) || {}).orch || {}), jeu: m.id } });
         else if (m && T.kind === 'drums') putPart(sec, T, { style: m.style, pattern: m.id, edits: undefined });
         else if (m && T.kind === 'arp') {

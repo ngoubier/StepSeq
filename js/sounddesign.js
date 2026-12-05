@@ -322,9 +322,16 @@ SS.soundDesign = (() => {
   }
 
   /**
-   * Une phrase d'essai jouée avec l'expression et le phrasé de la piste : mélodie (montée, note longue, notes répétées,
-   * retour) ; au piano, des accords sous la mélodie ; à la guitare, une rythmique grattée (bas, haut, étouffés).
+   * Une phrase d'essai jouée avec l'expression et le phrasé de la piste, adaptée au rôle du son (js/previewphrase.js).
    */
+  /** Genre de phrase d'essai de la piste : rôle du catalogue (patch Juno ou famille) et sous-groupe du preset. */
+  function phraseKind(track) {
+    const C = SS.catalog;
+    if (track.family === 'analog') return SS.previewPhrase.kindOf(C.roleOfJuno(track.junoPatch));
+    const loc = SS.locateInstrument(track.family, track.instrument);
+    return SS.previewPhrase.kindOf(C.roleOfFamily(loc && loc.family ? loc.family.id : track.family), loc && loc.inst && loc.inst.sub);
+  }
+
   function previewPhrase(force) {
     if (!track || SS.audio.isPlaying() || SS.arpOn(track) || SS.follows(track)) return;
     if (!force && SS.trackLoop.active(track)) return; // la boucle fait déjà entendre la piste
@@ -332,25 +339,14 @@ SS.soundDesign = (() => {
     const pr = app.project && app.project();
     const sd = 60 / (pr ? pr.tempo : 100) / 4;
     const family = SS.exprFamily(track) || 'synth';
-    let evs;
-    if (family === 'guitar') {
-      const chord = (iv) => [0, 7, 12, 16, 19, 24].map((x) => root - 12 + iv + x);
-      const rhythm = [[0, 3], [3, 3], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2]];
-      evs = [0, 5].flatMap((iv, bar) => rhythm.map(([st, len], i) => ({ step: bar * 16 + st, len, notes: chord(iv), vel: 0.8, ...(bar && i >= 4 ? { art: 'mute' } : {}) })));
-    } else {
-      const line = [[0, 2, 0], [2, 2, 2], [4, 2, 4], [6, 2, 5], [8, 12, 7], [20, 2, 5], [22, 2, 4], [24, 1, 2], [26, 1, 2], [28, 12, 0]];
-      evs = line.map(([step, len, iv]) => ({ step, len, notes: [root + iv], vel: 0.8 }));
-      if (family === 'piano') {
-        // accords tenus à la main gauche, la mélodie au-dessus : la pédale et l'équilibre de l'accord s'entendent
-        evs = evs.map((ev) => (ev.step % 8 === 0 ? { ...ev, notes: [root - 12, root - 5, root, ev.notes[0]] } : ev));
-      }
-    }
+    // phrase du rôle du son (js/previewphrase.js) : riff de basse, accords, grattage, nappe tenue, mélodie, arpège…
+    const evs = SS.previewPhrase.events(phraseKind(track), root);
     const amt = SS.exprAmount(track);
     const plan = amt || evs.some((e) => e.art) ? SS.expression.plan(evs, { amt, family, phrase: !(track.sd && track.sd.phrase === 0), pedal: !(track.sd && track.sd.pedal === 0) }) : new Map();
     const notes = [];
     evs.forEach((ev) => {
       const o = plan.get(ev);
-      let dur = ev.len * sd * 0.98;
+      let dur = ev.len * sd * (ev.tie ? 1.02 : 0.9);
       if (o) dur = Math.max(0.05, dur * o.durK + o.overlap - Math.min(o.breath, dur * 0.4));
       if (o && o.holdTo) dur = Math.max(dur, o.holdTo * sd + 0.03);
       ev.notes.forEach((m, i) => {

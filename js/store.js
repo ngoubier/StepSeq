@@ -287,7 +287,7 @@ SS.autosave = (() => {
         return render();
       }
       const w = await file.handle.createWritable();
-      await w.write(SS.serialize(p));
+      await w.write(/\.zip$/i.test(file.handle.name || '') && SS.songSounds ? await SS.songSounds.pack(p) : SS.serialize(p)); // .stepseq.zip : avec ses sons
       await w.close();
     } catch (e) {
       console.warn('Écriture du fichier lié impossible', e);
