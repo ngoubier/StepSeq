@@ -2,7 +2,7 @@
 
 Carte du code pour s'y retrouver vite : les pages, le modèle de données, les grands parcours et le rôle de chaque
 fichier de `js/`. Les règles de travail sont dans [AGENTS.md](../AGENTS.md) ; ce que fait l'application, dans le
-[README](../README.md).
+[README](../README.md) ; les grandes décisions et leurs raisons, dans [decisions/](decisions/README.md).
 
 > Ce document est vérifié par `tests/architecture.test.js` : chaque `js/*.js` doit y être cité, et chaque fichier
 > cité doit exister. Un nouveau fichier = une ligne dans la carte des modules ci-dessous.

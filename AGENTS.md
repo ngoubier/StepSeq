@@ -13,6 +13,7 @@ l'application ; ce fichier dit comment y travailler sans casser sa cohérence.
 
 Guides par dossier : [tests/AGENTS.md](tests/AGENTS.md) (écrire et choisir les tests),
 [tools/AGENTS.md](tools/AGENTS.md) (scripts, tables générées et ce qu'il faut pour les relancer).
+Les grandes décisions du projet (et ce qu'il ne faut pas refaire) : [docs/decisions/](docs/decisions/README.md).
 
 ## Le projet
 
