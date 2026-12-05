@@ -3,7 +3,7 @@ Sons de départ de l'échantillonneur StepSeq (samples/depart) — sources et li
 Les boucles, extraits « type chanson », riffs, arpèges et accords sont des compositions originales écrites dans
 tools/sons-depart.py et jouées avec les enregistrements libres ci-dessous : aucun son n'est tiré d'un disque.
 Ces sons composés sont placés sous Creative Commons Zero (CC0 1.0), sauf la part due aux échantillons du Rhodes
-(CC BY 4.0, à citer, voir plus bas).
+et du sax ténor (CC BY 4.0, à citer, voir plus bas).
 
 Enregistrements utilisés
 
@@ -43,6 +43,17 @@ Enregistrements utilisés
    - « Let's go » : dastudiospr (https://freesound.org/people/dastudiospr/sounds/529817/)
    - Voix découpée : wenter13 (https://freesound.org/people/wenter13/sounds/161507/)
 14. Montée de bruit et craquements de vinyle : fabriqués par tools/sons-depart.py (CC0 1.0).
+15. Famille « French touch » (tools/sons-french-touch.py) : en plus des enregistrements ci-dessus,
+   - violons, altos, violoncelles, trompette : VSCO 2 Community Edition, Versilian Studios, CC0 1.0 —
+     https://github.com/sgossner/VSCO-2-CE (copie locale dans samples/vsco) ;
+   - trombone : University of Iowa Electronic Music Studios, Musical Instrument Samples (usage libre) —
+     https://theremin.music.uiowa.edu/MIS.html (copie locale dans samples/libre) ;
+   - sax ténor : « MTG Solo Saxophones », Music Technology Group, Universitat Pompeu Fabra, CC BY 4.0, à citer —
+     https://github.com/sfzinstruments/MTG.SoloSax (copie locale dans samples/libre). Les « Cuivres disco » et les
+     boucles « Néon de minuit » complètes l'utilisent et sont à citer de la même façon ;
+   - talkbox, basse synthé, clap : fabriqués par tools/sons-french-touch.py (CC0 1.0).
+   Méthode : des « disques » disco originaux sont joués, passés en son de vinyle et de bande, puis filtrés, pompés
+   par la grosse caisse et découpés en boucles, à 122 BPM.
 
 CC0 1.0 : https://creativecommons.org/publicdomain/zero/1.0/
 Modifications pour StepSeq : choix d'un échantillon par note et par force, transposition, mixage, légère

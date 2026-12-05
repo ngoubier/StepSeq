@@ -35,6 +35,10 @@
   {
    "id": "effets",
    "nom": "Effets"
+  },
+  {
+   "id": "french-touch",
+   "nom": "French touch"
   }
  ],
  "sources": {
@@ -89,6 +93,14 @@
   "voix": {
    "nom": "Voix CC0 de Freesound (vladmihaiP/strudel-samples)",
    "url": "https://github.com/vladmihaiP/strudel-samples"
+  },
+  "vsco": {
+   "nom": "VSCO 2 Community Edition, Versilian Studios (CC0), samples/vsco",
+   "url": "https://github.com/sgossner/VSCO-2-CE"
+  },
+  "libre": {
+   "nom": "Instruments libres de StepSeq (samples/libre, voir son LICENSE.txt)",
+   "url": ""
   },
   "fait": {
    "nom": "Fabriqué par tools/sons-depart.py (CC0)",
@@ -1400,6 +1412,220 @@
     "archtop",
     "piano",
     "virt"
+   ]
+  },
+  {
+   "id": "ft_disco_la",
+   "nom": "Disco échantillonnée « Néon de minuit » (La mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_disco_la.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "tonalite": "La mineur",
+   "sources": [
+    "virt",
+    "ebass",
+    "gretsch",
+    "emily",
+    "rhodes",
+    "vsco",
+    "libre"
+   ]
+  },
+  {
+   "id": "ft_disco_la_filtre",
+   "nom": "Disco filtrée « Néon de minuit » (La mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_disco_la_filtre.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "tonalite": "La mineur",
+   "sources": [
+    "virt",
+    "ebass",
+    "gretsch",
+    "emily",
+    "rhodes",
+    "vsco",
+    "libre"
+   ]
+  },
+  {
+   "id": "ft_cordes_la",
+   "nom": "Cordes disco découpées (La mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_cordes_la.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "tonalite": "La mineur",
+   "sources": [
+    "vsco"
+   ]
+  },
+  {
+   "id": "ft_cuivres_la",
+   "nom": "Cuivres disco, stabs (La mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_cuivres_la.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "tonalite": "La mineur",
+   "sources": [
+    "vsco",
+    "libre"
+   ]
+  },
+  {
+   "id": "ft_guitare_la",
+   "nom": "Guitare funk grattée (La mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_guitare_la.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "tonalite": "La mineur",
+   "sources": [
+    "gretsch",
+    "emily"
+   ]
+  },
+  {
+   "id": "ft_rhodes_la",
+   "nom": "Rhodes pompé (La mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_rhodes_la.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "tonalite": "La mineur",
+   "sources": [
+    "rhodes"
+   ]
+  },
+  {
+   "id": "ft_basse_la",
+   "nom": "Basse disco en octaves (La mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_basse_la.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "tonalite": "La mineur",
+   "sources": [
+    "ebass"
+   ]
+  },
+  {
+   "id": "ft_basse_house_la",
+   "nom": "Basse synthé house (La mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_basse_house_la.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "tonalite": "La mineur",
+   "sources": [
+    "fait"
+   ]
+  },
+  {
+   "id": "ft_talkbox_la",
+   "nom": "Talkbox « ouah-ou » (La mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_talkbox_la.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "tonalite": "La mineur",
+   "sources": [
+    "fait"
+   ]
+  },
+  {
+   "id": "ft_disco_fa",
+   "nom": "Disco « Velours » (Fa mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_disco_fa.mp3",
+   "duree": 7.869,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 4,
+   "tonalite": "Fa mineur",
+   "sources": [
+    "virt",
+    "ebass",
+    "rhodes",
+    "vsco"
+   ]
+  },
+  {
+   "id": "ft_cordes_fa",
+   "nom": "Cordes en phaser (Fa mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_cordes_fa.mp3",
+   "duree": 7.869,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 4,
+   "tonalite": "Fa mineur",
+   "sources": [
+    "vsco"
+   ]
+  },
+  {
+   "id": "ft_piano_fa",
+   "nom": "Piano house en stabs (Fa mineur)",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_piano_fa.mp3",
+   "duree": 7.869,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 4,
+   "tonalite": "Fa mineur",
+   "sources": [
+    "piano"
+   ]
+  },
+  {
+   "id": "ft_batterie_club",
+   "nom": "Batterie French touch compressée",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_batterie_club.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "sources": [
+    "virt",
+    "swirly",
+    "fait"
+   ]
+  },
+  {
+   "id": "ft_batterie_disco",
+   "nom": "Batterie disco échantillonnée",
+   "famille": "french-touch",
+   "fichier": "french-touch/ft_batterie_disco.mp3",
+   "duree": 3.934,
+   "genre": "loop",
+   "bpm": 122,
+   "mesures": 2,
+   "sources": [
+    "virt",
+    "swirly"
    ]
   }
  ]
