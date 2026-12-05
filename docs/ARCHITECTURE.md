@@ -35,8 +35,9 @@ Couches, de bas en haut (l'ordre de `index.html` les suit à peu près) :
 
 ## 2. Modèle de données : le projet
 
-Le projet (une « chanson ») est un objet JSON décrit en tête de `js/project.js` ; fichier `.stepseq.json`
-(`SS.serialize`), ou `.stepseq.zip` avec ses sons (`js/songsounds.js`).
+Le projet (une « chanson ») est un objet JSON : fichier `.stepseq.json` (`SS.serialize`), ou `.stepseq.zip` avec ses
+sons (`js/songsounds.js`). Format complet, champ par champ : [FORMAT.md](FORMAT.md) et le schéma
+[stepseq.schema.json](stepseq.schema.json), vérifiés par `tests/format.test.js`.
 
 ```
 project

@@ -59,6 +59,8 @@ son rôle, ce qu'il expose et qui l'utilise.
   partie « Notes » de `js/sounds.js` : `SS.NOTE_NAMES`, `SS.NOTE_NAMES_FR`, `SS.CHORD_ROOTS`, `SS.TONIC_NAMES`,
   `SS.LETTER_PC`…), émotions (`SS.EMOTIONS` avec leur couleur, `SS.emotionColor`, `SS.FILM_EMOTIONS`, dans
   `js/emotions.js`), grilles d'accords (`js/harmony.js`). Ne jamais recopier une de ces listes dans un autre fichier.
+- **Format d'une chanson** : [docs/FORMAT.md](docs/FORMAT.md) et [docs/stepseq.schema.json](docs/stepseq.schema.json).
+  Un nouveau champ se nettoie dans `SS.normalizeProject` et se déclare dans le schéma (`tests/format.test.js`).
 - **La scène en cours vit dans les pistes** (`track.steps` / `track.events`), pas dans `project.scenes` :
   appeler `SS.commitScene(p)` avant de lire ou d'écrire les scènes (voir `js/project.js`).
 - Le moteur audio tourne sur un seul fil : un module éteint doit être débranché, pas seulement mis à zéro

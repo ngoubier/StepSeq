@@ -1,0 +1,777 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/ngoubier/StepSeq/docs/stepseq.schema.json",
+ "title": "Chanson StepSeq (.stepseq.json)",
+ "description": "Format d'une chanson tel que SS.serialize l'écrit et SS.normalizeProject le relit (js/project.js). Explications : docs/FORMAT.md. Vérifié par tests/format.test.js.",
+ "type": "object",
+ "required": [
+  "format",
+  "version",
+  "title",
+  "tempo",
+  "timeSig",
+  "bars",
+  "tracks",
+  "scenes",
+  "current",
+  "song"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "format": {
+   "const": "stepseq"
+  },
+  "version": {
+   "type": "integer",
+   "description": "Version du format (3). Les anciennes sont migrées à l'ouverture.",
+   "minimum": 1,
+   "maximum": 3
+  },
+  "id": {
+   "type": "string",
+   "description": "Identifiant dans « Mes chansons » (js/store.js).",
+   "pattern": "^[a-zA-Z0-9]{4,24}$"
+  },
+  "title": {
+   "type": "string"
+  },
+  "tempo": {
+   "type": "number",
+   "minimum": 20,
+   "maximum": 300
+  },
+  "timeSig": {
+   "type": "array",
+   "items": {
+    "type": "integer",
+    "minimum": 1
+   },
+   "description": "Mesure [temps, unité] : [4,4], [3,4], [6,8], [12,8].",
+   "minItems": 2,
+   "maxItems": 2
+  },
+  "bars": {
+   "type": "integer",
+   "description": "Mesures de la scène en cours.",
+   "minimum": 1,
+   "maximum": 64
+  },
+  "groove": {
+   "type": "object",
+   "required": [
+    "res",
+    "swing",
+    "human"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "res": {
+     "type": "integer",
+     "enum": [
+      0,
+      8,
+      16
+     ]
+    },
+    "swing": {
+     "type": "number",
+     "minimum": 0.5,
+     "maximum": 0.75
+    },
+    "human": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   }
+  },
+  "tracks": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "description": "Piste. Réglages communs à toutes les scènes ; steps / events = contenu de la SCÈNE EN COURS (voir SS.commitScene). SS.normalizeProject nettoie les champs connus et garde les autres tels quels.",
+    "required": [
+     "id",
+     "type",
+     "name",
+     "volume"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string",
+      "description": "drum : batterie (un son, des pas) ; instrument : notes (échantillons, soundfont, synthé intégré, Juno, Échantillonneur, piste générative).",
+      "enum": [
+       "drum",
+       "instrument"
+      ]
+     },
+     "name": {
+      "type": "string"
+     },
+     "color": {
+      "type": "string"
+     },
+     "volume": {
+      "type": "number",
+      "minimum": 0
+     },
+     "mute": {
+      "type": "boolean"
+     },
+     "solo": {
+      "type": "boolean"
+     },
+     "length": {
+      "type": "integer",
+      "description": "Longueur propre de la boucle de la piste, en pas (absente : celle de la scène).",
+      "minimum": 1
+     },
+     "nudge": {
+      "type": "number",
+      "description": "Placement en ms (−30 à 30).",
+      "minimum": -30,
+      "maximum": 30
+     },
+     "mix": {
+      "type": "object",
+      "description": "Tranche de console : pan, eq, comp, lim (SS.cleanMix)."
+     },
+     "fx": {
+      "type": "object",
+      "description": "Effets de la piste : clés de SS.FX_DEFAULTS seulement."
+     },
+     "auto": {
+      "type": "object",
+      "description": "Automation par pas de la scène en cours : { filter|res|volume|reverb|echo|…: { pas: valeur } } (SS.AUTO_PARAMS)."
+     },
+     "autoLen": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "bautoStep": {
+      "const": true,
+      "description": "Automation par temps lue en paliers (js/beatauto.js)."
+     },
+     "band": {
+      "type": "object",
+      "description": "Marque d'une piste créée par l'Assistant : style, preset, musician, key, col, sig, nsig, ssig, part (js/gridsync.js)."
+     },
+     "freeze": {
+      "type": "object",
+      "description": "Piste figée en audio : { on: true } ou { re: true } (js/freeze.js)."
+     },
+     "source": {
+      "type": "string",
+      "description": "Batterie : bibliothèque (tdm, dirt, vcsl, mrid, live, user…)."
+     },
+     "sound": {
+      "type": "string",
+      "description": "Batterie : élément (bd, sd, hh…)."
+     },
+     "machine": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Batterie tdm : boîte à rythmes (RolandTR808…)."
+     },
+     "bank": {
+      "type": [
+       "string",
+       "null"
+      ],
+      "description": "Batterie : banque de la bibliothèque."
+     },
+     "variant": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      },
+      "description": "Vélocité de chaque pas (0 = éteint)."
+     },
+     "rat": {
+      "type": "object",
+      "description": "Batterie : ratchet par pas { pas: 2..4 }."
+     },
+     "cond": {
+      "type": "object",
+      "description": "Batterie : condition par pas { pas: id de SS.TRIG_CONDS }."
+     },
+     "shf": {
+      "type": "object",
+      "description": "Batterie : micro-décalage par pas { pas: −0,5..0,5 }."
+     },
+     "sampleName": {
+      "type": "string",
+      "description": "Batterie source user : nom du son."
+     },
+     "family": {
+      "type": "string",
+      "description": "Instrument : famille du catalogue (js/sounds.js) ; analog = Juno, sampler = Échantillonneur, ambient = piste générative."
+     },
+     "instrument": {
+      "type": "string"
+     },
+     "sfv": {
+      "type": "integer",
+      "description": "Variante de soundfont ou d'échantillon.",
+      "minimum": 0
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "description": "Note d'une piste instrument (une note ou un accord joué au même pas).",
+       "required": [
+        "step",
+        "len",
+        "notes",
+        "vel"
+       ],
+       "additionalProperties": false,
+       "properties": {
+        "step": {
+         "type": "integer",
+         "description": "Pas de départ (double-croche), depuis le début de la scène.",
+         "minimum": 0
+        },
+        "len": {
+         "type": "number",
+         "description": "Durée en pas, positive (SS.normalizeProject ne la borne pas : 3 notes de demos/envol.stepseq.json valent −2)."
+        },
+        "notes": {
+         "type": "array",
+         "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 127
+         },
+         "description": "Hauteurs MIDI (60 = Do4)."
+        },
+        "vel": {
+         "type": "number",
+         "description": "Vélocité.",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "shift": {
+         "type": "number",
+         "description": "Micro-décalage en fraction de pas (SS.cleanShift).",
+         "minimum": -0.5,
+         "maximum": 0.5
+        },
+        "rat": {
+         "type": "integer",
+         "description": "Ratchet : la note est rejouée 2 à 4 fois dans son premier pas.",
+         "minimum": 2,
+         "maximum": 4
+        },
+        "cond": {
+         "type": "string",
+         "description": "Condition de déclenchement (SS.TRIG_CONDS).",
+         "enum": [
+          "p75",
+          "p50",
+          "p25",
+          "p10",
+          "1:2",
+          "2:2",
+          "1:4",
+          "2:4",
+          "3:4",
+          "4:4",
+          "1:8",
+          "8:8",
+          "first",
+          "!first"
+         ]
+        },
+        "acc": {
+         "const": true,
+         "description": "Note accentuée (SS.cleanAccent)."
+        },
+        "accAmt": {
+         "type": "number",
+         "description": "Ouverture du filtre de l'accent.",
+         "minimum": 0,
+         "maximum": 1
+        },
+        "art": {
+         "type": "string",
+         "description": "Articulation (SS.ARTS, js/expression.js)."
+        },
+        "chord": {
+         "type": "string",
+         "description": "Type d'accord reconnu (js/transform.js)."
+        }
+       }
+      }
+     },
+     "chord": {
+      "type": "string",
+      "description": "Type d'accord par défaut (ancien réglage)."
+     },
+     "arp": {
+      "type": "object",
+      "description": "Arp One : réglages de l'arpégiateur (SS.Arp.normalize, js/arp.js)."
+     },
+     "arpOn": {
+      "type": "boolean",
+      "description": "Les notes passent par l'arpégiateur."
+     },
+     "follow": {
+      "type": "object",
+      "description": "La piste joue la piste Accords de la scène : { play, notes, oct, voicing, near, tie } ou { play: 'motif', motif, motifs, oct } (js/chords.js)."
+     },
+     "octave": {
+      "type": "number"
+     },
+     "sd": {
+      "type": "object",
+      "description": "Sound design du synthé intégré (valeurs nombres ou mots courts ; js/sounddesign.js, js/expression.js : expr, phrase)."
+     },
+     "junoPatch": {
+      "type": "string",
+      "description": "Piste Juno : patch chargé."
+     },
+     "juno": {
+      "type": "object",
+      "description": "Piste Juno : réglages du panneau (SS.cleanJuno)."
+     },
+     "sampler": {
+      "type": "object",
+      "description": "Échantillonneur : son (clé de Mes sons ou id), mesures, Warp, mode (boucle | tranches | instrument) ; jamais les octets du son (SS.sampler.clean)."
+     },
+     "ambient": {
+      "type": "object",
+      "description": "Piste générative : { follow, rand, presence, rands, jardin | paysage | fresque } (js/ambient.js)."
+     }
+    }
+   }
+  },
+  "scenes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "bars",
+     "data"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "bars": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+     },
+     "data": {
+      "type": "object",
+      "description": "{ idPiste: contenu } ; la scène en cours y est recopiée à l'enregistrement.",
+      "additionalProperties": {
+       "type": "object",
+       "description": "Contenu d'une piste dans une scène.",
+       "additionalProperties": false,
+       "properties": {
+        "steps": {
+         "type": "array",
+         "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+         },
+         "description": "Vélocité de chaque pas (0 = éteint)."
+        },
+        "events": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "description": "Note d'une piste instrument (une note ou un accord joué au même pas).",
+          "required": [
+           "step",
+           "len",
+           "notes",
+           "vel"
+          ],
+          "additionalProperties": false,
+          "properties": {
+           "step": {
+            "type": "integer",
+            "description": "Pas de départ (double-croche), depuis le début de la scène.",
+            "minimum": 0
+           },
+           "len": {
+            "type": "number",
+            "description": "Durée en pas, positive (SS.normalizeProject ne la borne pas : 3 notes de demos/envol.stepseq.json valent −2)."
+           },
+           "notes": {
+            "type": "array",
+            "items": {
+             "type": "integer",
+             "minimum": 0,
+             "maximum": 127
+            },
+            "description": "Hauteurs MIDI (60 = Do4)."
+           },
+           "vel": {
+            "type": "number",
+            "description": "Vélocité.",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "shift": {
+            "type": "number",
+            "description": "Micro-décalage en fraction de pas (SS.cleanShift).",
+            "minimum": -0.5,
+            "maximum": 0.5
+           },
+           "rat": {
+            "type": "integer",
+            "description": "Ratchet : la note est rejouée 2 à 4 fois dans son premier pas.",
+            "minimum": 2,
+            "maximum": 4
+           },
+           "cond": {
+            "type": "string",
+            "description": "Condition de déclenchement (SS.TRIG_CONDS).",
+            "enum": [
+             "p75",
+             "p50",
+             "p25",
+             "p10",
+             "1:2",
+             "2:2",
+             "1:4",
+             "2:4",
+             "3:4",
+             "4:4",
+             "1:8",
+             "8:8",
+             "first",
+             "!first"
+            ]
+           },
+           "acc": {
+            "const": true,
+            "description": "Note accentuée (SS.cleanAccent)."
+           },
+           "accAmt": {
+            "type": "number",
+            "description": "Ouverture du filtre de l'accent.",
+            "minimum": 0,
+            "maximum": 1
+           },
+           "art": {
+            "type": "string",
+            "description": "Articulation (SS.ARTS, js/expression.js)."
+           },
+           "chord": {
+            "type": "string",
+            "description": "Type d'accord reconnu (js/transform.js)."
+           }
+          }
+         }
+        },
+        "rat": {
+         "type": "object"
+        },
+        "cond": {
+         "type": "object"
+        },
+        "shf": {
+         "type": "object"
+        },
+        "auto": {
+         "type": "object"
+        },
+        "autoLen": {
+         "type": "integer",
+         "minimum": 1
+        }
+       }
+      }
+     },
+     "key": {
+      "type": "object",
+      "description": "Tonalité ou mode de la scène.",
+      "required": [
+       "tonic",
+       "mode"
+      ],
+      "properties": {
+       "tonic": {
+        "type": "string",
+        "description": "Do, Ré… ou C, D… (SS.harmony.valid)."
+       },
+       "mode": {
+        "type": "string",
+        "enum": [
+         "major",
+         "minor",
+         "harmonic",
+         "dorian",
+         "phrygian",
+         "lydian",
+         "mixolydian",
+         "phrygdom",
+         "locrian"
+        ]
+       }
+      }
+     },
+     "sec": {
+      "type": "string",
+      "description": "Section de l'Assistant dont vient la scène (intro, verse, chorus…).",
+      "maxLength": 39
+     },
+     "emotion": {
+      "type": "string",
+      "description": "Émotion (SS.EMOTIONS, js/emotions.js)."
+     },
+     "mute": {
+      "type": "object",
+      "description": "Pistes muettes dans cette scène seulement : { idPiste: true }."
+     },
+     "energy": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+     },
+     "tension": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+     },
+     "tempo": {
+      "type": "integer",
+      "description": "Tempo propre à la scène (absent : celui de la chanson).",
+      "minimum": 20,
+      "maximum": 300
+     },
+     "film": {
+      "type": "object",
+      "description": "Passage de Musique de film dont vient la scène (js/film.js)."
+     },
+     "grid": {
+      "type": "object",
+      "description": "Piste Accords de la scène (SS.normalizeGrid, js/chords.js)."
+     }
+    }
+   },
+   "minItems": 1
+  },
+  "current": {
+   "type": "string",
+   "description": "Id de la scène en cours ; son contenu vit dans les pistes."
+  },
+  "song": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "scene",
+     "repeat"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "scene": {
+      "type": "string",
+      "description": "Id d'une scène."
+     },
+     "repeat": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+     },
+     "bauto": {
+      "type": "object",
+      "description": "Automation par temps de chaque répétition (js/beatauto.js)."
+     }
+    }
+   },
+   "description": "L'arrangement, joué dans l'ordre.",
+   "minItems": 1
+  },
+  "playMode": {
+   "type": "string",
+   "enum": [
+    "loop",
+    "song"
+   ]
+  },
+  "songLoop": {
+   "type": "boolean"
+  },
+  "gm": {
+   "const": true,
+   "description": "Mode General MIDI."
+  },
+  "master": {
+   "type": "object",
+   "description": "Tranche Master.",
+   "required": [
+    "volume",
+    "mix"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "volume": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 2
+    },
+    "mix": {
+     "type": "object"
+    },
+    "mastering": {
+     "type": "object",
+     "description": "SS.cleanMastering."
+    },
+    "effects": {
+     "type": "object",
+     "description": "SS.cleanMasterEffects."
+    }
+   }
+  },
+  "returns": {
+   "type": "object",
+   "description": "Bus partagés : plate, hall, echo, space (SS.cleanReturns)."
+  },
+  "bassMotifs": {
+   "type": "object",
+   "description": "Motifs de basse écrits par l'utilisateur, qui voyagent avec la chanson (js/mybass.js)."
+  },
+  "wizard": {
+   "type": "object",
+   "description": "Brouillon de l'Assistant : { v, savedAt, createdAt?, state } (js/wizdraft.js).",
+   "required": [
+    "v",
+    "state"
+   ],
+   "properties": {
+    "v": {
+     "type": "integer"
+    },
+    "savedAt": {
+     "type": "number"
+    },
+    "createdAt": {
+     "type": "number"
+    },
+    "state": {
+     "type": "object"
+    }
+   }
+  },
+  "phone": {
+   "type": "object",
+   "description": "Recette du téléphone (js/phonesong.js). Rangée par le téléphone, lue AVANT SS.normalizeProject, qui ne la garde pas : une chanson du téléphone rouverte et enregistrée sur l'ordinateur redevient une chanson de l'ordinateur.",
+   "required": [
+    "v",
+    "style",
+    "tempo",
+    "tonic",
+    "mode",
+    "mus",
+    "scenes"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "v": {
+     "type": "integer",
+     "description": "Version de la recette."
+    },
+    "style": {
+     "type": "string"
+    },
+    "meter": {
+     "type": "string",
+     "enum": [
+      "3/4",
+      "6/8",
+      "12/8"
+     ]
+    },
+    "tempo": {
+     "type": "integer"
+    },
+    "tonic": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 11
+    },
+    "mode": {
+     "type": "string",
+     "enum": [
+      "major",
+      "minor"
+     ]
+    },
+    "mus": {
+     "type": "object",
+     "description": "Musiciens : { id: { on, pick, tok?, name?, … } }."
+    },
+    "scenes": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "Types de scène dans l'ordre (intro, verse, chorus…)."
+    },
+    "parts": {
+     "type": "object",
+     "description": "{ typeDeScène: { musicien: motif | 'off' } }."
+    },
+    "edits": {
+     "type": "object",
+     "description": "Parties retouchées (Pas, Jouer)."
+    },
+    "bars": {
+     "type": "object"
+    },
+    "chords": {
+     "type": "object"
+    },
+    "chordLen": {
+     "type": "object"
+    },
+    "reps": {
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 1
+     }
+    },
+    "types": {
+     "type": "object"
+    },
+    "flanger": {
+     "type": "object"
+    },
+    "breaks": {
+     "type": "object"
+    },
+    "mixer": {
+     "type": "object"
+    }
+   }
+  }
+ }
+}
