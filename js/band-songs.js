@@ -755,7 +755,7 @@ SS.BandSongs = {
     const parts = (bars, withKeys) => ({ strings: loop(bars, STR), brass: loop(bars, BRS), guitar: loop(bars, GTR), ...(withKeys ? { keys: loop(bars, KEY) } : {}) });
     const LOOPED = { strings: 'sustain', brass: 'brass', guitar: 'chop' };
     const shut = (a, b, q = 0.35) => ({ filter: [[0, a], [1, b]], res: [[0, q]] });
-    const each = (o) => ({ strings: o, brass: o, guitar: o, keys: o });
+    const each = (o) => ({ strings: o, brass: o, guitar: o, keys: o, sampler: o }); // sampler : « Ta boucle » (js/samplerband.js)
     return {
       key: 'A dorian', groove: 'disco', emotion: 'euphorie',
       sections: {

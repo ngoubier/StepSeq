@@ -771,6 +771,20 @@ minute au plus) dans « Mes sons » ; comme tout son importé, il reste dans le 
 Outils Claude : `boucle` (dont `mode: "tranches"` ou `"instrument"`, `decoupe`, `motif`, `racine`, `jeu`), `pad` (dont
 `niveaux`), `effet`, `reechantillonner`, `tranchesEnSons`, `mesSons`. Tests : `node --test tests/sampler.test.js`, `node tests/e2e/sampler.js`.
 
+**Musicien Sampler de l'assistant** (`js/samplerband.js`, `js/samplerbandui.js`). Dans Nouvelle chanson, « + Musicien »
+propose le type **Sampler** : on choisit sa boucle (★ du style d'abord, puis Mes sons et toute la bibliothèque) ; la
+**Tonalité** compare celle de la boucle à celle de la chanson et propose **Transposer de −1**… quand elles ne
+s'accordent pas. Son étape règle, scène par scène, l'un des **7 jeux** : Entière, Filtrée, Le filtre s'ouvre, Le filtre se
+ferme (courbe du Filtre DJ de la piste), Hachée (en Boucle : pads d'effets Coupure, À l'envers, Bégaie en rythme ; en
+Tranches : les tranches mélangées), Bégaie en fin (dernière mesure), Ne joue pas (effet Silence) ; le jeu ★ suit
+l'énergie de la scène (intro filtrée, montée qui s'ouvre, coupure muette, fin qui se ferme). La carte « La boucle, pour
+toute la chanson » règle Jouée (Boucle | Tranches), le Warp et la transposition. À la création, il devient une piste
+Échantillonneur ; dans l'autre sens, une piste Boucle ou Tranches de la Grille redevient un musicien Sampler. Le modèle
+**Disque rayé** propose « La boucle du disque » : jouée par les musiciens (cordes, cuivres, guitare) ou **Ta boucle**,
+un musicien Sampler qui suit le filtre écrit dans le modèle (`sec.auto.sampler`). Outils Claude : `assistantMusicien({
+ajouter: 'sampler', son })`, `assistantSons({ type: 'sampler' })`, `assistantJeu({ musicien, scene, motif: 'filtree' })`.
+Tests : `node --test tests/samplerband.test.js`, `node tests/e2e/sampler-musician.js`.
+
 ### Pistes génératives (`js/ambient.js`, `js/ambientpanel.js`, `js/ambientlane.js`)
 
 Une piste générative (famille « Génératif » de la fenêtre Nouvelle piste ; `ambient` dans le code) joue **un** module

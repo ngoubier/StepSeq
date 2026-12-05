@@ -7,11 +7,12 @@
  *    ajouté reçoit « x1 », « x2 »… (jamais réutilisé dans un même groupe) ;
  *  - base : l'id du musicien de l'inspiration dont il vient (null pour un musicien ajouté ou dupliqué) ;
  *  - name : son nom (« Bassiste », « Bassiste 2 »…), custom : renommé à la main ;
- *  - type : (musicien ajouté) son type d'origine : drums | bass | keys | chords | arp | guitar | melody | orch | horns | ambient ;
+ *  - type : (musicien ajouté) son type d'origine : drums | bass | keys | chords | arp | guitar | melody | orch | horns | ambient | sampler ;
  *  - ms : (musicien ajouté) son choix de son : { pick, picked, custom, tok } ; pour un kit, { kit, pieces } ; pour un
  *    orchestre, { ens } (effectif de js/orchestra.js : une piste par pupitre) ; pour une section de cuivres, { form, add? }
  *    (formation de js/horns.js et musiciens ajoutés : une piste par musicien) ; pour un musicien Ambient, { mod, amb, drawn?,
- *    space? } (module de js/ambient.js, ses réglages track.ambient sans la présence, courbe de présence dessinée, envoi Cosmos).
+ *    space? } (module de js/ambient.js, ses réglages track.ambient sans la présence, courbe de présence dessinée, envoi Cosmos) ;
+ *    pour un musicien Sampler, { smp } (réglages de sa piste Échantillonneur, js/sampler.js : son, transposition, mode).
  * L'ordre de la liste est l'ordre des onglets d'instrument de l'assistant.
  *
  * Groupe par défaut (defaultGroup) : les musiciens non facultatifs de l'inspiration, dans l'ordre de l'inspiration (sans retouche,
@@ -22,10 +23,10 @@ window.SS = window.SS || {};
 SS.bandGroup = (() => {
   const MIN = 2;
   const MAX = 10;
-  const TYPES = ['drums', 'bass', 'keys', 'chords', 'arp', 'guitar', 'melody', 'orch', 'horns', 'ambient'];
-  const ROLE_OF_TYPE = { drums: 'perc', bass: 'bass', keys: 'keys', chords: 'pad', arp: 'arp', guitar: 'guitar', melody: 'lead', orch: 'orch', horns: 'horns', ambient: 'ambient' };
-  const BASE_NAME = { drums: 'Batteur', bass: 'Bassiste', keys: 'Clavier', chords: 'Clavier nappe', arp: 'Clavier arpège', guitar: 'Guitariste', melody: 'Clavier lead', orch: 'Orchestre', horns: 'Cuivres', ambient: 'Ambient' };
-  const CAT_OF_TYPE = { bass: 'mono', keys: 'chord', chords: 'chord', arp: 'arp', guitar: 'chord', melody: 'mono', orch: 'mono', horns: 'mono', ambient: 'mono' };
+  const TYPES = ['drums', 'bass', 'keys', 'chords', 'arp', 'guitar', 'melody', 'orch', 'horns', 'ambient', 'sampler'];
+  const ROLE_OF_TYPE = { drums: 'perc', bass: 'bass', keys: 'keys', chords: 'pad', arp: 'arp', guitar: 'guitar', melody: 'lead', orch: 'orch', horns: 'horns', ambient: 'ambient', sampler: 'sampler' };
+  const BASE_NAME = { drums: 'Batteur', bass: 'Bassiste', keys: 'Clavier', chords: 'Clavier nappe', arp: 'Clavier arpège', guitar: 'Guitariste', melody: 'Clavier lead', orch: 'Orchestre', horns: 'Cuivres', ambient: 'Ambient', sampler: 'Sampler' };
+  const CAT_OF_TYPE = { bass: 'mono', keys: 'chord', chords: 'chord', arp: 'arp', guitar: 'chord', melody: 'mono', orch: 'mono', horns: 'mono', ambient: 'mono', sampler: 'mono' };
   /** Modules d'un musicien Ambient (js/ambient.js) : une piste générative, un module. */
   const AMB_MODS = ['jardin', 'paysage', 'fresque'];
   const ambMod = (m) => (AMB_MODS.includes(m) ? m : AMB_MODS[0]);
@@ -37,7 +38,7 @@ SS.bandGroup = (() => {
     return o;
   };
   /** Type d'un rôle de l'inspiration (null : « fx », sans type). */
-  const TYPE_OF_ROLE = { drums: 'drums', perc: 'drums', bass: 'bass', pad: 'chords', strings: 'chords', keys: 'keys', guitar: 'guitar', brass: 'chords', arp: 'arp', arpchord: 'arp', lead: 'melody', vox: 'melody', sax: 'melody', orch: 'orch', horns: 'horns', ambient: 'ambient' };
+  const TYPE_OF_ROLE = { drums: 'drums', perc: 'drums', bass: 'bass', pad: 'chords', strings: 'chords', keys: 'keys', guitar: 'guitar', brass: 'chords', arp: 'arp', arpchord: 'arp', lead: 'melody', vox: 'melody', sax: 'melody', orch: 'orch', horns: 'horns', ambient: 'ambient', sampler: 'sampler' };
   const typeOfRole = (role) => (role === 'fx' ? null : TYPE_OF_ROLE[role] || 'chords');
   const isExtraId = (id) => /^x\d+$/.test(String(id || ''));
   const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
@@ -96,6 +97,7 @@ SS.bandGroup = (() => {
     }
     if (kind === 'orch') return { role: 'orch', pick: ['gm_violin'], cat: 'mono', ens: SS.orchestra ? SS.orchestra.ENSEMBLES.map((e) => e.id) : ['strings'] };
     if (kind === 'ambient') return { role: 'ambient', pick: AMB_MODS.slice(), cat: 'mono' };
+    if (kind === 'sampler') return { role: 'sampler', pick: SS.samplerBand ? SS.samplerBand.starLoops(styleId) : ['ch_disco'], cat: 'mono' };
     if (kind === 'horns') return { role: 'horns', pick: ['vsco_trumpet'], cat: 'mono', form: SS.horns ? SS.horns.formFor(styleId) : 'funk' };
     const pref = { bass: ['bass'], keys: ['keys'], chords: ['pad', 'strings', 'brass'], arp: ['arp'], guitar: ['guitar'], melody: ['lead', 'vox', 'sax'] }[kind];
     let mu = null;
@@ -239,6 +241,7 @@ SS.bandGroup = (() => {
       if (typeof inst.space === 'number') o.space = inst.space;
       return o;
     }
+    if (inst.type === 'sampler') return cleanMs({ smp: inst.opts && inst.opts.keep && inst.opts.keep.sampler }, 'sampler'); // piste Échantillonneur : son son et ses réglages
     const o = { on: true, pick: 0, picked: true, custom: clone(inst.opts) };
     if (!mu) o.tok = recommended(inst.type, styleId, presetId).pick[0];
     return o;
@@ -249,7 +252,7 @@ SS.bandGroup = (() => {
     const g = { nextId: 1, list };
     const used = new Set();
     const map = insts.map(() => null);
-    const typeOfMu = (mu) => (mu.kits ? 'drums' : mu.orch || mu.role === 'orch' ? 'orch' : mu.horns || mu.role === 'horns' ? 'horns' : mu.role === 'ambient' ? 'ambient' : typeOfRole(mu.role));
+    const typeOfMu = (mu) => (mu.kits ? 'drums' : mu.orch || mu.role === 'orch' ? 'orch' : mu.horns || mu.role === 'horns' ? 'horns' : mu.role === 'ambient' ? 'ambient' : mu.role === 'sampler' ? 'sampler' : typeOfRole(mu.role));
     insts.slice(0, MAX).forEach((inst, i) => {
       // le batteur d'abord (rôle drums), puis les percussions ; les autres : premier musicien libre du même type
       const cands = preset.musicians.filter((m) => !used.has(m.id) && typeOfMu(m) === inst.type);
@@ -298,6 +301,13 @@ SS.bandGroup = (() => {
       if (Array.isArray(x.drawn) && x.drawn.length) o.drawn = x.drawn.map((v) => Math.max(0, Math.min(1, +v || 0)));
       if (typeof x.space === 'number') o.space = Math.max(0, Math.min(1, x.space));
       return o;
+    }
+    if (type === 'sampler') {
+      // musicien Sampler (js/samplerband.js) : les réglages de sa piste Échantillonneur (son, transposition, mode…)
+      const raw = isObj(x.smp) ? x.smp : {};
+      const smp = SS.sampler ? SS.sampler.clean(raw) : clone(raw);
+      if (!smp.src) smp.src = SS.samplerBand ? SS.samplerBand.defaultSrc(null) : { lib: 'depart', id: 'ch_disco' };
+      return { on: true, smp };
     }
     const o = { on: true, pick: Number.isInteger(x.pick) && x.pick >= 0 && x.pick < 12 ? x.pick : 0, custom: isObj(x.custom) ? clone(x.custom) : null };
     if (x.picked) o.picked = true;
