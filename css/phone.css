@@ -503,3 +503,28 @@ button { cursor: pointer; }
 .ph-midisw i.on { background: var(--c-amber); }
 .ph-midisw i.on::after { left: auto; right: 3px; background: var(--c-amber-bg); }
 .ph-midisheet .ph-btns2 { grid-template-columns: 1fr; }
+
+/* Sampler (js/phone.js) : Boucle | Tranches, tonalité, pads d'effets et de tranches, Pas par pad, micro, Rattraper */
+.ph-smpmode { margin-bottom: 2px; }
+.ph-smpkey { display: flex; align-items: center; gap: 8px; background: var(--c-panel-2); border-radius: 10px; padding: 7px 10px; font-size: var(--fs-sm); color: var(--c-text-2); }
+.ph-smpkey b { color: var(--c-green); }
+.ph-smpkey button { margin-left: auto; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-panel); color: var(--c-text); font-size: var(--fs-sm); padding: 5px 9px; white-space: nowrap; }
+.ph-pads.ph-smppads { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ph-pads.ph-smppads .ph-pad { min-height: 0; aspect-ratio: 1; font-size: var(--fs-sm); padding: 2px; line-height: 1.15; }
+.ph-pads.ph-smppads.fx .ph-pad { aspect-ratio: 1.2; background: color-mix(in srgb, var(--c-violet) 22%, var(--c-panel-2)); }
+.ph-pads.ph-smppads.fx .ph-pad.hit { background: var(--c-violet); color: var(--c-bg-deep); }
+.ph-smpsels { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.ph-smpsels.fx { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ph-smpsel { border: 0; border-radius: 8px; padding: 7px 2px; background: color-mix(in srgb, var(--c-amber) 18%, var(--c-panel-2)); color: var(--c-text); font-size: var(--fs-xs); font-weight: 700; line-height: 1.1; }
+.ph-smpsel.on { outline: 2px solid var(--c-amber); outline-offset: -2px; background: color-mix(in srgb, var(--c-amber) 35%, var(--c-panel-2)); }
+.ph-pc.other { background: color-mix(in srgb, var(--mc) 35%, var(--c-panel-2)); color: var(--c-text); font-weight: 600; font-size: var(--fs-xs); }
+.ph-pc.hold.other { background: color-mix(in srgb, var(--mc) 15%, var(--c-panel-2)); }
+.ph-catch { flex: 1; min-width: 0; height: 48px; display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-panel-2); color: var(--c-text-2); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; }
+.ph-catch span { overflow: hidden; text-overflow: ellipsis; }
+.ph-catch:disabled { opacity: 0.45; }
+.ph-catch.on { border-color: var(--c-amber); color: var(--c-amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-amber) 25%, transparent); }
+.ph-sndmic { width: 100%; border: 1px dashed var(--c-line); border-radius: 10px; background: transparent; color: var(--c-red); font-size: var(--fs-md); font-weight: 600; padding: 11px; margin-bottom: 6px; }
+.ph-micsheet { gap: 12px; }
+.ph-micbtn { align-self: center; width: 88px; height: 88px; border-radius: 50%; border: 0; background: var(--c-red); color: var(--c-text); font-size: 34px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--c-red) 22%, transparent); }
+.ph-micbtn.on { background: var(--c-panel-2); color: var(--c-red); border: 3px solid var(--c-red); }
+.ph-micst { text-align: center; min-height: 1.4em; color: var(--c-text-2); font-size: var(--fs-md); }

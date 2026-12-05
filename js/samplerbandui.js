@@ -87,11 +87,7 @@ SS.samplerBandUI = (() => {
     ].filter(Boolean);
   }
   /** Découpe des Tranches de l'assistant : parts égales, une par croche (16 au plus). */
-  function chopFor(smp) {
-    const info = SM().findSound(smp.src) || {};
-    const n = Math.min(16, Math.max(4, (smp.bars || info.bars || 2) * (info.beats || 4) * 2));
-    return { how: 'egales', n: [4, 8, 16].find((x) => x >= n) || 16 };
-  }
+  const chopFor = (smp) => SB().chopFor(smp); // découpe du mode Tranches (js/samplerband.js)
 
   /** Une ligne pour la colonne des scènes : « Filtrée ★ ». */
   function sub(r) {
