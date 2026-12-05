@@ -6006,6 +6006,8 @@ dialog.smp-dialog.smp-withpads { width: min(1360px, calc(100vw - 32px)); }
 .smp-padscol { display: none; }
 .smp-withpads .smp-padscol { display: block; background: var(--c-surface-1); border: 1px solid var(--c-line); border-radius: 10px; padding: 10px; overflow: auto; min-height: 0; }
 .smp-tr { display: none; }
+.smp-tap.on { background: var(--c-red); border-color: var(--c-red); color: var(--c-text); font-weight: 600; }
+.smp-tap.smp-flash { filter: brightness(1.6); }
 .smp-tranches .smp-tr { display: flex; flex-direction: column; gap: 8px; }
 .smp-tranches .smp-wave { min-height: 120px; flex: 0 0 150px; }
 .smp-chopopt input[type=range] { width: 110px; }

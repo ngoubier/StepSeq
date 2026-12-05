@@ -220,7 +220,7 @@ window.SS = window.SS || {};
       const pk = s.src ? SM().peaks(ctx, s, 1200) : null;
       const P = app.project();
       const perBar = SS.stepsPerBar(P) / SS.stepsPerBeat(P);
-      drawWave(cv, pk, { beats: SM().modeOf(track) === 'instrument' ? 0 : s.bars * perBar, perBar, color: cssVar('--c-amber'), marks: tr() ? pads.marks() : null });
+      drawWave(cv, pk, { beats: SM().modeOf(track) === 'instrument' ? 0 : s.bars * perBar, perBar, color: cssVar('--c-amber'), marks: tr() ? pads.marks() : null, head: tr() ? pads.head() : null });
     }
 
     function build() {
@@ -269,6 +269,11 @@ window.SS = window.SS || {};
       pads = SS.samplerPads.build({ track: () => track, S, changed, renderTrack: () => app.renderTrack && app.renderTrack(track), project: () => app.project(), redraw: () => wave(), lib: () => renderLib() });
       fx = SS.samplerFx.build({ track: () => track, changed, renderTrack: () => app.renderTrack && app.renderTrack(track) });
       $('#smpTr').append(pads.chop, pads.seq);
+      pads.bindWave($('#smpWave'));
+      // Échap pendant une prise Au doigt : arrête la prise, pas la fenêtre
+      dlg.addEventListener('cancel', (e) => {
+        if (pads.tapping()) e.stopImmediatePropagation(), e.preventDefault(), pads.stop();
+      });
       $('#smpPadsCol').append(pads.pads, fx.box);
       $('#smpResample').after(SS.helpTip('Resample de la MPC : la piste seule, telle qu’on l’entend dans la scène (motif, Warp, effets, filtre), devient un nouveau son de « Mes sons », calé sur les mesures de la scène.', 'Rééchantillonner'));
       $('#smpMicT').after(SS.helpTip('Enregistre le micro (ou l’entrée de la carte son) dans « Mes sons » ; ● pour commencer, ■ pour arrêter (une minute au plus). Le son reste dans ce navigateur.', 'Micro'));

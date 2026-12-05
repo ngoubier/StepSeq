@@ -12,7 +12,9 @@
  *   - Répétition (Note Repeat) : un pad tenu (souris ou clavier) se répète en 1/8, 1/16, 1/16 T ou 1/32 du tempo ;
  *   - mode Instrument : un pad = une note (pad 5 = note d'origine, les banques montent d'une octave et un tiers),
  *     réglages Note d'origine et Jeu (Tenue / Entier).
- * SS.samplerPads.build(host) -> { chop, seq, pads, render, key, keyUp, marks, stop, reset } ; host : { track(), S(),
+ *   - Au doigt : ● Taper, la boucle joue et chaque Espace pose un trait (recalé sur l'attaque proche ou la grille) ;
+ *     traits à glisser sur la forme d'onde (bindWave), double-clic ajoute, clic droit enlève.
+ * SS.samplerPads.build(host) -> { chop, seq, pads, render, key, keyUp, marks, head, bindWave, stop, reset } ; host : { track(), S(),
  * changed(), renderTrack(), project(), redraw() }.
  */
 window.SS = window.SS || {};
@@ -59,12 +61,171 @@ SS.samplerPads = (() => {
     SM().CHOPS.forEach((c) => chopSeg.append(el('button', null, { type: 'button', 'data-c': c.id, text: c.label })));
     const opt = el('span', 'smp-row smp-chopopt');
     const count = el('span', 'smp-val');
-    const chop = el('div', 'smp-row', {}, el('span', 'smp-lab', { text: 'Découper' }), chopSeg, SS.helpTip('Les découpes de la MPC : aux attaques (chaque coup devient une tranche ; le seuil garde seulement les coups les plus nets), en parts égales, ou sur la grille du tempo. Chaque tranche va sur un pad.', 'Découper'), opt, count);
+    const chop = el('div', 'smp-row smp-chop', {}, el('span', 'smp-lab', { text: 'Découper' }), chopSeg, SS.helpTip('Les découpes de la MPC : aux attaques (chaque coup devient une tranche ; le seuil garde seulement les coups les plus nets), en parts égales, sur la grille du tempo, ou au doigt. Au doigt : ● Taper, la boucle joue et tu tapes Espace (ou un pad du clavier) à chaque endroit où une tranche doit commencer ; Échap pour arrêter. Sur la forme d’onde, glisse un trait pour le déplacer (hors du son : il disparaît), double-clic pour en ajouter un, clic droit pour l’enlever. Chaque tranche va sur un pad.', 'Découper'), opt, count);
+
+    /* ---------- découpe Au doigt : taper pendant que la boucle joue, traits à glisser ---------- */
+    let tap = null; // { src, g, t0, dur, onsets, raf } : la boucle qui joue pendant qu'on tape
+    let hist = []; // traits d'avant chaque tape (↶ Dernière)
+    const snapOf = () => (host.S().chop || {}).snap || 0;
+    function setSlices(sl, keepHist) {
+      const d = (T().sampler = T().sampler || {});
+      if (!keepHist) hist.push((d.slices || slices()).slice());
+      if (hist.length > 64) hist.shift();
+      d.slices = sl;
+      d.chop = { how: 'doigt', ...(snapOf() ? { snap: snapOf() } : {}) };
+      host.changed();
+      render();
+    }
+    function tapStart() {
+      const S = host.S();
+      const c = ctx();
+      const buf = SM().bufferFor(c, S);
+      if (!buf) return;
+      tapStop();
+      release();
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const g = c.createGain();
+      g.gain.value = 0.8;
+      src.connect(g).connect(c.destination);
+      const t0 = c.currentTime + 0.05;
+      src.start(t0);
+      tap = { src, g, t0, dur: buf.duration, onsets: SM().detectOnsets(buf.getChannelData(0), buf.sampleRate, 0.15, 64) };
+      document.addEventListener('keydown', tapKey, true);
+      setSlices([0]);
+      const anim = () => {
+        if (!tap) return;
+        host.redraw();
+        tap.raf = requestAnimationFrame(anim);
+      };
+      anim();
+    }
+    function tapStop() {
+      if (!tap) return;
+      const t = tap;
+      tap = null;
+      document.removeEventListener('keydown', tapKey, true);
+      cancelAnimationFrame(t.raf);
+      try {
+        t.src.stop();
+      } catch (e) {
+        /* déjà arrêtée */
+      }
+      t.g.disconnect();
+      render();
+    }
+    /** Position (s) de ce qu'on entend dans la boucle, latence de sortie déduite. */
+    function tapPos() {
+      const c = ctx();
+      const t = c.currentTime - (c.outputLatency || 0) - tap.t0;
+      return ((t % tap.dur) + tap.dur) % tap.dur;
+    }
+    function tapHit() {
+      if (!tap) return tapStart();
+      const S = host.S();
+      const sl = SM().tapSlice(slices(), tapPos(), { dur: tap.dur, snap: snapOf(), onsets: tap.onsets, bars: S.bars, beats: (S.info || {}).beats || 4 });
+      if (sl.length !== slices().length) setSlices(sl);
+      tapBtn.classList.add('smp-flash');
+      setTimeout(() => tapBtn.classList.remove('smp-flash'), 90);
+    }
+    /** Pendant la prise, où que soit le focus : Espace ou un pad du clavier pose un trait (Échap : voir tapping()). */
+    function tapKey(e) {
+      if (e.ctrlKey || e.metaKey || e.altKey || !(e.key === ' ' || keyPad(e.key) >= 0)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) tapHit();
+    }
+    const tapBtn = el('button', 'btn smp-tap', { type: 'button' });
+    tapBtn.addEventListener('click', tapHit);
+    function tapControls(c) {
+      tapBtn.classList.toggle('on', !!tap);
+      tapBtn.textContent = tap ? '● Tape à chaque coup (Échap)' : '● Taper';
+      const snap = el('span', 'smp-seg', { 'aria-label': 'Aimanter' });
+      [[0, 'Libre'], [16, '1/16'], [8, '1/8']].forEach(([v, lab]) => {
+        const b = el('button', (c.snap || 0) === v ? 'on' : null, { type: 'button', text: lab });
+        b.addEventListener('click', () => {
+          const d = (T().sampler = T().sampler || {});
+          d.chop = { how: 'doigt', ...(v ? { snap: v } : {}) };
+          host.changed();
+          chopOptions();
+        });
+        snap.append(b);
+      });
+      const undo = el('button', 'btn', { type: 'button', text: '↶ Dernière', title: 'Enlever le dernier trait' });
+      undo.disabled = !hist.length;
+      undo.addEventListener('click', () => hist.length && setSlices(hist.pop(), true));
+      const clear = el('button', 'btn', { type: 'button', text: 'Tout effacer' });
+      clear.addEventListener('click', () => setSlices([0]));
+      return [tapBtn, el('span', 'smp-lab', { text: 'Aimanter' }), snap, SS.helpTip('Libre : la tranche commence là où tu as tapé, recalée sur l’attaque la plus proche (30 ms au plus). 1/16 ou 1/8 : recalée sur la grille du tempo.', 'Aimanter'), undo, clear];
+    }
+    /** Position de lecture (0–1) à dessiner pendant qu'on tape, sinon null. */
+    const head = () => (tap ? tapPos() / tap.dur : null);
+    /** Traits sur la forme d'onde : glisser (hors du son : enlevé), double-clic ajoute, clic droit enlève. */
+    function bindWave(cv) {
+      let drag = null; // { i, list }
+      const dur = () => {
+        const buf = SM().bufferFor(ctx(), host.S());
+        return buf ? buf.duration : 0;
+      };
+      const at = (e) => {
+        const r = cv.getBoundingClientRect();
+        return { f: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: e.clientY - r.top, h: r.height, w: r.width };
+      };
+      const near = (e) => {
+        const p = at(e), D = dur();
+        if (!D || inst() || SM().modeOf(T()) !== 'tranches') return -1;
+        let best = -1, bd = 7 / p.w; // 7 px
+        slices().forEach((t, i) => {
+          const d = Math.abs(t / D - p.f);
+          if (i && d <= bd) (best = i), (bd = d); // le premier trait (début du son) ne bouge pas
+        });
+        return best;
+      };
+      cv.addEventListener('pointermove', (e) => {
+        if (!drag) return void (cv.style.cursor = near(e) > 0 ? 'ew-resize' : '');
+        const p = at(e);
+        const d = (T().sampler = T().sampler || {});
+        const out = p.y < -30 || p.y > p.h + 30;
+        d.slices = out ? drag.list.filter((x, i) => i !== drag.i) : drag.list.map((x, i) => (i === drag.i ? Math.round(p.f * dur() * 10000) / 10000 : x));
+        host.redraw();
+      });
+      cv.addEventListener('pointerdown', (e) => {
+        const i = e.button === 0 ? near(e) : -1;
+        if (i < 1) return;
+        drag = { i, list: slices().slice() };
+        cv.setPointerCapture(e.pointerId);
+      });
+      const end = () => {
+        if (!drag) return;
+        const d = (T().sampler = T().sampler || {});
+        const moved = d.slices;
+        d.slices = drag.list;
+        drag = null;
+        const sl = SM().moveSlice(moved, -1, 0, dur());
+        if (sl.join() !== d.slices.join()) setSlices(sl);
+        else host.redraw();
+      };
+      cv.addEventListener('pointerup', end);
+      cv.addEventListener('pointercancel', end);
+      cv.addEventListener('dblclick', (e) => {
+        const D = dur();
+        if (!D || inst() || SM().modeOf(T()) !== 'tranches' || slices().length >= SM().TAP_MAX) return;
+        setSlices(SM().moveSlice([...slices(), Math.round(at(e).f * D * 10000) / 10000], -1, 0, D));
+      });
+      cv.addEventListener('contextmenu', (e) => {
+        const i = near(e);
+        if (i < 1) return;
+        e.preventDefault();
+        setSlices(SM().moveSlice(slices(), i, null, dur()));
+      });
+    }
     function setChop(c) {
       const S = host.S();
       const buf = SM().bufferFor(ctx(), S);
       const info = S.info || {};
-      const times = buf ? SM().chopTimes(c, { dur: buf.duration, bars: S.bars, beats: info.beats || 4, data: c.how === 'attaques' ? buf.getChannelData(0) : null, sr: buf.sampleRate }) : null;
+      // Au doigt : on part des tranches de la découpe d'avant (rien n'est perdu), 16 au plus
+      const times = !buf ? null : c.how === 'doigt' ? SM().moveSlice(slices().slice(0, SM().TAP_MAX), -1, 0, buf.duration) : SM().chopTimes(c, { dur: buf.duration, bars: S.bars, beats: info.beats || 4, data: c.how === 'attaques' ? buf.getChannelData(0) : null, sr: buf.sampleRate });
       const d = (T().sampler = T().sampler || {});
       d.chop = c;
       if (times) d.slices = times;
@@ -76,7 +237,9 @@ SS.samplerPads = (() => {
       const b = e.target.closest('button[data-c]');
       if (!b) return;
       const how = b.dataset.c;
-      setChop(how === 'attaques' ? { how, seuil: 0.5 } : how === 'egales' ? { how, n: 16 } : { how, div: 8 });
+      if (how === (host.S().chop || {}).how) return;
+      tapStop();
+      setChop(how === 'attaques' ? { how, seuil: 0.5 } : how === 'egales' ? { how, n: 16 } : how === 'doigt' ? { how } : { how, div: 8 });
     });
     function chopOptions() {
       const c = host.S().chop || { how: 'attaques', seuil: 0.5 };
@@ -86,6 +249,8 @@ SS.samplerPads = (() => {
         r.value = c.seuil ?? 0.5;
         r.addEventListener('change', () => setChop({ how: 'attaques', seuil: +r.value }));
         opt.replaceChildren(el('span', 'smp-lab', { text: 'Seuil' }), r);
+      } else if (c.how === 'doigt') {
+        opt.replaceChildren(...tapControls(c));
       } else {
         const list = c.how === 'egales' ? [4, 8, 16, 32].map((n) => [n, String(n)]) : [[4, '1/4'], [8, '1/8'], [16, '1/16']];
         const seg = el('span', 'smp-seg');
@@ -393,6 +558,9 @@ SS.samplerPads = (() => {
     function key(e) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return false;
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'range') return false;
+      // Au doigt : Espace (ou un pad du clavier pendant la prise) pose un trait, Échap arrête
+      // (Échap pendant la prise : la fenêtre ne se ferme pas, voir tapping() dans samplerui)
+      if (!inst() && !tap && (host.S().chop || {}).how === 'doigt' && e.key === ' ') return tapStart(), true;
       const j = keyPad(e.key);
       if (j < 0) return false;
       const i = bank * 16 + j;
@@ -420,10 +588,13 @@ SS.samplerPads = (() => {
     /** Autre piste ou autre mode : banque A, pad 1, rien de tenu. */
     function reset() {
       release();
+      tapStop();
+      hist = [];
       bank = 0;
       sel = 0;
     }
-    return { chop, seq, pads, render, key, keyUp, marks, stop: release, reset };
+    const stop = () => (release(), tapStop());
+    return { chop, seq, pads, render, key, keyUp, marks, head, bindWave, stop, reset, tapping: () => !!tap };
   }
   return { build, keyPad };
 })();

@@ -959,3 +959,19 @@ test('Sampler : Tranches, notes écrites, son absent gardé à la relecture', ()
   const ev = proj.scenes.find((sc) => sc.sec === 'verse').data[t.id].events;
   assert.deepEqual(ev.slice(0, 2).map((e) => [e.step, e.notes[0]]), [[0, 36], [4, 39]]);
 });
+
+test('Sampler : découpe au doigt gardée, relue, oubliée avec un autre son', () => {
+  const r = P.fresh('pop');
+  P.addPlayer(r, 'sampler');
+  P.setSmpMode(r, 'tranches');
+  P.setSmpCut(r, [0.9, 0, 0.45, 0.45, -1]);
+  assert.deepEqual(r.mus.sampler.cut, [0, 0.45, 0.9]);
+  assert.equal(P.smpSettings(r).chop.how, 'doigt');
+  assert.deepEqual(P.smpSettings(r).slices, [0, 0.45, 0.9]);
+  assert.equal(P.smpSlices(r), 3);
+  const c = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.deepEqual(c.mus.sampler.cut, [0, 0.45, 0.9]);
+  const other = P.sounds('sampler', r).findIndex((o) => o.tok !== r.mus.sampler.tok);
+  P.setPick(r, 'sampler', other);
+  assert.equal(r.mus.sampler.cut, undefined, 'la découpe va avec son son');
+});

@@ -1847,7 +1847,8 @@
     const orig = !!(r.mus.sampler && r.mus.sampler.orig);
     const sign = (n) => (n > 0 ? `+${n}` : `−${-n}`);
     const key = k.known && !k.ok ? `<div class="ph-smpkey"><span id="phSmpKey">${orig ? `Tonalité d’origine : <b>${esc(k.tonalite)}</b>` : `Transposée ${sign(k.played)} : <b>${esc(k.now)}</b>`}</span><button data-act="smporig" aria-pressed="${orig}">${orig ? 'Transposer' : 'Garder l’original'}</button></div>` : '';
-    return seg + key;
+    const cutB = mode === 'tranches' ? `<div class="ph-smpcut"><button data-act="smpcut">✂ Au doigt</button><span>${P.smpSlices(r)} tranches${r.mus.sampler && r.mus.sampler.cut ? ' au doigt' : ''}</span></div>` : '';
+    return seg + key + cutB;
   }
   function smpJouerHtml(m) {
     const tr = P.smpMode(S.recipe) === 'tranches';
@@ -2216,6 +2217,125 @@
     render();
   }
 
+  /* ---------- Sampler : découper au doigt (mode Tranches) ---------- */
+  const cut = { S: null, sl: null, hist: [], tap: null };
+  async function cutSheet() {
+    stopSndPreview();
+    stopPlay();
+    closeSheet();
+    const ctx = SS.audio.ensureCtx();
+    const st = P.smpSettings(S.recipe);
+    if (!st.src || !(await SS.sampler.loadRaw(ctx, st.src))) return toast('Son absent : choisis un son du Sampler');
+    cut.S = st;
+    cut.sl = (SS.sampler.slicesOf(ctx, st) || [0]).slice(0, SS.sampler.TAP_MAX);
+    cut.hist = [];
+    const el = document.createElement('div');
+    el.className = 'ph-veil ph-cutveil';
+    el.addEventListener('click', (e) => e.target === el && cutClose());
+    document.body.appendChild(el);
+    el.innerHTML = `<div class="ph-sheet ph-cutsheet" role="dialog" aria-label="Découper au doigt"><div class="ph-sndhd"><h3>Découper au doigt</h3><span class="ph-cutq"></span><button class="ph-sndx" data-act="cutclose" aria-label="Fermer">✕</button></div>
+      <canvas class="ph-cutwave"></canvas>
+      <button class="ph-cutbtn" id="phCutTap"></button>
+      <div class="ph-row"><button class="ph-more" data-act="cutundo">↶ Dernière</button><button class="ph-next" data-act="cutok">Garder</button></div></div>`;
+    el.querySelector('.ph-cutq').appendChild(SS.helpTip('Touche le gros bouton : la boucle joue. Touche-le ensuite à chaque coup où une tranche doit commencer (16 au plus) ; la tranche se cale sur l’attaque la plus proche. « Garder » : les pads de Jouer et du Pas suivent tes tranches.', 'Au doigt'));
+    el.querySelector('#phCutTap').addEventListener('pointerdown', (e) => (e.preventDefault(), cutHit()));
+    cutDraw();
+  }
+  function cutDraw() {
+    const el = document.querySelector('.ph-cutveil');
+    if (!el) return;
+    const b = el.querySelector('#phCutTap');
+    b.classList.toggle('on', !!cut.tap);
+    b.innerHTML = cut.tap ? `Tape !<small>${cut.sl.length} tranche${cut.sl.length > 1 ? 's' : ''}</small>` : `✂ Taper<small>${cut.sl.length} tranches</small>`;
+    el.querySelector('[data-act="cutundo"]').disabled = !cut.hist.length;
+    const cv = el.querySelector('.ph-cutwave');
+    const ctx = SS.audio.ensureCtx();
+    const buf = SS.sampler.bufferFor(ctx, cut.S);
+    const pk = SS.sampler.peaks(ctx, cut.S, 400);
+    const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== W || cv.height !== H) (cv.width = W), (cv.height = H);
+    const g = cv.getContext('2d');
+    const css = getComputedStyle(document.body);
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = css.getPropertyValue('--c-amber').trim() || '#f5a524';
+    if (pk) for (let x = 0; x < W; x++) {
+      const v = pk[Math.min(pk.length - 1, Math.floor((x / W) * pk.length))] || 0;
+      const h = Math.max(1, v * (H / 2 - 2));
+      g.fillRect(x, H / 2 - h, 1, h * 2);
+    }
+    g.fillStyle = css.getPropertyValue('--c-text').trim() || '#fff';
+    g.font = `${10 * dpr}px system-ui, sans-serif`;
+    if (buf) cut.sl.forEach((t, i) => {
+      const x = Math.round((t / buf.duration) * W);
+      g.fillRect(x, 0, Math.max(1, dpr), H);
+      g.fillText(String(i + 1), x + 3 * dpr, 11 * dpr);
+    });
+    if (cut.tap && buf) {
+      g.fillStyle = css.getPropertyValue('--c-red').trim() || '#e5484d';
+      g.fillRect(Math.round((cutPos() / buf.duration) * W), 0, Math.max(1, 2 * dpr), H);
+    }
+  }
+  /** Ce qu'on entend (s) dans la boucle qui tourne, latence de sortie déduite. */
+  function cutPos() {
+    const ctx = SS.audio.ensureCtx();
+    const t = ctx.currentTime - (ctx.outputLatency || 0) - cut.tap.t0;
+    return ((t % cut.tap.dur) + cut.tap.dur) % cut.tap.dur;
+  }
+  function cutHit() {
+    const ctx = SS.audio.ensureCtx();
+    const buf = SS.sampler.bufferFor(ctx, cut.S);
+    if (!buf) return;
+    if (!cut.tap) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0.8;
+      src.connect(g).connect(ctx.destination);
+      const t0 = ctx.currentTime + 0.05;
+      src.start(t0);
+      cut.tap = { src, g, t0, dur: buf.duration, onsets: SS.sampler.detectOnsets(buf.getChannelData(0), buf.sampleRate, 0.15, 64) };
+      cut.hist.push(cut.sl);
+      cut.sl = [0];
+      const anim = () => {
+        if (!cut.tap) return;
+        cutDraw();
+        cut.tap.raf = requestAnimationFrame(anim);
+      };
+      return anim();
+    }
+    const sl = SS.sampler.tapSlice(cut.sl, cutPos(), { dur: cut.tap.dur, onsets: cut.tap.onsets });
+    if (sl.length !== cut.sl.length) (cut.hist.push(cut.sl), (cut.sl = sl));
+    if (navigator.vibrate) navigator.vibrate(8);
+  }
+  function cutStop() {
+    const t = cut.tap;
+    if (!t) return;
+    cut.tap = null;
+    cancelAnimationFrame(t.raf);
+    try {
+      t.src.stop();
+    } catch (e) {
+      /* déjà arrêtée */
+    }
+    t.g.disconnect();
+  }
+  function cutClose() {
+    cutStop();
+    closeSheet();
+  }
+  function cutKeep() {
+    const sl = cut.sl;
+    cutClose();
+    P.setSmpCut(S.recipe, sl);
+    S.padProj = null;
+    live.prep = null;
+    S.catch = [];
+    toast(`${sl.length} tranches au doigt`);
+    renderPart();
+  }
+
   /* ---------- Mixeur : une tranche par musicien ---------- */
   const panLabel = (v) => (!v ? 'C' : v < 0 ? `G ${-v}` : `D ${v}`);
   const dbLabel = (db) => (db <= P.DB_MIN ? '−∞' : db > 0 ? `+${db}` : db < 0 ? `−${-db}` : '0');
@@ -2569,6 +2689,7 @@
     if (act === 'smpmode') return { label: 'Boucle | Tranches' };
     if (act === 'smporig') return { label: 'Tonalité de la boucle' };
     if (act === 'micok') return { label: 'Son du Sampler' };
+    if (act === 'cutok') return { label: 'Tranches au doigt' };
     if (act === 'reset') return { label: 'Revenir au motif' };
     if (act === 'len') return { label: 'Longueur de la piste' };
     if (act === 'motif' && S.cell) {
@@ -3386,6 +3507,13 @@
       return renderPart();
     }
     if (act === 'mic') return micSheet();
+    if (act === 'smpcut') return void cutSheet();
+    if (act === 'cutundo') {
+      if (cut.hist.length) cut.sl = cut.hist.pop();
+      return cutDraw();
+    }
+    if (act === 'cutok') return cutKeep();
+    if (act === 'cutclose') return cutClose();
     if (act === 'micbars') {
       mic.bars = +b.dataset.n;
       return micRender();

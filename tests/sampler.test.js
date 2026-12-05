@@ -252,3 +252,21 @@ test('Mes sons : boucle rééchantillonnée et coups gardent mesures et nature',
   assert.equal(lib[0].meta, '120 · 2 mes.');
   assert.equal(lib[1].meta, 'coup');
 });
+
+test('découpe Au doigt : trait recalé sur l’attaque ou la grille, sans doublon, 16 au plus, glissé, enlevé', () => {
+  const o = { dur: 4, onsets: [0, 1, 2.02, 3], bars: 2, beats: 4 };
+  assert.equal(M.snapTap(1.02, o), 1, 'attaque à 20 ms');
+  assert.equal(M.snapTap(1.5, o), 1.5, 'pas d’attaque proche : là où on a tapé');
+  assert.equal(M.snapTap(0.3, { ...o, snap: 8 }), 0.25, 'croche : 16 cases sur 2 mesures');
+  assert.equal(M.snapTap(3.995, o), 0, 'au bout du son : le début');
+  let sl = M.tapSlice(null, 1.01, o);
+  assert.deepEqual(sl, [0, 1]);
+  assert.deepEqual(M.tapSlice(sl, 1.005, o), [0, 1], 'même trait');
+  for (let k = 0; k < 30; k++) sl = M.tapSlice(sl, 0.1 + k * 0.12, { dur: 4 });
+  assert.equal(sl.length, M.TAP_MAX);
+  assert.deepEqual(M.moveSlice([0, 1, 2], 1, 2.5, 4), [0, 2, 2.5]);
+  assert.deepEqual(M.moveSlice([0, 1, 2], 2, null, 4), [0, 1]);
+  const c = M.clean({ mode: 'tranches', chop: { how: 'doigt', snap: 16 }, slices: [0, 0.5] });
+  assert.deepEqual(c.chop, { how: 'doigt', snap: 16 });
+  assert.deepEqual(M.chopTimes({ how: 'doigt' }, { dur: 2 }), [0]);
+});
