@@ -1,9 +1,11 @@
 /*
  * Écoute d'un enregistrement pour une reprise (porte « Reprendre » de l'Assistant) : tempo, temps, tonalité, accords
  * mesure par mesure et parties qui reviennent. Tout est calculé dans le navigateur, sans réseau ni IA, sur le signal
- * mono déjà décodé (js/coveraudio.js le décode à 22 050 Hz).
+ * mono décodé à 22 050 Hz (decode). Utilisé par js/coveraudio.js (ordinateur) et js/phone.js (téléphone, js/phonereprise.js).
  *
+ *   await SS.audioChords.decode(octets) -> { x, sr, duration }
  *   await SS.audioChords.analyze(x, sr, { onStep, stop }) -> { bpm, beats, bars, key, parts, order, labels, duration }
+ *     onStep(étape, fraction, infos) : infos = { bpm } à la fin du tempo, { key, bars } quand les accords sont trouvés
  *   SS.audioChords.coverOf(résultat, titre) -> { title, tempo, key, parts: [{ name, chords }], order } (formulaire de reprise)
  *
  * Méthode, étape par étape (fonctions pures, testées sous Node : tests/audiochords.test.js) :
@@ -649,6 +651,7 @@ SS.audioChords = (() => {
     await tick('tempo')(0);
     const on = await onsetEnvelope(x, sr, tick('tempo'));
     const bpm = tempoOf(on.env, on.fps);
+    onStep('tempo', 0.25, { bpm });
     const bf = beatTrack(on.env, on.fps, bpm);
     const delay = on.n / 2 / sr;
     const beats = bf.map((f) => f / on.fps + delay);
@@ -678,12 +681,26 @@ SS.audioChords = (() => {
     bc.treble.forEach((c) => c.forEach((v, k) => (total[k] += v)));
     const key = keyOf(total, bars);
     spellBars(bars, key);
+    onStep('accords', 0.95, { key, bars: bars.length });
     await tick('parties')(0);
     const sec = sections(bars);
     onStep('fin', 1);
     // tempo final : celui des temps trouvés (plus juste que l'autocorrélation)
     const span = beats.length > 8 ? (beats[beats.length - 1] - beats[0]) / (beats.length - 1) : 60 / bpm;
     return { bpm: 60 / span, beats, phase, bars, key, parts: sec.parts, order: sec.order, labels: sec.labels, tuning: ch.tuning, duration: x.length / sr };
+  }
+
+  /** Décode des octets audio en mono 22 050 Hz (le navigateur rééchantillonne) : { x, sr, duration }. */
+  async function decode(bytes, sr = 22050) {
+    const ctx = new OfflineAudioContext(1, 1, sr);
+    const buf = await ctx.decodeAudioData(bytes.slice(0));
+    const n = buf.length;
+    const x = new Float32Array(n);
+    for (let c = 0; c < buf.numberOfChannels; c++) {
+      const d = buf.getChannelData(c);
+      for (let i = 0; i < n; i++) x[i] += d[i] / buf.numberOfChannels;
+    }
+    return { x, sr: buf.sampleRate, duration: n / buf.sampleRate };
   }
 
   /** Le résultat d'analyse en formulaire de reprise (js/band.js, S.cover). */
@@ -698,5 +715,5 @@ SS.audioChords = (() => {
     };
   }
 
-  return { STEPS, spellBars, fft, onsetEnvelope, tempoOf, beatTrack, chromagram, beatChroma, barPhase, chordsOfBars, keyOf, sections, analyze, coverOf, symOf, CHORDS };
+  return { decode, STEPS, spellBars, fft, onsetEnvelope, tempoOf, beatTrack, chromagram, beatChroma, barPhase, chordsOfBars, keyOf, sections, analyze, coverOf, symOf, CHORDS };
 })();

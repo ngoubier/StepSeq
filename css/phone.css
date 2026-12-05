@@ -603,3 +603,26 @@ button { cursor: pointer; }
 .ph-padsnd { display: block; margin-top: 3px; font-size: var(--fs-xs); font-weight: 500; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 #phClear.held { border-color: var(--c-red); border-style: solid; color: var(--c-red); }
 .ph-veil.ph-padveil { align-items: stretch; }
+/* Reprendre un MP3 (js/phonereprise.js) */
+.ph-style.ph-mp3 { background: none; border: 2px dashed var(--c-amber); }
+.ph-style.ph-mp3 .e { color: var(--c-amber); }
+.ph-rpname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-rpprog { height: 8px; border-radius: 4px; background: var(--c-panel-2); overflow: hidden; }
+.ph-rpprog i { display: block; height: 100%; width: 0; background: var(--c-amber); border-radius: 4px; transition: width 0.2s; }
+.ph-rpfound { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-md); }
+.ph-rpfound div { display: flex; gap: 10px; }
+.ph-rpfound b { width: 80px; color: var(--c-muted); font-weight: 400; }
+.ph-rpfound .wait { color: var(--c-faint); }
+.ph-rpsheet .ph-mo .e { font-size: 24px; }
+.ph-rpwave { position: relative; height: 54px; border-radius: 10px; background: var(--c-panel-2); overflow: hidden; }
+.ph-rpwave.none { display: none; }
+.ph-rpwave canvas { width: 100%; height: 100%; display: block; }
+.ph-rpwave i { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-text); display: none; }
+.ph-slot.doubt { border: 2px dashed var(--c-amber); background: none; }
+.ph-slot.doubt.sel { background: var(--c-amber-bg); }
+.ph-doubt { text-decoration: underline dashed var(--c-amber); text-underline-offset: 3px; }
+.ph-rpalts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ph-rpalt { border: 2px solid transparent; border-radius: 12px; background: var(--c-panel-2); color: var(--c-text); padding: 12px 4px; }
+.ph-rpalt b { display: block; font-size: var(--fs-xl); }
+.ph-rpalt small { color: var(--c-muted); font-size: var(--fs-xs); }
+.ph-rpalt.on { border-color: var(--c-amber); background: var(--c-amber-bg); }

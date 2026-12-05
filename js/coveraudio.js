@@ -39,18 +39,8 @@ SS.coverAudio = (() => {
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const isAudio = (f) => !!f && (/^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|webm)$/i.test(f.name || ''));
 
-  /** Décode des octets audio en mono 22 050 Hz (le navigateur rééchantillonne). */
-  async function decode(bytes) {
-    const ctx = new OfflineAudioContext(1, 1, SR);
-    const buf = await ctx.decodeAudioData(bytes.slice(0));
-    const n = buf.length;
-    const x = new Float32Array(n);
-    for (let c = 0; c < buf.numberOfChannels; c++) {
-      const d = buf.getChannelData(c);
-      for (let i = 0; i < n; i++) x[i] += d[i] / buf.numberOfChannels;
-    }
-    return { x, sr: buf.sampleRate, duration: n / buf.sampleRate };
-  }
+  /** Décode des octets audio en mono 22 050 Hz (SS.audioChords.decode). */
+  const decode = (bytes) => SS.audioChords.decode(bytes, SR);
   /** Forme d'onde : le maximum de chaque tranche. */
   function peaksOf(x, n = 600) {
     const out = new Float32Array(n);

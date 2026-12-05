@@ -819,6 +819,10 @@
     },
     "mixer": {
      "type": "object"
+    },
+    "cover": {
+     "type": "object",
+     "description": "Reprise d'un MP3 (js/phonereprise.js) : { name, src: { key, name } (le MP3 dans Mes sons), spans: { [scène]: [t0, t1] } (secondes), doubt: { [scène]: { [case]: [accords en chiffres romains] } } }."
     }
    }
   }

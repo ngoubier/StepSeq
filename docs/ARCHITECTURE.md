@@ -195,7 +195,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | Fichier | Objet | Rôle |
 |---------|-------|------|
 | `js/harmony.js` | `SS.harmony` | tonalité, gammes, accords diatoniques, **grilles d'accords** |
-| `js/audiochords.js` | `SS.audioChords` | pur : écouter un enregistrement (tempo, temps, tonalité, accords par mesure, parties) pour une reprise |
+| `js/audiochords.js` | `SS.audioChords` | pur : écouter un enregistrement (tempo, temps, tonalité, accords par mesure, parties) pour une reprise (ordinateur et téléphone) |
 | `js/chords.js` | `SS.gridPut`, `SS.followBlocks`… | piste Accords de la scène et pistes qui la suivent (`track.follow`) |
 | `js/keychange.js` | `SS.keyChange` | changements de tonalité et de mode entre scènes |
 | `js/emotions.js` | `SS.EMOTIONS`, `SS.emotionColor`… | **table unique des émotions** et de leurs couleurs (skill musicemotion) |
@@ -310,6 +310,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 |---------|-------|------|
 | `js/phone.js` | — | les écrans du téléphone |
 | `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet |
+| `js/phonereprise.js` | `SS.phoneReprise` | pur : reprendre un MP3 sur téléphone (analyse de `js/audiochords.js` → recette, accords douteux, passage de chaque scène) |
 | `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
 | `js/phonesounds.js` | `SS.phoneSounds` | sons proposés aux musiciens, par familles (aussi le choix du son du Looper sur l'ordinateur) |
 | `js/phoneplayer.js` | `SS.phonePlayer` | lecteur léger (écoute pré-calculée) |

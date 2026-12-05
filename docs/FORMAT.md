@@ -92,6 +92,8 @@ La page téléphone écrit une recette courte (`js/phonesong.js` : `v`, `style`,
 `mus`, `scenes`, `parts`, `edits`…) et la chanson complète qu'elle donne. Elle relit la recette **avant**
 `SS.normalizeProject`, qui ne la garde pas : une chanson du téléphone ouverte puis enregistrée sur l'ordinateur
 redevient une chanson de l'ordinateur (le téléphone la reprend alors depuis ses pistes).
+Une reprise d'un MP3 y ajoute `cover` (`js/phonereprise.js`) : le MP3 dans Mes sons, le passage repris par chaque
+scène et les accords encore douteux.
 
 ## Ajouter un champ
 
