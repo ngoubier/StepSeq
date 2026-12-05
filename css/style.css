@@ -5762,6 +5762,17 @@ body.wizard-mode #bandDialog.band-dialog.tut-on { flex-direction: row; }
 .tut-layer.on > i { background: var(--c-green); color: var(--c-bg-deep); }
 .tut-layer > span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .tut-layer small { color: var(--bw-muted); font-size: var(--fs-xs); }
+.tut-sheet { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.tut-sheet th, .tut-sheet td { padding: 5px 4px; border-bottom: 1px solid var(--bw-line); text-align: left; vertical-align: top; }
+.tut-sheet th { width: 78px; font-weight: 500; color: var(--bw-muted); }
+.tut-sheet td .tut-fix { display: block; margin-top: 4px; }
+.tut-sheet .tut-st { width: 18px; font-weight: 700; color: var(--c-amber); }
+.tut-sheet tr.ok .tut-st { color: var(--c-green); }
+.tut-intent { width: 100%; }
+.tut-exos summary { cursor: pointer; font-size: var(--fs-sm); color: var(--bw-muted); }
+.tut-exos label { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; font-size: var(--fs-sm); }
+.tut-exos label span { display: flex; flex-direction: column; }
+.tut-exos small { color: var(--bw-muted); }
 .tut-roles { display: grid; gap: 5px; }
 .tut-roles label { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 8px; font-size: var(--fs-sm); }
 .tut-ask { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
