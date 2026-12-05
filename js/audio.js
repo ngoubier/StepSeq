@@ -24,6 +24,7 @@ SS.audio = (() => {
   const sfCache = new Map();
   let onError = (msg) => console.error(msg);
   let masterReady = null; // chargement du module de mastering (attendu avant la première lecture)
+  /** @type {(on: boolean) => void} */
   let onLoading = () => {}; // signale l'attente des sons avant la lecture (bouton Lecture)
 
   /*
@@ -83,6 +84,7 @@ SS.audio = (() => {
       // « Lecture sûre » : 0,1 s de tampon demandé en chiffres. Le mot « playback » ne donne que 1024 images
       // (21 ms) sur Android et Linux, trop peu pour absorber les pointes de calcul (rapport du 2026-11-22).
       // Si le navigateur refuse une demande, on retire d'abord la fréquence, puis la latence.
+      /** @type {any[]} */
       const tries = [
         { latencyHint: ctxLatency === 'playback' ? SAFE_LATENCY : ctxLatency, ...sr },
         { latencyHint: ctxLatency, ...sr },
@@ -3596,7 +3598,7 @@ SS.audio = (() => {
     // effets des pistes à zéro (ou réglages rétablis) ; la tranche Master est contournée par route()
     if (project) project.tracks.forEach((t) => buses.has(t.id) && applyFx(t));
     let n = 1 + (masterEffects ? 1 : 0) + (masterProc ? 1 : 0) + (returns ? 4 : 0);
-    buses.forEach((b) => (n += 1 + !!b.chorus + !!b.delay + !!b.reverb + (b.sends ? Object.keys(b.sends).length : 0)));
+    buses.forEach((b) => (n += 1 + (b.chorus ? 1 : 0) + (b.delay ? 1 : 0) + (b.reverb ? 1 : 0) + (b.sends ? Object.keys(b.sends).length : 0)));
     return n;
   }
 

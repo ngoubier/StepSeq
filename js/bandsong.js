@@ -1209,6 +1209,7 @@ SS.bandSong = (() => {
         const pcs = pedalPc != null ? [pedalPc] : c.bassPc != null && c.bassPc !== c.rootPc ? [c.bassPc] : [c.rootPc, t[1], t[2]].filter((x) => x != null);
         if (prev == null) return void line.push((prev = low(pcs[0])));
         const lastOne = i === spans.length - 1;
+        /** @type {{ m: number, cost: number } | null} */
         let best = null;
         pcs.forEach((pc, k) => {
           const m = nearest(pc, prev);
@@ -2328,6 +2329,7 @@ SS.bandSong = (() => {
    */
   function ambientApply(t, c) {
     if (!t || !c) return false;
+    /** @type {any} */
     const a = (t.ambient = t.ambient || {});
     const own = !Array.isArray(a.presence) && !!c.presence;
     if (own) a.presence = c.presence.slice();

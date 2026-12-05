@@ -9,7 +9,8 @@ l'application ; ce fichier dit comment y travailler sans casser sa cohérence.
 2. Dans un gros fichier, aller à la bonne section : `node tools/sommaire.js js/band.js [mot]`.
 3. Pendant le travail : `node --test tests/<sujet>.test.js` ; le test e2e de la zone se trouve dans
    [tests/AGENTS.md](tests/AGENTS.md).
-4. Avant la PR : `node tools/versions.js` si `js/` ou `css/` a changé, puis `node --test` (tout doit passer).
+4. Avant la PR : `node tools/versions.js` si `js/` ou `css/` a changé, puis `node --test` et `npx -p typescript@6.0.2 tsc -p tsconfig.json`
+   (tout doit passer).
 
 Guides par dossier : [tests/AGENTS.md](tests/AGENTS.md) (écrire et choisir les tests),
 [tools/AGENTS.md](tools/AGENTS.md) (scripts, tables générées et ce qu'il faut pour les relancer).
@@ -60,6 +61,9 @@ son rôle, ce qu'il expose et qui l'utilise.
   partie « Notes » de `js/sounds.js` : `SS.NOTE_NAMES`, `SS.NOTE_NAMES_FR`, `SS.CHORD_ROOTS`, `SS.TONIC_NAMES`,
   `SS.LETTER_PC`…), émotions (`SS.EMOTIONS` avec leur couleur, `SS.emotionColor`, `SS.FILM_EMOTIONS`, dans
   `js/emotions.js`), grilles d'accords (`js/harmony.js`). Ne jamais recopier une de ces listes dans un autre fichier.
+- **Types** : `tsconfig.json` vérifie sans compilation (`checkJs`) les fichiers de sa liste `files` ; les types du format
+  (`StepSeqProject`, `StepSeqTrack`, `StepSeqScene`, `StepSeqNote`) sont dans `types/stepseq.d.ts`, à poser en JSDoc
+  (`@param {StepSeqProject} p`). Un fichier qui passe sans erreur entre dans la liste ; une fois dedans, il y reste.
 - **Format d'une chanson** : [docs/FORMAT.md](docs/FORMAT.md) et [docs/stepseq.schema.json](docs/stepseq.schema.json).
   Un nouveau champ se nettoie dans `SS.normalizeProject` et se déclare dans le schéma (`tests/format.test.js`).
 - **La scène en cours vit dans les pistes** (`track.steps` / `track.events`), pas dans `project.scenes` :
@@ -111,6 +115,7 @@ qui la pilote (ou en ajouter un) dans la même PR, avec sa description dans `OUT
 |----------|-------|
 | `node --test` | Avant chaque PR (tous doivent passer) ; relancé par GitHub sur chaque PR |
 | `node --test tests/<sujet>.test.js` | Pendant le travail : seulement le fichier du sujet |
+| `npx -p typescript@6.0.2 tsc -p tsconfig.json` | Avant chaque PR ; relancé par GitHub. Vérifie les types (JSDoc, `types/*.d.ts`) des fichiers listés dans `tsconfig.json` |
 | `node tools/versions.js` | Après tout changement d'un `js/*.js` ou `css/*.css` : met à jour les `?v=` des pages |
 | `node tests/e2e/<sujet>.js` | Seulement les fenêtres touchées (Playwright, Chromium préinstallé) ; quel test pour quelle zone : [tests/AGENTS.md](tests/AGENTS.md) |
 | `node tests/e2e/perf-profile.js`, `node tests/e2e/node-leak.js` | Après un changement du moteur audio |

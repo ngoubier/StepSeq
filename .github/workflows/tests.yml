@@ -1,4 +1,5 @@
-# Tests unitaires (node --test, une dizaine de secondes) à chaque PR et à chaque fusion dans master.
+# Tests unitaires (node --test, une dizaine de secondes) et vérification des types (tsc) à chaque PR et à chaque
+# fusion dans master.
 # Les tests e2e (Playwright) et les rendus audio restent lancés à la main, seulement pour le sujet touché.
 name: Tests
 on:
@@ -15,3 +16,5 @@ jobs:
         with:
           node-version: 22
       - run: node --test
+      # vérification des types (JSDoc + types/*.d.ts) des fichiers listés dans tsconfig.json, sans compilation
+      - run: npx --yes -p typescript@6.0.2 tsc -p tsconfig.json
