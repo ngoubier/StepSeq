@@ -75,3 +75,18 @@ test('sommaire d’un fichier : repères de section, sous-sections et bannières
   const band = sections(fs.readFileSync(path.join(ROOT, 'js/band.js'), 'utf8'));
   assert.ok(band.length > 50 && band.some((s) => s.title.startsWith('Étape Mix')), 'js/band.js a ses sections');
 });
+
+test('chaque fiche de docs/decisions/ est dans son index', () => {
+  const dir = path.join(ROOT, 'docs/decisions');
+  const index = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
+  const files = fs.readdirSync(dir).filter((f) => /^\d{4}-.+\.md$/.test(f));
+  assert.ok(files.length >= 10);
+  const missing = files.filter((f) => !index.includes(`(${f})`));
+  assert.deepEqual(missing, [], 'ajouter ces fiches à docs/decisions/README.md :\n' + missing.join('\n'));
+  const gone = [...index.matchAll(/\((\d{4}-[^)]+\.md)\)/g)].map((m) => m[1]).filter((f) => !files.includes(f));
+  assert.deepEqual(gone, []);
+  files.forEach((f) => {
+    const t = fs.readFileSync(path.join(dir, f), 'utf8');
+    ['**Statut**', '**Date**', '## Contexte', '## Décision', '## Conséquences', '## Sources'].forEach((h) => assert.ok(t.includes(h), `${f} : « ${h} » manque`));
+  });
+});

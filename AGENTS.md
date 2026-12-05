@@ -13,6 +13,7 @@ l'application ; ce fichier dit comment y travailler sans casser sa cohérence.
 
 Guides par dossier : [tests/AGENTS.md](tests/AGENTS.md) (écrire et choisir les tests),
 [tools/AGENTS.md](tools/AGENTS.md) (scripts, tables générées et ce qu'il faut pour les relancer).
+Les grandes décisions du projet (et ce qu'il ne faut pas refaire) : [docs/decisions/](docs/decisions/README.md).
 
 ## Le projet
 
@@ -52,7 +53,7 @@ son rôle, ce qu'il expose et qui l'utilise.
   et à la liste `require` des tests qui en dépendent.
 - Écrire la logique en **fonctions pures, sans DOM**, testables sous Node (`globalThis.window = globalThis` puis
   `require` des fichiers), et garder l'interface à part (ex. `js/wizmix.js` / étape Mix de `js/band.js`).
-- `js/band.js` fait plus de 13 000 lignes : y ajouter le moins possible, préférer un nouveau fichier pour un nouveau sujet.
+- `js/band.js` fait plus de 10 000 lignes (les étapes des musiciens sont déjà dans `js/banddrums.js`, `js/bandbass.js`…) : y ajouter le moins possible, préférer un nouveau fichier pour un nouveau sujet.
   Pour en sortir une partie : modèle `js/bandfilm.js` (`SS.bandFilm(ctx)` reçoit au premier usage les outils de
   band.js et rend les fonctions appelées ; vérifier avec `eslint` règle `no-undef` qu'aucune variable ne manque).
 - Réutiliser ce qui existe avant d'écrire une nouvelle table ou fonction : noms de notes (table unique en tête de la
