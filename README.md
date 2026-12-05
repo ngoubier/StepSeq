@@ -1457,6 +1457,19 @@ la vélocité (40…130 %) multiplie celle des notes et des coups de batterie. S
 tranche suit aussi ses courbes : **Filtre DJ** (passe-bas … passe-haut), envois **Écho** et **Reverb**, **Volume** (×0…×1,5),
 ajoutés à l'automation de la scène (`scheduleAuto` dans `js/audio.js`).
 
+### Jouer au clavier (ordinateur ou clavier MIDI)
+
+Le bouton ⌨ de la barre du haut (touche <kbd>²</kbd>) ouvre le bandeau **Jouer** sous la Grille : la piste armée (●)
+se joue au clavier de l'ordinateur (2 octaves et demie, ←→ octave, ↑↓ vélocité, Maj accent) et s'enregistre avec
+<kbd>Entrée</kbd> (Remplacer ou Fusionner, quantification, décompte, métronome ; un enregistrement = un Ctrl+Z).
+Un **clavier MIDI** branché en USB (Chrome ou Edge ; pas Safari) joue en même temps : bouton « Clavier MIDI » de la
+colonne Sources (Chrome demande l'accord au premier clic, ensuite le clavier se branche seul), nom du clavier et voyant
+vert (un point vert aussi sur ⌨), vraie vélocité (enregistrée), pédale de sustain (la note tient et s'enregistre plus
+longue), molette de pitch (±1 ton) et de modulation (vibrato) entendues mais pas enregistrées, pastilles Pédale / Bend
+/ Modulation, dernière note jouée (« Mi4 · 87 ») et flèche au bord pour une note hors du clavier affiché. Sur une
+piste de batterie, toute touche frappe la piste. Débranché : bouton en pointillé « Aucun clavier MIDI », notes tenues
+arrêtées. Code : `js/live.js` (porte `noteOn(src, midi, vel)`), `js/midiin.js` (commun avec le téléphone).
+
 ### Console Live : jouer les réglages pendant la lecture
 
 Le bouton **Live** de la barre du haut (écran des pistes) ouvre un bandeau en bas de l'écran : une tranche par piste,

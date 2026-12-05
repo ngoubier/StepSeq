@@ -1,8 +1,8 @@
 /*
- * Jeu en direct et enregistrement : clavier de l'ordinateur (et, à l'étape suivante, clavier MIDI).
+ * Jeu en direct et enregistrement : clavier de l'ordinateur et clavier MIDI branché (Web MIDI, js/midiin.js).
  *
  * Toute source de notes passe par la même porte :
- *   SS.live.noteOn(src, midi, vel)   // src : identifiant de la touche (« key:KeyQ », plus tard « midi:… »), vel 0..1
+ *   SS.live.noteOn(src, midi, vel)   // src : identifiant de la touche (« key:KeyQ », « midi:0:60 »), vel 0..1
  *   SS.live.noteOff(src)
  * La note est jouée sur la piste armée (bouton ● de la piste, visible en mode Jouer), tenue jusqu'au relâchement
  * (SS.audio.liveNoteOn / liveNoteOff). Pendant l'enregistrement, elle est inscrite dans la piste à la position jouée
@@ -169,6 +169,7 @@ SS.live = (() => {
   }
 
   function noteOff(src) {
+    mk.sustained.delete(src);
     const h = held.get(src);
     if (!h) return;
     held.delete(src);
@@ -191,6 +192,7 @@ SS.live = (() => {
   }
 
   function releaseAll() {
+    mk.sustained.clear();
     [...held.keys()].forEach(noteOff);
   }
 
@@ -346,6 +348,138 @@ SS.live = (() => {
     noteOff('key:' + e.code);
   }
 
+  /* ---------------- Clavier MIDI ---------------- */
+
+  /*
+   * Un clavier MIDI branché (js/midiin.js) joue la piste armée en mode Jouer, en même temps que le clavier de
+   * l'ordinateur : vraie vélocité, pédale de sustain (CC 64 : la note tient, et s'enregistre plus longue), pitch = bend
+   * (±1 ton) et modulation (CC 1) = vibrato, entendus mais pas enregistrés. Batterie : toute touche frappe la piste.
+   * Hors du mode Jouer, dans l'Assistant ou une fenêtre ouverte, le clavier se tait.
+   * L'accord de Chrome est demandé au premier clic ; ensuite le branchement se fait seul à l'ouverture (localStorage).
+   */
+  const MIDI_KEY = 'stepseq.midi';
+  const BEND_SEMIS = 2;
+  const mk = { pedal: false, sustained: new Set(), bend: 0, mod: 0, flash: null };
+  const midiHeld = () => [...held.entries()].filter(([src]) => src.startsWith('midi:')).map(([, x]) => x);
+  const midiNames = () => (SS.midiIn ? SS.midiIn.inputs() : []);
+
+  function onMidi(m) {
+    const quiet = !st.on || wizard() || !!document.querySelector('dialog[open]') || document.body.classList.contains('mixer-open');
+    if (m.type === 'on' || m.type === 'off') {
+      const src = `midi:${m.ch}:${m.note}`;
+      if (m.type === 'off') {
+        if (mk.pedal && held.has(src)) mk.sustained.add(src);
+        else noteOff(src);
+        return;
+      }
+      if (quiet) return;
+      if (held.has(src)) noteOff(src); // même touche rejouée pendant la pédale
+      noteOn(src, m.note, m.vel / 127);
+      const x = held.get(src);
+      if (x && x.handle) {
+        if (mk.bend) SS.audio.liveBend(x.handle, mk.bend * BEND_SEMIS);
+        if (mk.mod) SS.audio.liveVibrato(x.handle, mk.mod);
+      }
+      const last = $('#kbLast');
+      if (last) last.textContent = `${SS.noteNameFr(m.note)} · ${m.vel}`;
+      const led = $('#kbMidiBtn .kb-led');
+      if (led) {
+        led.classList.add('flash');
+        clearTimeout(mk.flash);
+        mk.flash = setTimeout(() => led.classList.remove('flash'), 120);
+      }
+      return;
+    }
+    if (m.type === 'cc' && m.cc === 64) {
+      mk.pedal = m.val >= 64;
+      if (!mk.pedal) [...mk.sustained].forEach(noteOff);
+    } else if (m.type === 'cc' && m.cc === 1) {
+      mk.mod = m.val / 127;
+      midiHeld().forEach((x) => SS.audio.liveVibrato(x.handle, mk.mod));
+    } else if (m.type === 'bend') {
+      mk.bend = m.bend;
+      midiHeld().forEach((x) => SS.audio.liveBend(x.handle, mk.bend * BEND_SEMIS));
+    } else return;
+    syncMidi();
+  }
+
+  /** Clavier débranché : ses notes tenues s'arrêtent. */
+  function midiChanged() {
+    if (!midiNames().length) {
+      mk.sustained.clear();
+      mk.pedal = false;
+      mk.bend = 0;
+      mk.mod = 0;
+      [...held.keys()].filter((s) => s.startsWith('midi:')).forEach(noteOff);
+    }
+    syncMidi();
+  }
+
+  function midiStart() {
+    return SS.midiIn.start(onMidi).then((ok) => {
+      if (ok) {
+        try {
+          localStorage.setItem(MIDI_KEY, '1');
+        } catch (e) {
+          /* ignore */
+        }
+      }
+      syncMidi();
+      return ok;
+    });
+  }
+
+  let midiHooked = false;
+  function midiAutoStart() {
+    if (!SS.midiIn || !SS.midiIn.supported()) return;
+    if (!midiHooked) {
+      SS.midiIn.onChange(midiChanged);
+      midiHooked = true;
+    }
+    let wanted = false;
+    try {
+      wanted = localStorage.getItem(MIDI_KEY) === '1';
+    } catch (e) {
+      /* ignore */
+    }
+    if (wanted) SS.midiIn.wasGranted().then((g) => g && midiStart());
+  }
+
+  /** Ligne « Clavier MIDI » de la colonne Sources : absente sans Web MIDI (Safari). */
+  function midiRow() {
+    if (!SS.midiIn || !SS.midiIn.supported()) return null;
+    return h('div', { class: 'kb-midi' },
+      h('button', { type: 'button', id: 'kbMidiBtn', class: 'kb-midibtn', onclick: () => !SS.midiIn.granted() && midiStart() },
+        h('i', { class: 'kb-led off' }), h('span', { class: 'nm' }), h('span', { class: 'sub' })),
+      SS.helpTip('Les notes jouent sur la piste armée (●), avec la force du clavier. Pédale de sustain : les notes tiennent (et sont enregistrées plus longues). Molette de pitch : la note monte ou descend. Molette de modulation : vibrato (ni l’une ni l’autre ne sont enregistrées). Sur une piste de batterie, toute touche frappe le son de la piste. Si le clavier joue aussi ses propres sons, mettez-le en Local Off.', 'Clavier MIDI'),
+      h('div', { class: 'kb-chips', id: 'kbMidiChips' },
+        h('span', { class: 'kb-chip', 'data-k': 'pedal', text: 'Pédale' }),
+        h('span', { class: 'kb-chip', 'data-k': 'bend', text: 'Bend' }),
+        h('span', { class: 'kb-chip', 'data-k': 'mod', text: 'Modulation' })));
+  }
+
+  function syncMidi() {
+    const names = midiNames();
+    const live = !!SS.midiIn && SS.midiIn.granted() && names.length > 0;
+    const btn = $('#kbBtn');
+    if (btn) btn.classList.toggle('midi', live);
+    const b = $('#kbMidiBtn');
+    if (!b) return;
+    const granted = SS.midiIn.granted();
+    b.classList.toggle('none', granted && !live);
+    b.classList.toggle('live', live);
+    b.querySelector('.kb-led').classList.toggle('off', !live);
+    b.querySelector('.nm').textContent = live ? names[0] : granted ? 'Aucun clavier MIDI' : 'Clavier MIDI';
+    b.querySelector('.sub').textContent = granted ? '' : 'Brancher';
+    b.title = live && names.length > 1 ? names.join(', ') : '';
+    const chips = $('#kbMidiChips');
+    chips.hidden = !live;
+    const on = { pedal: mk.pedal, bend: Math.abs(mk.bend) > 0.02, mod: mk.mod > 0.02 };
+    chips.querySelectorAll('.kb-chip').forEach((c) => c.classList.toggle('on', !!on[c.dataset.k]));
+    $('#kbVel')?.closest('.kb-vel')?.classList.toggle('midi', live);
+    if (!live) $('#kbLast').textContent = '';
+  }
+
   /* ---------------- Bandeau du bas ---------------- */
 
   function h(tag, attrs = {}, ...kids) {
@@ -364,6 +498,11 @@ SS.live = (() => {
   function keyLight(midi, on) {
     const k = keyEls.get(midi - (st.oct + 1) * 12);
     if (k) k.classList.toggle('down', on);
+    // note hors des deux octaves et demie affichées (clavier MIDI) : flèche allumée au bord
+    const lo = (st.oct + 1) * 12;
+    const notes = [...held.values()].map((x) => x.midi);
+    $('#kbEdgeL')?.classList.toggle('on', notes.some((m) => m < lo));
+    $('#kbEdgeR')?.classList.toggle('on', notes.some((m) => m > lo + TOP));
   }
 
   function seg(id, items, value, set) {
@@ -414,9 +553,9 @@ SS.live = (() => {
     const kbd = (t) => h('kbd', { text: t });
     dock.append(
       h('div', { class: 'kb-col kb-side' },
-        h('h3', { text: 'Source' }),
-        h('label', { class: 'kb-src' }, h('input', { type: 'radio', name: 'kbSrc', checked: true }), 'Clavier de l’ordinateur'),
-        h('label', { class: 'kb-src soon', title: 'Clavier MIDI : à l’étape suivante' }, h('input', { type: 'radio', name: 'kbSrc', disabled: true }), 'Clavier MIDI ', h('em', { text: 'bientôt' })),
+        h('h3', { text: 'Sources' }),
+        h('div', { class: 'kb-src' }, h('i', { class: 'kb-led' }), 'Clavier de l’ordinateur'),
+        midiRow(),
         h('h3', {}, 'Octave ', kbd('←'), ' ', kbd('→')),
         h('div', { class: 'kb-oct' },
           h('button', { type: 'button', class: 'btn btn-small btn-icon-small', 'aria-label': 'Octave plus grave', onclick: () => setOct(st.oct - 1) }, '−'),
@@ -430,9 +569,10 @@ SS.live = (() => {
         h('div', { class: 'kb-head' },
           h('h3', { id: 'kbTarget' }),
           h('span', { id: 'kbStatus', class: 'kb-status', 'aria-live': 'polite' }),
+          h('span', { id: 'kbLast', class: 'kb-last' }),
           SS.helpTip('Touches physiques : mêmes lettres en AZERTY et en QWERTY. Entrée enregistre, Espace lance la lecture, Ctrl + lettre garde ses raccourcis.', 'Jouer au clavier'),
           h('button', { type: 'button', class: 'btn btn-small kb-close', title: 'Quitter le mode Jouer (²)', onclick: () => setOn(false) }, 'Fermer')),
-        keys),
+        h('div', { class: 'kb-keywrap' }, h('span', { id: 'kbEdgeL', class: 'kb-edge l', 'aria-hidden': 'true', text: '◀' }), keys, h('span', { id: 'kbEdgeR', class: 'kb-edge r', 'aria-hidden': 'true', text: '▶' }))),
       h('div', { class: 'kb-col kb-rec' },
         h('h3', { text: 'Enregistrement' }),
         seg('kbMode', [{ v: 'replace', label: 'Remplacer', title: 'Chaque tour où l’on joue efface la piste' }, { v: 'merge', label: 'Fusionner', title: 'Chaque tour s’ajoute aux notes déjà là' }], st.mode, (v) => {
@@ -481,6 +621,7 @@ SS.live = (() => {
     $('#kbTarget').textContent = t ? `Joue sur « ${t.name} »${t.type === 'drum' ? ' (un coup par touche)' : ''}` : 'Aucune piste armée';
     if (!st.rec) $('#kbStatus').textContent = '';
     dock.classList.toggle('recording', st.rec);
+    syncMidi();
   }
 
   /* ---------------- Démarrage ---------------- */
@@ -495,6 +636,7 @@ SS.live = (() => {
     if (btn) btn.addEventListener('click', () => setOn(!st.on));
     const rec = $('#recBtn');
     if (rec) rec.addEventListener('click', toggleRec);
+    midiAutoStart();
   }
 
   /** Après un changement de projet ou de scène : la piste armée disparue est oubliée. */
