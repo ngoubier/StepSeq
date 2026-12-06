@@ -313,6 +313,11 @@
         "chord": {
          "type": "string",
          "description": "Type d'accord reconnu (js/transform.js)."
+        },
+        "lyric": {
+         "type": "string",
+         "description": "Syllabe chantée sur la note (étape Paroles, atelier Mélodie ; SS.cleanLyric).",
+         "maxLength": 40
         }
        }
       }
@@ -487,6 +492,11 @@
            "chord": {
             "type": "string",
             "description": "Type d'accord reconnu (js/transform.js)."
+           },
+           "lyric": {
+            "type": "string",
+            "description": "Syllabe chantée sur la note (étape Paroles, atelier Mélodie ; SS.cleanLyric).",
+            "maxLength": 40
            }
           }
          }

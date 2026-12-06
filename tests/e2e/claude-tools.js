@@ -148,6 +148,13 @@ const ok = (c, m) => {
   ok(so2.ok && /×2/.test(so2.message), `assistantStructure : ${so2.message || so2.erreur}`);
   const stp = await ev(() => StepSeq.assistantEtape({ etape: 'accords' }));
   ok(stp.ok && (await ev(() => StepSeq.assistantEtat().etape)) === 'chords', `assistantEtape : ${stp.message || stp.erreur}`);
+  // étape Paroles : écrire, lire, rimes, caler
+  const pa = await ev((id) => StepSeq.assistantParoles({ scene: id, vers: ['Reste encore un peu', 'Jusqu’au bout de la nuit', 'Reste encore un peu', 'Le jour attendra bien'] }), ch.id);
+  const pr = await ev(() => StepSeq.assistantParoles({ rimes: 'nuit' }));
+  ok(pa.ok && pa.vers.length >= 4 && pa.vers[0].syllabes === 5 && pa.vers[0].rime === 'A' && pr.ok && pr.rimes.length > 10, `assistantParoles : ${pa.message || pa.erreur} ; rimes de nuit : ${(pr.rimes || []).slice(0, 4).join(', ')}`);
+  const pc = await ev((id) => StepSeq.assistantParoles({ scene: id, caler: 'tous' }), ch.id);
+  const off = (r) => r.vers.filter((v) => v.texte && v.notes != null && v.syllabes !== v.notes).length;
+  ok(pc.ok && off(pc) < off(pa), `assistantParoles caler : ${pa.message} → ${pc.message || pc.erreur}`);
   const blocked = await ev(() => StepSeq.tempo({ bpm: 120 }));
   ok(!blocked.ok && /assistantFermer/.test(blocked.erreur), 'outils de la grille refusés pendant l’assistant');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'claude-assistant.png') });

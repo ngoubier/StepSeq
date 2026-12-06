@@ -28,7 +28,7 @@
  *       sd: { wave, voices, detune, pw, sub, subOct, osc, noise, noiseColor, filter, ftype, fdrive, cutoff, q, env,  // sound design (optionnel,
  *             attack, decay, sustain, release, glide, glideMode,       //  sinon preset de l'instrument)
  *             pan, drive, gain, lfo1Dest, lfo1Shape, lfo1Rate, lfo1Hz, lfo1Mode, lfo1Amt, lfo1Fade, lfo2… }
- *       events: [{ step, len, notes: [midi...], vel, shift?, rat?, cond?, acc? }] }  // acc : note accentuée   // shift : micro-décalage, en fraction de pas (−0,5..0,5)
+ *       events: [{ step, len, notes: [midi...], vel, shift?, rat?, cond?, acc?, lyric? }] }  // acc : note accentuée   // shift : micro-décalage, en fraction de pas (−0,5..0,5)
  *                                                    // rat : ratchet, la note est rejouée 2 à 4 fois dans son premier pas
  *                                                    // cond : condition de déclenchement (SS.TRIG_CONDS)
  *     toutes les pistes : auto?: { filter|res|volume|reverb|echo: { pas: valeur } }  // automation de la scène (SS.AUTO_PARAMS)
@@ -114,6 +114,13 @@ SS.quantizeEvents = (evs) => {
     }
   });
   return n;
+};
+
+/** Syllabe chantée sur la note (ev.lyric, étape Paroles ou atelier Mélodie) : un texte court, absent sinon. */
+SS.cleanLyric = (ev) => {
+  if (typeof ev.lyric === 'string' && ev.lyric.trim()) ev.lyric = ev.lyric.slice(0, 40);
+  else delete ev.lyric;
+  return ev;
 };
 
 SS.cleanShift = (ev) => {
@@ -799,7 +806,7 @@ SS.normalizeProject = (data) => {
       track.sfv = Number.isInteger(t.sfv) && t.sfv >= 0 ? t.sfv : track.sfv || 0;
       track.type = 'instrument';
       track.events = Array.isArray(t.events) ? t.events : [];
-      track.events.forEach((e) => SS.cleanAccent(SS.cleanCond(SS.cleanRatchet(SS.cleanShift(SS.cleanArt ? SS.cleanArt(e) : e)))));
+      track.events.forEach((e) => SS.cleanLyric(SS.cleanAccent(SS.cleanCond(SS.cleanRatchet(SS.cleanShift(SS.cleanArt ? SS.cleanArt(e) : e))))));
       track.arp = SS.Arp.normalize(t.arp); // ARP ONE (js/arp.js) : réglages bornés, anciens projets compris
       SS.migrateCategory(track, t); // catégorie Mono / Arpège / Accord des anciens projets → ARP / ACCORDS
       track.chord = t.chord || 'min';

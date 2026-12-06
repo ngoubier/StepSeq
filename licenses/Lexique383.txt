@@ -1,0 +1,13 @@
+Dictionnaire de rimes de StepSeq (js/rimes.js, écrit par tools/rimes.js)
+
+Données tirées de Lexique 3.83, base de données lexicales du français :
+  Boris New, Christophe Pallier et coll., http://www.lexique.org
+  New, B., Pallier, C., Brysbaert, M. & Ferrand, L. (2004). Lexique 2 : A New French Lexical Database.
+  Behavior Research Methods, Instruments, & Computers, 36(3), 516-524.
+
+Licence : Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0)
+  https://creativecommons.org/licenses/by-sa/4.0/legalcode.fr
+
+Modifications : seules les formes assez courantes (fréquence ≥ 2 par million) sont gardées, sans les mots outils ;
+pour chacune, seuls le son de la rime (dernière voyelle prononcée et ce qui la suit) et le son qui la précède sont
+conservés. js/rimes.js est diffusé sous la même licence CC BY-SA 4.0.

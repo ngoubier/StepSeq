@@ -201,6 +201,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/emotions.js` | `SS.EMOTIONS`, `SS.emotionColor`… | **table unique des émotions** et de leurs couleurs (skill musicemotion) |
 | `js/melody-profiles.js` | `SS.MELODY_*` | profils mélodiques par émotion |
 | `js/melody.js` | `SS.melody` | mélodie sur une grille et un texte (skill composer-melodies-accords-texte) |
+| `js/rimes.js` | `SS.RIMES` | généré (`tools/rimes.js`) : dictionnaire de rimes (Lexique 3, CC BY-SA 4.0) |
+| `js/lyrics.js` | `SS.lyrics` | pur : paroles d'une scène (syllabes, rimes, phrases de la mélodie, « Caler », syllabes posées sous les notes) |
 | `js/develop.js` | `SS.develop` | développer un motif mélodique |
 | `js/transform.js` | `SS.transform` | miroir, rétrograde… d'une sélection de notes |
 | `js/arp.js` | `SS.Arp` | moteur d'Arp One (déterministe) |
@@ -258,6 +260,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/bandkeychange.js` | `SS.bandKeyChange` | fenêtre « Changement » : tonalité ou mode d'une scène à l'autre (sorti de `band.js`) |
 | `js/coveraudio.js` | `SS.coverAudio` | porte « Reprendre » : « ♪ Depuis un MP3… », décodage, jauge, lecteur, accords douteux |
 | `js/bandmixstep.js` | `SS.bandMixStep` | écran de l'étape Mix (sorti de `band.js`) |
+| `js/bandlyrics.js` | `SS.bandLyrics` | écran de l'étape Paroles : un vers par phrase de la mélodie, syllabes, rimes, ▶ et « Caler » |
 | `js/wizmix.js` | `SS.wizMix` | pur : modèle du mix de l'étape Mix |
 | `js/wizautomix.js` | `SS.wizAutoMix` | panneau Mix auto (Conseils, Pilote auto) |
 | `js/wizfx.js` | `SS.wizFx` | pastilles d'effets d'un instrument |

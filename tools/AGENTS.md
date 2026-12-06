@@ -21,6 +21,7 @@ un nouveau script reçoit sa ligne ci-dessous (`tests/architecture.test.js` le v
 | `band-drive.js` | `js/band-drive.js` | rendu de chaque chanson (`render-band-song.js`) + `ffmpeg` ; `node tools/band-drive.js <id>` pour un nouveau modèle |
 | `keys-motifs.js` | `js/keys-motifs.js` | `docs/reference/clavier-150-motifs.md` (fichier de Nicolas) |
 | `horns-motifs.js` | `js/horns-motifs.js` | `docs/reference/cuivres-50-motifs.md` (fichier de Nicolas) |
+| `rimes.js` | `js/rimes.js` | Lexique 3.83 (CC BY-SA 4.0, `licenses/Lexique383.txt`) : `node tools/rimes.js <Lexique383.tsv>` ; le fichier vient de lexique.org ou du paquet Python `pylexique` (voir l'en-tête) |
 | `sample-pitch.py` | `js/sample-tuning.js` | Python, numpy, ffmpeg, node, réseau : accordage mesuré (YIN) des soundfonts et banques multi |
 | `dirt-pitch.py` | `js/dirt-tuning.js` | Python, numpy, ffmpeg, node, réseau : hauteur des banques Dirt-Samples |
 | `vsco-local.py` | `js/vsco.js`, `samples/vsco/` | Python, numpy, ffmpeg, git : orchestre VSCO 2 (CC0) |

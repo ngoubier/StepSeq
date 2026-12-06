@@ -11,7 +11,7 @@
 'use strict';
 
 SS.bandClaude = (ctx) => {
-  const { S, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio } = ctx;
+  const { S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio } = ctx;
   const err = (m) => {
     throw new Error(m);
   };
@@ -929,6 +929,18 @@ SS.bandClaude = (ctx) => {
     porte: (m) => (need(), setMode(m === 'cover' ? 'cover' : 'create')),
     // reprise trouvée dans un fichier audio (js/coveraudio.js) : porte « Reprendre », formulaire rempli
     repriseAudio: (cv) => (need(), setMode('cover'), coverFromAudio(cv), touched(), S.cover),
+    // étape Paroles : vers de la scène (une liste remplace tous les vers), e muets chantés, « Caler » (un vers ou tous)
+    paroles: (ref, { vers, chantes, caler } = {}) => {
+      needPlan();
+      const sec = secId(ref);
+      if (vers !== undefined || chantes !== undefined) {
+        const cur = (lyricsApi.read(sec) || { vers: [] }).vers.map((v) => v.texte);
+        lyricsApi.set(sec, Array.isArray(vers) ? vers.map(String) : cur, chantes);
+      }
+      if (caler !== undefined && caler !== false) lyricsApi.fit(sec, caler === true || caler === 'tous' ? null : +caler - 1);
+      touched();
+      return { scene: secName(sec), ...lyricsApi.read(sec) };
+    },
     emotion: (ref, id) => {
       needPlan();
       const sec = secId(ref);

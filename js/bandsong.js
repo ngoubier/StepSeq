@@ -2263,6 +2263,8 @@ SS.bandSong = (() => {
    *     { keys: { section: { tonic, mode } }, chords: { section: [grille d’accords] }, emotions: { section: id } }
    *   parts : réglages par scène (batterie, basse, nappe, arpège, rôles muets), voir l'en-tête du fichier ; null = le plan tel quel
    *   fx : transitions et percussions d'ambiance (étape « Effets et transitions »), voir junctionDefaults ; null = le plan tel quel
+   *   lyrics : paroles par section { section: { lines: [vers], sung } } (étape Paroles) : posées sous les notes de la première
+   *     piste chantante (ev.lyric) ; sc.lyricTrack (non énumérable) dit laquelle
    * → { key, scenes: [{ id, name, bars, key, emotion, data, spans }], song: [{ scene, repeat }] }
    */
   /* ---------- musicien Ambient : présence par scène → courbe sur toute la chanson ---------- */
@@ -2339,7 +2341,7 @@ SS.bandSong = (() => {
     return own;
   }
 
-  function build(spec, presetId, tracks, { melodySeed = 0, melody = null, harmony = null, parts = null, kinds = null, fx = null, sig = null } = {}) {
+  function build(spec, presetId, tracks, { melodySeed = 0, melody = null, harmony = null, parts = null, kinds = null, fx = null, sig = null, lyrics = null } = {}) {
     setMeter(sig || (spec && spec.meter) || '4/4'); // mesure de la chanson (4/4, 3/4, 6/8, 12/8) : tout le moteur la suit
     spec = withSceneFx(spec, parts); // jeu de la piste Effets réglé scène par scène
     const key = parseKey(spec.key);
@@ -2818,7 +2820,12 @@ SS.bandSong = (() => {
         const e = SS.samplerBand.silenceFrom(bars * SPB - gapSteps, bars * SPB);
         if (e && data[t.id]) data[t.id].events = [...data[t.id].events.filter((x) => x.step < e.step), e];
       });
+      // paroles de la scène (étape Paroles) : une syllabe par note de la mélodie, phrase par phrase (ev.lyric, js/lyrics.js)
+      const ly = lyrics && lyrics[id];
+      if (ly && Array.isArray(ly.lines) && primaryMel && data[primaryMel.id] && data[primaryMel.id].events && SS.lyrics)
+        data[primaryMel.id].events = SS.lyrics.apply(data[primaryMel.id].events, ly.lines, { sung: !!ly.sung, spb: SPB });
       const sc = { id: SS.uid(), sec: id, name: sec.name || NAMES[id] || id, bars, key: k, data, spans };
+      if (primaryMel) Object.defineProperty(sc, 'lyricTrack', { value: primaryMel.id, enumerable: false }); // piste qui chante les paroles
       if (orchMus.length) Object.defineProperty(sc, 'orch', { value: orchOut, enumerable: false }); // rapport de l'étape Orchestration (pas dans le projet)
       if (hornsMus.length) Object.defineProperty(sc, 'horns', { value: hornsOut, enumerable: false }); // rapport de l'étape Cuivres
       if (Object.keys(smpOut).length) Object.defineProperty(sc, 'smp', { value: smpOut, enumerable: false }); // jeux du musicien Sampler

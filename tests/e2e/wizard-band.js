@@ -70,7 +70,7 @@ const ok = (c, m) => {
   await pick('pad');
   ok((await page.locator('.bpn-on').count()) === 0 && !(await page.textContent('#bandPanel')).includes('Dans le groupe'), 'plus de case « Dans le groupe »');
   ok((await page.inputValue('#bpnName')) === 'Clavier nappe' && (await page.locator('.bpn-ksel').count()) === 1, 'panneau : nom éditable au titre, liste Type');
-  ok((await lis()).length === 14 && (await tabs()).length === 5, 'stepper : 14 étapes, 5 onglets d\'instrument');
+  ok((await lis()).length === 15 && (await tabs()).length === 5, 'stepper : 15 étapes, 5 onglets d\'instrument');
   const a0 = await page.evaluate(() => JSON.stringify(SS.band.plannedTracks().map((x) => [x.name, x.band.key, x.band.musician])));
 
   // ---- ajouter un Arpèges : type, son, valider
@@ -113,8 +113,8 @@ const ok = (c, m) => {
   ok(x1 && x1.name === 'Clavier arpège' && t.length === 6, 'la tuile est là (sélectionnée)');
   const tb = await tabs();
   const li = await lis();
-  ok(tb.length === 6 && tb[5].id === 'x1:arp' && tb[5].kind === 'arp' && li.length === 15 && li[11].includes('Arrangement') && li[12].includes('Effets et transitions') && li[13].includes('Mix') && li[14].includes('Intégration') && li[13].startsWith('14') && li[10].includes('Clavier arpège'), `onglet avant Effets, Effets 12, Mix 13, Intégration 14 (${li[10].slice(0, 40)})`);
-  ok((await page.evaluate(() => SS.band.stepNum('arr') === 12 && SS.band.stepNum('fx') === 13 && SS.band.stepNum('mix') === 14 && SS.band.stepNum('pick') === 15 && SS.band.stepNum({ inst: 'x1:arp' }) === 11)), 'stepNum suit');
+  ok(tb.length === 6 && tb[5].id === 'x1:arp' && tb[5].kind === 'arp' && li.length === 16 && li[11].includes('Paroles') && li[12].includes('Arrangement') && li[13].includes('Effets et transitions') && li[14].includes('Mix') && li[15].includes('Intégration') && li[14].startsWith('15') && li[10].includes('Clavier arpège'), `onglet avant Paroles, Effets 14, Mix 15, Intégration 16 (${li[10].slice(0, 40)})`);
+  ok((await page.evaluate(() => SS.band.stepNum('lyrics') === 12 && SS.band.stepNum('arr') === 13 && SS.band.stepNum('fx') === 14 && SS.band.stepNum('mix') === 15 && SS.band.stepNum('pick') === 16 && SS.band.stepNum({ inst: 'x1:arp' }) === 11)), 'stepNum suit');
   const a1 = await page.evaluate(() => JSON.stringify(SS.band.plannedTracks().filter((x) => x.band.musician !== 'x1').map((x) => [x.name, x.band.key, x.band.musician])));
   ok(a1 === a0, 'les pistes des autres musiciens sont inchangées');
   ok((await page.evaluate(() => SS.band.plannedTracks().find((x) => x.band.musician === 'x1').band.key)) === 'arp', 'piste Arpèges du musicien ajouté');
@@ -186,7 +186,7 @@ const ok = (c, m) => {
     return { parts: JSON.stringify(w.parts), kinds: JSON.stringify(w.kinds), mix: Object.keys(w.mix.tracks).filter((k) => k.includes('@')), mute: [...w.mute, ...w.solo, ...w.off].filter((k) => k.startsWith('x')), cols: SS.band.insSteps().length };
   });
   ok(!clean.parts.includes('x1') && !clean.kinds.includes('x1') && clean.mix.length === 0 && clean.mute.length === 0 && clean.cols === 5, `réglages, type et tranche de mix effacés (${clean.parts} ${clean.mix})`);
-  ok((await lis()).length === 14 && (await lis())[10].includes('Arrangement') && (await lis())[11].includes('Effets et transitions') && (await lis())[12].includes('Mix'), 'stepper renuméroté');
+  ok((await lis()).length === 15 && (await lis())[10].includes('Paroles') && (await lis())[11].includes('Arrangement') && (await lis())[12].includes('Effets et transitions') && (await lis())[13].includes('Mix'), 'stepper renuméroté');
 
   // ---- limites : 2 minimum, 10 maximum
   for (const id of ['arp', 'pad', 'lead']) await remove(id);
@@ -217,7 +217,7 @@ const ok = (c, m) => {
   await page.waitForTimeout(1800);
   const before = await page.evaluate(() => SS.band._state.group.list.map((r) => r.id + ':' + r.name).join());
   const pr = await P();
-  ok(pr.wizard && pr.wizard.v === 4 && pr.wizard.state.group && pr.wizard.state.group.list.length === 10, 'project.wizard v4 contient le groupe');
+  ok(pr.wizard && pr.wizard.v === 5 && pr.wizard.state.group && pr.wizard.state.group.list.length === 10, 'project.wizard v5 contient le groupe');
   await page.click('#bandClose');
   await page.waitForTimeout(300);
   await page.evaluate(() => SS.band.resume());

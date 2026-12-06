@@ -61,12 +61,12 @@ const SHOTS = process.env.SHOTS;
   // le pied n'a plus que « Voir la grille » (bascule Assistant ↔ Grille) ; Fermer est dans le menu principal
   ok((await page.isVisible('#bandClose')) && /Voir la grille/.test(await page.textContent('#bandClose')), 'pied : un seul bouton « Voir la grille »');
   // Nouvelle chanson part de « Créer de zéro » (3 musiciens : 12 étapes) ; l'inspiration synthwave en donne 14, vérifié plus bas
-  ok((await page.locator('#bandWizSteps li').count()) === 12 && (await page.locator('#bandWizSteps li.cur').textContent()).includes('Style') && /Créer de zéro/.test(await page.locator('#bandWizSteps li.cur').textContent()), 'douze étapes (Créer de zéro), la première : Style');
+  ok((await page.locator('#bandWizSteps li').count()) === 13 && (await page.locator('#bandWizSteps li.cur').textContent()).includes('Style') && /Créer de zéro/.test(await page.locator('#bandWizSteps li.cur').textContent()), 'treize étapes (Créer de zéro), la première : Style');
   ok((await P()).tracks.length === 0, 'une chanson vide est déjà en place');
   ok(!(await page.isVisible('#bandStage')) && (await page.isVisible('#bandStyles')) && (await page.isVisible('#bwEmpty')), 'étape 1 : styles et inspirations (pas de musiciens)');
   await page.click('#bandStyles [data-v="synthwave"]');
   await page.click('#bandPresets .band-preset >> nth=0'); // Smalltown Boy
-  ok((await page.locator('#bandWizSteps li').count()) === 14, 'inspiration synthwave : quatorze étapes (5 musiciens)');
+  ok((await page.locator('#bandWizSteps li').count()) === 15, 'inspiration synthwave : quinze étapes (5 musiciens)');
 
   // 2. Instruments : les musiciens, General MIDI ; 3. Tempo et tonalité
   await page.dispatchEvent('#bwNext', 'click');
@@ -105,7 +105,7 @@ const SHOTS = process.env.SHOTS;
   await page.dispatchEvent('#bwNext', 'click');
   await page.waitForTimeout(200);
   ok((await page.locator('#bandWizSteps li.cur').textContent()).includes('Accords'), 'étape 5 : Accords');
-  ok((await page.locator('#bandWizSteps li').allTextContents()).join(' ').includes('Intégration'), 'étape 14 : Intégration');
+  ok((await page.locator('#bandWizSteps li').allTextContents()).join(' ').includes('Intégration'), 'étape 15 : Intégration');
   const layout = await page.evaluate(() => {
     const nav = document.querySelector('#bandWiz .bh-scenes').getBoundingClientRect();
     const head = document.querySelector('.topbar').getBoundingClientRect();
@@ -342,7 +342,9 @@ const SHOTS = process.env.SHOTS;
 
   // 9. Arrangement : énergie voulue et mesurée, qui joue où, diagnostic et variations en essai A/B
   await page.dispatchEvent('#bwNext', 'click');
-  ok((await page.locator('#bandWizSteps li.cur').textContent()).includes('Arrangement') && (await page.locator('#bandWizSteps li.cur').getAttribute('data-group')) === 'Finaliser', 'étape 11 : Arrangement, ouvre « Finaliser »');
+  ok((await page.locator('#bandWizSteps li.cur').textContent()).includes('Paroles') && (await page.locator('#lyBox .ly-in').count()) > 0, 'étape 11 : Paroles (un vers par phrase)');
+  await page.dispatchEvent('#bwNext', 'click');
+  ok((await page.locator('#bandWizSteps li.cur').textContent()).includes('Arrangement') && (await page.locator('#bandWizSteps li.cur').getAttribute('data-group')) === 'Finaliser', 'étape 12 : Arrangement, ouvre « Finaliser »');
   ok((await page.locator('#bwArrEnergy .bwar-got').count()) === 1 && (await page.locator('.bwar-blk').count()) >= 5 && (await page.locator('#bwArrGrid .bwar-cell').count()) >= 5 * 5 && (await page.locator('#bwArrItems li').count()) >= 1, 'courbe, passages, grille musiciens × scènes, points à travailler');
   await page.click('#bwArrCurve [data-curve="middle"]');
   ok(/Sommet au milieu/.test(await page.textContent('#bandWizSteps li.cur')), 'courbe choisie : résumé du stepper');
@@ -379,12 +381,12 @@ const SHOTS = process.env.SHOTS;
 
   // 10. Effets et transitions, Mix puis Intégration
   await page.dispatchEvent('#bwNext', 'click');
-  ok((await page.locator('#fxTrans').count()) === 1 && (await page.locator('.fx-frieze').isVisible()), 'étape 12 : Effets et transitions (frise et carte de la jonction)');
+  ok((await page.locator('#fxTrans').count()) === 1 && (await page.locator('.fx-frieze').isVisible()), 'étape 13 : Effets et transitions (frise et carte de la jonction)');
   await page.dispatchEvent('#bwNext', 'click');
-  ok((await page.locator('#bwMix .mx-strip').count()) > 5, 'étape 13 : la console du mix');
+  ok((await page.locator('#bwMix .mx-strip').count()) > 5, 'étape 14 : la console du mix');
   await page.dispatchEvent('#bwNext', 'click');
-  ok((await page.locator('.bw-grid input[type=checkbox]').count()) > 5, 'étape 14 : des cases à cocher par musicien et par élément');
-  ok(await page.isVisible('#play') && (await page.isVisible('#bwCreate')) && (await page.isVisible('#bandWiz')), 'étape 13 : la lecture reste dans la barre du haut, « Créer la chanson » dans l’étape');
+  ok((await page.locator('.bw-grid input[type=checkbox]').count()) > 5, 'étape 15 : des cases à cocher par musicien et par élément');
+  ok(await page.isVisible('#play') && (await page.isVisible('#bwCreate')) && (await page.isVisible('#bandWiz')), 'étape 15 : la lecture reste dans la barre du haut, « Créer la chanson » dans l’étape');
   const bassBox = page.locator('.bw-group', { hasText: 'Bassiste' }).locator('input');
   await bassBox.uncheck();
   const hhBox = page.locator('.bw-track', { hasText: 'Hi-Hat ouvert' }).locator('input');
