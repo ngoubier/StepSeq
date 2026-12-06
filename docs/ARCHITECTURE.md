@@ -271,6 +271,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/emotionsong.js` | `SS.emotionSong` | pur : chanson déduite d'un style et d'émotions |
 | `js/emotionsongpanel.js` | `SS.emotionSongPanel` | fenêtre « ✦ D'après une émotion » |
 | `js/emotionarcpanel.js` | `SS.emotionArcPanel` | émotions par scène |
+| `js/themesong.js` | `SS.themeSong` | pur : chanson construite autour d'un thème joué (tonalités, trois harmonisations, scènes, variantes) |
+| `js/themesongpanel.js` | `SS.themeSongPanel` | fenêtre « ♪ D'après un thème » : jouer ou écrire le thème, écoute, « Créer cette chanson » |
 | `js/film.js` | `SS.film` | pur : Musique de film, des repères de l'image au plan |
 | `js/filmemotion.js` | `SS.filmEmotion` | pur : Musique de film d'après une émotion |
 | `js/filmemotionpanel.js` | `SS.filmEmotionPanel` | fenêtre émotion du style Musique de film |

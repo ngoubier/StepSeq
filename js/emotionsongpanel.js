@@ -442,5 +442,5 @@ SS.emotionSongPanel = (() => {
     },
   };
 
-  return { card, open, close, claude, _state: st };
+  return { card, open, close, claude, FALL, _state: st };
 })();

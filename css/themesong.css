@@ -1,0 +1,77 @@
+/* Fenêtre « ♪ D'après un thème » de l'assistant (js/themesongpanel.js) et sa tuile de l'étape Style. */
+#bandDialog .bsty-theme .ts-art { background: var(--c-bg-deep); stroke: none; }
+.ts-art-n { fill: var(--c-teal); }
+.ts-art-c { fill: var(--c-blue-bg); }
+
+dialog.ts-dialog { width: min(1240px, calc(100vw - 32px)); max-width: none; height: min(800px, calc(100vh - 32px)); display: none; flex-direction: column; overflow: hidden; padding: 0; }
+dialog.ts-dialog[open] { display: flex; }
+.ts-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.ts-right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ts-col { background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 10px; padding: 12px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ts-row-ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ts-row-ctl .spacer, .ts-dialog .spacer { flex: 1; }
+.ts-lbl { color: var(--c-muted); font-size: var(--fs-sm); }
+.ts-muted { color: var(--c-muted); font-size: var(--fs-sm); }
+.ts-sub { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.ts-seg button { padding: 4px 10px; font-size: var(--fs-sm); }
+.ts-tempo { width: 58px; text-align: center; }
+.ts-rec.on { background: var(--c-red-bg); border-color: var(--c-red); color: var(--c-red-soft); }
+.ts-midi { color: var(--c-muted); font-size: var(--fs-xs); }
+
+.ts-rollwrap { position: relative; border: 1px solid var(--c-line); border-radius: 8px; overflow: hidden; background: var(--c-bg-deep); }
+.ts-roll { display: block; width: 100%; stroke: none; stroke-width: 1; }
+.ts-roll.write { cursor: crosshair; }
+.ts-row { fill: var(--c-surface-1); }
+.ts-row.blk { fill: var(--c-bg-deep); }
+.ts-inkey { fill: var(--c-blue-deep); }
+.ts-ctone { fill: var(--c-blue); opacity: .08; }
+.ts-lab { fill: var(--c-faint); font-size: 10px; }
+.ts-lab.c { fill: var(--c-text-2); }
+.ts-bar { stroke: var(--c-line-strong); }
+.ts-beat { stroke: var(--c-line); opacity: .5; }
+.ts-note { fill: var(--c-teal); }
+.ts-note.out { fill: var(--c-teal-soft); opacity: .7; }
+.ts-head { stroke: var(--c-text); stroke-width: 1.5; }
+.ts-empty { fill: var(--c-faint); font-size: 13px; text-anchor: middle; }
+.ts-lane { display: grid; border-top: 1px solid var(--c-line); background: var(--c-panel-2); }
+.ts-lane span { padding: 4px 8px; font-weight: 700; font-size: var(--fs-sm); color: var(--c-blue-soft); border-left: 1px solid var(--c-line); min-height: 1.6em; }
+.ts-lane span:first-child { border-left: 0; }
+.ts-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 64px; font-weight: 800; color: var(--c-text); background: color-mix(in srgb, var(--c-bg-deep) 50%, transparent); pointer-events: none; }
+.ts-count[hidden] { display: none; }
+
+.ts-kb { position: relative; height: 70px; border-radius: 6px; overflow: hidden; touch-action: none; }
+.ts-kb span { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 3px; font-size: var(--fs-xs); cursor: pointer; border: 1px solid var(--c-bg-deep); }
+.ts-kb .ts-w { height: 70px; background: var(--c-text); color: var(--c-faint); border-radius: 0 0 4px 4px; }
+.ts-kb .ts-b { height: 42px; background: var(--c-bg-deep); color: var(--c-muted); z-index: 1; border-radius: 0 0 3px 3px; }
+.ts-kb small { position: absolute; top: 3px; font-size: 9px; color: var(--c-faint); }
+.ts-kb .down { background: var(--c-blue-soft); }
+.ts-kb .ts-b.down { background: var(--c-blue); }
+
+.ts-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ts-chip { border: 1px solid var(--c-line); background: var(--c-panel-2); color: var(--c-text-2); border-radius: 14px; padding: 3px 10px; cursor: pointer; font: inherit; font-size: var(--fs-sm); }
+.ts-chip.on { background: var(--c-blue-bg); border-color: var(--c-blue); color: var(--c-blue-soft); }
+.ts-hz { display: flex; align-items: center; gap: 10px; border: 1px solid var(--c-line); border-radius: 8px; padding: 6px 10px; cursor: pointer; background: var(--c-panel-2); margin-top: 5px; }
+.ts-hz.on { border-color: var(--c-blue); background: var(--c-blue-bg); }
+.ts-hz-t { width: 150px; font-weight: 600; font-size: var(--fs-sm); }
+.ts-hz-c { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ts-hz-c small { color: var(--c-muted); font-size: var(--fs-xs); }
+.ts-meter { width: 56px; height: 5px; background: var(--c-panel-3); border-radius: 3px; overflow: hidden; }
+.ts-meter i { display: block; height: 100%; background: var(--c-green); }
+
+.ts-scenes { display: flex; flex-direction: column; gap: 5px; }
+.ts-sc { display: grid; grid-template-columns: 4px 84px minmax(0, 1fr) auto auto; align-items: center; gap: 10px; border: 1px solid var(--c-line); border-radius: 8px; padding: 5px 8px 5px 0; background: var(--c-panel-2); overflow: hidden; }
+.ts-sc.play { border-color: var(--c-text); }
+.ts-sc > i { align-self: stretch; }
+.ts-sc-n, .ts-sc-c { display: flex; flex-direction: column; min-width: 0; }
+.ts-sc small { color: var(--c-muted); font-size: var(--fs-xs); }
+.ts-mel { font: inherit; font-size: var(--fs-xs); border: 1px solid var(--c-line); border-radius: 12px; padding: 2px 8px; color: var(--c-muted); background: transparent; cursor: pointer; }
+.ts-mel.on { border-color: var(--c-teal); color: var(--c-teal); }
+.ts-mel.theme { border-color: var(--c-amber); color: var(--c-amber); cursor: default; }
+
+.ts-dialog .sc-foot { display: flex; align-items: center; gap: 10px; }
+.ts-frise { flex: 1; display: flex; height: 24px; border-radius: 5px; overflow: hidden; position: relative; cursor: pointer; min-width: 160px; }
+.ts-frise span { font-size: var(--fs-xs); color: var(--c-text); padding: 4px; white-space: nowrap; overflow: hidden; opacity: .75; border-right: 1px solid var(--c-bg-deep); }
+.ts-frise em { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--c-text); }
+@media (max-width: 980px) { .ts-body { grid-template-columns: 1fr; } }
+.ts-col select { max-width: 100%; min-width: 0; }
+.ts-col .ts-insp { flex: 1; }
