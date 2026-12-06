@@ -2264,7 +2264,7 @@ SS.bandSong = (() => {
    *   parts : réglages par scène (batterie, basse, nappe, arpège, rôles muets), voir l'en-tête du fichier ; null = le plan tel quel
    *   fx : transitions et percussions d'ambiance (étape « Effets et transitions »), voir junctionDefaults ; null = le plan tel quel
    *   lyrics : paroles par section { section: { lines: [vers], sung } } (étape Paroles) : posées sous les notes de la première
-   *     piste chantante (ev.lyric) ; sc.lyricTrack (non énumérable) dit laquelle
+   *     piste chantante (ev.lyric) ; sc.lyricTrack (non énumérable) dit laquelle ; les vers restent dans sc.lyrics
    * → { key, scenes: [{ id, name, bars, key, emotion, data, spans }], song: [{ scene, repeat }] }
    */
   /* ---------- musicien Ambient : présence par scène → courbe sur toute la chanson ---------- */
@@ -2826,6 +2826,9 @@ SS.bandSong = (() => {
         data[primaryMel.id].events = SS.lyrics.apply(data[primaryMel.id].events, ly.lines, { sung: !!ly.sung, spb: SPB });
       const sc = { id: SS.uid(), sec: id, name: sec.name || NAMES[id] || id, bars, key: k, data, spans };
       if (primaryMel) Object.defineProperty(sc, 'lyricTrack', { value: primaryMel.id, enumerable: false }); // piste qui chante les paroles
+      // les vers restent avec la scène (tiroir Paroles de la Grille, js/lyricspanel.js)
+      if (ly && primaryMel && Array.isArray(ly.lines) && ly.lines.some((l) => String(l).trim()))
+        sc.lyrics = { lines: ly.lines.map((l) => String(l).slice(0, 200)), ...(ly.sung ? { sung: true } : {}), track: primaryMel.id };
       if (orchMus.length) Object.defineProperty(sc, 'orch', { value: orchOut, enumerable: false }); // rapport de l'étape Orchestration (pas dans le projet)
       if (hornsMus.length) Object.defineProperty(sc, 'horns', { value: hornsOut, enumerable: false }); // rapport de l'étape Cuivres
       if (Object.keys(smpOut).length) Object.defineProperty(sc, 'smp', { value: smpOut, enumerable: false }); // jeux du musicien Sampler

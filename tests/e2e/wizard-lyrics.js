@@ -124,6 +124,49 @@ const ok = (c, m) => {
     return out;
   });
   ok(syl.includes('Je') && syl.some((x) => /mar/.test(x)), `syllabes sous les notes dans la chanson créée (${syl.slice(0, 6).join(' ')}…)`);
+  const kept = await page.evaluate(() => {
+    const proj = JSON.parse(localStorage.getItem('stepseq.autosave') || 'null') || {};
+    const sc = (proj.scenes || []).find((x) => x.name === 'Couplet');
+    return sc && sc.lyrics;
+  });
+  ok(kept && kept.lines[0] === VERS[0] && kept.track, 'les vers restent avec la scène (scene.lyrics, piste qui chante)');
+
+  // Grille : tiroir Paroles (js/lyricspanel.js) sur la scène en cours
+  await page.click('#lyricsBtn');
+  await page.waitForTimeout(300);
+  ok(await page.isVisible('#lyricsDrawer'), 'Grille : le bouton Paroles ouvre le tiroir');
+  const coupletId = await page.$eval('#lyricsDrawer .lyd-scene', (sel) => [...sel.options].find((o) => o.text === 'Couplet').value);
+  await page.selectOption('#lyricsDrawer .lyd-scene', coupletId);
+  await page.waitForTimeout(400);
+  const gv = await page.$$eval('#lyricsDrawer .ly-in', (xs) => xs.slice(0, 4).map((x) => x.value));
+  ok(gv[0] === VERS[0] && /miroir$/.test(gv[3]), `le tiroir montre les vers du Couplet (${gv[0]})`);
+  ok((await page.$eval('#lyricsDrawer .lyd-track', (s) => s.selectedOptions[0].text)).length > 0, 'piste qui chante choisie');
+  await page.click('#lyricsDrawer .ly-in[data-i="1"]');
+  await page.keyboard.press('End');
+  await page.keyboard.type(' mouillé', { delay: 2 });
+  await page.waitForTimeout(600);
+  const r1 = await page.evaluate(() => window.StepSeq.paroles());
+  ok(r1.scene === 'Couplet' && /mouillé$/.test(r1.vers[1].texte), 'la frappe arrive dans la scène (outil paroles)');
+  const sylG = await page.evaluate(() => window.StepSeq.piste({ piste: window.StepSeq.paroles().piste }).notes.length);
+  ok(sylG > 0, 'la piste qui chante a ses notes');
+  await shot('paroles-3-grille');
+  await page.click('#lyricsDrawer .lyd-title');
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(700);
+  const r2 = await page.evaluate(() => window.StepSeq.paroles({ scene: 'Couplet' }));
+  ok(r2.vers[1].texte === VERS[1], `Ctrl+Z : le vers revient (${r2.vers[1].texte})`);
+  const r3 = await page.evaluate(() => window.StepSeq.paroles({ vers: ['Un', 'Deux trois'] }));
+  ok(r3.vers[0].texte === 'Un' && (await page.inputValue('#lyricsDrawer .ly-in[data-i="0"]')) === 'Un', 'outil paroles : écrit les vers, le tiroir suit');
+  await page.waitForTimeout(1500);
+  const lyG = await page.evaluate(() => {
+    const p = JSON.parse(localStorage.getItem('stepseq.autosave') || 'null') || {};
+    const id = (p.scenes.find((x) => x.name === 'Couplet').lyrics || {}).track;
+    const t = p.tracks.find((x) => x.id === id);
+    return t ? t.events.filter((e) => e.lyric).map((e) => e.lyric) : [];
+  });
+  ok(lyG[0] === 'Un' && lyG[1] === 'Deux' && lyG[2] === 'trois' && lyG.length === 3, `syllabes posées sous les notes de la piste (${lyG.join(' ')})`);
+  await page.click('#lyricsDrawer .lyd-close');
+  ok(!(await page.isVisible('#lyricsDrawer')), '✕ ferme le tiroir');
   ok(!errs.length, 'aucune erreur de page' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await b.close();
   server.close();

@@ -1109,6 +1109,21 @@ const cleanFilm = (f) => {
 };
 const level5 = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
 
+/**
+ * Paroles d'une scène (étape Paroles de l'Assistant, tiroir Paroles de la Grille) : { lines: [vers], sung?, track? }.
+ * track : la piste qui les chante (ses notes portent les syllabes, ev.lyric). Rien d'écrit : null.
+ */
+SS.cleanSceneLyrics = (ly, trackIds) => {
+  if (!ly || typeof ly !== 'object' || !Array.isArray(ly.lines)) return null;
+  const lines = ly.lines.slice(0, 64).map((l) => String(l == null ? '' : l).slice(0, 200));
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  if (!lines.length) return null;
+  const o = { lines };
+  if (ly.sung) o.sung = true;
+  if (typeof ly.track === 'string' && (!trackIds || trackIds.has(ly.track))) o.track = ly.track;
+  return o;
+};
+
 /** Tonalité de la scène en cours (ou de la scène `sc`), ou null. */
 SS.sceneKey = (p, sc) => {
   sc = sc || (p.scenes && p.scenes.length ? SS.currentScene(p) : null);
@@ -1177,6 +1192,7 @@ SS.addScene = (p, { copy = true } = {}) => {
   if (copy && cur.energy) sc.energy = cur.energy;
   if (copy && cur.tempo) sc.tempo = cur.tempo;
   if (copy && cur.tension) sc.tension = cur.tension;
+  if (copy && cur.lyrics) sc.lyrics = JSON.parse(JSON.stringify(cur.lyrics));
   const idx = p.scenes.findIndex((x) => x.id === p.current);
   p.scenes.splice(idx + 1, 0, sc);
   return sc.id;
@@ -1279,6 +1295,7 @@ SS.normalizeScenes = (p, data = {}) => {
         ...(level5(sc.tension) ? { tension: sc.tension } : {}),
         ...(SS.normalizeGrid(sc.grid) ? { grid: SS.normalizeGrid(sc.grid) } : {}),
         ...(SS.looper && looperOf(sc.looper) ? { looper: looperOf(sc.looper) } : {}),
+        ...(SS.cleanSceneLyrics(sc.lyrics, trackIds) ? { lyrics: SS.cleanSceneLyrics(sc.lyrics, trackIds) } : {}),
       }));
   }
   if (!valid) {

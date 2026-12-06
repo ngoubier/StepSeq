@@ -585,6 +585,32 @@
       "type": "object",
       "description": "Piste Accords de la scène (SS.normalizeGrid, js/chords.js)."
      },
+     "lyrics": {
+      "type": "object",
+      "description": "Paroles de la scène, un vers par phrase de la mélodie (SS.cleanSceneLyrics) ; les notes de la piste track portent les syllabes (lyric).",
+      "required": [
+       "lines"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "lines": {
+        "type": "array",
+        "maxItems": 64,
+        "items": {
+         "type": "string",
+         "maxLength": 200
+        }
+       },
+       "sung": {
+        "type": "boolean",
+        "description": "e muets chantés (poésie classique) ; absent : parlés."
+       },
+       "track": {
+        "type": "string",
+        "description": "Id de la piste qui chante les paroles."
+       }
+      }
+     },
      "looper": {
       "type": "object",
       "description": "Couches enregistrées au Looper (js/looper.js) ; chaque couche est faite de pistes du projet.",
