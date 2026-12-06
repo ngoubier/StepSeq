@@ -147,7 +147,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   scène est calculée d'avance en boucle (`js/sceneloops.js`) puis enchaînée pile au départ ; **Garder l'ordre** remplace
   l'ordre des scènes (↶ pour revenir).
 - **En-tête** : icône de l'application (menu **Nouvelle chanson…** (assistant sur une chanson vide), **Mes chansons…**, **Ouvrir un fichier…** (projet .json, MIDI .mid, partition, ou un son qui devient une piste Boucle, Ctrl+O), **Lire une partition…** (image, PDF ou MusicXML → pistes MIDI : lecture par Claude dans Chrome, par Audiveris ou MusicXML exact ; mesures à vérifier en orange ; Enregistrer le .mid ou Importer dans StepSeq), **Enregistrer** (Ctrl+S), **Ouvrir depuis Drive…** et **Enregistrer sur Drive** (dossier StepSeq de Google Drive), **Exporter…** (audio WAV ou MIDI, Ctrl+E), **Fermer** (ferme la chanson, dans la Grille comme dans l'assistant ; elle reste dans « Mes chansons » et l'on repart d'une chanson vide ; Enregistrer / Ne pas enregistrer / Annuler seulement si « Mes chansons » est indisponible), **Options…** ; l'assistant sur le projet en cours s'ouvre par le bouton **✦ Assistant**), titre du projet, tempo (BPM), un bouton ∿ à icône seule dont la bulle (au survol, au clic ou au clavier)
-  regroupe le chiffrage de mesure (4/4 par défaut, x/4 ou x/8), le nombre de mesures et le groove (swing, humanisation), **Lecture** et **Stop**, puis les fenêtres regroupées
+  regroupe le chiffrage de mesure (4/4 par défaut, x/4 ou x/8), le nombre de mesures et le groove (swing, **Jeu des musiciens**), **Lecture** et **Stop**, puis les fenêtres regroupées
   **Tonalité** (la tonalité de la scène en sous-titre ; un clic ouvre un petit menu tonique / mode, proposé d'après les notes ;
   la composition à partir d'une émotion, les grilles de référence, les essais A/B et la vérification sont dans l'assistant « Nouvelle chanson »), **Arrangement** (fenêtre Arrangement : scènes en colonne avec ▶ et ⋯ ; chanson en blocs larges comme leur durée, à glisser
   (Alt : copier) et à étirer par le bord droit pour les répétitions ; une ligne par piste dessous, clic = couper la piste dans
@@ -417,9 +417,16 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    déclenchement, `cond` : `p75`, `p50`, `p25`, `1:2`, `2:2`), **Effacer la case** (<kbd>Échap</kbd> ferme). Une case montre sa vélocité par la
    hauteur de remplissage, ×2 / ×3 et la probabilité en petites marques. Les flèches déplacent le focus entre cases, <kbd>Entrée</kbd> /
    <kbd>Espace</kbd> font tourner la case. Sur téléphone la grille défile en largeur dans sa carte. **Swing** (des doubles-croches, 0 à
-   100 % de 50 à 75 %) et **Humanisation** sont des réglages **de toute la chanson** (`project.groove`, `S.wiz.groove` ; le moteur n'a pas de swing par
-   scène, la mention « pour toute la chanson » est sur les curseurs) : ils s'entendent tout de suite et la chanson créée les garde
-   (humanisation 15 % et pas de swing tant qu'on n'y touche pas). Puis **Revenir au motif**, les mesures de la scène (fills en rose), le
+   100 % de 50 à 75 %) et **🎚 Jeu** sont des réglages **de toute la chanson** (`project.groove`, `S.wiz.groove` ; le moteur n'a pas de swing par
+   scène, la mention « pour toute la chanson » est à côté) : ils s'entendent tout de suite et la chanson créée les garde
+   (pas de swing tant qu'on n'y touche pas). **Jeu** ouvre la fenêtre **Jeu des musiciens** (aussi depuis la fenêtre Groove de la Grille,
+   `js/playfeel.js`, moteur `js/humanize.js`) : cinq jeux tout prêts (**Machine**, **Studio serré**, **Groupe live**, **Posé**,
+   **Pressé** ; par défaut celui du style : serré en électro, posé en soul et hip-hop, live ailleurs) ou, par musicien (la batterie
+   compte pour un), **Placement** (devant ↔ derrière le temps, `track.nudge`), **Souplesse** (écarts qui varient doucement, le 1
+   reste serré) et **Nuances** (temps forts appuyés, charleston main droite / main gauche) dans `track.feel`. **Machine | Humain**
+   compare pendant l'écoute ; un dessin montre où tombe chaque note de la première mesure. Les notes ne bougent pas dans la Grille ;
+   les écarts sont « à graine » : les mêmes à chaque écoute, au rendu audio et à l'export MIDI (l'ancien curseur Humanisation au
+   hasard reste lu dans les anciennes chansons). Puis **Revenir au motif**, les mesures de la scène (fills en rose), le
    **fill** (jamais, fin de scène, toutes les 4 ou 8 mesures), son type et le **crash** ;
    **Copier vers les scènes du même type** copie aussi la grille et la progression de montée. L'aperçu, l'écoute en boucle et « Créer la chanson » jouent exactement la grille (vélocité fort / moyen / léger, ratchets, conditions).
    **Scène de montée** (`drums: 'build'`) : au-dessus de la grille, la carte **Progression de la montée**. Le roulement est joué par la caisse claire

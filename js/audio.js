@@ -2811,9 +2811,12 @@ SS.audio = (() => {
       // humanisation : petites variations aléatoires de placement (±15 ms) et de vélocité (±25 %)
       const human = (project.groove && project.groove.human) || 0;
       // placement de la piste (track.nudge, en ms : positif = en retard, pour une caisse claire « posée »)
-      const nudge = (track.nudge || 0) / 1000;
-      const jt = () => nudge + (human ? (Math.random() * 2 - 1) * human * 0.015 : 0);
-      const jv = (v) => (human ? Math.max(0.05, Math.min(1, v * (1 + (Math.random() * 2 - 1) * human * 0.25))) : v);
+      const nudge = SS.humanize && SS.humanize.bypass ? 0 : (track.nudge || 0) / 1000; // bypass : « Machine » de la fenêtre Jeu des musiciens
+      // jeu des musiciens (js/humanize.js, track.feel) : écarts « à graine », les mêmes à chaque écoute et au rendu
+      const pass = seq.song ? (seq.song.index || 0) * 101 + (seq.song.rep || 0) : seq.loops || 0;
+      const hu = (pos, k) => (track.feel && SS.humanize ? SS.humanize.play(project, track, pos, pass, k) : null);
+      const jt = (h) => nudge + (h ? h.dt : human ? (Math.random() * 2 - 1) * human * 0.015 : 0);
+      const jv = (v, h) => (h ? Math.max(0.03, Math.min(1, v * h.vk)) : human ? Math.max(0.05, Math.min(1, v * (1 + (Math.random() * 2 - 1) * human * 0.25))) : v);
       const at = trigAt(project, track, tick);
       // automation par temps (js/beatauto.js) : position dans la scène, en temps ; vélocité au début de la note,
       // cutoff et résonance qui suivent la courbe pendant la note
@@ -2845,11 +2848,12 @@ SS.audio = (() => {
       if (track.type === 'drum') {
         const v = track.steps[step];
         if (v > 0 && SS.trigOk(SS.drumCond(track, step), { ...at, step })) {
-          const tt = time + jt() + SS.drumShift(track, step) * sd; // micro-décalage du pas (batterie importée swinguée)
+          const h = hu(sceneStep, 0);
+          const tt = time + jt(h) + SS.drumShift(track, step) * sd; // micro-décalage du pas (batterie importée swinguée)
           // ratchet : le coup est rejoué à intervalles égaux dans la durée du pas, un peu moins fort
           const r = SS.drumRatchet(track, step);
           const bv = baVel(sceneStep);
-          for (let j = 0; j < r; j++) playDrum(track, tt + (j * sd) / r, Math.min(1, jv(v) * bv * (j ? 0.85 : 1)));
+          for (let j = 0; j < r; j++) playDrum(track, tt + (j * sd) / r, Math.min(1, jv(v, h) * bv * (j ? 0.85 : 1)));
           duckFrom(project, track, tt);
         }
         return;
@@ -2887,7 +2891,8 @@ SS.audio = (() => {
             const group = notes.filter((x) => x.at === n.at);
             const gi = group.indexOf(n);
             const nst = sceneStep + n.at / sd;
-            playNote(track, n.midi, t + jt(), ndur, Math.min(1, jv(n.vel * (group.length > 1 ? 0.8 : 1)) * baVel(nst)), undefined, gi, group.length, { cutoff: n.cutoff, locks, acc: !!ev.acc, accAmt: ev.accAmt, bauto: baVoice(nst, t) });
+            const h = hu(nst, gi);
+            playNote(track, n.midi, t + jt(h), ndur, Math.min(1, jv(n.vel * (group.length > 1 ? 0.8 : 1), h) * baVel(nst)), undefined, gi, group.length, { cutoff: n.cutoff, locks, acc: !!ev.acc, accAmt: ev.accAmt, bauto: baVoice(nst, t) });
             if (n.first) duckFrom(project, track, t); // un arpège déclenche le sidechain au début de chaque accord
           });
         } else if (ev.step === step) {
@@ -2902,9 +2907,10 @@ SS.audio = (() => {
           // pédale automatique (piano) : la note tient jusqu'à la suivante, la pédale se relève sur son attaque
           if (ex && ex.holdTo && held <= written) dur = Math.max(dur, Math.min(ex.holdTo, SS.trackLen(project, track) - ev.step) * sd + 0.03);
           // micro-décalage de la note (ev.shift, fraction de pas) : en avance ou en retard sur la grille
-          const tt = time + jt() + (ev.shift || 0) * sd + (ex ? ex.delay || 0 : 0); // ex.delay : rubato de fin de phrase
           const nst = sceneStep + (ev.shift || 0);
-          const vv = Math.min(1, jv(ev.vel) * baVel(nst));
+          const h = hu(nst, 0);
+          const tt = time + jt(h) + (ev.shift || 0) * sd + (ex ? ex.delay || 0 : 0); // ex.delay : rubato de fin de phrase
+          const vv = Math.min(1, jv(ev.vel, h) * baVel(nst));
           // ratchet : la note est rejouée dans son premier pas ; la dernière répétition tient le reste de la note
           const r = ev.rat || 1;
           const sub = sd / r;

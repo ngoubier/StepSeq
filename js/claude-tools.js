@@ -1802,6 +1802,38 @@ SS.claudeTools = (() => {
     draft(`changement de tonalité : ${r.scene} en ${r.vers}`);
     return { message: `${r.scene} : ${r.depuis} → ${r.vers} (passage ${r.passage}, ${r.accords})`, ...r };
   }
+  /**
+   * Jeu des musiciens (js/humanize.js) : un jeu tout prêt pour tous, ou le placement, la souplesse et les nuances d'un
+   * musicien. Grille : une étape Ctrl+Z ; Assistant : dans le brouillon.
+   */
+  function jeuMusiciens({ jeu, musicien, placement, souplesse, nuances } = {}) {
+    const H = SS.humanize;
+    let feel = null;
+    if (jeu != null) {
+      const f = H.FEELS.find((x) => x.id === fold(jeu) || fold(x.name) === fold(jeu));
+      if (!f) fail(`jeu : ${H.FEELS.map((x) => x.name).join(', ')}`);
+      feel = f.id;
+    }
+    if (SS.band && SS.band.active()) {
+      const r = W().jeuHumain({ feel, musicien, placement, souplesse, nuances });
+      r.jeu = SS.playFeel.feelName({ groove: { feel: r.jeu } });
+      if (feel || musicien != null) draft(`jeu des musiciens : ${r.jeu}`);
+      return { message: `Jeu : ${r.jeu}`, ...r };
+    }
+    const p = P();
+    if (feel) H.applyFeel(p, feel);
+    if (musicien != null) {
+      const gs = H.groups(p);
+      const g = gs.find((x) => fold(x.name) === fold(musicien)) || fail(`musicien inconnu : ${musicien} (${gs.map((x) => x.name).join(', ')})`);
+      H.setGroup(p, g.key, [placement ?? g.v[0], souplesse ?? g.v[1], nuances ?? g.v[2]].map(Number));
+    }
+    const out = { jeu: SS.playFeel.feelName(p), musiciens: H.groups(p).map((g) => ({ nom: g.name, placement: g.v[0], souplesse: g.v[1], nuances: g.v[2] })) };
+    if (feel || musicien != null) {
+      SS.groove.updateButton();
+      changedNow(`jeu des musiciens : ${out.jeu}`);
+    }
+    return { message: `Jeu : ${out.jeu}`, ...out };
+  }
   /** Fenêtre « ✦ Varier » : trois variantes d'une scène à écouter, puis à garder. */
   function assistantVarier({ scene, ecouter, garder, ou, autres } = {}) {
     if (ou !== undefined && !['tous', 'suivants'].includes(fold(ou))) fail('ou : « tous » ou « suivants »');
@@ -2082,6 +2114,7 @@ SS.claudeTools = (() => {
     { nom: 'partitionSortie', lecture: true, description: 'Après lirePartition : télécharge le .mid, ou (importer: true) ouvre la fenêtre Importer MIDI.', params: { importer: S('booléen', 'true : importer dans StepSeq ; sinon enregistrer le .mid') }, faire: partitionSortie },
     { nom: 'titre', description: 'Change le titre de la chanson.', params: { titre: S('texte', 'le nouveau titre', true) }, faire: titre },
     { nom: 'tempo', description: 'Change le tempo.', params: { bpm: S('nombre', '20 à 300', true) }, faire: tempo },
+    { nom: 'jeuMusiciens', assistant: true, description: 'Jeu des musiciens (humanisation, Grille et Assistant) : les notes restent sur la grille, chaque musicien les joue un peu devant ou derrière le temps, avec des écarts qui varient doucement et des temps forts plus appuyés (mêmes écarts à chaque écoute et à l’export). Sans argument : décrit le jeu de chaque musicien. jeu : un jeu tout prêt pour tous ; musicien + placement/souplesse/nuances : règle un musicien (la batterie compte pour un).', params: { jeu: S('texte', 'Machine, Studio serré, Groupe live, Posé (soul, hip-hop), Pressé (rock)'), musicien: S('texte', 'nom du musicien (Batterie, ou le nom de sa piste)'), placement: S('nombre', 'ms, de -30 (devant le temps) à 30 (derrière)'), souplesse: S('nombre', '0 (pile) à 100 (libre)'), nuances: S('nombre', '0 (égal) à 100 (marqué)') }, faire: jeuMusiciens },
     { nom: 'mesure', description: 'Change la signature rythmique (toute la chanson).', params: { temps: S('nombre', 'temps par mesure (1–12)', true), unite: S('nombre', '2, 4, 8 ou 16 (défaut 4)') }, faire: mesure },
     { nom: 'mesures', description: 'Nombre de mesures d’une scène (les mesures ajoutées reprennent le motif).', params: { nombre: S('nombre', '1 à 64', true), scene: SCENE }, faire: mesures },
     { nom: 'tonalite', description: 'Change la tonalité d’une scène ; les accords suivent, les notes sont transposées (intervalle le plus court).', params: { tonique: S('texte', '"F", "Fa", "F#", "Sib"…', true), mode: S('texte', 'majeur (défaut), mineur, mineur harmonique, dorien, phrygien, lydien, mixolydien, locrien'), scene: SCENE, transposer: S('booléen', 'transposer les notes (défaut true)') }, faire: tonalite },

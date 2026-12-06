@@ -109,7 +109,14 @@ SS.wizDraft = (() => {
     OBJ.forEach((k) => (out.w[k] = obj(w[k])));
     out.w.myBass = SS.myBass ? SS.myBass.cleanMap(w.myBass) : obj(w.myBass);
     // panneau « Accents » : seulement les états connus (ouvert, replié)
-    out.w.groove = Object.fromEntries(Object.entries(out.w.groove).filter(([k, v]) => (k === 'swing' || k === 'human') && typeof v === 'number' && v >= 0 && v <= 100)); // groove de la chanson : swing et humanisation en %
+    const gw = out.w.groove;
+    out.w.groove = Object.fromEntries(Object.entries(gw).filter(([k, v]) => (k === 'swing' || k === 'human') && typeof v === 'number' && v >= 0 && v <= 100)); // groove de la chanson : swing et humanisation en %
+    // jeu des musiciens (js/humanize.js) : le jeu choisi, et les réglages perso par musicien [placement, souplesse, nuances]
+    if (['machine', 'studio', 'live', 'pose', 'presse', 'perso'].includes(gw.feel)) out.w.groove.feel = gw.feel;
+    if (gw.play && typeof gw.play === 'object') {
+      const play = Object.fromEntries(Object.entries(gw.play).filter(([k, v]) => typeof k === 'string' && Array.isArray(v) && v.length === 3 && v.every((x) => Number.isFinite(x))).map(([k, v]) => [k, [Math.max(-30, Math.min(30, Math.round(v[0]))), Math.max(0, Math.min(100, Math.round(v[1]))), Math.max(0, Math.min(100, Math.round(v[2])))]]));
+      if (Object.keys(play).length) out.w.groove.play = play;
+    }
     out.w.accView = Object.fromEntries(Object.entries(out.w.accView).filter(([k, v]) => typeof k === 'string' && (v === 'open' || v === 'fold')));
     if (!out.w.seen.size) out.w.seen.add(out.w.step);
     return out;
