@@ -53,6 +53,7 @@
     "js/libre.js",
     "js/liveconsole.js",
     "js/liveconsolepanel.js",
+    "js/livemidi.js",
     "js/looper.js",
     "js/looperpanel.js",
     "js/master-dsp.js",

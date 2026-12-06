@@ -63,7 +63,7 @@ complet avant la PR ; un test e2e seulement s'il touche à la fenêtre changée,
 | Assistant ↔ Grille | `view-switch.js`, `grid-instruments.js`, `grid-orphans.js`, `grid-read.js` |
 | Grille : notes, pas, sélection | `line-select.js`, `mono-poly-ui.js`, `note-shift.js`, `quantize.js`, `ratchet.js`, `trigcond.js`, `transform-sustain.js`, `compact-menu.js`, `mute-ui.js`, `playhead-ui.js`, `mobile-ui.js` |
 | Grille : accords, motifs, arpèges | `chord-lane.js`, `chord-auto.js`, `bass-motif.js`, `arp-ui.js`, `arp-cursor.js`, `guitar-arp-ui.js` |
-| Scènes, Arrangement, automation | `song-ui.js`, `scene-sheet.js`, `automation.js`, `voice-auto.js`, `beat-auto.js`, `live-console.js`, `scenes-direct.js`, `phone-direct.js`, `long-scene.js`, `timing-load.js` ⏱ |
+| Scènes, Arrangement, automation | `song-ui.js`, `scene-sheet.js`, `automation.js`, `voice-auto.js`, `beat-auto.js`, `live-console.js`, `live-console-midi.js`, `scenes-direct.js`, `phone-direct.js`, `long-scene.js`, `timing-load.js` ⏱ |
 | Sons, sound design, effets | `sound-tabs.js`, `synth-presets.js`, `preview-phrase.js`, `gm-mode-ui.js`, `lfo.js`, `noise.js`, `accent.js`, `expression.js`, `tuning.js`, `distortion.js`, `phaser-flanger.js`, `space.js`, `track-loop.js`, `juno-eco.js` |
 | Pistes génératives (Ambient) | `ambient.js`, `ambient-diag.js` ⏱ |
 | Échantillonneur | `sampler.js`, `sampler-doigt.js`, `sampler-kit.js`, `song-sounds.js` |

@@ -1548,6 +1548,16 @@ s'affiche sur toute la chanson sous les tranches. Le geste s'entend aussitôt, y
 - Code : `js/liveconsole.js` (gestes, écriture, prise ; sans DOM), `js/liveconsolepanel.js` (bandeau), valeurs tenues
   dans `SS.beatAuto.setLive`. Tests : `tests/liveconsole.test.js`, `tests/e2e/live-console.js`. Outil Claude : `consoleLive`.
 - **Mouvement** (pistes avec un phaser ou un flanger) : profondeur de l'effet, de ×0 (immobile) à ×2.
+- **Contrôleur MIDI** (Chrome, contrôleur branché en USB) : le bouton du contrôleur, à droite de la barre, demande
+  l'accord la première fois puis affiche son nom avec un voyant vert. **Apprendre** : on clique un bouton de la console
+  puis on tourne un potard ou un fader, ils sont reliés (étiquette sur le bouton, liste des liens à droite, × pour en
+  retirer un). Un **Launch Control XL** est reconnu : chaque piste reçoit une colonne (potard du haut = filtre, du
+  milieu = résonance ou mouvement, du bas = écho ou reverb, fader = volume), à changer dans la liste **Colonne 1 … 8**
+  à côté du nom de la tranche en mode Apprendre (**Une colonne par piste** les remet dans l'ordre). Un potard ne fait
+  pas sauter le son : il prend la main en croisant la valeur (un trait bleu montre où il est). Il s'enregistre comme un
+  geste à la souris ; en Au toucher, il est lâché une demi-seconde après son dernier mouvement. Les liens sont gardés
+  par contrôleur dans le navigateur, pas dans la chanson. Code : `js/livemidi.js` ; tests `tests/livemidi.test.js`,
+  `tests/e2e/live-console-midi.js`.
 
 ### Phaser et flanger
 

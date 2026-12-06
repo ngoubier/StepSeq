@@ -12,6 +12,10 @@
  *   SS.midiIn.onChange(fn)       fn() quand un clavier est branché ou débranché
  *   SS.midiIn.granted()          l'accord a été donné dans cette page
  *   SS.midiIn.handler()          la fonction qui reçoit les notes en ce moment (start(autre) la remplace)
+ *   SS.midiIn.request()          demande l'accord sans changer qui reçoit les notes (Console Live)
+ *   SS.midiIn.tap(fn)            fn(message) voit chaque message avant le receveur ; s'il rend true, le message
+ *                                s'arrête là (potards d'un contrôleur reliés à la Console Live). Rend de quoi l'enlever.
+ *   Chaque message porte aussi src (nom de l'appareil) et at (heure d'arrivée).
  */
 (function (root) {
   const SS = (root.SS = root.SS || {});
@@ -37,14 +41,17 @@
   const nav = () => (typeof navigator !== 'undefined' ? navigator : null);
   const supported = () => !!(nav() && typeof nav().requestMIDIAccess === 'function') && root.isSecureContext !== false;
 
-  const st = { access: null, cb: null, change: [], asking: null };
+  const st = { access: null, cb: null, change: [], asking: null, taps: [] };
   function hook() {
     if (!st.access) return;
     st.access.inputs.forEach((inp) => {
       inp.onmidimessage = (e) => {
         const m = parse(e.data);
-        if (m) m.at = e.timeStamp || 0; // arrivée dans la page (même horloge que performance.now)
-        if (m && st.cb) st.cb(m);
+        if (!m) return;
+        m.at = e.timeStamp || 0; // arrivée dans la page (même horloge que performance.now)
+        m.src = inp.name || '';
+        for (const fn of st.taps) if (fn(m) === true) return;
+        if (st.cb) st.cb(m);
       };
     });
   }
@@ -94,6 +101,11 @@
     wasGranted,
     granted: () => !!st.access,
     handler: () => st.cb, // à qui vont les notes en ce moment (le Looper le reprend, puis le rend)
+    request: () => start(st.cb),
+    tap: (fn) => {
+      st.taps.push(fn);
+      return () => (st.taps = st.taps.filter((f) => f !== fn));
+    },
     onChange: (fn) => st.change.push(fn),
   };
 })(typeof window !== 'undefined' ? window : globalThis);

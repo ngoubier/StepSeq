@@ -6668,6 +6668,38 @@ body.wizard-mode #liveBtn, body.wizard-mode #liveDock, body.mixer-open #liveDock
 .lv-knob.auto .lv-dot { background: var(--c-green); }
 .lv-knob.held .lv-dot { background: var(--c-amber); }
 .lv-knob.writing .lv-dot { background: var(--c-red); box-shadow: 0 0 6px var(--c-red); }
+/* Console Live au contrôleur MIDI (js/livemidi.js) */
+.lv-midi { display: inline-flex; align-items: center; gap: 7px; }
+.lv-midi[hidden], .lv-learn[hidden] { display: none; }
+.lv-midi.none { border-style: dashed; color: var(--c-muted); }
+.lv-led { width: 8px; height: 8px; border-radius: 50%; background: var(--c-faint); }
+.lv-midi.ok .lv-led { background: var(--c-green); box-shadow: 0 0 6px var(--c-green); }
+.lv-midi.ok .lv-led.blink { animation: lv-blink .25s; }
+@keyframes lv-blink { 0% { background: var(--c-text); } 100% { background: var(--c-green); } }
+.lv-learn { font-weight: 600; }
+.lv-learn.on { background: var(--c-blue-bg); border-color: var(--c-blue); color: var(--c-text); }
+.lv-body-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+.lv-body-row.with-links { grid-template-columns: minmax(0, 1fr) 240px; }
+.lv-links { display: none; background: var(--c-panel); border: 1px solid var(--c-line); border-radius: 9px; padding: 6px 10px 8px; max-height: 220px; overflow-y: auto; }
+.with-links .lv-links { display: block; }
+.lv-links-h { display: flex; align-items: center; gap: 6px; }
+.lv-links-dev { font-size: var(--fs-xs); color: var(--c-muted); margin-bottom: 4px; }
+.lv-ln { display: grid; grid-template-columns: 44px minmax(0, 1fr) 18px; gap: 6px; align-items: center; padding: 2px 0; border-top: 1px solid var(--c-line); font-size: var(--fs-sm); }
+.lv-ln-ct { font-weight: 700; background: var(--c-blue-deep); color: var(--c-text); border-radius: 4px; text-align: center; font-size: var(--fs-xs); }
+.lv-ln-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-ln-x { background: none; border: 0; color: var(--c-faint); padding: 0; cursor: pointer; }
+.lv-ln-x:hover { color: var(--c-red); }
+.lv-links-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.lv-col { background: var(--c-blue-bg); border: 1px solid var(--c-blue); color: var(--c-text); border-radius: 6px; font-size: var(--fs-xs); padding: 1px 4px; }
+.lv-knob { position: relative; }
+.lv-tag { position: absolute; top: 0; right: 2px; font-size: var(--fs-xs); font-weight: 700; line-height: 14px; padding: 0 4px; border-radius: 4px; background: var(--c-blue-deep); color: var(--c-text); display: none; }
+.lv-knob.linked .lv-tag { display: block; }
+.lv-ghost { stroke: var(--c-blue); stroke-width: 3; stroke-linecap: round; }
+.lv-knob.midi .lv-body { stroke: var(--c-blue); }
+.lv-dock.learning .lv-knob { cursor: pointer; outline: 1px dashed var(--c-blue-deep); }
+.lv-dock.learning .lv-knob:hover { background: var(--c-blue-bg); }
+.lv-dock.learning .lv-knob.wait { outline: 2px solid var(--c-blue); background: var(--c-blue-bg); animation: lv-wait 1s infinite; }
+@keyframes lv-wait { 50% { outline-color: transparent; } }
 .lv-lane { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 8px; align-items: center; }
 .lv-lane-name { font-size: var(--fs-sm); color: var(--c-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv-lane-cv { width: 100%; height: 34px; background: var(--c-bg); border-radius: 5px; display: block; }
