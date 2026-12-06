@@ -297,6 +297,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/groove.js` | `SS.groove` | swing et humanisation |
 | `js/beatautoui.js` | `SS.beatAutoUI` | interface de l'automation par temps |
 | `js/liveconsolepanel.js` | `SS.liveConsolePanel` | interface de la Console Live |
+| `js/livemidi.js` | `SS.liveMidi` | Console Live au contrôleur MIDI : liens potard → réglage (Apprendre, colonnes du Launch Control XL), rattrapage |
 | `js/looper.js` | `SS.looper` | pur : Looper façon pédale (notes des pads, boucle libre, couches de `scene.looper`) |
 | `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads |
 | `js/live.js` | `SS.live` | mode Jouer : clavier d'ordinateur et clavier MIDI, enregistrement |

@@ -4,11 +4,16 @@
  * boutons rotatifs (glisser vers le haut ou le bas, double-clic : retour à la courbe), un pavé Cutoff × Résonance pour
  * la piste choisie, « Enregistrer les gestes » (Au toucher | Verrou), et sous les tranches la courbe du réglage choisi
  * sur toute la chanson.
+ * Contrôleur MIDI (logique dans js/livemidi.js) : bouton du contrôleur (nom + voyant), « Apprendre » (cliquer un bouton
+ * puis tourner un potard), liste des liens, colonne du Launch Control XL par tranche, étiquette du potard sur chaque
+ * bouton et trait bleu tant qu'un potard n'a pas rattrapé la valeur.
  */
 window.SS = window.SS || {};
 
 SS.liveConsolePanel = (() => {
   const LC = () => SS.liveConsole;
+  const LM = () => SS.liveMidi;
+  let midiBtn, learnBtn, linksEl, bodyEl;
   const BA = () => SS.beatAuto;
   let app = null;
   let dock, btn, stripsEl, laneCv, laneName, recBtn, takeEl, xyEl, xyName;
@@ -66,9 +71,9 @@ SS.liveConsolePanel = (() => {
     const X = BA().P[k];
     const R = big ? 22 : 16, S = R * 2 + 6, c = S / 2;
     const s = svg('svg', { width: S, height: S, viewBox: `0 0 ${S} ${S}`, style: `width:${S}px;height:${S}px`, 'aria-hidden': 'true' });
-    s.append(svg('circle', { cx: c, cy: c, r: R, class: 'lv-body' }), svg('path', { class: 'lv-arc' }), svg('line', { x1: c, y1: c, x2: c, y2: c, class: 'lv-ind' }));
+    s.append(svg('circle', { cx: c, cy: c, r: R, class: 'lv-body' }), svg('path', { class: 'lv-arc' }), svg('line', { class: 'lv-ghost' }), svg('line', { x1: c, y1: c, x2: c, y2: c, class: 'lv-ind' }));
     const el = h('div', { class: 'lv-knob' + (big ? ' big' : ''), role: 'slider', tabindex: '0', 'aria-label': `${track.name} : ${X.label}`, 'aria-valuemin': X.min, 'aria-valuemax': X.max, title: 'Glisser vers le haut ou le bas · double-clic : retour à la courbe' },
-      s, h('span', { class: 'lv-lab' }, X.label), h('span', { class: 'lv-val' }), h('i', { class: 'lv-dot' }));
+      s, h('span', { class: 'lv-lab' }, X.label), h('span', { class: 'lv-val' }), h('i', { class: 'lv-dot' }), h('span', { class: 'lv-tag' }));
     const id = `${track.id}|${k}`;
     knobs.set(id, { el, tid: track.id, k, big, R, c });
     const select = () => {
@@ -80,6 +85,10 @@ SS.liveConsolePanel = (() => {
     el.addEventListener('pointerdown', (e) => {
       if (e.button) return;
       e.preventDefault();
+      if (LM().learning()) {
+        LM().setWait(track.id, k); // Apprendre : ce bouton attend un potard
+        return;
+      }
       el.setPointerCapture(e.pointerId);
       select();
       const p = app.project();
@@ -145,6 +154,25 @@ SS.liveConsolePanel = (() => {
     o.el.classList.toggle('held', live);
     o.el.classList.toggle('writing', LC().isWriting(o.tid, o.k) && SS.audio.isPlaying());
     o.el.classList.toggle('auto', !live && BA().has(p, o.tid, o.k));
+    // contrôleur MIDI : étiquette du potard, potard qui tourne, trait bleu du potard pas encore rattrapé
+    const tag = LM().labelOf(o.tid, o.k);
+    const tagEl = o.el.querySelector('.lv-tag');
+    if (tagEl.textContent !== tag) tagEl.textContent = tag;
+    o.el.classList.toggle('linked', !!tag);
+    o.el.classList.toggle('midi', LM().turning(o.tid, o.k));
+    const w = LM().wait();
+    o.el.classList.toggle('wait', !!w && w.tid === o.tid && w.k === o.k);
+    const gh = LM().ghost(o.tid, o.k);
+    const g = o.el.querySelector('.lv-ghost');
+    if (gh == null) g.setAttribute('visibility', 'hidden');
+    else {
+      const [g0x, g0y] = pt(ang(gh), R - 1), [g1x, g1y] = pt(ang(gh), R + 3);
+      g.setAttribute('x1', g0x);
+      g.setAttribute('y1', g0y);
+      g.setAttribute('x2', g1x);
+      g.setAttribute('y2', g1y);
+      g.setAttribute('visibility', 'visible');
+    }
   }
   function markSel() {
     for (const [id, o] of knobs) o.el.classList.toggle('sel', !!sel && o.tid === sel.tid && o.k === sel.k);
@@ -164,7 +192,7 @@ SS.liveConsolePanel = (() => {
     for (const t of list) {
       const ks = knobsFor(t);
       stripsEl.append(h('div', { class: 'lv-strip', style: `--c:${t.color}` },
-        h('div', { class: 'lv-sh' }, h('i', { class: 'lv-sw' }), h('b', { title: t.name }, t.name)),
+        h('div', { class: 'lv-sh' }, h('i', { class: 'lv-sw' }), h('b', { title: t.name }, t.name), colSelect(t)),
         h('div', { class: 'lv-knobs' }, ks.map((k, i) => knob(t, k, i === 0)))));
     }
     if (!sel || !list.some((t) => t.id === sel.tid)) sel = list.length ? { tid: list[0].id, k: knobsFor(list[0])[0] } : null;
@@ -174,9 +202,60 @@ SS.liveConsolePanel = (() => {
     }
     markSel();
     for (const id of knobs.keys()) paintKnob(id);
+    paintMidi();
     paintXY();
     drawLane();
     paintTake();
+  }
+
+  /* ---------- contrôleur MIDI ---------- */
+  /** Liste « Colonne 1 … 8 » d'une tranche (Apprendre, Launch Control XL). */
+  function colSelect(t) {
+    if (!LM().learning() || !LM().isLcxl()) return null;
+    const sl = h('select', { class: 'lv-col', 'aria-label': `Colonne du contrôleur pour ${t.name}`, onchange: () => LM().setColumn(t.id, +sl.value) },
+      h('option', { value: '0' }, 'Aucune colonne'), [1, 2, 3, 4, 5, 6, 7, 8].map((n) => h('option', { value: String(n) }, 'Colonne ' + n)));
+    sl.value = String(LM().column(t.id));
+    return sl;
+  }
+  const midiOk = () => !!SS.midiIn && SS.midiIn.supported();
+  function paintMidi() {
+    if (!midiBtn) return;
+    midiBtn.hidden = !midiOk();
+    learnBtn.hidden = !midiOk();
+    if (!midiOk()) return;
+    const granted = SS.midiIn.granted();
+    const name = LM().device();
+    const on = granted && SS.midiIn.inputs().length > 0;
+    midiBtn.classList.toggle('ok', on);
+    midiBtn.classList.toggle('none', !on);
+    midiBtn.querySelector('span').textContent = !granted ? 'Contrôleur MIDI' : on ? name : 'Aucun contrôleur MIDI';
+    learnBtn.classList.toggle('on', LM().learning());
+    learnBtn.setAttribute('aria-pressed', LM().learning() ? 'true' : 'false');
+    dock.classList.toggle('learning', LM().learning());
+    bodyEl.classList.toggle('with-links', LM().learning());
+    linksEl.textContent = '';
+    if (!LM().learning()) return;
+    const list = LM().links();
+    linksEl.append(
+      h('div', { class: 'lv-links-h' }, h('b', {}, 'Liens'), h('span', { class: 'lv-sp' }),
+        SS.helpTip('Un potard ne fait pas sauter le son : tant qu’il n’a pas rejoint la valeur du réglage (le petit trait bleu sur le bouton), il ne fait rien ; dès qu’il la croise, il prend la main. Les liens sont gardés pour ce contrôleur dans ce navigateur, pas dans la chanson.', 'Liens')),
+      h('div', { class: 'lv-links-dev' }, on ? name : '—'),
+      ...(list.length ? list.map((l) => {
+        const t = app.project().tracks.find((x) => x.id === l.tid);
+        return h('div', { class: 'lv-ln' }, h('span', { class: 'lv-ln-ct' }, l.label), h('span', { class: 'lv-ln-nm' }, `${t ? t.name : ''} · ${BA().P[l.k] ? BA().P[l.k].label : l.k}`),
+          h('button', { type: 'button', class: 'lv-ln-x', title: 'Retirer', 'aria-label': `Retirer ${l.label}`, onclick: () => LM().unlink(l.ctl) }, '×'));
+      }) : [h('div', { class: 'lv-empty' }, 'Aucun lien')]),
+      h('div', { class: 'lv-links-acts' },
+        LM().isLcxl() ? h('button', { type: 'button', class: 'btn btn-small', onclick: () => LM().columnsInOrder() }, 'Une colonne par piste') : null,
+        h('button', { type: 'button', class: 'btn btn-small', onclick: () => LM().clear() }, 'Tout effacer')));
+  }
+  function midiConnect() {
+    if (!midiOk()) return Promise.resolve(false);
+    return SS.midiIn.request().then((ok) => {
+      if (ok) LM().autoColumns();
+      render();
+      return ok;
+    });
   }
 
   /* ---------- pavé Cutoff × Résonance ---------- */
@@ -316,6 +395,11 @@ SS.liveConsolePanel = (() => {
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     document.body.classList.toggle('live-open', on);
     if (on) render();
+    if (!on && LM().learning()) LM().setLearning(false);
+    if (on && midiOk()) {
+      if (SS.midiIn.granted()) LM().autoColumns();
+      else SS.midiIn.wasGranted().then((g) => g && dock && !dock.hidden && midiConnect());
+    }
     paintRec();
   }
 
@@ -375,6 +459,36 @@ SS.liveConsolePanel = (() => {
       h('span', { class: 'lv-xy-ax x' }, 'Cutoff →'), h('span', { class: 'lv-xy-ax y' }, '↑ Résonance'), h('i', { class: 'lv-xy-dot' }));
     bindXY();
     stripsEl = h('div', { class: 'lv-strips' });
+    linksEl = h('div', { class: 'lv-links' });
+    bodyEl = h('div', { class: 'lv-body-row' }, stripsEl, linksEl);
+    midiBtn = h('button', { type: 'button', class: 'btn lv-midi', onclick: () => !SS.midiIn.granted() && midiConnect() }, h('i', { class: 'lv-led' }), h('span'));
+    learnBtn = h('button', { type: 'button', class: 'btn lv-learn', 'aria-pressed': 'false', onclick: () => {
+      if (!SS.midiIn.granted()) midiConnect();
+      LM().setLearning(!LM().learning());
+    } }, 'Apprendre');
+    LM().init({
+      tracks: () => (app.project() ? tracksOf(app.project()) : []),
+      knobsFor,
+      current: (tid, k) => {
+        const p = app.project();
+        const t = p && p.tracks.find((x) => x.id === tid);
+        return t ? norm(k, shownValue(p, t, k, SS.audio.heardPos())) : 0;
+      },
+      changed: () => dock && !dock.hidden && render(),
+    });
+    if (SS.midiIn) {
+      SS.midiIn.tap((m) => {
+        const took = LM().onMessage(m);
+        if (took && midiBtn) {
+          const led = midiBtn.querySelector('.lv-led');
+          led.classList.remove('blink');
+          void led.offsetWidth; // relance l'animation du voyant
+          led.classList.add('blink');
+        }
+        return took;
+      });
+      SS.midiIn.onChange(() => dock && !dock.hidden && render());
+    }
     laneName = h('span', { class: 'lv-lane-name' });
     laneCv = h('canvas', { class: 'lv-lane-cv' });
     dock.append(
@@ -385,8 +499,11 @@ SS.liveConsolePanel = (() => {
         SS.helpTip('Tournez les boutons pendant la lecture (glisser vers le haut ou le bas, Maj pour un réglage fin, double-clic : retour à la courbe). Sans enregistrement, le réglage reste où vous le laissez jusqu’à l’arrêt. « Enregistrer les gestes » écrit ce que vous jouez dans l’automation par temps de la chanson (bouton ∿ des pistes) : Au toucher, le geste s’écrit tant que vous tenez le bouton, puis la courbe reprend ; Verrou, la dernière valeur continue de s’écrire jusqu’à l’arrêt. Une prise s’annule d’un coup (Ctrl+Z ou « Annuler la prise »).', 'Console Live'),
         takeEl,
         h('span', { class: 'lv-sp' }),
+        midiBtn,
+        learnBtn,
+        SS.helpTip('Apprendre : cliquez un bouton de la console, puis tournez un potard ou un fader de votre contrôleur MIDI : ils sont reliés. Recommencez pour les autres ; un bouton déjà relié change de potard de la même façon. Avec un Launch Control XL, chaque tranche reçoit une colonne (potard du haut = filtre, du milieu = résonance ou mouvement, du bas = écho ou reverb, fader = volume), à choisir dans la liste à côté de son nom. Ensuite, jouez : avec « Enregistrer les gestes », chaque potard qui bouge s’écrit comme un geste à la souris.', 'Contrôleur MIDI'),
         h('div', { class: 'lv-xy-wrap' }, xyName, xyEl)),
-      stripsEl,
+      bodyEl,
       h('div', { class: 'lv-lane' }, laneName, laneCv));
     btn.addEventListener('click', () => setOpen(dock.hidden));
     window.addEventListener('resize', () => drawLane());
