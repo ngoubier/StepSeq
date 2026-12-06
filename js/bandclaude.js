@@ -11,7 +11,7 @@
 'use strict';
 
 SS.bandClaude = (ctx) => {
-  const { S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio } = ctx;
+  const { TR, S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio } = ctx;
   const err = (m) => {
     throw new Error(m);
   };
@@ -454,7 +454,7 @@ SS.bandClaude = (ctx) => {
     const transitions = fxJoins(res).map((j) => {
       const e = fxEff(j);
       const r = fxRecipeOf(e, withFx);
-      return { n: j.i + 1, de: j.from.name, vers: j.to.name, mesure: j.at + 1, recette: r ? FX_RECIPES.find((x) => x[0] === r)[1] : fxCount(e, withFx) ? 'Sur mesure' : 'Aucune', retouchee: !!(S.wiz.fx && S.wiz.fx.junctions && S.wiz.fx.junctions[j.key]), effets: fxOut(e, withFx) };
+      return { n: j.i + 1, de: j.from.name, vers: j.to.name, mesure: j.at + 1, statut: { auto: 'générée', hand: 'à la main', plan: 'plan' }[TR().junctionStatus(j)], recette: r ? FX_RECIPES.find((x) => x[0] === r)[1] : fxCount(e, withFx) ? 'Sur mesure' : 'Aucune', retouchee: !!(S.wiz.fx && S.wiz.fx.junctions && S.wiz.fx.junctions[j.key]), effets: fxOut(e, withFx) };
     });
     const Pm = fxPercModel(cols);
     const seen = new Set();
@@ -914,6 +914,29 @@ SS.bandClaude = (ctx) => {
   }
 
   /**
+   * Transitions automatiques (barre de l'étape Effets et transitions, js/bandtrans.js) : intensite 1–3 (Discrètes,
+   * Normales, Spectaculaires), liaisons vrai / faux. Les transitions réglées à la main sont gardées.
+   */
+  function transitionsAuto({ intensite, liaisons } = {}) {
+    needRes();
+    const cur = (S.wiz.fx && S.wiz.fx.genOpt) || {};
+    const i = intensite == null ? cur.intensity ?? 1 : Math.round(Number(intensite)) - 1;
+    if (!(i >= 0 && i <= 2)) err('intensite : 1 (discrètes), 2 (normales) ou 3 (spectaculaires)');
+    const r = TR().generateAll({ intensity: i, links: liaisons == null ? cur.links ?? true : !!liaisons });
+    return { generees: r.made, gardees: r.kept, liaisons: r.links };
+  }
+  const LINK_FR = { aucune: 'none', none: 'none', break: 'break', silence: 'silence', montee: 'rise', rise: 'rise', pont: 'bridge', bridge: 'bridge' };
+  /** Liaison d'un passage (« Couplet > Refrain », n° ou scène d'arrivée) : aucune, break, silence, montee, pont. */
+  function liaison(ref, type) {
+    const res = needRes();
+    const k = LINK_FR[fold(type)];
+    if (!k) err('liaison : aucune, break, silence, montee ou pont');
+    const p = TR().pairOf(joinOf(res, ref));
+    if (!p) err('passage introuvable');
+    TR().setLink(p, k);
+    return { de: secName(p.a), vers: secName(p.b), liaison: p.link ? secName(p.link) : 'aucune' };
+  }
+  /**
    * Fenêtre « ✦ Varier » (js/bandvary.js) : A et trois variantes d'une scène. o : { ecouter: 'A'…'D', garder: 'B'…'D',
    * ou: 'tous' | 'suivants', autres: true (trois autres) }. Sans rien : ouvre la fenêtre et décrit les variantes.
    */
@@ -955,6 +978,7 @@ SS.bandClaude = (ctx) => {
   }
 
   return {
+    transitionsAuto, liaison,
     effets, transition, effetsScene, mouvements,
     varier, sonInstrument, etapeInstrument: (ref) => (needPlan(), etape({ inst: insOf(ref).id })),
     film: filmEtat, repere: filmRepere, filmScene,

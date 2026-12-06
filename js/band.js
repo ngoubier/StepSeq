@@ -1050,6 +1050,8 @@ SS.band = (() => {
 
   /* ---------- Musique de film (js/bandfilm.js) ---------- */
   let filmPanel = null;
+  let transPanel = null;
+  const TR = () => transPanel || (transPanel = SS.bandTrans({ S, h, renderWiz, specEff, formOf, fxState, fxChanged, putPart, hasRole, SPB, BEAT, kindOf, secName, clone, FORM_MAX, parseKeyStr, songKey, FAM_MAJOR, wizSong, L, stopListen, listenSlices }));
   const FP = () => filmPanel || (filmPanel = SS.bandFilm({ FM, S, dropEdits, renderSong, renderPresets, refresh, filmTpl, filmOf, setPreset, h, musicians, instOpts, tempo, filmSpec, noteName, musState, ensOf, wizSong, spec, kitOf, parseKeyStr, listenScene, L, preset, $ }));
   function filmMeta(p) {
     return FP().filmMeta(p);
@@ -2349,6 +2351,8 @@ SS.band = (() => {
     if (effMemo.sig === sig && effMemo.base === base) return effMemo.val;
     const out = clone(base);
     Object.entries(w.secs).forEach(([id, o]) => {
+      // liaison (étape Effets et transitions, js/bandtrans.js) : une courte scène qui prépare la scène d'après
+      if (o.link && base.sections[o.from] && SS.transitions) return void (out.sections[id] = SS.transitions.linkSection(base.sections[o.from], o.link, { minor: !!o.minor, name: o.name }));
       if (o.from && base.sections[o.from]) {
         out.sections[id] = clone(base.sections[o.from]);
         out.sections[id].as = base.sections[o.from].as || o.from;
@@ -7046,14 +7050,7 @@ SS.band = (() => {
    * ceux de la jonction ; les procédés d'écriture n'y sont pas). La recette en vigueur est celle dont les interrupteurs
    * correspondent ; sinon « Sur mesure ».
    */
-  const FX_RECIPES = [
-    ['none', 'Aucune', 'On enchaîne', {}],
-    ['soft', 'Douce', 'Cymbale inversée', { rev: 1 }],
-    ['rise', 'Montée', 'Bruit + filtre', { riser: 1, hp: 1 }],
-    ['risecut', 'Montée + coupure', 'Bruit, filtre, silence, impact', { riser: 1, hp: 1, gap: 1, impact: 1 }],
-    ['cut', 'Coupure sèche', 'Silence + impact', { gap: 1, impact: 1 }],
-    ['boom', 'Explosion', 'Tout, avec descente', { riser: 1, hp: 1, rev: 1, gap: 1, impact: 1, down: 1 }],
-  ];
+  const FX_RECIPES = SS.transitions.RECIPES; // table unique (js/transitions.js)
   const FX_SOUND = ['riser', 'hp', 'rev', 'gap', 'impact', 'down'];
   const fxOnOf = (e, k) => (k === 'gap' ? e.gap.len > 0 : !!e[k].on);
   /** La recette qui correspond aux interrupteurs d'une jonction (sans musicien Effets, ses effets ne comptent pas), ou null. */
@@ -7407,6 +7404,7 @@ SS.band = (() => {
 
     // ---- frise : trois lignes alignées, la même largeur par bloc
     const blocks = res.song.map((b) => ({ b, sc: res.scenes.find((x) => x.id === b.scene) }));
+    const jst = joins.map((j) => TR().junctionStatus(j)); // transition générée (auto), réglée à la main (hand) ou du plan
     const flex = (sc, b) => `flex:${sc.bars * b.repeat} 0 88px`;
     const lane = (cls, label, tip, cell) => {
       const row = h('div', { class: 'fx-lane ' + cls }, h('div', { class: 'fx-lh' }, h('b', {}, label), tip ? SS.helpTip(tip, label) : null));
@@ -7419,7 +7417,7 @@ SS.band = (() => {
             const r = n ? fxRecipeOf(e, withFx) : null;
             const name = r ? FX_RECIPES.find((x) => x[0] === r)[1] : n ? 'Sur mesure' : 'Aucune';
             const on = !!sel && sel.i === j.i;
-            row.append(h('div', { class: 'fx-tm' }, h('button', { type: 'button', class: (n ? 'has' : '') + (on ? ' sel' : ''), 'data-j': j.i, 'aria-pressed': String(on), title: `${j.from.name} → ${j.to.name} : ${name}${n ? ` (${n} effet${n > 1 ? 's' : ''})` : ''}`, onclick: () => ((S.wiz.fxSel = j.i), (S.wiz.fxScn = null), renderWiz()) }, n ? String(n) : '+')));
+            row.append(h('div', { class: 'fx-tm' }, h('button', { type: 'button', class: (n ? 'has' : '') + (on ? ' sel' : '') + ` st-${jst[j.i]}`, 'data-j': j.i, 'aria-pressed': String(on), title: `${j.from.name} → ${j.to.name} : ${name}${n ? ` (${n} effet${n > 1 ? 's' : ''})` : ''}`, onclick: () => ((S.wiz.fxSel = j.i), (S.wiz.fxScn = null), renderWiz()) }, n ? String(n) : '+')));
           } else row.append(h('div', { class: 'fx-tm' }));
         }
         row.append(cell(sc, b, i));
@@ -7428,7 +7426,7 @@ SS.band = (() => {
     };
     const isScn = (sc) => !!scn && scn.sec === sc.sec;
     const sceneLane = lane('fx-l-scn', 'Scènes', null, (sc, b) =>
-      h('button', { type: 'button', class: 'fx-block' + (isScn(sc) ? ' sel' : ''), 'data-sec': sc.sec, style: `--c:${secColor(sc.sec)};${flex(sc, b)}`, title: `Régler « ${sc.name} »`, onclick: () => pickScene(sc.sec) }, h('b', {}, sc.name), h('small', {}, `${sc.bars * b.repeat} mes.`)));
+      h('button', { type: 'button', class: 'fx-block' + (isScn(sc) ? ' sel' : '') + (TR().linkType(sc.sec) ? ' lia' : ''), 'data-sec': sc.sec, style: `--c:${secColor(sc.sec)};${flex(sc, b)}`, title: `Régler « ${sc.name} »`, onclick: () => pickScene(sc.sec) }, h('b', {}, sc.name), h('small', {}, `${sc.bars * b.repeat} mes.`)));
     const sp = withFx && SS.bandSong.withSceneFx(specEff(), S.wiz.parts);
     const fxLane = withFx
       ? lane('fx-l-fx', 'Effets', 'Le musicien Effets : ce qu’il joue dans chaque scène (ambiance, montée, descente ou rien). Clique une scène pour le régler.', (sc, b) => {
@@ -7455,7 +7453,7 @@ SS.band = (() => {
     if (scn) panel = fxScenePanel(scn, res, withFx, withPerc, P);
     else if (sel) panel = fxJunctionPanel(sel, joins, withFx);
     else panel = h('section', { class: 'bw-card fx-card', id: 'fxTrans' }, h('p', { class: 'dlg-hint' }, 'Il faut au moins deux scènes dans l’arrangement pour régler une transition.'));
-    const root = h('div', { class: 'bwc fx', id: 'bwFx' }, h('div', { class: 'bw-lbl' }, 'Frise de la chanson', SS.helpTip('Les scènes dans l’ordre, avec ce que jouent le musicien Effets et le Percussionniste. Clique une scène pour la régler, ou un rond entre deux scènes pour régler la transition.', 'Frise de la chanson')), frieze, panel);
+    const root = h('div', { class: 'bwc fx', id: 'bwFx' }, TR().genBar(), h('div', { class: 'bw-lbl' }, 'Frise de la chanson', SS.helpTip('Les scènes dans l’ordre, avec ce que jouent le musicien Effets et le Percussionniste. Clique une scène pour la régler, ou un rond entre deux scènes pour régler la transition.', 'Frise de la chanson')), frieze, panel);
     box.replaceChildren(root);
     root.scrollTop = top;
     frieze.scrollLeft = left;
@@ -7542,7 +7540,7 @@ SS.band = (() => {
       : h('div', { class: 'fx-miss', id: 'fxMissFx' },
           h('p', {}, h('b', {}, 'Pas de musicien Effets dans ce groupe.'), SS.helpTip('Sans lui, pas de montée de bruit, de cymbale inversée, d’impact ni de descente : il joue ces effets sur sa propre piste.', 'Effets')),
           h('button', { type: 'button', class: 'btn btn-small', id: 'fxAddFx', disabled: !BG().canAdd(group()) || null, title: BG().canAdd(group()) ? null : 'Le groupe est complet (10 musiciens)', onclick: () => fxAddMember('fx') }, '+ Ajouter un musicien Effets'));
-    const details = h('details', { class: 'fx-write', open: S.wiz.fxWriteOpen || nWrite > 0 || null, ontoggle: (ev) => (S.wiz.fxWriteOpen = ev.target.open) },
+    const details = h('details', { class: 'fx-write', open: S.wiz.fxWriteOpen || nWrite > 0 || null, ontoggle: (ev) => S.wiz && (S.wiz.fxWriteOpen = ev.target.open) },
       h('summary', { id: 'fxWriteHead' }, h('b', {}, 'Les musiciens changent leur jeu'), SS.helpTip('Procédés d’écriture (T01–T05) : au lieu d’ajouter un son, les parties elles-mêmes sont réécrites juste avant ou au début de la scène.', 'Les musiciens changent leur jeu'), h('small', {}, nWrite ? `${nWrite} actif${nWrite > 1 ? 's' : ''}` : 'aucun actif')),
       ...write);
     // recettes
@@ -7554,10 +7552,12 @@ SS.band = (() => {
       h('span', { class: 'fx-rc custom', 'data-r': 'custom', 'aria-pressed': String(!cur) }, h('b', {}, 'Sur mesure'), h('small', {}, 'Tes réglages')));
     const joinBtn = h('button', { type: 'button', class: 'btn btn-small', id: 'fxJListen', 'data-key': sel.key, onclick: () => (L.junc === sel.key && L.mode ? stopListen() : listenJunction(sel)) }, L.junc === sel.key && L.mode ? '■ Arrêter' : '▶ Écouter le passage');
     const copied = h('span', { class: 'fx-copied', id: 'fxCopied', 'aria-live': 'polite' }, '');
+    const tx = TR().junctionExtras(sel); // transitions automatiques : étiquette, ↻, rangées Batterie et Liaison
     return h('section', { class: 'bw-card fx-card', id: 'fxTrans', style: '--c:#7a8a99' },
       h('div', { class: 'fx-head' },
-        h('h3', { class: 'bw-ctitle' }, h('b', {}, `${sel.from.name} → ${sel.to.name}`), h('small', {}, ` mesure ${sel.at + 1}`)),
+        h('h3', { class: 'bw-ctitle' }, h('b', {}, `${sel.from.name} → ${sel.to.name}`), tx.tag, h('small', {}, ` mesure ${sel.at + 1}`)),
         copied,
+        tx.reroll,
         J[sel.key] ? h('button', { type: 'button', class: 'btn btn-small', id: 'fxReset', title: 'Revient à ce que fait le plan pour cette transition', onclick: () => { delete fxState().junctions[sel.key]; fxChanged(); } }, '↺ Comme le plan') : null,
         h('button', { type: 'button', class: 'btn btn-small', id: 'fxCopy', disabled: !same || null, title: same ? `Copie ces réglages vers ${same} autre${same > 1 ? 's' : ''} transition${same > 1 ? 's' : ''} qui entre${same > 1 ? 'nt' : ''} dans un ${dropWord.replace(/s$/, '')}` : 'Aucune autre transition vers un drop', onclick: () => {
           const f = fxState();
@@ -7575,6 +7575,7 @@ SS.band = (() => {
         joinBtn),
       h('div', { class: 'fx-rlbl' }, h('span', { class: 'bw-lbl' }, 'Recette'), SS.helpTip('Une recette allume plusieurs effets d’un coup. Allume ou éteins ensuite chaque effet à la main : la recette devient « Sur mesure ».', 'Recette')),
       recipes,
+      ...tx.rows,
       h('div', { class: 'fx-jcols' },
         h('div', { class: 'fx-jpv' }, fxPreview(e, prevBars, withFx, sel.to.name)),
         h('div', { class: 'fx-jlist' },
@@ -7729,8 +7730,17 @@ SS.band = (() => {
   }
   /** Écoute d'une jonction, en boucle : les dernières mesures de la scène d'avant, puis les premières de la suivante. */
   function listenJunction(j) {
+    if (!j) return;
+    const lead = Math.min(j.from.bars, 4);
+    listenSlices([[j.from, j.from.bars - lead, lead], [j.to, 0, Math.min(j.to.bars, 4)]], j.key, `jonction ${j.from.name || j.from.id} → ${j.to.name || j.to.id} en boucle`, true);
+  }
+  /**
+   * Écoute des morceaux de scènes à la suite : parts = [[scène de wizSong, première mesure, mesures]] ; key : ce qu'on écoute
+   * (L.junc : une jonction, « all » : toutes les transitions) ; loop : en boucle.
+   */
+  function listenSlices(parts, key, label, loop) {
     const { cols, res } = wizSong();
-    if (!res || !j) return;
+    if (!res || !parts.length) return;
     stopListen();
     dropListen();
     const proj = buildListen(cols, res);
@@ -7738,22 +7748,17 @@ SS.band = (() => {
     L.sig = S.wiz.sig;
     L.mixSig = mixSig();
     applyListenMutes();
-    const a = proj.scenes.find((x) => x.id === j.from.id);
-    const b = proj.scenes.find((x) => x.id === j.to.id);
-    const lead = Math.min(a.bars, 4);
-    const tail = Math.min(b.bars, 4);
-    const sa = sliceListenScene(a, a.bars - lead, lead, 'junc·a');
-    const sb = sliceListenScene(b, 0, tail, 'junc·b');
-    proj.scenes = [sa, sb];
-    proj.song = [{ scene: sa.id, repeat: 1 }, { scene: sb.id, repeat: 1 }];
-    proj.songLoop = true;
-    SS.loadScene(proj, sa.id, { commit: false });
-    L.junc = j.key;
+    const sl = parts.map(([sc, from, bars], i) => sliceListenScene(proj.scenes.find((x) => x.id === sc.id), from, bars, `junc·${i}`));
+    proj.scenes = sl;
+    proj.song = sl.map((x) => ({ scene: x.id, repeat: 1 }));
+    proj.songLoop = !!loop;
+    SS.loadScene(proj, sl[0].id, { commit: false });
+    L.junc = key;
     L.mode = 'song';
     L.block = 0;
-    L.scene = sa.id;
+    L.scene = sl[0].id;
     markListen();
-    noteListen(proj, `jonction ${a.name || a.id} → ${b.name || b.id} en boucle`);
+    noteListen(proj, label);
     SS.audio.start(() => proj, onListenStep, {
       song: {
         index: 0,
@@ -8771,7 +8776,7 @@ SS.band = (() => {
     set: (sec, lines, sung) => LYP().setLines(sec, lines, sung === undefined ? {} : { sung: !!sung }),
     fit: (sec, i) => LYP().fitSec(sec, i),
   };
-  const claudeOf = () => claudeBridge || (claudeBridge = SS.bandClaude({ S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio }));
+  const claudeOf = () => claudeBridge || (claudeBridge = SS.bandClaude({ TR, S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio }));
 
   function init(appApi) {
     app = appApi;

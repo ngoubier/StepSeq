@@ -28,6 +28,8 @@
     "js/bandambient.js",
     "js/bandchords.js",
     "js/bandfilm.js",
+    "js/transitions.js",
+    "js/bandtrans.js",
     "js/bandhorns.js",
     "js/bandkeys.js",
     "js/bandorch.js",

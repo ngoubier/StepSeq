@@ -2812,6 +2812,20 @@ SS.bandSong = (() => {
             d.steps = loops[lp.id] ? percLoopSteps(lp.id, (fx.perc && fx.perc.style) || 'techno', bars, rng(`${presetId}/${id}/loop/${lp.id}`)) : new Array(bars * SPB).fill(0);
           });
       }
+      // liaison (sec.link, js/transitions.js) : seuls jouent les types de musicien prévus, musiciens ajoutés compris
+      if (sec.link && SS.transitions)
+        tracks.forEach((t) => {
+          const kd = roleOfTrack(t) === 'fx' ? 'fx' : t.type === 'drum' ? 'drums' : kindOfT.get(t);
+          if (SS.transitions.linkPlays(sec.link, kd) || !data[t.id]) return;
+          if (t.type === 'drum') data[t.id] = { steps: new Array(bars * SPB).fill(0) };
+          else data[t.id] = { ...data[t.id], events: [] };
+          const st = smpLoops.indexOf(t);
+          if (st >= 0) {
+            smpLoops.splice(st, 1);
+            const e = SS.samplerBand.silenceFrom(0, bars * SPB);
+            if (e) data[t.id].events = [e];
+          }
+        });
       // procédés d'écriture T01–T05 (réglés dans une jonction : éteints dans le plan)
       if (fx && (oj || ij))
         writeTransitions(data, tracks, (t) => (t.type === 'drum' ? 'drums' : ['guitar', 'keys'].includes(kindOfT.get(t)) ? 'chords' : kindOfT.get(t) || null), { bars, key: k, spans, out: oj ? outE : null, inn: ij ? inE : null });

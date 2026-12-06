@@ -1,0 +1,15 @@
+/* Étape Effets et transitions de l'assistant : transitions automatiques (js/bandtrans.js) */
+#bandDialog .fx-gen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; padding: 10px 12px; background: var(--bw-panel); border: 1px solid var(--bw-line); border-radius: var(--bw-r-ctl); }
+#bandDialog .fx-gen .fx-seg { grid-column: auto; }
+#bandDialog .fx-gen-sw { display: inline-flex; align-items: center; gap: 7px; color: var(--bw-text); font-size: var(--fs-sm); }
+#bandDialog .fx-gen-info { color: var(--c-violet-soft); font-size: var(--fs-sm); margin-left: auto; }
+#bandDialog .fx-tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; font-size: var(--fs-xs); font-weight: 600; vertical-align: 2px; }
+#bandDialog .fx-tag.auto { background: var(--c-violet-bg); color: var(--c-violet-soft); border: 1px solid var(--c-violet-deep); }
+#bandDialog .fx-tag.hand { background: var(--c-amber-bg); color: var(--c-amber-soft); border: 1px solid var(--c-amber-deep); }
+#bandDialog .fx-xrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 10px; }
+#bandDialog .fx-xrow .fx-rlbl { min-width: 84px; }
+#bandDialog .fx-xrow .fx-seg { grid-column: auto; }
+#bandDialog .fx-tm button.st-auto { border-color: var(--c-violet); color: var(--c-violet-soft); background: var(--c-violet-bg); }
+#bandDialog .fx-tm button.st-hand { border-color: var(--c-amber); color: var(--c-amber-soft); background: var(--c-amber-bg); }
+#bandDialog .fx-tm button.sel { background: var(--bw-accent); border-color: var(--bw-accent); color: var(--c-text); }
+#bandDialog .fx-block.lia { border-style: dashed; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 28%, transparent) 0 6px, transparent 6px 12px); }
