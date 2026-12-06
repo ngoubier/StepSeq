@@ -11,7 +11,7 @@
 'use strict';
 
 SS.bandClaude = (ctx) => {
-  const { TR, S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio } = ctx;
+  const { TR, S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio } = ctx;
   const err = (m) => {
     throw new Error(m);
   };
@@ -936,9 +936,51 @@ SS.bandClaude = (ctx) => {
     TR().setLink(p, k);
     return { de: secName(p.a), vers: secName(p.b), liaison: p.link ? secName(p.link) : 'aucune' };
   }
+  /**
+   * Fenêtre « ✦ Varier » (js/bandvary.js) : A et trois variantes d'une scène. o : { ecouter: 'A'…'D', garder: 'B'…'D',
+   * ou: 'tous' | 'suivants', autres: true (trois autres) }. Sans rien : ouvre la fenêtre et décrit les variantes.
+   */
+  function varier(ref, o = {}) {
+    needPlan();
+    const sec = secId(ref);
+    const res = wizSong().res;
+    if (!res || !res.scenes.some((x) => x.sec === sec)) err(`scène inconnue : « ${ref} »`);
+    const LET = 'ABCD';
+    let w = VR().state();
+    if (!w || w.sec !== sec) {
+      if (!VR().open(sec)) err(`« ${secName(sec)} » ne peut pas varier`);
+      w = VR().state();
+    } else if (o.autres) VR().reroll();
+    const idx = (x, what) => {
+      const i = LET.indexOf(String(x).trim().toUpperCase());
+      if (i < 0 || !w.list[i]) err(`${what} : une lettre parmi ${LET.slice(0, w.list.length).split('').join(', ')}`);
+      return i;
+    };
+    if (o.ecouter) VR().listen(idx(o.ecouter, 'ecouter'));
+    if (o.garder) {
+      const i = idx(o.garder, 'garder');
+      if (!i) err('garder : B, C ou D (A est la scène telle qu’elle est)');
+      const r = VR().apply(i, o.ou === 'suivants' ? 'later' : 'all');
+      draftSoon();
+      return { gardee: LET[i], intention: r.label, scene: r.name };
+    }
+    const nameOf = (key) => (w.ins.find((x) => x.key === key) || {}).name || key;
+    return {
+      scene: secName(sec),
+      passages: res.song.reduce((a, b) => a + ((res.scenes.find((x) => x.id === b.scene) || {}).sec === sec ? b.repeat : 0), 0),
+      peutChanger: w.ins.map((x) => ({ musicien: x.name, joue: x.curName, libre: !!w.free[x.key] })),
+      variantes: w.list.map((v, i) => ({
+        lettre: LET[i],
+        intention: v.label,
+        changements: v.changes.map((c) => `${nameOf(c.key)} : ${c.to !== c.from ? c.name : 'même motif'}${c.voicing ? `, voicing ${c.voicing === 'open' ? 'ouvert' : 'serré'}` : ''}`),
+      })),
+    };
+  }
+
   return {
     transitionsAuto, liaison,
-    effets, transition, effetsScene, mouvements, sonInstrument, etapeInstrument: (ref) => (needPlan(), etape({ inst: insOf(ref).id })),
+    effets, transition, effetsScene, mouvements,
+    varier, sonInstrument, etapeInstrument: (ref) => (needPlan(), etape({ inst: insOf(ref).id })),
     film: filmEtat, repere: filmRepere, filmScene,
     etat, styles, sons, ouvrir, etape, sceneId: secId, sceneOf, chordName: (key, c) => chordOf(key, c).name,
     style: setStyleOf, ajouter: addMu, musicien: editMu, tonalite: setKey, scene, structure, accords, changement, creer,

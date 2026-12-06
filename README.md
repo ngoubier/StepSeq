@@ -652,6 +652,19 @@ notes: [midi], vel }] }` (étape Mélodie : proposition du panneau Mélodie) rem
 piste chantante présente (lead, puis vox, puis sax) ; `[]` = silence. Un `mode` allume le musicien dans une scène
 où le plan ne le faisait pas jouer.
 
+### ✦ Varier une scène (`js/scenevary.js`, `js/bandvary.js`)
+
+Dans l'assistant, le bouton **✦ Varier** de la tête de scène (étapes des musiciens), ou le clic droit sur une scène de la
+frise de lecture, ouvre une fenêtre avec la scène telle qu'elle est (**A**) et **trois variantes** (B, C, D), chacune avec une
+intention : **Plus de groove**, **Plus léger**, **Plus de mouvement** ou **Autre couleur**. Une variante change les motifs de la
+Batterie, de la Basse, de la Nappe (et son voicing), du Clavier, du Guitariste et de l'Arpège, pris dans le style de la
+chanson ; les accords et la mélodie ne bougent pas. Chaque carte montre la première mesure de chaque musicien et ce qui
+change (●). Un clic sur une carte la fait écouter : pendant la lecture, la scène passe à cette variante au début de la
+mesure suivante (avec l'écoute pré-calculée, elle repart du début). **Peut changer** garde un musicien tel quel ;
+**↻ Trois autres** tire de nouvelles variantes. **Garder** écrit la variante dans le brouillon, pour **tous les passages**
+de la scène ou **à partir du 2ᵉ passage** (les passages suivants deviennent une nouvelle scène, « Couplet 2 ») ; le message
+qui suit propose **Annuler**. Claude : `StepSeq.assistantVarier({ scene, ecouter, garder, ou, autres })`.
+
 ### Reprendre : une reprise tapée au clavier
 
 L'étape **Style** de l'assistant a deux portes : **Créer** (une chanson dans l'esprit d'une inspiration, comme
