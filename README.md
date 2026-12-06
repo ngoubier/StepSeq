@@ -8,8 +8,14 @@ boîtes à rythmes et des instruments, et enregistrer ses projets dans des fichi
 StepSeq a deux façons de travailler, sur le même projet :
 
 - **l'Assistant « Nouvelle chanson »** (`js/band.js`) : on part d'un style (ou de 🎬 Musique de film, de Clichés, de
-  Créer de zéro, d'un style et d'émotions avec ✦ D'après une émotion, ou d'une reprise tapée) et on avance étape par étape : groupe, scènes, batterie, accords, basse,
+  Créer de zéro, d'un style et d'émotions avec ✦ D'après une émotion, d'un thème joué avec ♪ D'après un thème, ou d'une reprise tapée) et on avance étape par étape : groupe, scènes, batterie, accords, basse,
   nappes, arpèges, mélodie, orchestration, effets, mix. C'est l'écran de référence pour créer ;
+  la tuile **♪ D'après un thème** (`js/themesongpanel.js`, calcul dans `js/themesong.js`) ouvre une fenêtre où l'on joue un thème
+  de 4 ou 8 mesures (clavier d'ordinateur, clavier MIDI ou petit clavier à l'écran, avec décompte et clic) ou où on l'écrit
+  à la souris ; StepSeq propose trois tonalités et trois harmonisations (un accord par mesure), puis les scènes Intro, Couplet,
+  Refrain, Pont, Outro (le thème dans la scène choisie, ↻ pour d'autres accords ailleurs, ♪ pour une variante du thème sur
+  son rythme) ; « Créer cette chanson » règle l'assistant (style, inspiration, tempo, tonalité, scènes, accords) et ajoute un
+  musicien Mélodie « Thème » qui joue les notes (outil Claude : `assistantTheme`) ;
 - **la Grille** (les pistes du projet, `js/ui.js`) : chaque piste, ses pas et son piano roll, la piste Accords,
   Arp One, la console de mixage avec Auto Mix, la fenêtre Arrangement (scènes et arrangement).
 

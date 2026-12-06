@@ -765,7 +765,8 @@ SS.band = (() => {
         );
       }),
       ...(cover() ? [] : TPL().filter((t) => !t.parent).map(tplStyleCard)), // un style de modèles rangé dans un autre (parent) n'a pas de tuile
-      ...(cover() || !SS.emotionSongPanel ? [] : [SS.emotionSongPanel.card()]) // « ✦ D'après une émotion » : ouvre sa fenêtre (js/emotionsongpanel.js)
+      ...(cover() || !SS.emotionSongPanel ? [] : [SS.emotionSongPanel.card()]), // « ✦ D'après une émotion » : ouvre sa fenêtre (js/emotionsongpanel.js)
+      ...(cover() || !SS.themeSongPanel ? [] : [SS.themeSongPanel.card()]) // « ♪ D'après un thème » (js/themesongpanel.js)
     );
     const st = (tplStyle() && !tplStyle().parent && tplStyle()) || style();
     $('#bandStyleDesc').textContent = (st || {}).desc || '';

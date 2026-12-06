@@ -58,7 +58,7 @@ complet avant la PR ; un test e2e seulement s'il touche à la fenêtre changée,
 |--------------|-------|
 | Assistant : étapes Style, Instruments, Tempo, Scènes | `wizard-foundations.js`, `wizard-band.js`, `wizard-kinds.js`, `wizard-meter.js`, `blank-start.js`, `band-template.js`, `cover-wizard.js`, `cover-audio.js`, `wizard-fresh-sounds.js`, `scene-grid-open.js` |
 | Assistant : étapes des musiciens | `wizard-parts.js`, `wizard-drums.js`, `drum-missing-pieces.js`, `wizard-accents.js`, `wizard-auto.js`, `wizard-trackbar.js`, `bass-custom.js`, `guitar-advanced.js`, `wizard-keys.js`, `wizard-horns.js`, `wizard-orch.js`, `wizard-orch-jeux.js`, `arp-advanced.js`, `scene-stars.js`, `ambient-musician.js`, `sampler-musician.js` |
-| Assistant : Accords, Mélodie, Paroles, émotions, film | `key-change.js`, `wizard-melody.js`, `wizard-lyrics.js`, `melody-ui.js`, `emotion-song.js`, `film-start.js`, `tutorial.js`, `scene-sheet-film.js`, `wiz-scene-sheet.js` |
+| Assistant : Accords, Mélodie, Paroles, émotions, film | `key-change.js`, `wizard-melody.js`, `wizard-lyrics.js`, `melody-ui.js`, `emotion-song.js`, `theme-song.js`, `film-start.js`, `tutorial.js`, `scene-sheet-film.js`, `wiz-scene-sheet.js` |
 | Assistant : Effets, Mix, écoute, fin | `wizard-fx.js`, `wizard-fx-scenes.js`, `wizard-mix.js`, `wiz-automix.js`, `wizard-listen.js`, `play-cursor.js`, `prerender.js`, `band-song-ui.js`, `band-close.js`, `wizard-draft.js`, `new-song-wizard.js` |
 | Assistant ↔ Grille | `view-switch.js`, `grid-instruments.js`, `grid-orphans.js`, `grid-read.js` |
 | Grille : notes, pas, sélection | `line-select.js`, `mono-poly-ui.js`, `note-shift.js`, `quantize.js`, `ratchet.js`, `trigcond.js`, `transform-sustain.js`, `compact-menu.js`, `mute-ui.js`, `playhead-ui.js`, `mobile-ui.js` |
