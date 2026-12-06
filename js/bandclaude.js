@@ -11,7 +11,7 @@
 'use strict';
 
 SS.bandClaude = (ctx) => {
-  const { TR, S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio } = ctx;
+  const { TR, S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio, grooveVals, grooveOf, listenProject } = ctx;
   const err = (m) => {
     throw new Error(m);
   };
@@ -977,8 +977,34 @@ SS.bandClaude = (ctx) => {
     };
   }
 
+  /**
+   * Jeu des musiciens (js/humanize.js) : un jeu tout prêt (feel) et/ou les réglages d'un musicien (placement en ms,
+   * souplesse et nuances de 0 à 100). Gardé dans le brouillon (S.wiz.groove), appliqué au projet d'écoute.
+   */
+  function jeuHumain({ feel, musicien, placement, souplesse, nuances } = {}) {
+    needPlan();
+    const H = SS.humanize;
+    let proj = listenProject();
+    if (feel) {
+      S.wiz.groove = { ...grooveVals(), feel, play: null };
+      if (proj) H.applyFeel(proj, feel);
+    }
+    if (musicien != null) {
+      if (!proj) err('la chanson n’a pas encore de musiciens à régler');
+      const gs = H.groups(proj);
+      const g = gs.find((x) => x.key === musicien || fold(x.name) === fold(musicien)) || err(`musicien inconnu : ${musicien} (${gs.map((x) => x.name).join(', ')})`);
+      const v = [placement ?? g.v[0], souplesse ?? g.v[1], nuances ?? g.v[2]].map(Number);
+      H.setGroup(proj, g.key, v);
+      const gv = grooveVals();
+      S.wiz.groove = { ...gv, feel: 'perso', play: { ...(gv.play || {}), [g.key]: v } };
+    }
+    touched();
+    proj = listenProject();
+    return { jeu: grooveOf().feel, musiciens: proj ? H.groups(proj).map((g) => ({ nom: g.name, placement: g.v[0], souplesse: g.v[1], nuances: g.v[2] })) : [] };
+  }
+
   return {
-    transitionsAuto, liaison,
+    transitionsAuto, liaison, jeuHumain,
     effets, transition, effetsScene, mouvements,
     varier, sonInstrument, etapeInstrument: (ref) => (needPlan(), etape({ inst: insOf(ref).id })),
     film: filmEtat, repere: filmRepere, filmScene,

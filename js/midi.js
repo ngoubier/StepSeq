@@ -174,7 +174,7 @@
 
   function exportProject(project, opts = {}) {
     const o = { range: 'song', loops: 1, audibleOnly: true, swing: true, expression: true, ...opts };
-    const played = { velo: 0, art: 0, strum: 0, pedal: 0, cc11: 0, bauto: 0, bautoCc: 0 }; // jeu exporté (bilan)
+    const played = { feel: 0, velo: 0, art: 0, strum: 0, pedal: 0, cc11: 0, bauto: 0, bautoCc: 0 }; // jeu exporté (bilan)
     // copie complète (les notes en cours d'édition sont rangées dans leur scène)
     const p = SS.normalizeProject(JSON.parse(SS.serialize(project)));
     const spb = SS.stepsPerBar(p);
@@ -247,6 +247,12 @@
           // automation par temps (js/beatauto.js) : le passage joué (bloc, répétition), ou celui choisi pour la boucle
           const ba = SS.beatAuto ? SS.beatAuto.forTrack(p, t, b.continuous ? null : { index: bi, rep: r }) : null;
           const beatOf = (tick) => (tick % total) / SS.stepsPerBeat(p);
+          // jeu des musiciens (js/humanize.js) : les mêmes écarts qu'à la lecture (même passage, même graine)
+          const hu = (tick, k) => {
+            const h = SS.humanize && t.feel ? SS.humanize.play(p, t, tick % total, b.continuous ? Math.floor(tick / total) : bi * 101 + r, k) : null;
+            if (h) played.feel++;
+            return h ? { at: (h.dt / stepSec) * TPS, vk: h.vk } : { at: 0, vk: 1 };
+          };
           // une piste qui a une courbe par temps de cutoff (ou de résonance) quelque part dans la chanson : le CC 74 (71)
           // lui revient sur toute la chanson, sans mélange avec le filtre DJ de l'automation par pas
           const owned = new Set(SS.beatAuto ? ['cut', 'res'].filter((k) => SS.beatAuto.paramsFor(t).some((x) => x.id === k) && SS.beatAuto.has(p, t.id, k)).map((k) => SS.beatAuto.P[k].cc) : []);
@@ -264,7 +270,8 @@
               const r = SS.drumRatchet({ steps, rat: d.rat }, tick % len); // ratchet : coups répétés dans le pas
               const bv = bvel(tick);
               const sh = (d.shf && d.shf[tick % len]) || 0; // micro-décalage du pas
-              for (let j = 0; j < r; j++) out.notes.push({ at: (base + tick + swingAt(tick) + sh + j / r) * TPS + nudge, dur: TPS / 2 / r, note: drumNote, vel: Math.min(1, v * bv * (j ? 0.85 : 1)) });
+              const h = hu(tick, 0);
+              for (let j = 0; j < r; j++) out.notes.push({ at: (base + tick + swingAt(tick) + sh + j / r) * TPS + nudge + h.at, dur: TPS / 2 / r, note: drumNote, vel: Math.min(1, v * h.vk * bv * (j ? 0.85 : 1)) });
             }
             continue;
           }
@@ -312,7 +319,10 @@
               for (const ev of events) {
                 if (ev.cond && !ok(ev.cond, ev.step, tick)) continue;
                 const notes = SS.Arp.renderStep(t.arp, ev, step, { loop: Math.floor(tick / len), trackLen: len, stepSec, stepsPerBeat: SS.stepsPerBeat(p), events });
-                for (const n of notes) out.notes.push({ at: (base + tick + swingAt(tick) + n.at / stepSec) * TPS + nudge, dur: (n.dur / stepSec) * TPS, note: n.midi, vel: Math.min(1, (ev.acc ? SS.accentVel(n.vel) : n.vel) * bvel(tick + n.at / stepSec)) });
+                for (const n of notes) {
+                  const h = hu(tick + n.at / stepSec, 0);
+                  out.notes.push({ at: (base + tick + swingAt(tick) + n.at / stepSec) * TPS + nudge + h.at, dur: (n.dur / stepSec) * TPS, note: n.midi, vel: Math.min(1, (ev.acc ? SS.accentVel(n.vel) : n.vel) * h.vk * bvel(tick + n.at / stepSec)) });
+                }
               }
             }
             continue;
@@ -337,7 +347,8 @@
                 if (Math.abs(dur - written) > 1) played.art++;
               }
               const shift = (ev.shift || 0) * TPS; // micro-décalage de la note (fraction de pas)
-              const at = (base + tick + swingAt(tick)) * TPS + nudge + shift + (ex ? sec(ex.delay || 0) : 0);
+              const hj = hu(tick + (ev.shift || 0), 0);
+              const at = (base + tick + swingAt(tick)) * TPS + nudge + shift + hj.at + (ex ? sec(ex.delay || 0) : 0);
               if (ex && ex.holdTo) {
                 // pédale automatique du piano -> CC 64 : enfoncée juste après l'attaque, relevée sur la note suivante
                 const upAt = at + Math.min(ex.holdTo, len - ev.step) * TPS;
@@ -363,7 +374,7 @@
                   const dl = ex && ex.noteDelay ? sec(ex.noteDelay[i] || 0) : 0;
                   if (dl) played.strum++;
                   if (vm !== 1) played.velo++;
-                  out.notes.push({ at: at + (j * TPS) / r + dl, dur: Math.max(TPS / 8, dd - dl), note: nn, vel: Math.min(1, v0 * (j ? 0.85 : 1) * vm * bv) });
+                  out.notes.push({ at: at + (j * TPS) / r + dl, dur: Math.max(TPS / 8, dd - dl), note: nn, vel: Math.min(1, v0 * (j ? 0.85 : 1) * vm * bv * hj.vk) });
                 });
               }
             }
@@ -440,7 +451,8 @@
       ].filter(Boolean);
       approx.push(`Jeu des pistes (onglet Jeu) : ${what.join(', ')}. Le timbre qui suit la nuance reste dans StepSeq.`);
     }
-    if (p.groove && p.groove.human) ignored.push("L'humanisation (aléatoire) n'est pas appliquée.");
+    if (p.groove && p.groove.human) ignored.push("L'ancienne humanisation (aléatoire) n'est pas appliquée.");
+    if (played.feel) approx.push('Jeu des musiciens : placement, souplesse et nuances écrits dans les notes.');
     if (p.tracks.some((t) => t.sd || t.fx || t.mix || t.juno)) ignored.push('Le sound design, les effets, le mixage et les réglages du Juno restent dans StepSeq (ce ne sont pas des données MIDI).');
 
     const bytes = SS.midiFile.write({ ppq: PPQ, tracks: midiTracks });

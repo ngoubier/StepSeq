@@ -82,6 +82,18 @@
      "type": "number",
      "minimum": 0,
      "maximum": 1
+    },
+    "feel": {
+     "type": "string",
+     "enum": [
+      "machine",
+      "studio",
+      "live",
+      "pose",
+      "presse",
+      "perso"
+     ],
+     "description": "Jeu des musiciens choisi (js/humanize.js)."
     }
    }
   },
@@ -134,6 +146,23 @@
       "description": "Placement en ms (−30 à 30).",
       "minimum": -30,
       "maximum": 30
+     },
+     "feel": {
+      "type": "object",
+      "description": "Jeu du musicien (js/humanize.js) : s = souplesse, n = nuances, de 0 à 100.",
+      "additionalProperties": false,
+      "properties": {
+       "s": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       },
+       "n": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+       }
+      }
      },
      "mix": {
       "type": "object",

@@ -304,7 +304,9 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/samplerkit.js` | `SS.samplerKit` | un `.zip` de sons courts = un kit |
 | `js/samplerkitui.js` | `SS.samplerKitUi` | fenêtre « Un kit de N sons » |
 | `js/fx.js` | `SS.fx` | fenêtre Effets d'une piste et bus partagés |
-| `js/groove.js` | `SS.groove` | swing et humanisation |
+| `js/groove.js` | `SS.groove` | fenêtre Groove : swing, et bouton vers le jeu des musiciens |
+| `js/humanize.js` | `SS.humanize` | pur : jeu des musiciens (jeux tout prêts, placement, souplesse, nuances par musicien), écarts « à graine » lus par `js/audio.js` et `js/midi.js` |
+| `js/playfeel.js` | `SS.playFeel` | fenêtre « Jeu des musiciens » (Assistant étape Batterie, fenêtre Groove de la Grille) |
 | `js/beatautoui.js` | `SS.beatAutoUI` | interface de l'automation par temps |
 | `js/liveconsolepanel.js` | `SS.liveConsolePanel` | interface de la Console Live |
 | `js/lyricspanel.js` | `SS.lyricsPanel` | tiroir Paroles de la Grille : le carnet sur la scène en cours, `scene.lyrics`, syllabes sous les notes |

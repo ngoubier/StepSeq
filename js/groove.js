@@ -1,5 +1,5 @@
 /*
- * Fenêtre « Groove » : swing (doubles-croches ou croches) et humanisation.
+ * Fenêtre « Groove » : swing (doubles-croches ou croches) et accès au jeu des musiciens (js/playfeel.js).
  * Les réglages sont dans project.groove et s'entendent immédiatement pendant la lecture.
  */
 window.SS = window.SS || {};
@@ -15,7 +15,9 @@ SS.groove = (() => {
     const gr = g();
     const parts = [];
     if (gr.res && gr.swing > 0.5) parts.push(`swing 1/${gr.res} ${Math.round(gr.swing * 100)} %`);
-    if (gr.human > 0) parts.push(`humain ${Math.round(gr.human * 100)} %`);
+    // jeu des musiciens (js/humanize.js), ou l'ancienne humanisation au hasard
+    if (gr.feel && gr.feel !== 'machine' && SS.playFeel) parts.push(`jeu ${SS.playFeel.feelName(app.project())}`);
+    else if (!gr.feel && gr.human > 0) parts.push(`humain ${Math.round(gr.human * 100)} %`);
     return parts.length ? parts.join(' · ') : 'droit';
   }
 
@@ -40,8 +42,7 @@ SS.groove = (() => {
       b.disabled = !gr.res;
       b.classList.toggle('active', !!gr.res && +b.dataset.s === Math.round(gr.swing * 100));
     });
-    $('#gvHuman').value = Math.round(gr.human * 100);
-    $('#gvHumanOut').textContent = gr.human ? `${Math.round(gr.human * 100)} %` : 'off';
+    $('#gvFeelName').textContent = SS.playFeel ? SS.playFeel.feelName(app.project()) : '';
     drawPreview();
     updateButton();
   }
@@ -88,8 +89,12 @@ SS.groove = (() => {
       const b = e.target.closest('button');
       if (b) set({ swing: +b.dataset.s / 100 });
     });
-    $('#gvHuman').addEventListener('input', (e) => set({ human: +e.target.value / 100 }));
     const dlg = $('#grooveDialog');
+    // « Jeu des musiciens » : le swing réglé est gardé, puis la fenêtre du jeu s'ouvre (js/playfeel.js)
+    $('#gvFeel').addEventListener('click', () => {
+      dlg.close('ok');
+      SS.playFeel.open({ project: app.project, changed: app.changed, onClose: () => updateButton() });
+    });
     $('#gvCancel').addEventListener('click', () => dlg.close('cancel'));
     $('#grooveForm').addEventListener('submit', (e) => {
       e.preventDefault();

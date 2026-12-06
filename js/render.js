@@ -104,8 +104,9 @@ SS.render = (() => {
     const scan = (d) => d && Array.isArray(d.events) && d.events.forEach((ev) => Number.isFinite(ev.shift) && ev.shift < early && (early = ev.shift));
     project.tracks.forEach((t) => scan(t));
     project.scenes.forEach((sc) => Object.values(sc.data || {}).forEach(scan));
-    const human = (project.groove && project.groove.human) || 0;
-    return Math.max(0, PREROLL + early * sd - human * 0.015 - 0.002);
+    // jeu des musiciens (js/humanize.js) : placement en avance, souplesse et ancienne humanisation
+    const ahead = SS.humanize ? SS.humanize.earliest(project) : ((project.groove && project.groove.human) || 0) * 0.015;
+    return Math.max(0, PREROLL + early * sd - ahead - 0.002);
   }
 
   /**

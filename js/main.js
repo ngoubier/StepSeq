@@ -895,7 +895,10 @@
         if (!t) return;
         ['volume', 'mix', 'fx'].forEach((k) => r[k] !== undefined && (t[k] = JSON.parse(JSON.stringify(r[k]))));
       });
-    project.groove = { ...(project.groove || { res: 0, swing: 0.5 }), ...(groove || { human: 0.15 }) }; // groove : swing et humanisation réglés à l'étape Batterie
+    // groove : swing et jeu des musiciens (js/humanize.js) réglés à l'étape Batterie
+    const { feel, play, ...gv } = groove || { human: 0.15 };
+    project.groove = { ...(project.groove || { res: 0, swing: 0.5 }), ...gv };
+    if (feel && SS.humanize) SS.humanize.applyFeel(project, feel, play);
     if (preset.cover) project.title = preset.cover.title;
     else if (!project.title || project.title === 'Nouveau projet') project.title = `Dans l'esprit de ${preset.song}`;
     noteOrigin(project, 'assistant « Nouvelle chanson » : Créer la chanson', { style, inspiration: `${preset.id} (« ${preset.song} »${preset.artist ? ', ' + preset.artist : ''})`, reprise: preset.cover ? preset.cover.title : null, pistes: created.length, graineMelodie: melodySeed }, true);

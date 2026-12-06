@@ -41,7 +41,7 @@ chanson enregistrée la rend à l'identique.
 | `tempo` | BPM de la chanson (20 à 300) ; une scène peut avoir le sien. |
 | `timeSig` | Mesure `[temps, unité]` : `[4,4]`, `[3,4]`, `[6,8]`, `[12,8]`. Un pas = une double-croche. |
 | `bars` | Mesures de la scène en cours (1 à 64). |
-| `groove` | Swing (`res` 0, 8 ou 16 ; `swing` 0,5 à 0,75) et humanisation (`human` 0 à 1). |
+| `groove` | Swing (`res` 0, 8 ou 16 ; `swing` 0,5 à 0,75), ancienne humanisation au hasard (`human` 0 à 1) et jeu des musiciens choisi (`feel` : `machine`, `studio`, `live`, `pose`, `presse` ou `perso`). |
 | `tracks` | Les pistes (voir plus bas). |
 | `scenes` | Les scènes ; au moins une. |
 | `current` | Id de la scène en cours d'édition. |
@@ -64,7 +64,7 @@ Les réglages d'une piste valent pour toutes les scènes ; seul son contenu (`st
 `scenes[i].data[idPiste]`.
 
 - Communs : `id`, `type` (`drum` ou `instrument`), `name`, `color`, `volume`, `mute`, `solo`, `length` (boucle propre,
-  en pas), `nudge` (placement en ms), `mix` (tranche de console), `fx` (effets), `auto` / `autoLen` (automation par pas
+  en pas), `nudge` (placement en ms), `feel` (jeu du musicien : `{ s, n }` souplesse et nuances de 0 à 100, js/humanize.js), `mix` (tranche de console), `fx` (effets), `auto` / `autoLen` (automation par pas
   de la scène), `bautoStep`, `band` (marque de l'Assistant, `js/gridsync.js`), `freeze` (piste figée).
 - **Batterie** (`drum`) : `source` (bibliothèque), `sound`, `machine`, `bank`, `variant`, `steps` (vélocité par pas,
   0 = éteint), `rat`, `cond`, `shf` (ratchet, condition, micro-décalage par pas), `sampleName`.

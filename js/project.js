@@ -5,7 +5,7 @@
  * {
  *   format: "stepseq", version: 3,   // 2 : octave des instruments VCSL corrigée (SS.migrateOctaves) ; 3 : bruit mélangé au VCO (SS.migrateNoise)
  *   title, tempo, timeSig: [num, den], bars,
- *   groove: { res: 0|16|8, swing: 0.5..0.75, human: 0..1 },
+ *   groove: { res: 0|16|8, swing: 0.5..0.75, human: 0..1, feel? },  (feel : jeu des musiciens, js/humanize.js)
  *   (tonalité et émotion : propres à chaque scène, voir project.scenes plus bas ; les anciens fichiers
  *    avec key / emotion au niveau du projet sont convertis à l'ouverture)
  *   master: { volume, mix },   // console : tranche Master (voir SS.MASTER_DEFAULTS)
@@ -748,6 +748,8 @@ SS.normalizeProject = (data) => {
       swing: Math.min(0.75, Math.max(0.5, Number(g.swing) || 0.5)),
       human: Math.min(1, Math.max(0, Number(g.human) || 0)),
     };
+    // jeu des musiciens choisi (js/humanize.js) : un jeu tout prêt ou « perso »
+    if (['machine', 'studio', 'live', 'pose', 'presse', 'perso'].includes(g.feel)) p.groove.feel = g.feel;
   }
   p.tracks = data.tracks.map((t) => {
     const track = { ...t, id: t.id || SS.uid() };
@@ -768,6 +770,11 @@ SS.normalizeProject = (data) => {
     // placement (ms) : décalage de la piste dans le temps
     if (Number.isFinite(t.nudge) && t.nudge) track.nudge = Math.max(-30, Math.min(30, Math.round(t.nudge)));
     else delete track.nudge;
+    // jeu du musicien (js/humanize.js) : souplesse et nuances de 0 à 100
+    const fs = t.feel && typeof t.feel === 'object' ? Math.round(Math.min(100, Math.max(0, Number(t.feel.s) || 0))) : 0;
+    const fn = t.feel && typeof t.feel === 'object' ? Math.round(Math.min(100, Math.max(0, Number(t.feel.n) || 0))) : 0;
+    if (fs || fn) track.feel = { s: fs, n: fn };
+    else delete track.feel;
     if (t.mix && typeof t.mix === 'object') track.mix = SS.cleanMix(t.mix);
     else delete track.mix;
     delete track.mixProfile; // métadonnée obsolète : les réglages audio sont conservés

@@ -8,7 +8,7 @@
  */
 window.SS = window.SS || {};
 SS.bandDrums = (ctx) => {
-  const { S, style, B, SPB, sigOf, kindOf, partOf, BS, putPart, partChanged, $, renderWiz, BEAT, h, preset, L, secOf, putOff, mutedIn, motifTargets, partCheck, motifScope, partSeg, musState, mixSync, dropListen, draftSoon, goStep, ST, partHead, autoCard, nameOf, playBox } = ctx;
+  const { S, style, B, SPB, sigOf, kindOf, partOf, BS, putPart, partChanged, $, renderWiz, BEAT, h, preset, L, secOf, putOff, mutedIn, motifTargets, partCheck, motifScope, partSeg, musState, mixSync, dropListen, draftSoon, goStep, ST, partHead, autoCard, nameOf, playBox, listenProject } = ctx;
 
   /* --- Batterie : bibliothèque de motifs, grille des éléments du kit (1, 2 ou 4 mesures), fills, crash, montée --- */
   const LANES = [['K', 'Grosse caisse'], ['S', 'Caisse claire'], ['C', 'Clap'], ['H', 'Charleston'], ['O', 'Charl. ouvert']]; // pistes des motifs (miniatures)
@@ -338,7 +338,29 @@ SS.bandDrums = (ctx) => {
   function grooveOf() {
     const g = grooveVals();
     // shuffle (preset.swingRes = 8) : les croches swinguées en triolet ; sinon les doubles-croches
-    return { res: g.swing > 0 ? (preset() && preset().swingRes) || 16 : 0, swing: 0.5 + (0.25 * g.swing) / 100, human: g.human / 100 };
+    // jeu des musiciens (js/humanize.js) : remplace l'ancienne humanisation au hasard ; par défaut, celui du style
+    const feel = g.feel || (SS.humanize ? SS.humanize.feelForStyle(S.styleId) : null);
+    return { res: g.swing > 0 ? (preset() && preset().swingRes) || 16 : 0, swing: 0.5 + (0.25 * g.swing) / 100, human: feel ? 0 : g.human / 100, feel, play: g.play || null };
+  }
+  /** Fenêtre « Jeu des musiciens » (js/playfeel.js) sur le projet d'écoute ; les réglages vont dans le brouillon (S.wiz.groove). */
+  function openFeel() {
+    const proj = listenProject();
+    if (!proj || !SS.playFeel) return;
+    const before = JSON.parse(JSON.stringify(S.wiz.groove || {}));
+    SS.playFeel.open({
+      project: () => proj,
+      changed: () => {},
+      onFeel: (id) => (S.wiz.groove = { ...grooveVals(), feel: id, play: null }),
+      onGroup: (key, v) => {
+        const g = grooveVals();
+        S.wiz.groove = { ...g, feel: 'perso', play: { ...(g.play || {}), [key]: v } };
+      },
+      onClose: (ok) => {
+        if (!ok) S.wiz.groove = before;
+        draftSoon();
+        renderWiz();
+      },
+    });
   }
   function grooveSliders() {
     const g = grooveVals();
@@ -349,12 +371,14 @@ SS.bandDrums = (ctx) => {
         oninput: () => {
           S.wiz.groove = { ...grooveVals(), [key]: +inp.value };
           out.textContent = `${inp.value} %`;
-          if (L.proj) L.proj.groove = { ...L.proj.groove, ...grooveOf() }; // s'entend tout de suite, sans refaire la chanson
+          if (L.proj) L.proj.groove = { ...L.proj.groove, res: grooveOf().res, swing: grooveOf().swing }; // s'entend tout de suite, sans refaire la chanson
         },
       });
       return h('label', { class: 'bwd-slider' }, h('span', {}, label), inp, out);
     };
-    return h('div', { class: 'bwd-groove', title: 'Le swing et l’humanisation valent pour toute la chanson (project.groove), pas pour cette scène seule' }, one('bwdSwing', 'Swing', 'swing', 100), one('bwdHuman', 'Humanisation', 'human', 100), h('small', { class: 'bwd-hint' }, 'pour toute la chanson'));
+    const feelName = SS.humanize ? ({ perso: 'Perso', ...Object.fromEntries(SS.humanize.FEELS.map((f) => [f.id, f.name])) })[grooveOf().feel] || 'Machine' : '';
+    const feelBtn = SS.playFeel ? h('button', { type: 'button', class: 'btn btn-small bwd-feel', id: 'bwdFeel', title: 'Jeu des musiciens : placement, souplesse et nuances de chacun', onclick: openFeel }, '🎚 Jeu : ', h('b', {}, feelName), ' ▸') : one('bwdHuman', 'Humanisation', 'human', 100);
+    return h('div', { class: 'bwd-groove', title: 'Le swing et le jeu des musiciens valent pour toute la chanson (project.groove), pas pour cette scène seule' }, one('bwdSwing', 'Swing', 'swing', 100), feelBtn, h('small', { class: 'bwd-hint' }, 'pour toute la chanson'));
   }
   const barWhere = (b, q, i) => `Mesure ${b + 1} · temps ${q + 1} · pas ${i + 1}`;
 
