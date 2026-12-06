@@ -260,7 +260,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/bandkeychange.js` | `SS.bandKeyChange` | fenêtre « Changement » : tonalité ou mode d'une scène à l'autre (sorti de `band.js`) |
 | `js/coveraudio.js` | `SS.coverAudio` | porte « Reprendre » : « ♪ Depuis un MP3… », décodage, jauge, lecteur, accords douteux |
 | `js/bandmixstep.js` | `SS.bandMixStep` | écran de l'étape Mix (sorti de `band.js`) |
-| `js/bandlyrics.js` | `SS.bandLyrics` | écran de l'étape Paroles : un vers par phrase de la mélodie, syllabes, rimes, ▶ et « Caler » |
+| `js/bandlyrics.js` | `SS.bandLyrics` | étape Paroles de l'Assistant : le carnet (`js/lyricsview.js`) sur les scènes de l'assistant |
+| `js/lyricsview.js` | `SS.lyricsView` | carnet de paroles d'une scène (vers, syllabes, rimes, ▶, « Caler »), commun à l'Assistant et à la Grille |
 | `js/wizmix.js` | `SS.wizMix` | pur : modèle du mix de l'étape Mix |
 | `js/wizautomix.js` | `SS.wizAutoMix` | panneau Mix auto (Conseils, Pilote auto) |
 | `js/wizfx.js` | `SS.wizFx` | pastilles d'effets d'un instrument |
@@ -300,6 +301,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/groove.js` | `SS.groove` | swing et humanisation |
 | `js/beatautoui.js` | `SS.beatAutoUI` | interface de l'automation par temps |
 | `js/liveconsolepanel.js` | `SS.liveConsolePanel` | interface de la Console Live |
+| `js/lyricspanel.js` | `SS.lyricsPanel` | tiroir Paroles de la Grille : le carnet sur la scène en cours, `scene.lyrics`, syllabes sous les notes |
 | `js/livemidi.js` | `SS.liveMidi` | Console Live au contrôleur MIDI : liens potard → réglage (Apprendre, colonnes du Launch Control XL), rattrapage |
 | `js/looper.js` | `SS.looper` | pur : Looper façon pédale (notes des pads, boucle libre, couches de `scene.looper`) |
 | `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads |

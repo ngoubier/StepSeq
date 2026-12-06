@@ -1761,6 +1761,23 @@ SS.claudeTools = (() => {
     const bad = r.vers.filter((v) => v.texte && v.notes != null && v.syllabes !== v.notes).length;
     return { message: `${r.scene} : ${r.vers.filter((v) => v.texte).length} vers${bad ? `, ${bad} pas calé(s) sur la mélodie` : ''}`, ...r };
   }
+  /** Grille, tiroir Paroles : lire, écrire, caler les vers d'une scène (la scène devient la scène en cours). */
+  function paroles({ scene, vers, chantes, caler, piste: ref, rimes } = {}) {
+    if (vers !== undefined && !Array.isArray(vers)) fail('vers : une liste, un vers par phrase de la mélodie');
+    if (rimes) return { mot: rimes, rimes: SS.lyrics.rhymes(rimes, { max: 60 }).map((x) => x.word + (x.riche ? ' (riche)' : '')) };
+    if (document.body.classList.contains('wizard-mode')) fail('dans l’Assistant, utilise assistantParoles');
+    const L = SS.lyricsPanel;
+    if (scene != null) goScene(scene);
+    const t = ref != null ? findTrack(ref) : null;
+    if (t && t.type !== 'instrument') fail(`« ${t.name} » ne joue pas de notes : choisis une piste d’instrument`);
+    const writes = vers !== undefined || chantes !== undefined || !!t;
+    if (writes) L.write({ lines: vers !== undefined ? vers.map(String) : undefined, sung: chantes, track: t ? t.id : undefined });
+    if (caler !== undefined && caler !== false) L.fit(caler === true || fold(caler) === 'tous' ? null : +caler - 1);
+    const r = L.read();
+    if (writes || (caler !== undefined && caler !== false)) afterChange(`paroles de ${r.scene}`);
+    const bad = r.vers.filter((v) => v.texte && v.notes != null && v.syllabes !== v.notes).length;
+    return { message: `${r.scene} : ${r.vers.filter((v) => v.texte).length} vers${r.piste ? ` chantés par ${r.piste}` : ', aucune piste de mélodie'}${bad ? `, ${bad} pas calé(s)` : ''}`, ...r };
+  }
   function assistantMelodie() {
     W().melodie();
     draft('une autre mélodie');
@@ -2056,6 +2073,7 @@ SS.claudeTools = (() => {
     { nom: 'assistantStructure', assistant: true, description: 'L’ordre des scènes de la chanson (remplace l’arrangement).', params: { blocs: S('liste', '["intro", { scene: "chorus", fois: 2 }, "outro"]', true) }, faire: assistantStructure },
     { nom: 'assistantAccords', assistant: true, description: 'La grille d’une scène, une mesure par élément ("C G" = deux accords), répétée pour couvrir la scène ; ou sa tonalité seule.', params: { scene: S('texte', 'id ou nom (défaut : la scène affichée)'), accords: S('liste', '["Am", "F", "C", "G"]'), tonalite: S('objet', '{ tonique, mode } : tonalité de la scène') }, faire: assistantAccords },
     { nom: 'assistantChangement', assistant: true, description: 'Assistant, étape Accords : change la tonalité ou le mode d’une scène par rapport à la scène jouée juste avant (monter d’un demi-ton ou d’un ton, accord pivot, relatif, parallèle, dorien, lydien…). Sans geste : la liste des gestes possibles.', params: { scene: S('texte', 'id ou nom (défaut : la scène affichée)'), geste: S('texte', 'demi, ton, pivot, rel, par, mixo, lyd, loin (depuis le majeur) ; demi, ton, relM, parM, dor, phr, loin (depuis le mineur)'), passage: S('texte', 'direct ou prepare (dominante de la nouvelle tonalité au dernier temps de la scène d’avant)'), accords: S('texte', 'miens (la scène garde ses accords) ou geste (la grille du geste)'), suivent: S('booléen', 'les scènes qui ne jouent qu’après passent aussi dans la nouvelle tonalité'), ou: S('texte', 'dernier : seulement la dernière fois que la scène joue (elle devient « … final », même mélodie transposée) ; sinon chaque fois') }, faire: assistantChangement },
+    { nom: 'paroles', description: 'Grille, tiroir Paroles : les vers d’une scène, un par phrase de la mélodie ; leurs syllabes vont sous les notes de la piste qui chante. Sans argument : les lit. Paroles toujours originales.', params: { scene: SCENE, vers: S('liste', 'tous les vers de la scène, dans l’ordre (une liste vide efface)'), chantes: S('booléen', 'e muets chantés (poésie classique) ou parlés (chanson, par défaut)'), piste: S('texte', 'id ou nom de la piste qui chante (par défaut : la mélodie trouvée)'), caler: S('texte', '« tous » ou le numéro d’un vers (à partir de 1) : la phrase prend une note par syllabe'), rimes: S('texte', 'un mot : les mots qui riment avec lui') }, faire: paroles },
     { nom: 'assistantParoles', assistant: true, description: 'Assistant, étape Paroles : les vers d’une scène, un par phrase de la mélodie (syllabes face aux notes, lettre de rime). Sans argument : les lit. Les paroles restent originales (jamais celles d’une chanson existante).', params: { scene: SCENE, vers: S('liste', 'tous les vers de la scène, dans l’ordre (une liste vide efface)'), chantes: S('booléen', 'e muets chantés (poésie classique) ou parlés (chanson, par défaut)'), caler: S('texte', '« tous » ou le numéro d’un vers (à partir de 1) : la phrase de la mélodie prend une note par syllabe'), rimes: S('texte', 'un mot : les mots qui riment avec lui (riches d’abord)') }, faire: assistantParoles },
     { nom: 'assistantMelodie', assistant: true, description: 'Une autre mélodie pour toute la chanson (comme 🎲).', params: {}, faire: assistantMelodie },
     { nom: 'assistantFilm', lecture: true, assistant: true, description: 'Assistant, style « Musique de film » : la scène (entrée, fin, tempo calé), ses repères (temps, émotion, tension, énergie, synchro, dialogue, point d’orgue, harmonie, accords, nuance, articulations, traitement du thème), le motif du thème (contour, intervalle, rythme, notes) et la couleur de l’orchestre.', params: {}, faire: assistantFilm },

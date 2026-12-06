@@ -537,7 +537,11 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    dictionnaire (`js/rimes.js`, 22 000 mots, généré par `tools/rimes.js` depuis Lexique 3.83, CC BY-SA 4.0) est dans
    l'application : rien ne passe par internet. **♪ Mélodie sur ces paroles** ouvre l'étape Mélodie de la scène avec ces
    vers dans ses paroles. Les paroles (`S.wiz.lyrics`) sont posées sous les notes de la mélodie à la création de la
-   chanson (`ev.lyric`, visibles dans la Grille) ; test : `node tests/e2e/wizard-lyrics.js` ;
+   chanson (`ev.lyric`) et les vers restent avec la scène (`scene.lyrics`). Dans la **Grille**, le bouton **Paroles** de
+   la barre du haut ouvre le même carnet dans un tiroir à droite (`js/lyricspanel.js`, écran commun `js/lyricsview.js`) :
+   il suit la scène en cours (sa liste en change), **Chantée par** choisit la piste dont les notes portent les syllabes ;
+   chaque frappe les pose sous ses notes, Caler retouche ses notes, Ctrl+Z annule. Outil Claude `paroles` ;
+   test : `node tests/e2e/wizard-lyrics.js` ;
 11. **Effets et transitions** (groupe « Finaliser », entre la dernière étape d'instrument et Mix ; `ST.fx`, adresse `'fx'` :
    `stepRef` / `stepNum`, et `ST.mix` / `ST.pick` prennent un numéro de plus ; un brouillon enregistré avant l'étape, version < 3, est
    renuméroté à sa réouverture). En haut, la **frise** des scènes dans l'ordre de l'arrangement (blocs de la couleur du type de

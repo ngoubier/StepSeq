@@ -1337,6 +1337,7 @@
   });
   $('#looperBtn').addEventListener('click', () => SS.looperPanel.open());
   SS.liveConsolePanel.init({ project: () => project, changed, play });
+  SS.lyricsPanel.init({ project: () => project, changed, switchScene });
   SS.arpPanel.init({ project: () => project, changed, renderTrack: (t) => SS.ui.renderTrack(t) });
   SS.groove.init({ project: () => project, changed });
   initMeta();
