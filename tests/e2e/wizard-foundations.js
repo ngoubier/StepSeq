@@ -101,10 +101,13 @@ const ok = (c, m) => {
   await page.click('#bwtPlus');
   await page.click('#bwtMinus');
   ok((await page.textContent('#bwtLcd')) === '101' && (await page.inputValue('#tempo')) === '101', '+ + − : 101 BPM');
-  for (let i = 0; i < 4; i++) {
-    await page.click('#bwtTap');
-    await page.waitForTimeout(400);
-  }
+  // 4 tapes à 400 ms, cadencées dans la page (des clics Playwright espacés de 400 ms dérivent quand la machine est chargée)
+  await page.evaluate(async () => {
+    for (let i = 0; i < 4; i++) {
+      document.querySelector('#bwtTap').click();
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  });
   const tap = Number(await page.textContent('#bwtLcd'));
   ok(tap >= 125 && tap <= 175, `Tap : environ 150 BPM (${tap})`);
   await page.click('#bwtOrig');
@@ -250,9 +253,13 @@ const ok = (c, m) => {
   page.once('dialog', (d) => d.accept()); // « Remplacer le brouillon de l’assistant ? » : la chanson créée garde son brouillon
   await page.click('#viewWiz'); 
   await page.waitForTimeout(400);
+  // l'assistant rouvre la chanson à l'étape où on l'a laissée (Intégration) : retour à l'étape Style
+  await page.click('#bandWizSteps li:first-child button');
+  await page.waitForTimeout(200);
   await page.click('#bandStyles [data-v="synthwave"]');
   await next(3);
-  for (const id of ['intro', 'verse', 'chorus', 'bridge']) await sc(id).locator('.bw-sc-del').click();
+  // le brouillon de la chanson créée est repris (avec « Refrain 2 ») : on supprime les scènes jusqu'à la dernière
+  for (let i = 0; i < 12 && (await page.locator('.bw-sc').count()) > 1; i++) await page.locator('.bw-sc-del').first().click();
   ok((await page.locator('.bw-sc').count()) === 1 && (await page.locator('.bw-sc-del').isDisabled()) && (await page.locator('.bw-arr-blocks li').count()) >= 1, 'la dernière scène ne se supprime pas');
   await page.keyboard.press('Escape');
 

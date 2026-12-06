@@ -214,7 +214,8 @@ const ok = (c, m) => {
     return { order: n.right <= p.left + 1 && p.right <= x.left + 1 && x.right <= s.left + 1 && s.right <= v.left + 1, line: Math.max(n.top, p.top, x.top, s.top, v.top) < Math.min(n.bottom, p.bottom, x.bottom, s.bottom, v.bottom), round: Math.abs(d.width - d.height) < 2 && d.width > 60, rad: getComputedStyle(document.querySelector('#bwaK-density')).borderRadius, sur: document.querySelector('#bwaSurprise').textContent, bg: getComputedStyle(document.querySelector('#bwaSurprise')).backgroundColor, scroll: document.querySelector('#bwParts').scrollWidth <= document.querySelector('#bwParts').clientWidth + 1 };
   });
   ok(geo.order && geo.line, 'une ligne : motif, ‹, ›, Surprends-moi, Vitesse (dans cet ordre)');
-  ok(geo.sur === 'Surprends-moi' && /^rgb\(\d+, 1[3-9]\d, \d+\)$/.test(geo.bg) && geo.round && geo.rad.includes('50%'), `Surprends-moi vert sans icône (${geo.bg}) ; potentiomètres ronds`);
+  // vert : la composante verte domine (couleur de la palette --c-*)
+  ok(geo.sur === 'Surprends-moi' && ((c) => c && +c[2] > +c[1] + 40 && +c[2] > +c[3] + 20)(geo.bg.match(/^rgb\((\d+), (\d+), (\d+)\)$/)) && geo.round && geo.rad.includes('50%'), `Surprends-moi vert sans icône (${geo.bg}) ; potentiomètres ronds`);
   ok(!(await page.isChecked('#bwp-on-arp')) && (await preview('Couplet', ':arp')).events.length === 0 && !(await part('verse', 'arp')), 'couplet : pas d’arpège dans l’inspiration, rien de réglé');
   await scene('Intro');
   ok((await page.textContent('#bwaName b')) === 'Pédale aiguë' && !(await part('intro', 'arp')), 'intro : le motif de départ suit l’inspiration (bells → Pédale aiguë), sans réglage écrit');
@@ -276,7 +277,8 @@ const ok = (c, m) => {
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'parts-arpeges.png') });
 
   // Intégration, puis création : la chanson porte les réglages
-  await next(4);
+  // après l'Arpège viennent le Lead puis Arrangement, Effets, Mix, Intégration : on avance jusqu'au bout
+  for (let i = 0; i < 10 && !(await cur()).includes('Intégration'); i++) await next();
   ok((await cur()).includes('Intégration'), 'étape Intégration');
   await page.click('#bwCreate');
   await page.waitForTimeout(900);
@@ -301,6 +303,7 @@ const ok = (c, m) => {
   await next(5);
   ok((await page.locator('#bandWizSteps li[data-kind="arp"]').count()) === 0 && (await page.evaluate(() => SS.band.insSteps().every((t) => t.kind !== 'arp'))), 'groupe sans arpège : pas d’onglet d’arpège');
   await tab('chords');
+  await page.click('#bwPadMotif .mot-fam[data-f="all"]'); // la carte s'ouvre sur « ★ Pour cette scène » : tous les motifs
   ok((await page.locator('#bwPadMotif .mot-card').count()) > 8, 'groupe avec nappe : les réglages');
 
   // autre inspiration du même style : les réglages des sections communes restent, la mélodie générée est oubliée

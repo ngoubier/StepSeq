@@ -1,4 +1,4 @@
-# Lot rapide de tests navigateur (tools/e2e-lot.js : une vingtaine de tests e2e Playwright, environ 3 minutes)
+# Lot rapide de tests navigateur (tools/e2e-lot.js : une trentaine de tests e2e Playwright, environ 3 minutes)
 # à chaque PR et à chaque fusion dans master. Les autres tests e2e restent lancés à la main, selon le sujet.
 name: Tests navigateur
 on:

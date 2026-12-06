@@ -81,6 +81,7 @@ const ok = (c, m) => {
   // basse : seulement des motifs qui vont en 6/8
   await page.click('#bandWizSteps li[data-kind="bass"] button');
   await page.waitForTimeout(400);
+  await page.click('#bwMotif .mot-fam[data-f="all"]'); // la carte s'ouvre sur « ★ Pour cette scène » : on regarde tous les motifs
   const bass = await page.$$eval('#bwMotif .mot-card', (els) => els.map((e) => e.dataset.id));
   const bassOK = await page.evaluate((ids) => ids.every((id) => id === 'none' || SS.bandSong.meterOK('bass', id)), bass);
   ok(bass.length > 2 && bass.includes('ballade68') && !bass.includes('valse') && !bass.includes('slow128') && bassOK, `basse en 6/8 : ${bass.length - 1} motifs, tous en 6/8 ou sans mesure`);
@@ -91,6 +92,7 @@ const ok = (c, m) => {
   if (pad) {
     await pad.click();
     await page.waitForTimeout(400);
+    await page.click('#bwPadMotif .mot-fam[data-f="all"]').catch(() => {});
     await page.click('#bwPadMotif .mot-style-btn').catch(() => {}); await page.click('#bwPadMotif .mot-opt[data-g="ternary"]').catch(() => {});
     await page.waitForTimeout(300);
     const ids = await page.$$eval('#bwPadMotif .mot-card', (els) => els.map((e) => e.dataset.id));

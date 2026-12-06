@@ -1,5 +1,5 @@
 /*
- * Lot rapide de tests navigateur (tests/e2e/*.js) : une vingtaine de tests fiables qui couvrent les grandes zones
+ * Lot rapide de tests navigateur (tests/e2e/*.js) : une trentaine de tests fiables qui couvrent les grandes zones
  * (Grille, Assistant, scènes, sons, mix, fichiers, échantillonneur, Looper, téléphone, outils pour Claude).
  * Lancé par GitHub sur chaque PR (.github/workflows/navigateur.yml), environ 3 minutes à 3 tests en même temps.
  *
@@ -20,6 +20,8 @@ const LOT = [
   // Assistant et bascule Assistant ↔ Grille
   'blank-start.js', 'wizard-keys.js', 'wizard-horns.js', 'wizard-mix.js', 'wiz-scene-sheet.js',
   'view-switch.js', 'grid-read.js',
+  'new-song-wizard.js', 'wizard-foundations.js', 'wizard-band.js', 'wizard-meter.js', 'wizard-parts.js',
+  'wizard-drums.js', 'band-close.js',
   // Scènes, arrangement, mix
   'song-ui.js', 'scenes-direct.js', 'mix-master-ui.js',
   // Fichiers, clavier, échantillonneur, Looper
