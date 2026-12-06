@@ -138,7 +138,8 @@ const makeZip = (names) => {
     await ph.click('#phFoot [data-act="next"]');
     await ph.click('[data-act="cell"][data-mu="sampler"][data-sc="chorus"]');
     await ph.click('[data-act="tab"][data-tab="jouer"]');
-    const pads = await ph.$$eval('.ph-smppads.tr [data-smp]', (l) => l.map((x) => x.textContent));
+    // 16 pads toujours (PR #367) : un son du kit par pad, les autres éteints
+    const pads = await ph.$$eval('.ph-smppads.tr [data-smp]:not(.off)', (l) => l.map((x) => x.textContent));
     check(pads.length === 4 && pads[0] === 'Kick Dusty', 'Jouer : ' + pads.join(', '));
     if (SHOTS) await ph.screenshot({ path: path.join(SHOTS, 'kit-telephone.png') });
     check(!perrs.length, 'téléphone sans erreur ' + perrs.join(' | '));

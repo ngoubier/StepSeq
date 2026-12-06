@@ -333,8 +333,30 @@ dialog.options-dialog { width: min(520px, calc(100vw - 32px)); }
   .topbar .tempo-box > .field small, .topbar .lcd-sub { display: none; }
   .topbar .title-input { width: 150px; }
 }
-@media (min-width: 761px) and (max-width: 1000px) {
+@media (min-width: 761px) and (max-width: 1200px) {
   .topbar { flex-wrap: wrap; padding: 6px 10px; }
+}
+/* Écran de portable (≤ 1600 px) : Gestes, Paroles et Arrangement en icône seule (le nom reste dans la bulle au
+   survol), la jauge CALCUL garde son pourcentage, le badge Claude son nombre d'actions. Sous 1200 px, retour à la ligne. Sinon la barre déborde et le titre du projet passe sous la case du tempo, qui cachait
+   le bouton « Grille ». Le nom du projet est le seul à rétrécir dans le premier groupe. */
+@media (min-width: 761px) and (max-width: 1600px) {
+  .topbar .live-btn .sb-txt, .topbar .lyrics-btn .sb-txt { display: none; }
+  .topbar .live-btn, .topbar .lyrics-btn { padding: 0 8px; }
+  .topbar .load-btn .ld-lab, .topbar .load-btn .ld-bar { display: none; } /* la valeur en % reste */
+  .topbar .song-btn .sb-txt { display: none; } /* la scène en cours est écrite sous la barre */
+  .topbar .studio-btn .sb-txt small { max-width: 90px; }
+  .topbar .claude-badge .cb-who { display: none; } /* ✳ et le nombre d'actions restent */
+}
+@media (min-width: 1201px) and (max-width: 1400px) {
+  .topbar .claude-badge b { display: none; } /* le point orange seul ; le nombre d'actions est dans la bulle */
+}
+@media (min-width: 1201px) and (max-width: 1300px) {
+  .topbar .studio-btn .sb-txt small { max-width: 64px; }
+}
+@media (min-width: 1201px) {
+  .topbar .topbar-group:first-child { min-width: 270px; } /* logo + nom (60 px au moins) + Assistant | Grille */
+  .topbar .topbar-group:first-child > :not(.title-input) { flex-shrink: 0; }
+  .topbar .topbar-group.transport, .topbar .topbar-group.transport > * { flex-shrink: 0; }
 }
 
 /* ---------- Espace de travail ---------- */
@@ -2956,6 +2978,7 @@ body[data-grid="half"] .rcell.half:not(.on) { border-left-color: var(--c-panel-3
   .track-head { gap: 4px; padding: 0 4px; }
   .track-head .th-btn { width: 24px; height: 24px; }
   .th-ctrls { grid-template-columns: repeat(2, 24px); grid-auto-rows: 24px; }
+  .track-head .th-ctrls .th-btn.th-frz { display: none; } /* ❄ (figer) : sur ordinateur ; ici sa 6e colonne forcée poussait M et S sur ARP et MOTIF */
   .th-name { flex: 1 1 auto; min-width: 0; }
   .th-name b { font-size: var(--fs-md); }
   /* barre du bas : une ligne qui défile */

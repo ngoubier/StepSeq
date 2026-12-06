@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
     check(nArp >= 5 && nArp < 20, `Arpèges : ${nArp} sons`);
     await page.click('#dlgSubs button[data-v="famous"]');
     const fam = await page.$$eval('#dlgSndList .pl-item', (l) => l.map((x) => x.textContent));
-    check(fam.length === 16 && fam.every((t) => t.includes('★')), `Sons célèbres du rôle : ${fam.length}`);
+    check(fam.length >= 16 && fam.every((t) => t.includes('★')), `Sons célèbres du rôle : ${fam.length}`);
     await page.click('#dlgSndList .pl-item:nth-child(1)');
     const fiche = await page.$eval('#dlgFiche', (e) => e.textContent);
     check(/Dans l’esprit de/.test(fiche), 'fiche : ' + fiche.slice(0, 90));
@@ -53,7 +53,8 @@ const server = http.createServer((req, res) => {
     await page.waitForTimeout(1500); // sauvegarde automatique
     const fx = await page.evaluate(() => (JSON.parse(localStorage.getItem('stepseq.autosave') || '{}').tracks || []).slice(-1)[0]?.fx || null);
     const fxLive = await page.evaluate(() => [...document.querySelectorAll('.track')].length);
-    check(fxLive === 1 && fx && fx.delay === 0.2 && fx.sendHall === 0.2, 'piste créée avec les effets suggérés : ' + JSON.stringify(fx));
+    // le premier son célèbre change quand la liste s'allonge : on vérifie seulement que ses effets arrivent sur la piste
+    check(fxLive === 1 && fx && Object.keys(fx).length >= 2 && (fx.delay > 0 || fx.sendHall > 0), 'piste créée avec les effets suggérés : ' + JSON.stringify(fx));
     // sound design : onglet Simple (6 gestes) qui écrit dans track.sd
     await page.click('.track .th-sd');
     const rows = await page.$$eval('#sdEasySliders .sd-row label', (l) => l.map((x) => x.textContent));

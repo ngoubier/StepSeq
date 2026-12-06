@@ -37,7 +37,7 @@ const ok = (c, m) => {
   await page.waitForTimeout(700);
   const t1 = await title();
   ok(t1 !== 'Nouveau projet' && /^\S+ \S+$/.test(t1), `nom inventé : « ${t1} »`);
-  await page.locator('#bandStyles .bsty').nth(1).click();
+  await page.locator('#bandStyles .bsty[data-v="synthwave"]').click();
   await page.waitForTimeout(400);
   await page.evaluate(() => document.querySelector('#bwNext').click());
   await page.waitForTimeout(2000); // le brouillon s'enregistre

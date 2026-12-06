@@ -6542,7 +6542,9 @@ SS.band = (() => {
   function gtrSub(...args) {
     return GT().gtrSub(...args);
   }
-  function dialKnob(...args) {
+  /** Potentiomètre { id, label, value, text, help, commit } de bandguitar.js (Clavier, Guitariste). Nom distinct :
+   *  un second « function dialKnob » remplaçait celui des Accents (id, label, value, opts) plus haut dans ce fichier. */
+  function gtDialKnob(...args) {
     return GT().dialKnob(...args);
   }
   function stepGrid(...args) {
@@ -6560,7 +6562,7 @@ SS.band = (() => {
 
   /* ---------- Clavier (js/bandkeys.js) ---------- */
   let KYPanel = null;
-  const KY = () => KYPanel || (KYPanel = SS.bandKeys({ BS, mutedIn, partOf, planMode, typeChanged, BG, putPart, partChanged, gtApplied, putOff, ARP_START: AP().ARP_START, sceneSpans, SPB, BLACK_PC, partSeg, h, stepGrid, listenProject, stopListen, arpHostChords, A1, arpStart, S, openGtDialog, renderWiz, jeuStyle, jeuPicker, motifTargets, partHead, rollBox, autoCard, playBox, dialKnob, motifScope }));
+  const KY = () => KYPanel || (KYPanel = SS.bandKeys({ BS, mutedIn, partOf, planMode, typeChanged, BG, putPart, partChanged, gtApplied, putOff, ARP_START: AP().ARP_START, sceneSpans, SPB, BLACK_PC, partSeg, h, stepGrid, listenProject, stopListen, arpHostChords, A1, arpStart, S, openGtDialog, renderWiz, jeuStyle, jeuPicker, motifTargets, partHead, rollBox, autoCard, playBox, dialKnob: gtDialKnob, motifScope }));
   function KB(...args) {
     return KY().KB(...args);
   }

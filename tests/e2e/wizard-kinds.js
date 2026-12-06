@@ -34,6 +34,10 @@ const ok = (c, m) => {
   const tab = async (kind) => {
     await page.click(`#bandWizSteps li[data-kind="${kind}"] button`);
     await page.waitForTimeout(300);
+    // Basse et Nappe s'ouvrent sur le filtre ★ (3 cartes) : on montre toutes les cartes
+    const all = page.locator('.mot-fam[data-f="all"]:visible');
+    if (await all.count()) await all.first().click();
+    await page.waitForTimeout(150);
   };
 
   await page.click('#appMenuBtn');
@@ -50,9 +54,9 @@ const ok = (c, m) => {
   ok(lis[4].t.includes('Accords') && lis[4].kind === null, 'Accords est l’étape 5');
   ok(ins.length === 5 && lis.filter((x) => x.kind).length === 5 && lis.slice(5, 10).every((x) => x.kind), 'un onglet par instrument, de 6 à 10');
   ok(ins.filter((x) => x[1]).length === 1 && ins[0][0] === 'drums', 'le kit de batterie (toutes ses pièces) est un seul onglet');
-  ok(lis[10].t.includes('Arrangement') && lis[10].group === 'Finaliser' && lis[11].t.includes('Effets et transitions') && lis[12].t.includes('Mix') && lis[13].t.includes('Intégration') && lis.length === 14, 'Arrangement, Effets et transitions, Mix puis Intégration à la fin, groupe « Finaliser »');
+  ok(lis[10].t.includes('Paroles') && lis[11].t.includes('Arrangement') && lis[11].group === 'Finaliser' && lis[12].t.includes('Effets et transitions') && lis[13].t.includes('Mix') && lis[14].t.includes('Intégration') && lis.length === 15, 'Paroles après les instruments ; Arrangement, Effets et transitions, Mix puis Intégration à la fin, groupe « Finaliser »');
   ok(lis[5].group === 'Instruments, scène par scène' && lis[0].group === 'Fondations', 'trois groupes');
-  ok(await page.evaluate(() => SS.band.stepNum('arr') === 11 && SS.band.stepNum('fx') === 12 && SS.band.stepNum('mix') === 13 && SS.band.stepNum('pick') === 14 && SS.band.stepNum({ inst: SS.band.insSteps()[1].id }) === 7 && SS.band.stepRef(7).inst === SS.band.insSteps()[1].id), 'stepNum / stepRef : adresses stables');
+  ok(await page.evaluate(() => SS.band.stepNum('lyrics') === 11 && SS.band.stepNum('arr') === 12 && SS.band.stepNum('fx') === 13 && SS.band.stepNum('mix') === 14 && SS.band.stepNum('pick') === 15 && SS.band.stepNum({ inst: SS.band.insSteps()[1].id }) === 7 && SS.band.stepRef(7).inst === SS.band.insSteps()[1].id), 'stepNum / stepRef : adresses stables');
 
   // onglets : plus de cartes de type, étiquette en lecture seule dans la tête
   await tab('drums');
@@ -85,7 +89,7 @@ const ok = (c, m) => {
   ok(await page.evaluate(() => document.querySelector('#bandPanel .bpn-head').nextElementSibling.id === 'bpnKind'), 'la liste Type est juste sous le titre du panneau');
   const bassIdx = ks.findIndex((k) => k[0] && k[0].v === 'bass');
   await selectMu(bassIdx);
-  ok((await page.locator('#bandPanel .bpn-ksel option').allTextContents()).join(',') === 'Drums,Basse,Accords,Arpèges,Mélodie', 'basse : les cinq types dans la liste');
+  ok((await page.locator('#bandPanel .bpn-ksel option').allTextContents()).join(',') === 'Drums,Basse,Accords,Clavier,Arpèges,Guitariste,Mélodie', 'basse : les sept types dans la liste');
   await page.selectOption('#bandPanel .bpn-ksel', 'melody');
   await page.waitForTimeout(250);
   ok((await page.inputValue('#bandPanel .bpn-ksel')) === 'melody' && (await page.locator('#bandWizSteps li[data-kind="melody"]').count()) === 2, 'basse en Mélodie : la liste et le stepper suivent');
@@ -164,7 +168,7 @@ const ok = (c, m) => {
   await page.setViewportSize({ width: 1400, height: 900 });
 
   // Créer la chanson : la piste de la nappe contient des notes arpégées
-  await page.click(`#bandWizSteps li:nth-child(14) button`);
+  await page.click(`#bandWizSteps li:nth-child(${await page.evaluate(() => SS.band.stepNum('pick'))}) button`);
   await page.click('#bwCreate');
   await page.waitForTimeout(500);
   if (await page.isVisible('#bcfSong')) await page.click('#bcfSong');

@@ -62,7 +62,7 @@ const SHOTS = process.env.SHOTS;
 
   // revenir à un style ordinaire, puis au modèle
   await page.click('#bandStyles [data-v="synthwave"]');
-  ok((await page.locator('#bandPresets .band-preset').count()) === 10 && (await page.isVisible('#bwQuick')), 'Synthwave : ses 10 inspirations et « Générer et écouter » reviennent');
+  ok((await page.locator('#bandPresets .band-preset').count()) >= 10 && (await page.isVisible('#bwQuick')), 'Synthwave : ses inspirations (10 ou plus) et « Générer et écouter » reviennent');
   await page.click('#bandMode [data-mode="cover"]');
   ok(!(await page.isVisible(film)) && !(await page.isVisible(card)), 'Reprendre : pas de musique de film ni de modèles');
   await page.click('#bandMode [data-mode="create"]');

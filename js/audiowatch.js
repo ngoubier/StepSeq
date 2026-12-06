@@ -847,9 +847,10 @@ SS.audioWatch = (() => {
         SS.ui.toast('Processeur saturé : effets, reverbs, compression et mastering coupés temporairement', 8000, { label: 'Rétablir', run: () => restore(true) });
       }
     }
-    // le son décroche : proposer de figer les pistes les plus lourdes (js/calcul.js), une fois par lecture
+    // le son décroche : proposer de figer les pistes les plus lourdes (js/calcul.js), une fois par lecture ;
+    // pas dans le même tour qu'un allègement annoncé (sa bulle « Rétablir » serait aussitôt recouverte)
     let proposed = false;
-    if (over && project && SS.load) proposed = SS.load.overloaded(project, snap.run);
+    if (over && project && SS.load && lastToast !== now) proposed = SS.load.overloaded(project, snap.run);
     if (proposed) lastToast = now;
     const grave = r.added.find((x) => x.level === 'bad');
     if (grave && now - lastToast > 12000 && SS.ui && SS.ui.toast && !(SS.systemPanel && SS.systemPanel.isOpen && SS.systemPanel.isOpen())) {

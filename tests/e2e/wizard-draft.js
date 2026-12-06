@@ -105,13 +105,13 @@ const ok = (c, m) => {
   await page.locator('#bwMix [data-mx="vol"][data-id="bass"]').fill(String(Math.round((m0 + 3) * 10) / 10));
   await page.waitForTimeout(300);
   const A = await live();
-  ok(A.mix.tracks.bass.vol !== m0 && A.step === 13 && Object.keys(A.kinds).length === 1, 'état avant fermeture : mix modifié, étape Mix, un type changé');
+  ok(A.mix.tracks.bass.vol !== m0 && A.step === 14 && Object.keys(A.kinds).length === 1, 'état avant fermeture : mix modifié, étape Mix (14e), un type changé');
 
   // enregistrement automatique : indication, project.wizard, aucune piste
   await page.waitForTimeout(1200);
   ok((await page.textContent('#bandDraft')).trim() === 'Brouillon enregistré' && (await page.isVisible('#bandDraft')), 'indication « Brouillon enregistré » à côté de Fermer');
   let pr = await P();
-  ok(pr.wizard && pr.wizard.v === 4 && typeof pr.wizard.savedAt === 'number' && !pr.wizard.createdAt, 'project.wizard écrit dans le stockage automatique pendant que l’assistant est ouvert');
+  ok(pr.wizard && pr.wizard.v === 5 && typeof pr.wizard.savedAt === 'number' && !pr.wizard.createdAt, 'project.wizard écrit dans le stockage automatique pendant que l’assistant est ouvert');
   ok(pr.tracks.length === tracks0, 'aucune piste créée ni modifiée par l’enregistrement');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'draft-wizard.png') });
 

@@ -36,8 +36,10 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
   await page.click('#newProject');
   await page.waitForTimeout(600);
 
-  const tile = page.locator('#bandStyles .bsty').nth(1);
-  ok((await tile.getAttribute('data-v')) === 'film' && /Musique de film/.test(await tile.textContent()), 'la tuile 🎬 suit « Créer de zéro »');
+  // tuiles de départ : Créer de zéro, Chanson vide, puis Musique de film
+  const tile = page.locator('#bandStyles .bsty[data-v="film"]');
+  const order = await page.$$eval('#bandStyles .bsty', (a) => a.map((x) => x.dataset.v || ''));
+  ok(order.indexOf('film') > order.indexOf('zero') && order.indexOf('film') <= 2 && /Musique de film/.test(await tile.textContent()), 'la tuile 🎬 suit « Créer de zéro » et « Chanson vide »');
   await shot(page, 'film-tuile.png');
   await tile.click();
   await page.waitForTimeout(400);

@@ -155,7 +155,8 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
   ok(/harmonie/.test(await page.textContent('#tutCoach .tut-title')), 'leçon 5 enchaînée');
   for (const k of [0, 1, 2]) {
     await page.click(`#tutCoach .tut-play >> nth=${k}`);
-    await page.waitForTimeout(150);
+    // l'écoute ne compte qu'une fois partie (sons du piano chargés) : un clic plus tôt l'annule
+    await page.waitForFunction((i) => document.querySelectorAll('#tutCoach .tut-play')[i].classList.contains('on'), k, { timeout: 15000 }).catch(() => {});
   }
   await page.click('#tutCoach .tut-play >> nth=2');
   await next();

@@ -42,13 +42,14 @@ const SHOTS = process.argv[2];
       const studio = [...document.querySelectorAll('.studio-btn')].map((x) => x.getBoundingClientRect());
       return {
         w: innerWidth, sw: document.documentElement.scrollWidth, grid: r('#workspace').height,
-        play: r('#play').right <= innerWidth, studio: studio.every((x) => x.right <= innerWidth + 0.5) && new Set(studio.map((x) => Math.round(x.width))).size === 1,
+        play: r('#play').right <= innerWidth, // même largeur sur téléphone seulement : au-dessus de 760 px, la barre compacte (PR #163) les ajuste au contenu
+        studio: studio.every((x) => x.right <= innerWidth + 0.5) && (innerWidth > 760 || new Set(studio.map((x) => Math.round(x.width))).size === 1),
         headVisible: getComputedStyle(document.querySelector('.th-vol')).display !== 'none',
       };
     });
     ok(m.sw <= m.w, `${name} : pas de débordement horizontal (${m.sw} / ${m.w} px)`);
     ok(m.grid >= minGrid, `${name} : la grille garde ${Math.round(m.grid)} px de hauteur`);
-    ok(m.play && m.studio, `${name} : Lecture et les 3 boutons Tonalité / Song / Mix (même largeur) sont à l’écran`);
+    ok(m.play && m.studio, `${name} : Lecture et les boutons Tonalité / Arrangement / Mix… sont à l’écran (même largeur sur téléphone)`);
     if (m.w > 1000) ok(m.headVisible, `${name} : en-têtes de piste complets (volume visible)`);
     // la lecture et la fenêtre Song marchent au doigt / à la souris
     await page.click('#songBtn');
@@ -57,6 +58,8 @@ const SHOTS = process.argv[2];
     // fenêtre Band : tout tient à l'écran, les trois boutons du pied sont visibles, le panneau du musicien aussi
     await page.click('#viewWiz'); 
     await page.waitForTimeout(400);
+    if (await page.isVisible('#brgSkip')) await page.click('#brgSkip'); // fenêtre « Reprendre la grille » (démo faite main)
+    await page.waitForTimeout(200);
     const band = await page.evaluate(() => {
       const d = document.querySelector('#bandDialog');
       const inView = (q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 && r.width > 0; };
