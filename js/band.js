@@ -2813,12 +2813,16 @@ SS.band = (() => {
     if (SS.myBass && S.wiz.myBass) SS.myBass.register(S.wiz.myBass); // motifs de basse écrits de la chanson (brouillon rouvert)
     const sig = JSON.stringify([sigOf(), SS.myBass ? SS.myBass.version() : 0, p.id, cover() && S.cover, film() && !filmTpl() && S.film, S.wiz.seed, melodyOpts(), harmony, JSON.stringify(parts, (k, v) => (k === 'hidden' ? undefined : v)), S.wiz.kinds, S.wiz.form, S.wiz.secs, S.wiz.skey, cols.map((c) => [c.id, c.o]), S.wiz.fx]);
     if (S.wiz.sig !== sig) {
-      const sp = specEff();
-      const fake = cols.map((c) => ({ id: c.id, type: c.o.type, sound: c.o.sound, band: c.o.band, ...(c.o.keep && c.o.keep.sampler ? { sampler: c.o.keep.sampler } : {}) }));
-      S.wiz.res = sp ? SS.bandSong.build(sp, p.id, fake, { melodySeed: S.wiz.seed, melody: melodyOpts(), harmony, parts, kinds: S.wiz.kinds, fx: fxOpts(), sig: sigOf() }) : null; // sans les paroles : elles ne changent pas l'écoute (posées à la création)
+      S.wiz.res = buildWith(parts, cols, harmony);
       S.wiz.sig = sig;
     }
     return { cols, res: S.wiz.res };
+  }
+  /** La chanson construite avec ces réglages par scène (sans la garder) : wizSong, et les variantes de « ✦ Varier ». */
+  function buildWith(parts, cols = wizCols(), harmony = harmonyOpts(true)) {
+    const sp = specEff();
+    const fake = cols.map((c) => ({ id: c.id, type: c.o.type, sound: c.o.sound, band: c.o.band, ...(c.o.keep && c.o.keep.sampler ? { sampler: c.o.keep.sampler } : {}) }));
+    return sp ? SS.bandSong.build(sp, preset().id, fake, { melodySeed: S.wiz.seed, melody: melodyOpts(), harmony, parts, kinds: S.wiz.kinds, fx: fxOpts(), sig: sigOf() }) : null; // sans les paroles : elles ne changent pas l'écoute (posées à la création)
   }
 
   /**
@@ -4998,6 +5002,9 @@ SS.band = (() => {
 
   /* ---------- Changement (js/bandkeychange.js) ---------- */
   let KCHPanel = null;
+  /* ---------- Varier une scène (js/bandvary.js) ---------- */
+  let VRPanel = null;
+  const VR = () => VRPanel || (VRPanel = SS.bandVary({ $, S, h, el, clone, renderWiz, wizSong, buildWith, insSteps, partOf, planMode, mutedIn, putPart, BS, SPB, BEAT, L, LID, listenProject, playScene, stopListen, drumStyle, meterLib, kbFits, gtFits, gtName, arpName: (id) => nameOf(ARP_MODES, id), KIND_COLOR, copySec, formOf, SEC_STATE, secName, PLAY, STOP }));
   const KCH = () => KCHPanel || (KCHPanel = SS.bandKeyChange({ $, S, clone, renderWiz, wizSong, songKey, gridOf, SEC_STATE, formOf, copySec, SPB, BEAT, L, listenSong, stopListen, secName, h, ST, el, HM, PAUSE, PLAY, STOP, refreshMelFrame }));
   function kcPrev(...args) {
     return KCH().kcPrev(...args);
@@ -6292,6 +6299,7 @@ SS.band = (() => {
       msg ? h('span', { class: 'bh-info bwp-msg', role: 'status' }, msg) : null,
       isT(role) ? autoButton(sc, role) : null,
       isT(role) ? loopBtn(sc) : null,
+      isT(role) ? h('button', { type: 'button', class: 'btn btn-small bwv-open', id: 'bwpVary', title: `Trois autres façons de jouer « ${sc.name} », à écouter puis à garder`, onclick: () => VR().open(sc.sec) }, '✦ Varier') : null,
       own ? h('button', { type: 'button', class: 'btn btn-small', id: 'bwpBack', title: 'Revenir au jeu de l’inspiration dans cette scène', onclick: () => resetPart(sc, role) }, '↺ Inspiration') : null,
       h('button', { type: 'button', class: 'btn btn-small', id: 'bwpSame', title: 'Même réglage pour les autres scènes du même type (couplet et couplet 2…)', onclick: () => copyPart(sc, role, false) }, 'Copier vers les scènes du même type'),
       all ? h('button', { type: 'button', class: 'btn btn-small', id: 'bwpAll', onclick: () => copyPart(sc, role, true) }, 'Copier vers toutes les scènes') : null
@@ -6627,6 +6635,7 @@ SS.band = (() => {
     if (SS.wizAutoMix) SS.wizAutoMix.place(!band);
     renderInsp();
     renderKc();
+    VR().render();
     if (wshId) renderWizSheet();
   }
 
@@ -6635,6 +6644,10 @@ SS.band = (() => {
   function renderPlayBar() {
     const bar = $('#bwPlayBar');
     const res = S.wiz && S.wiz.res;
+    if (!bar._vary) {
+      bar._vary = true;
+      VR().frise(bar); // clic droit sur une scène : « ✦ Varier cette scène… »
+    }
     bar.hidden = !res || !res.song || !res.song.length;
     if (bar.hidden) return;
     const sig = `${S.wiz.sig}|${tempo()}|${SPB()}|${film()}`;
@@ -7942,6 +7955,7 @@ SS.band = (() => {
       L.step = -1;
     } else L.step = step;
     markListen();
+    if (S.wiz && S.wiz.vary) VR().onStep(step);
   }
 
   /** Une scène en boucle (re-clic : arrêt). */
@@ -8757,7 +8771,7 @@ SS.band = (() => {
     set: (sec, lines, sung) => LYP().setLines(sec, lines, sung === undefined ? {} : { sung: !!sung }),
     fit: (sec, i) => LYP().fitSec(sec, i),
   };
-  const claudeOf = () => claudeBridge || (claudeBridge = SS.bandClaude({ S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio }));
+  const claudeOf = () => claudeBridge || (claudeBridge = SS.bandClaude({ S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio }));
 
   function init(appApi) {
     app = appApi;

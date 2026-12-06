@@ -84,6 +84,7 @@
     "js/samplerkit.js",
     "js/samplerpads.js",
     "js/scenestars.js",
+    "js/scenevary.js",
     "js/songname.js",
     "js/songrefs.js",
     "js/songsounds.js",
