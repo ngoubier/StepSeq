@@ -58,12 +58,15 @@ const SHOTS = process.env.SHOTS;
   ok(await page.evaluate(() => document.body.classList.contains('wizard-mode') && !document.querySelector('#bandDialog').matches('dialog') && !!document.querySelector('.topbar') && document.querySelector('.topbar').getBoundingClientRect().bottom <= document.querySelector('#bandDialog').getBoundingClientRect().top + 1), 'mode assistant : l’assistant sous la barre du haut, qui reste là');
   ok(!(await page.isVisible('#keyBtn')) && !(await page.isVisible('#songBtn')) && (await page.isVisible('#wizKey')) && (await page.isVisible('#play')) && (await page.isVisible('#tempo')) && !(await page.isVisible('.bottombar')) && !(await page.isVisible('#workspace')), 'barre du haut : Harmonie et Song cachés, tonalité, Lecture, tempo ; ni pistes ni barre du bas');
   ok(!(await page.$('#bandCancel')) && !(await page.isVisible('#bwNext')) && !(await page.isVisible('#bwBack')), 'pied : plus de précédent / suivant / Annuler');
-  ok((await page.isVisible('#bandClose')) && (await page.textContent('#bandClose')) === 'Fermer', 'pied : un seul bouton « Fermer »');
-  ok((await page.locator('#bandWizSteps li').count()) === 14 && (await page.locator('#bandWizSteps li.cur').textContent()).includes('Style'), 'quatorze étapes, la première : Style');
+  // le pied n'a plus que « Voir la grille » (bascule Assistant ↔ Grille) ; Fermer est dans le menu principal
+  ok((await page.isVisible('#bandClose')) && /Voir la grille/.test(await page.textContent('#bandClose')), 'pied : un seul bouton « Voir la grille »');
+  // Nouvelle chanson part de « Créer de zéro » (3 musiciens : 12 étapes) ; l'inspiration synthwave en donne 14, vérifié plus bas
+  ok((await page.locator('#bandWizSteps li').count()) === 12 && (await page.locator('#bandWizSteps li.cur').textContent()).includes('Style') && /Créer de zéro/.test(await page.locator('#bandWizSteps li.cur').textContent()), 'douze étapes (Créer de zéro), la première : Style');
   ok((await P()).tracks.length === 0, 'une chanson vide est déjà en place');
   ok(!(await page.isVisible('#bandStage')) && (await page.isVisible('#bandStyles')) && (await page.isVisible('#bwEmpty')), 'étape 1 : styles et inspirations (pas de musiciens)');
   await page.click('#bandStyles [data-v="synthwave"]');
   await page.click('#bandPresets .band-preset >> nth=0'); // Smalltown Boy
+  ok((await page.locator('#bandWizSteps li').count()) === 14, 'inspiration synthwave : quatorze étapes (5 musiciens)');
 
   // 2. Instruments : les musiciens, General MIDI ; 3. Tempo et tonalité
   await page.dispatchEvent('#bwNext', 'click');
@@ -241,11 +244,12 @@ const SHOTS = process.env.SHOTS;
   ok((await page.locator('.bh-scene .bh-ssub').first().textContent()) === 'Inspiration' && (await page.evaluate(() => Object.keys(SS.band._state.wiz.parts).length)) === 0, 'batterie : une première visite ne change rien');
 
   // 7. Basse, 8. Nappes, 9. Arpèges : une scène à gauche, les réglages de la scène choisie
+  // (Basse et Nappe : le filtre « ★ Pour cette scène » est choisi d'office, il montre les 3 motifs conseillés)
   for (const [n, label, sel, kind] of [[7, 'Basse', '#bwMotif .mot-card', 'bass'], [8, 'Nappes', '#bwPadMotif .mot-card', 'chords'], [9, 'Arpèges', '.bwa-knob', 'arp']]) {
     await page.dispatchEvent('#bwNext', 'click');
     await page.waitForTimeout(200);
     ok((await page.locator('#bandWizSteps li.cur').getAttribute('data-kind')) === kind, `étape ${n} : ${label}`);
-    ok((await page.locator('.bh-scene').count()) === 5 && (await page.locator(sel).count()) >= (n === 9 ? 4 : 8) && (await page.isVisible('#play')), `${label} : scènes à gauche, réglages à droite, lecture dans la barre du haut`);
+    ok((await page.locator('.bh-scene').count()) === 5 && (await page.locator(sel).count()) >= (n === 9 ? 4 : 3) && (await page.isVisible('#play')), `${label} : scènes à gauche, réglages à droite, lecture dans la barre du haut`);
   }
 
   // 8. Mélodie : la scène choisie, les phrases de la mélodie, ses accords (comme dans Harmonie) et les instruments dessous

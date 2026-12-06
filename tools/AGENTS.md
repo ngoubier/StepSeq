@@ -10,7 +10,7 @@ un nouveau script reçoit sa ligne ci-dessous (`tests/architecture.test.js` le v
 | Script | Quand | Ce qu'il fait |
 |--------|-------|---------------|
 | `versions.js` | après tout changement de `js/*.js` ou `css/*.css` | met à jour les `?v=` (empreinte du contenu) dans `index.html`, `render.html`, `telephone.html`, `guide.html` ; `--check` vérifie seulement (`tests/versions.test.js`) |
-| `e2e-lot.js` | avant une PR qui touche à l'interface (GitHub le lance aussi sur chaque PR) | lot rapide d'une vingtaine de tests navigateur, 3 à la fois (≈ 2 à 3 min) ; `--liste` affiche le lot ; `.github/workflows/navigateur.yml` |
+| `e2e-lot.js` | avant une PR qui touche à l'interface (GitHub le lance aussi sur chaque PR) | lot rapide d’une trentaine de tests navigateur, 3 à la fois (≈ 2 à 3 min) ; `--liste` affiche le lot ; `.github/workflows/navigateur.yml` |
 | `sommaire.js` | pour se repérer dans un gros fichier | liste les sections d'un fichier avec leur ligne : `node tools/sommaire.js js/band.js [mot]` ; sans argument, les fichiers de `js/` de plus de 1 000 lignes |
 
 ## Tables générées

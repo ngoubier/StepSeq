@@ -69,7 +69,8 @@ const ok = (c, m) => {
   await page.click('#newProject');
   await page.waitForTimeout(600);
   ok(await page.isVisible('#bwGo'), 'étape 1 : bouton « Générer et écouter » visible');
-  ok((await page.textContent('#bwQuick small')).includes('puis affine étape par étape'), 'étape 1 : « puis affine étape par étape » sous le bouton');
+  // pas de texte explicatif à l'écran (AGENTS.md) : « on affine ensuite étape par étape » est dans l'infobulle du bouton
+  ok(!(await page.$('#bwQuick small')) && /affine ensuite étape par étape/.test(await page.getAttribute('#bwGo', 'title')), 'étape 1 : « on affine ensuite étape par étape » dans l’infobulle, pas sous le bouton');
   const box = await page.evaluate(() => {
     const r = document.querySelector('#bwGo').getBoundingClientRect();
     const t = document.querySelector('#bwStepHead').getBoundingClientRect();
