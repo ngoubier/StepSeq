@@ -258,6 +258,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/bandclaude.js` | `SS.bandClaude` | pont pour Claude de l'assistant (`SS.band.claude`, lu par `js/claude-tools.js`) (sorti de `band.js`) |
 | `js/bandchords.js` | `SS.bandChords` | étape Accords : grille de la scène, palette Simple ou Avancé, « Harmoniser la mélodie » (sorti de `band.js`) |
 | `js/bandkeychange.js` | `SS.bandKeyChange` | fenêtre « Changement » : tonalité ou mode d'une scène à l'autre (sorti de `band.js`) |
+| `js/scenevary.js` | `SS.sceneVary` | pur : variantes d'une scène (Plus de groove, Plus léger, Plus de mouvement, Autre couleur) : autres motifs de batterie, basse, nappe, clavier, guitare, arpège |
+| `js/bandvary.js` | `SS.bandVary` | fenêtre « ✦ Varier » de l'Assistant (tête de scène, clic droit sur la frise) : A + trois variantes, écoute qui change à la mesure, « Garder » pour tous les passages ou à partir du 2e |
 | `js/coveraudio.js` | `SS.coverAudio` | porte « Reprendre » : « ♪ Depuis un MP3… », décodage, jauge, lecteur, accords douteux |
 | `js/bandmixstep.js` | `SS.bandMixStep` | écran de l'étape Mix (sorti de `band.js`) |
 | `js/bandlyrics.js` | `SS.bandLyrics` | étape Paroles de l'Assistant : le carnet (`js/lyricsview.js`) sur les scènes de l'assistant |
