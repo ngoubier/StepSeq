@@ -1,0 +1,21 @@
+# Lot rapide de tests navigateur (tools/e2e-lot.js : une vingtaine de tests e2e Playwright, environ 3 minutes)
+# à chaque PR et à chaque fusion dans master. Les autres tests e2e restent lancés à la main, selon le sujet.
+name: Tests navigateur
+on:
+  pull_request:
+  push:
+    branches: [master]
+jobs:
+  lot-rapide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer Playwright et Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - run: node tools/e2e-lot.js
