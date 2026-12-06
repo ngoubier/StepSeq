@@ -101,6 +101,10 @@ const SHOTS = process.env.CAPTURES;
   ok(e.structure.reduce((a, x) => a + x.fois, 0) === 8, 'arrangement de huit passages');
   const couplet = e.scenes.find((s) => s.nom === 'Couplet');
   ok(couplet.grille.slice(0, 4).map((g) => g.accord).join(' ') === want.hz.join(' '), `le couplet a l’harmonisation choisie (${want.hz.join(' ')})`);
+  // colonne de gauche : l'étape Accords résume la grille posée par la fenêtre, pas celle de l'inspiration
+  const sums = await page.locator('#bandWizSteps .bw-ss').allTextContents();
+  const grids = e.scenes.map((s) => s.grille.slice(0, 4).map((g) => g.accord).join(' '));
+  ok(sums.some((t) => grids.includes(t.trim())), `étape Accords à gauche = accords de la fenêtre (${sums.join(' / ')})`);
   const theme = e.musiciens.find((m) => m.nom === 'Thème');
   ok(theme && theme.type === 'melody', 'musicien Mélodie « Thème » ajouté');
   const lead = await page.evaluate((id) => {
