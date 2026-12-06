@@ -2853,6 +2853,19 @@ SS.band = (() => {
 
   /** Accords d'une scène, par leur nom (« Cm | B♭ | A♭ | B♭ »). */
   function sceneChords(sc) {
+    // grille retouchée (étape Accords, tuile ♪ D'après un thème ou ✦ D'après une émotion) : ses accords, mesure par mesure
+    const own = S.wiz.grids[sc.sec];
+    if (own && own.length) {
+      const spb = SPB();
+      const bars = Array.from({ length: sc.bars }, () => []);
+      own.forEach((c) => {
+        const b = Math.floor(c.step / spb);
+        if (!bars[b]) return;
+        const n = chordOf(sc.key, c).name;
+        if (bars[b][bars[b].length - 1] !== n) bars[b].push(n);
+      });
+      return bars.map((l) => (l.length ? l.join(' ') : '%')).join(' | ');
+    }
     const sec = specEff().sections[sc.sec];
     if (!sec || !sec.chords) return '';
     return sec.chords
