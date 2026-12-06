@@ -131,8 +131,9 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Doigt', tempo: 120, bar
     const cut = await ph.textContent('.ph-smpcut');
     check(/5 tranches au doigt/.test(cut), 'Garder : ' + cut.replace(/\s+/g, ' '));
     await ph.click('[data-act="tab"][data-tab="jouer"]');
-    const n = await ph.$$eval('.ph-smppads.tr [data-smp]', (l) => l.length);
-    check(n === 5, `Jouer : ${n} pads de tranches`);
+    // 16 pads toujours (PR #367) : les tranches, puis des pads éteints
+    const [n, all] = await ph.$$eval('.ph-smppads.tr [data-smp]', (l) => [l.filter((x) => !x.classList.contains('off')).length, l.length]);
+    check(n === 5 && all === 16, `Jouer : ${n} pads de tranches sur ${all}`);
     check(!perrs.length, 'téléphone sans erreur ' + perrs.join(' | '));
   } finally {
     await browser.close();

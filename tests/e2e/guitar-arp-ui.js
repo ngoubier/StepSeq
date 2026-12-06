@@ -62,7 +62,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   await page.selectOption('#arpDialog .gt-tuning', 'dropD');
   await page.waitForTimeout(200);
   const real = await page.locator('#arpDialog .gt-real').textContent();
-  ok(/^D2|^F2|^[A-G]#?\d/.test(real), `Drop D : notes réelles ${real}`);
+  ok(/^(Do|Ré|Mi|Fa|Sol|La|Si)[♯♭]?\d/.test(real), `Drop D : notes réelles (en français) ${real}`);
   await page.locator('#arpDialog .gt-tabhead button', { hasText: 'Piano roll' }).click();
   ok((await page.locator('#arpDialog .gt-tab .gt-line.dash').count()) >= 3, 'vue piano roll : une ligne par hauteur');
   await page.screenshot({ path: process.env.GUITAR_SHOT2 || '/tmp/guitar-arp-2.png' });

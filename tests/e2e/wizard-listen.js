@@ -196,7 +196,8 @@ const SHOTS = process.env.SHOTS;
   for (let i = 0; i < 5; i++) await page.dispatchEvent('#bwNext', 'click');
   await page.waitForTimeout(200);
   const over2 = await page.evaluate(() => document.querySelector('#bandDialog').scrollWidth - document.querySelector('#bandDialog').clientWidth);
-  const foot = await page.evaluate(() => document.querySelector('.bh-scroll').getBoundingClientRect().bottom <= document.querySelector('.band-foot').getBoundingClientRect().top + 1);
+  // l'étape défile : une fois les pistes amenées en bas de l'écran, le pied ne les couvre pas
+  const foot = await page.evaluate(() => (document.querySelector('.bh-scroll').scrollIntoView({ block: 'end' }), document.querySelector('.bh-scroll').getBoundingClientRect().bottom <= document.querySelector('.band-foot').getBoundingClientRect().top + 1));
   ok(over2 <= 1 && foot, 'téléphone, étape Mélodie : rien ne déborde, le pied ne couvre pas les pistes');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'listen-mobile.png') });
 

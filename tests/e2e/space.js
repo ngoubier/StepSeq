@@ -196,12 +196,12 @@ async function render(browser, port, { fx, returns, at = {}, len = 6, sd, midi =
   await p.keyboard.press('ArrowUp');
   ok((await visible()).join() === 'echo', 'flèche haut : onglet précédent (Écho à bande)');
   await p.keyboard.press('Home');
-  ok((await visible()).join() === 'chorus', 'Début : premier onglet');
+  ok((await visible()).join() === 'dist', 'Début : premier onglet (Distorsion)');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(200);
   await p.click('.track .fx-btn');
   await p.waitForTimeout(200);
-  ok((await visible()).join() === 'chorus', 'réouverture : dernier onglet utilisé');
+  ok((await visible()).join() === 'dist', 'réouverture : dernier onglet utilisé');
   await p.keyboard.press('Escape');
   // téléphone : onglets en rangée horizontale, une colonne de curseurs
   await p.setViewportSize({ width: 390, height: 844 });

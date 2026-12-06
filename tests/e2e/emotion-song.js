@@ -33,7 +33,7 @@ const SHOTS = process.env.CAPTURES;
   await page.click('#newProject');
   await page.waitForTimeout(600);
 
-  const tile = page.locator('#bandStyles .bsty-emo');
+  const tile = page.locator('#bandStyles .bsty-emo:not(.bsty-theme)');
   ok((await tile.count()) === 1, 'la tuile « D’après une émotion » est dans l’étape Style');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'emotion-tuile.png') });
   await tile.click();

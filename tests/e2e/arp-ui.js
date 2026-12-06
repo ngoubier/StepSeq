@@ -196,7 +196,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   await page.locator('.geste-tab button', { hasText: 'Nouvelle prise' }).click();
   a = JSON.parse(await arpNow());
   ok(a.geste.take === 2, 'nouvelle prise');
-  await page.locator('.geste-tab .arp-seg button', { hasText: /^6$/ }).click();
+  await page.locator('.geste-tab .arp-seg button', { hasText: /^6$/ }).click(); await page.waitForTimeout(200); // le zoom se redessine
   a = JSON.parse(await arpNow());
   ok(a.geste.group === 6 && (await page.locator('.geste-zoom-svg .g-note').count()) === 6, 'groupes de 6 : le zoom montre 6 notes');
   await page.click('#arpDialog .arp-undo');
@@ -284,6 +284,8 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FAIL ') + m); if (!c) process
   ok(a.echo.n >= 2 && a.echo.shift === 'up1', `Écho glissé vers le haut : ${a.echo.n} échos qui montent`);
   await page.click('#arpDialog .arp-undo');
   await page.locator('#arpDialog .arp-level button', { hasText: 'Essentiel' }).click();
+  if (!(await loopOn())) await page.click('#arpDialog .arp-player .arp-loop'); // (changer de niveau arrête la boucle)
+  await page.waitForTimeout(300);
   await page.click('#arpDialog .arp-player .arp-loop');
   await page.evaluate(() => (window.__n = 0));
   await page.waitForTimeout(400);

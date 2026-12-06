@@ -162,8 +162,9 @@ function mxl(xml) {
   await ev(() => SS.scorePanel.open());
   while (!(await page.$('#scBody .sc-drop .btn'))) await page.click('#scBack');
   await choose(() => page.click('#scBody .sc-drop .btn'), 'deux-pages.pdf', pdf, 'application/pdf');
-  const got = await page.waitForSelector('.sc-th img', { timeout: 15000 }).then(() => true).catch(() => false);
-  if (got) ok((await ev(() => document.querySelectorAll('.sc-th').length)) === 2, 'PDF : 2 pages affichées');
+  // sans pdf.js (CDN injoignable), le PDF n'est pas découpé en pages : test sauté
+  const got = (await page.waitForSelector('.sc-th img', { timeout: 15000 }).then(() => true).catch(() => false)) && (await ev(() => !!window.pdfjsLib));
+  if (got) { await page.waitForTimeout(1500); const nth = await ev(() => document.querySelectorAll('.sc-th').length); ok(nth === 2, 'PDF : 2 pages affichées (' + nth + ')'); }
   else console.log('SKIP PDF : pdf.js injoignable (donner PDFJS_DIR)');
   if (SHOTS && got) await page.locator('#scoreDialog').screenshot({ path: path.join(SHOTS, 'partition-1-pdf.png') });
 

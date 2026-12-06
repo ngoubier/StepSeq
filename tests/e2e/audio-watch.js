@@ -56,11 +56,12 @@ const OUT = process.env.SHOTS || '/tmp';
     ok(filterQ, 'tranche de la piste disponible');
     ok(!(await page.evaluate(() => SS.audioWatch.state().incidents.some((x) => x.kind === 'runaway' || x.kind === 'nan'))), 'lecture normale : aucun emballement ni signal invalide signalé');
 
-    // 2. un infini dans la piste « Basse » : les filtres biquad gardent le NaN pour toujours
+    // 2. un signal invalide (NaN) dans la piste « Basse »
     await page.evaluate(() => {
       const ctx = SS.audio.ensureCtx();
-      const buf = ctx.createBuffer(1, 256, ctx.sampleRate);
-      buf.getChannelData(0)[10] = Infinity;
+      // Chromium récent nettoie un infini isolé dans les filtres : on envoie une rafale de NaN (0,4 s)
+      const buf = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.4), ctx.sampleRate);
+      buf.getChannelData(0).fill(NaN);
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.connect(SS.audio._bus({ id: 'bass' }));

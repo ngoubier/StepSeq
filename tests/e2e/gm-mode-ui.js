@@ -79,6 +79,8 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('ste
   await page.click('#viewWiz'); 
   await page.waitForSelector('#bandDialog[open]');
   await page.waitForTimeout(300);
+  if (await page.isVisible('#brgSkip')) await page.click('#brgSkip'); // fenêtre « Reprendre la grille » (grille faite main)
+  await page.waitForTimeout(200);
   await page.dispatchEvent('#bwNext', 'click'); // étape 2 : Instruments (musiciens et General MIDI)
   ok(await page.$eval('#bandGm', (e) => e.classList.contains('active')), 'Band : General MIDI activé (réglage du projet)');
   const stage = await page.$$eval('#bandStage .bm-inst', (xs) => xs.map((x) => x.textContent));
@@ -102,7 +104,9 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('ste
   page.once('dialog', (d) => d.accept()); // « Remplacer le brouillon de l’assistant ? » (la chanson créée garde son brouillon)
   await page.click('#viewWiz'); 
   await page.waitForSelector('#bandDialog[open]');
-  await page.dispatchEvent('#bwNext', 'click');
+  await page.waitForTimeout(300);
+  await page.click('#bandWizSteps li:nth-child(2) button'); // l'assistant rouvre à l'étape laissée : retour à Instruments
+  await page.waitForTimeout(200);
   await page.click('#bandGm');
   await page.waitForTimeout(200);
   const kit = await page.$$eval('#bandStage .bm-inst', (xs) => xs.map((x) => x.textContent).join(' | '));

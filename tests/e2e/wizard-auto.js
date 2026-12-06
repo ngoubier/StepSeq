@@ -104,7 +104,7 @@ const ok = (c, m) => {
   await page.keyboard.press('Escape');
   ok(!(await page.locator('.bwau-menu').count()) && (await page.locator('#bandDialog[open]').count()) === 1 && (await page.evaluate(() => document.activeElement.id)) === 'bwAutoBtn', 'Échap ferme le menu (pas la fenêtre) et rend le focus au bouton');
   await page.click('#bwAutoBtn');
-  await page.click('.bwp-ch >> nth=0'); // clic extérieur
+  await page.click('#bandWizSteps', { position: { x: 4, y: 4 } }); // clic extérieur (le menu, plus long, couvre les scènes)
   ok(!(await page.locator('.bwau-menu').count()), 'clic à l’extérieur : menu fermé');
 
   // ajouter Cutoff
