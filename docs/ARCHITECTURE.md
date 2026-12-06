@@ -307,6 +307,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/livemidi.js` | `SS.liveMidi` | Console Live au contrôleur MIDI : liens potard → réglage (Apprendre, colonnes du Launch Control XL), rattrapage |
 | `js/looper.js` | `SS.looper` | pur : Looper façon pédale (notes des pads, boucle libre, couches de `scene.looper`) |
 | `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads |
+| `js/jam.js` | `SS.jam` | pur : Session jam, accord reconnu dans les notes frappées (un doigt, quinte, renversement), tonalité devinée, prise → mesures → phrases de 4 → scènes, recette de la chanson |
+| `js/jampanel.js` | `SS.jamPanel` | fenêtre Session jam (menu principal → Session jam…) : le groupe (recette de `phonesong.js`, une mesure à la fois) suit en direct les accords du clavier d'ordinateur ou MIDI ; prise → chanson de la Grille |
 | `js/live.js` | `SS.live` | mode Jouer : clavier d'ordinateur et clavier MIDI, enregistrement |
 | `js/midiin.js` | `SS.midiIn` | clavier MIDI branché (Web MIDI), commun ordinateur et téléphone |
 | `js/mixer.js` | `SS.mixer` | console de mixage de la Grille |
@@ -323,7 +325,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | Fichier | Objet | Rôle |
 |---------|-------|------|
 | `js/phone.js` | — | les écrans du téléphone |
-| `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet |
+| `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet (chargé aussi par `index.html` pour la Session jam) |
 | `js/phonereprise.js` | `SS.phoneReprise` | pur : reprendre un MP3 sur téléphone (analyse de `js/audiochords.js` → recette, accords douteux, passage de chaque scène) |
 | `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
 | `js/phonedirect.js` | `SS.phoneDirect` | écran Direct du téléphone (bouton « ▶ Direct » de Scènes) : gros boutons de scène, ■, départ, « Garder l'ordre » |

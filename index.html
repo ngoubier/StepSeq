@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/style.css?v=a1ac4c5b">
   <link rel="stylesheet" href="css/looper.css?v=551241f9">
   <link rel="stylesheet" href="css/themesong.css?v=e35c3ea7">
+  <link rel="stylesheet" href="css/jam.css?v=cf8849e1">
   <link rel="stylesheet" href="css/help.css?v=9d9c8650">
 </head>
 <body>
@@ -41,6 +42,7 @@
           <button id="openProject" type="button" role="menuitem" title="Un projet StepSeq (.json), un fichier MIDI (.mid), une partition (image, PDF, MusicXML), ou un son (WAV, MP3…) qui devient une piste Boucle"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span class="am-lab">Ouvrir un fichier…</span><kbd>Ctrl+O</kbd></button>
           <button id="driveOpen" type="button" role="menuitem"><svg class="gd-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gdLogo"/></svg><span class="am-lab">Ouvrir depuis Drive…</span></button>
           <button id="looperBtn" type="button" role="menuitem" title="Construire une boucle couche par couche, comme avec une pédale"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg><span class="am-lab">Looper…</span></button>
+          <button id="jamBtn" type="button" role="menuitem" title="Jouer des accords : un groupe te suit en direct"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18V8l8-4 8 4v10"/><path d="M8 18v-6h8v6"/><path d="M4 18h16"/></svg><span class="am-lab">Session jam…</span></button>
           <button id="scoreBtn" type="button" role="menuitem" title="Image, PDF ou MusicXML → pistes MIDI"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><circle cx="9" cy="16" r="2.2"/><path d="M11.2 16V5l5 2"/></svg><span class="am-lab">Lire une partition…</span></button>
           <button id="saveProject" type="button" role="menuitem" title="Maj+clic : enregistrer sous"><svg class="am-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></svg><span class="am-lab">Enregistrer</span><kbd>Ctrl+S</kbd></button>
           <button id="driveSave" type="button" role="menuitem"><svg class="gd-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#gdLogo"/></svg><span class="am-lab">Enregistrer sur Drive</span></button>
@@ -1411,12 +1413,15 @@
   <script src="js/lyricspanel.js?v=b1efef7c"></script>
   <script src="js/phonesounds.js?v=16b23116"></script>
   <script src="js/looperpanel.js?v=0c22634e"></script>
+  <script src="js/phonesong.js?v=a58512a1"></script>
+  <script src="js/jam.js?v=ccc88110"></script>
+  <script src="js/jampanel.js?v=2029c88f"></script>
   <script src="js/scenesheet.js?v=ea8b7f74"></script>
   <script src="js/tutorial.js?v=b7d4727b"></script>
   <script src="js/ui.js?v=a837b227"></script>
   <script src="js/audiowatch.js?v=6e5dec2c"></script>
   <script src="js/systempanel.js?v=afd33038"></script>
-  <script src="js/claude-tools.js?v=4bfbd312"></script>
-  <script src="js/main.js?v=a22fa618"></script>
+  <script src="js/claude-tools.js?v=b094cb33"></script>
+  <script src="js/main.js?v=ac4134d4"></script>
 </body>
 </html>

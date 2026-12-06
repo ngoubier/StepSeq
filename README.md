@@ -1558,6 +1558,19 @@ Sur le téléphone, le bouton **Looper** de l'accueil ouvre la même fenêtre en
 chanson à part : **✓ Garder** la range dans **Mes chansons** (scène du Looper répétée sur 8 mesures environ), où
 **Modifier** la rouvre dans le Looper. La lecture passe par le moteur complet, en direct.
 
+### Session jam : un groupe suit tes accords (`js/jam.js`, `js/jampanel.js`)
+
+Menu principal ▸ **Session jam…** ouvre une fenêtre où l'on joue des accords au clavier de l'ordinateur (mêmes touches
+que le mode Jouer), sur le clavier dessiné ou au clavier MIDI : StepSeq reconnaît l'accord (renversements, basse jouée à
+part = C/E, quinte seule = accord de puissance, **Un doigt** = une note donne l'accord de la gamme) et un groupe le suit
+en direct dans un style (Pop rock, Dance, Latino), au tempo choisi (**Tap**). Le premier accord lance le groupe (ou un
+décompte) ; **Changement** dit quand il suit : tout de suite, au temps ou à la mesure. Une note jouée seule sur un
+accord tenu reste une mélodie. Cartes **Batterie**, **Basse**, **Nappe** (allumées) et **Clavier** : son, partie,
+volume ; **Énergie** Douce, Normale, Forte ou « Suit ta force » ; **Roulement**, **Break**, **Finir** (le groupe conclut
+au temps 1 suivant). **● Enregistrer** garde la prise ; à la fin, elle est découpée en phrases de 4 mesures rangées en
+scènes (Couplet ×2, Refrain…) et **✓ Créer la chanson** en fait une nouvelle chanson de la Grille : les musiciens, la
+tonalité devinée, et ce que tu as joué sur la piste « Mon jeu ». Outil Claude : `sessionJam`.
+
 ### Console Live : jouer les réglages pendant la lecture
 
 Le bouton **Live** de la barre du haut (écran des pistes) ouvre un bandeau en bas de l'écran : une tranche par piste,
