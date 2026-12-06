@@ -1,0 +1,121 @@
+/*
+ * Session jam (js/jam.js) : accord joué → accord suivi par le groupe, quand il change, prise → chanson.
+ *   node --test tests/jam.test.js
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+globalThis.window = globalThis;
+['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js', 'chords.js', 'jam.js'].forEach((f) => require('../js/' + f));
+const SS = globalThis.SS;
+const J = SS.jam;
+const P = SS.phoneSong;
+const nm = (notes, opts) => J.name(J.detect(notes, opts));
+const ch = (rootPc, type) => ({ rootPc, type, bassPc: rootPc });
+
+test('accords joués : renversements, accords à quatre sons, deux notes, un doigt', () => {
+  assert.equal(nm([57, 60, 64]), 'Am');
+  assert.equal(nm([52, 55, 60]), 'C', 'un renversement joué serré garde le nom de l’accord');
+  assert.equal(nm([40, 60, 64, 67]), 'C/E', 'la basse jouée à part, une quinte plus bas, fait un accord renversé');
+  assert.equal(nm([62, 65, 69, 72]), 'Dm7');
+  assert.equal(nm([55, 59, 62, 65]), 'G7');
+  assert.equal(nm([58, 62, 65, 69]), 'B♭maj7', 'les noms s’écrivent comme on les tape (B♭, pas A♯)');
+  assert.equal(nm([60, 65, 67]), 'Csus4');
+  assert.equal(nm([60, 67]), 'C', 'quinte seule : le groupe joue l’accord sur la note grave');
+  assert.equal(nm([64, 67]), 'Em', 'tierce mineure : mineur');
+  assert.equal(J.detect([57]), null, 'une seule note ne change rien sans « Un doigt »');
+  assert.equal(nm([57], { oneFinger: true }), 'Am', 'un doigt : l’accord de Do majeur sur La');
+  assert.equal(nm([59], { oneFinger: true }), 'B°');
+  assert.equal(nm([55], { oneFinger: true, key: { tonic: 'A', mode: 'minor' } }), 'G', 'un doigt dans la tonalité devinée');
+});
+
+test('accord frappé : seules les notes jouées ensemble comptent (mélodie sur un accord tenu)', () => {
+  const held = new Map([[48, { at: 0 }], [52, { at: 10 }], [55, { at: 30 }]]);
+  assert.deepEqual(J.strike(held, 40), [48, 52, 55]);
+  held.set(72, { at: 900 });
+  assert.deepEqual(J.strike(held, 910), [72], 'une note de mélodie jouée plus tard est seule : elle ne refait pas l’accord');
+  assert.deepEqual(J.strike(new Map(), 0), []);
+});
+
+test('changement : au temps, à la mesure, tout de suite si l’accord arrive juste après le temps', () => {
+  assert.equal(J.when('beat', 6), 'beat');
+  assert.equal(J.when('beat', 8.5), 'now', 'un peu en retard sur le temps : on change tout de suite');
+  assert.equal(J.when('bar', 20), 'bar');
+  assert.equal(J.when('bar', 16.4), 'now');
+  assert.equal(J.when('now', 7), 'now');
+  assert.equal(J.when('beat', null), 'now', 'à l’arrêt : le groupe démarre sur l’accord');
+});
+
+test('retrigger : une nappe tenue rejoue le nouvel accord au milieu de la mesure', () => {
+  const ev = [{ step: 0, len: 16, notes: [60] }, { step: 4, len: 2, notes: [62] }, { step: 10, len: 2, notes: [64] }];
+  assert.deepEqual(J.retrigger(ev, 6), [{ step: 6, len: 10, notes: [60], shift: 0 }, { step: 10, len: 2, notes: [64] }]);
+  assert.equal(J.retrigger(ev, 0), ev);
+});
+
+test('tonalité devinée et chiffres romains lisibles par la recette', () => {
+  const am = ch(9, 'min');
+  const k = J.guessKey([am, ch(5, 'maj'), ch(0, 'maj'), ch(7, 'maj')]);
+  assert.deepEqual(k, { tonic: 'A', mode: 'minor' });
+  assert.deepEqual(J.guessKey([ch(0, 'maj'), ch(7, 'maj'), am, ch(5, 'maj')]), { tonic: 'C', mode: 'major' });
+  assert.equal(J.roman(am, k), 'i');
+  assert.equal(J.roman(ch(4, '7'), k), 'V7');
+  assert.equal(J.roman(ch(10, 'maj'), { tonic: 'C', mode: 'major' }), 'bVII');
+  assert.equal(J.roman(ch(8, 'aug'), { tonic: 'C', mode: 'major' }), 'bVI', 'un accord que la recette ne connaît pas est rapproché');
+  for (let pc = 0; pc < 12; pc++)
+    for (const c of SS.CHORDS) assert.ok(P.validRoman(J.roman(ch(pc, c.id))), `${pc} ${c.id}`);
+});
+
+// prise : Am F C G deux fois, puis Dm Am E7 E7, puis deux mesures de G (fin)
+function takeOf(list, extra = {}) {
+  return { start: 32, end: 32 + 16 * list.length, spb: 16, beat: 4, changes: list.map((c, i) => ({ abs: 32 + 16 * i, chord: c })), energy: [{ abs: 32, e: 1 }], notes: [], ...extra };
+}
+const AM = ch(9, 'min');
+const F = ch(5, 'maj');
+const C = ch(0, 'maj');
+const G = ch(7, 'maj');
+const SONG = [AM, F, C, G, AM, F, C, G, ch(2, 'min'), AM, ch(4, '7'), ch(4, '7'), G, G];
+
+test('prise → scènes : phrases de 4 mesures, phrases qui reviennent, fin courte', () => {
+  const pl = J.plan(takeOf(SONG));
+  assert.deepEqual(pl.key, { tonic: 'A', mode: 'minor' });
+  assert.deepEqual(pl.scenes.map((s) => [s.type, s.name, s.bars]), [['verse', 'Couplet', 4], ['verse2', 'Couplet 2', 4], ['chorus', 'Refrain', 4], ['outro', 'Fin', 2]]);
+  assert.deepEqual(J.summary(pl).map((s) => `${s.name}×${s.n}`), ['Couplet×2', 'Refrain×1', 'Fin×1']);
+  // deux accords dans une mesure (deux temps chacun) ; un accord d'un seul temps ne compte pas
+  const t = takeOf([C]);
+  t.changes.push({ abs: 40, chord: G });
+  assert.deepEqual(J.bars(t)[0].names, ['C', 'G']);
+  t.changes.push({ abs: 44, chord: F });
+  assert.deepEqual(J.bars(t)[0].names, ['C']);
+});
+
+test('prise → chanson : accords par scène, parties selon l’énergie, ta partie gardée telle quelle', () => {
+  const take = takeOf(SONG, { energy: [{ abs: 32, e: 1 }, { abs: 32 + 16 * 8, e: 2 }], notes: [{ s: 33.2, e: 35, midi: 72, vel: 0.8 }, { s: 33.2, e: 35, midi: 76, vel: 0.8 }, { s: 100, e: 104, midi: 74, vel: 0.6 }] });
+  const base = P.fresh();
+  base.mus.pad.on = true;
+  base.mus.keys.on = false;
+  const { recipe } = J.recipe(base, take, { mus: ['drums', 'bass', 'pad'] });
+  assert.equal(recipe.tonic, 9);
+  assert.equal(recipe.mode, 'minor');
+  assert.deepEqual(recipe.scenes, ['verse', 'verse2', 'chorus', 'outro']);
+  assert.deepEqual(recipe.chords.verse, ['i', 'VI', 'III', 'VII']);
+  assert.deepEqual(recipe.chords.chorus, ['iv', 'i', 'V7', 'V7']);
+  assert.equal(recipe.bars.outro, 2);
+  assert.equal(recipe.parts.chorus.pad, P.planPart('pad', 'chorus', recipe).id, 'énergie Forte : la nappe du Refrain');
+  const pj = P.build(P.clean(recipe));
+  assert.deepEqual(pj.scenes.map((s) => s.name), ['Couplet', 'Couplet 2', 'Refrain', 'Fin']);
+  assert.deepEqual(pj.scenes[2].grid.chords.map((c) => [c.step, c.degree, c.type]), [[0, 3, 'min'], [16, 0, 'min'], [32, 4, '7'], [48, 4, '7']]);
+  assert.deepEqual(J.userEvents(take, 32, 64), [{ step: 1, len: 2, notes: [72, 76], vel: 0.8, shift: 0.2 }]);
+  assert.deepEqual(J.userEvents(take, 96, 64), [{ step: 4, len: 4, notes: [74], vel: 0.6 }]);
+});
+
+test('parties selon l’énergie : la batterie suit le type de scène, un motif choisi l’emporte', () => {
+  const r = P.fresh();
+  assert.equal(J.partsFor(r, 1, ['drums', 'bass']).drums, undefined);
+  assert.equal(J.partsFor(r, 1, ['bass']).bass, P.planPart('bass', 'verse', r).id);
+  assert.equal(J.partsFor(r, 2, ['drums'], { drums: 'rock8' }).drums, 'rock8');
+  assert.deepEqual(J.ENERGY_SCENE, ['intro', 'verse', 'chorus']);
+});
+
+test('accord écrit → notes (outil de Claude)', () => {
+  for (const x of ['Am', 'C/E', 'G7', 'Bbmaj7', 'F♯m', 'Dm7', 'Csus4']) assert.equal(J.name(J.detect(J.notesOfName(x))).replace('B♭', 'Bb').replace('F♯', 'F♯'), x, x);
+  assert.equal(J.notesOfName('Xyz'), null);
+});

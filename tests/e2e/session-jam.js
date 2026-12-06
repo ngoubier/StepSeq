@@ -1,0 +1,158 @@
+/*
+ * Test de bout en bout : Session jam (js/jam.js, js/jampanel.js). ⏱ lecture en temps réel (≈ 40 s).
+ *   node tests/e2e/session-jam.js [dossier des captures]
+ * 1. Menu principal → Session jam… : fenêtre ouverte, quatre cartes (Batterie, Basse, Nappe allumées, Clavier coupé).
+ * 2. Un accord au clavier de l'ordinateur (N W C = La mineur) : le groupe démarre ; la basse et la nappe le jouent.
+ * 3. Un accord au clavier MIDI (faux Web MIDI) : le groupe passe à Fa au temps suivant.
+ * 4. Une note de mélodie jouée sur l'accord tenu ne change pas l'accord ; Roulement change la batterie.
+ * 5. ● Enregistrer, Am F C G deux fois, Finir : le groupe s'arrête, la prise donne « Couplet ×2 ».
+ * 6. Créer la chanson : nouvelle chanson dans la Grille, deux scènes La mineur, la piste « Mon jeu » avec les notes jouées.
+ * 7. Outil de Claude sessionJam : ouvrir, jouer « Dm7 », état.
+ */
+const { chromium } = require('playwright');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const ROOT = path.join(__dirname, '..', '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.otf': 'font/otf', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
+const server = http.createServer((req, res) => {
+  const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return res.writeHead(404).end();
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+const ok = (c, m) => {
+  console.log((c ? 'OK   ' : 'FAIL ') + m);
+  if (!c) process.exitCode = 1;
+};
+const OUT = process.argv[2] || process.env.SHOTS || null;
+const FAKE = () => {
+  const input = { name: 'Arturia MiniFreak', state: 'connected', onmidimessage: null };
+  const access = { inputs: new Map([['1', input]]), outputs: new Map(), onstatechange: null };
+  navigator.requestMIDIAccess = () => Promise.resolve(access);
+  if (navigator.permissions) {
+    const q = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = (d) => (d && d.name === 'midi' ? Promise.resolve({ state: 'prompt' }) : q(d));
+  }
+  window.__midi = (bytes) => input.onmidimessage && input.onmidimessage({ data: new Uint8Array(bytes), timeStamp: performance.now() });
+};
+
+(async () => {
+  await new Promise((r) => server.listen(0, r));
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 960 }, deviceScaleFactor: OUT ? 2 : 1 });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(FAKE);
+    const demo = JSON.parse(fs.readFileSync(path.join(ROOT, 'demos', 'train-de-nuit.stepseq.json'), 'utf8'));
+    await page.addInitScript((p) => {
+      if (sessionStorage.getItem('seed')) return;
+      sessionStorage.setItem('seed', '1');
+      localStorage.setItem('stepseq.autosave', JSON.stringify(p));
+      localStorage.setItem('ss.diagMode', '0');
+      localStorage.removeItem('stepseq.jam');
+    }, demo);
+    await page.goto(`http://localhost:${server.address().port}/index.html`);
+    await page.waitForFunction(() => window.SS && SS.jamPanel);
+    const st = () => page.evaluate(() => SS.jamPanel.state());
+    const keys = async (codes, ms = 0) => {
+      for (const c of codes) await page.keyboard.down(c);
+      await page.waitForTimeout(60);
+      for (const c of codes) await page.keyboard.up(c);
+      if (ms) await page.waitForTimeout(ms);
+    };
+    const bar = () => page.evaluate(() => (60 / SS.jamPanel.state().tempo) * 4000);
+    const track = (s, name) => s._pistes.find((t) => t.nom === name);
+
+    // 1. ouvrir
+    await page.click('#appMenuBtn');
+    await page.click('#jamBtn');
+    await page.waitForSelector('.jm-dialog[open]');
+    const cards = await page.$$eval('.jm-mus', (els) => els.map((e) => e.querySelector('b').textContent + (e.classList.contains('off') ? ' (coupé)' : '')));
+    ok(cards.join(', ') === 'Batterie, Basse, Nappe, Clavier (coupé)', 'quatre cartes : ' + cards.join(', '));
+    const midiBefore = await page.$eval('#jmMidi', (b) => b.classList.contains('none'));
+
+    // 2. premier accord au clavier : le groupe démarre
+    await keys(['KeyN', 'KeyZ', 'KeyC'], 1500); // La Do Mi
+    let s = await st();
+    ok(s.joue && s.accord === 'Am', 'N W C : le groupe démarre sur Am ' + JSON.stringify([s.joue, s.accord]));
+    ok(/(^|\s)0:(33|45)\b/.test(track(s, 'Basse').evenements) && /57|60|64|69|72|76/.test(track(s, 'Nappe').evenements), 'basse sur La, nappe sur l’accord : ' + track(s, 'Basse').evenements.slice(0, 30));
+    if (OUT) await page.screenshot({ path: path.join(OUT, 'session-jam.png') });
+
+    // 3. clavier MIDI : Fa majeur
+    await page.click('#jmMidi');
+    await page.waitForFunction(() => SS.midiIn.granted());
+    const midiName = await page.textContent('#jmMidiName');
+    ok(midiBefore && midiName === 'Arturia MiniFreak', 'bouton Clavier MIDI : ' + midiName);
+    await page.evaluate(() => [53, 57, 60].forEach((n) => window.__midi([0x90, n, 100])));
+    await page.waitForTimeout(80);
+    s = await st();
+    ok(s.enAttente === 'F' || s.accord === 'F', 'accord MIDI F en attente du temps : ' + JSON.stringify([s.enAttente, s.accord]));
+    await page.waitForTimeout(900);
+    s = await st();
+    ok(s.accord === 'F' && /\b(29|41)\b/.test(track(s, 'Basse').evenements), 'au temps, la basse passe sur Fa : ' + track(s, 'Basse').evenements.slice(0, 30));
+
+    // 4. mélodie sur l'accord tenu, roulement
+    await page.evaluate(() => window.__midi([0x90, 76, 90]));
+    await page.waitForTimeout(400);
+    ok((await st()).accord === 'F', 'une note de mélodie sur l’accord tenu ne change pas l’accord');
+    await page.evaluate(() => [53, 57, 60, 76].forEach((n) => window.__midi([0x80, n, 0])));
+    const snare = (x) => track(x, 'Snare') || x._pistes.find((t) => /Snare|Clap/.test(t.nom));
+    const before = snare(await st()).evenements;
+    await page.click('#jmFill');
+    await page.waitForTimeout(300);
+    ok(snare(await st()).evenements !== before || (await page.$eval('#jmFill', (b) => b.classList.contains('armed'))), 'Roulement : la caisse claire change ' + before + ' → ' + snare(await st()).evenements);
+
+    // 5. prise : Am F C G deux fois, puis Finir. Changement « À la mesure » : chaque accord est
+    // frappé au milieu de la mesure d'avant, le groupe le prend au temps 1 suivant.
+    await page.evaluate(() => StepSeq.sessionJam({ changement: 'bar' }));
+    const prog = [['KeyN', 'KeyZ', 'KeyC'], ['KeyV', 'KeyN', 'KeyZ'], ['KeyZ', 'KeyC', 'KeyB'], ['KeyB', 'KeyM', 'KeyX']];
+    await keys(prog[0]);
+    await page.waitForFunction(() => SS.jamPanel.state().accord === 'Am', null, { timeout: 8000 });
+    await page.click('#jmRec');
+    const B = await bar();
+    await page.waitForFunction(() => SS.jamPanel.state().enregistre && document.querySelector('#jmTakeInfo').textContent.includes('mesure'), null, { timeout: 8000 });
+    await page.waitForTimeout(B / 2);
+    for (let i = 1; i < 8; i++) {
+      await keys(prog[i % 4]);
+      if (i === 2) await keys(['KeyI'], 0); // une note de mélodie (Do aigu)
+      await page.waitForTimeout(B - 60 - (i === 2 ? 60 : 0));
+    }
+    await page.click('#jmEnd');
+    await page.waitForFunction(() => !SS.jamPanel.state().joue, null, { timeout: 8000 });
+    s = await st();
+    ok(s.prise && /^Couplet ×2 \(Am F C G\)/.test(s.prise.scenes[0]), 'Finir : le groupe s’arrête, prise ' + JSON.stringify(s.prise));
+    const playBtn = await page.$eval('#play', (b) => b.className);
+    ok(!/playing/.test(playBtn), 'le bouton Lecture de la barre du haut est revenu à l’arrêt : ' + playBtn);
+    if (OUT) await page.screenshot({ path: path.join(OUT, 'session-jam-prise.png') });
+
+    // 6. créer la chanson
+    await page.click('.jm-result [data-a="keep"]');
+    await page.waitForFunction(() => !SS.jamPanel.isOpen());
+    await page.waitForTimeout(500);
+    const song = await page.evaluate(() => {
+      const p = SS.claudeTools._project();
+      const mine = p.tracks.find((t) => t.name === 'Mon jeu');
+      SS.commitScene(p);
+      return { title: p.title, scenes: p.scenes.map((sc) => `${sc.name}:${sc.key && sc.key.tonic}${sc.key && sc.key.mode}`), song: p.song.length, notes: mine ? p.scenes.reduce((a, sc) => a + ((sc.data[mine.id] || {}).events || []).length, 0) : -1, tracks: p.tracks.map((t) => t.name) };
+    });
+    ok(/^Jam du/.test(song.title) && song.scenes.length >= 2 && /Couplet:Aminor/.test(song.scenes[0]) && /Couplet 2/.test(song.scenes[1]), 'chanson créée : ' + JSON.stringify(song.scenes));
+    ok(song.notes >= 4 && song.tracks.includes('Basse'), `piste « Mon jeu » avec ${song.notes} accords ou notes, pistes ${song.tracks.join(', ')}`);
+
+    // 7. outil de Claude
+    const tool = await page.evaluate(() => StepSeq.sessionJam({ ouvrir: true, accord: 'Dm7' }));
+    await page.waitForTimeout(800);
+    s = await st();
+    ok(tool.ouvert && s.accord === 'Dm7' && s.joue, 'sessionJam({ accord: "Dm7" }) : ' + JSON.stringify([s.accord, s.joue]));
+    await page.evaluate(() => StepSeq.sessionJam({ arreter: true, ouvrir: false }));
+    ok(!(await st()).ouvert && !(await page.evaluate(() => SS.audio.isPlaying())), 'fermer : plus de son');
+    ok(!errors.length, 'aucune erreur de page ' + errors.join(' | '));
+  } catch (e) {
+    console.error(e);
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+    server.close();
+  }
+})();
