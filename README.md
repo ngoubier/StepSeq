@@ -550,7 +550,14 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    test : `node tests/e2e/wizard-lyrics.js` ;
 11. **Effets et transitions** (groupe « Finaliser », entre la dernière étape d'instrument et Mix ; `ST.fx`, adresse `'fx'` :
    `stepRef` / `stepNum`, et `ST.mix` / `ST.pick` prennent un numéro de plus ; un brouillon enregistré avant l'étape, version < 3, est
-   renuméroté à sa réouverture). En haut, la **frise** des scènes dans l'ordre de l'arrangement (blocs de la couleur du type de
+   renuméroté à sa réouverture). Tout en haut, la barre **Transitions automatiques** : intensité (Discrètes, Normales,
+   Spectaculaires), interrupteur **Liaisons**, **✦ Générer les transitions** (chaque passage est réglé d'après l'énergie des deux
+   scènes : fill de batterie de la dernière mesure, crash, recette, procédés d'écriture ; une transition réglée à la main est
+   gardée) et **▶ Écouter toutes les transitions** (2 mesures avant, la liaison, 2 mesures après, à la suite). Une **liaison** est
+   une courte scène ajoutée à l'arrangement entre deux scènes (Break 1 mesure, Silence 1 mesure, Montée 2 mesures, Pont
+   4 mesures) : elle passe dans la Grille comme une scène. Le panneau d'une transition montre « ✦ générée » ou « à la main »,
+   **↻ Autre idée**, et deux rangées de plus : **Batterie** (fill, crash à l'arrivée) et **Liaison** (js/transitions.js,
+   js/bandtrans.js). Puis la **frise** des scènes dans l'ordre de l'arrangement (blocs de la couleur du type de
    scène, défilement horizontal sur téléphone) et, entre deux blocs, une **pastille ronde** : le nombre d'effets actifs à cette
    jonction ; un clic la choisit (par défaut, la jonction avant le premier drop, sinon la première). La carte **Transition avant
    « Drop »** montre un **aperçu** de −8 à +1 mesures autour de la jonction, puis une ligne par effet (interrupteur et réglages) :
@@ -1905,7 +1912,7 @@ au modèle, retirer une courbe), `assistantEcouter` / `assistantStop`, `assistan
 (toutes les scènes transposées), `assistantScene` (mesures, nom, copie, suppression), `assistantStructure`, `assistantAccords` (une
 mesure par élément, répétée sur la scène), `assistantMelodie` (une autre mélodie), effets : `assistantEffets` (transitions, musicien Effets par scène, percussions,
 mouvements de son), `assistantTransition` (recette ou effet par effet), `assistantEffetsScene` (rôle du musicien Effets, boucles
-du Percussionniste, ajout de ces musiciens), `assistantMouvements` (mouvements de son de l'étape Arrangement), et `assistantCreer`. L'assistant s'affiche et
+du Percussionniste, ajout de ces musiciens), `assistantTransitionsAuto` (générer les transitions : intensité, liaisons), `assistantLiaison` (la liaison d'un passage), `assistantMouvements` (mouvements de son de l'étape Arrangement), et `assistantCreer`. L'assistant s'affiche et
 avance comme sous les clics ; ses réglages restent un brouillon (enregistré tout seul, sans Ctrl+Z). `assistantCreer` écrit la
 chanson dans la grille (une étape Ctrl+Z) ; si une fenêtre de choix s'ouvre (grille déjà remplie), c'est l'utilisateur qui choisit.
 Pendant que l'assistant est ouvert, les outils d'écriture de la grille sont refusés.

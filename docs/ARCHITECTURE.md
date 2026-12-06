@@ -247,6 +247,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/gridsync.js` | `SS.gridSync` | pur : pistes retouchées à la main (Assistant ↔ Grille) |
 | `js/bandgridread.js` | `SS.bandGridRead` | relire la Grille dans l'Assistant (sorti de `band.js`) |
 | `js/bandfilm.js` | `SS.bandFilm` | parcours Musique de film (sorti de `band.js`) |
+| `js/transitions.js` | `SS.transitions` | pur : transitions automatiques (recettes, idées par passage, liaisons `sec.link`) |
+| `js/bandtrans.js` | `SS.bandTrans` | étape Effets et transitions : « ✦ Générer les transitions », rangées Batterie et Liaison, ↻ |
 | `js/banddrums.js` | `SS.bandDrums` | étape Batterie : motifs, grille du kit, fills, groove, montée (sorti de `band.js`) |
 | `js/bandbass.js` | `SS.bandBass` | étape Basse : mode de jeu, pédale, registre, note d'approche, motifs de la scène (sorti de `band.js`) |
 | `js/bandguitar.js` | `SS.bandGuitar` | étapes Guitare : « Avancé » de la guitare d'Arp One, motifs, Guitariste et ses riffs (sorti de `band.js`) |
