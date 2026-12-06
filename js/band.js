@@ -2203,6 +2203,7 @@ SS.band = (() => {
     { key: 'chords', label: 'Accords', hint: 'Les accords de chaque scène : tonalité, grille au temps, inspiration par émotion', line: 'Les accords de chaque scène : une grille au temps, dans la tonalité.' },
   ];
   const FINAL = [
+    { key: 'lyrics', label: 'Paroles', hint: 'Les paroles de chaque scène : un vers par phrase de la mélodie, syllabes et rimes', line: 'Écris les paroles, un vers par phrase de la mélodie.' },
     { key: 'arr', label: 'Arrangement', hint: 'L’énergie de la chanson, scène par scène : où elle monte, où elle respire', line: 'Compare l’énergie voulue et celle qu’on entend, puis varie les scènes.' },
     { key: 'fx', label: 'Effets et transitions', hint: 'Les montées, impacts et silences entre les scènes, et des percussions d’ambiance', line: 'Habille les passages entre scènes : montées, impacts, silences, percussions.' },
     { key: 'mix', label: 'Mix', hint: 'Le volume, la place et les effets de chaque instrument, pour toute la chanson ou une scène', line: 'Volume, place et effets de chaque instrument, pour la chanson ou une scène.' },
@@ -2210,12 +2211,14 @@ SS.band = (() => {
   ];
   const FX_COLOR = '#7a8a99'; // rôle Effets (gris), Percussionniste : orange #f08a00
   const ARR_COLOR = '#13c2a3'; // étape Arrangement
+  const LYR_COLOR = 'var(--c-violet-soft)'; // étape Paroles
   const ST = {
     style: 1, inst: 2, tempo: 3, scenes: 4, chords: 5,
-    get arr() { return 6 + insSteps().length; },
-    get fx() { return 7 + insSteps().length; },
-    get mix() { return 8 + insSteps().length; },
-    get pick() { return 9 + insSteps().length; },
+    get lyrics() { return 6 + insSteps().length; },
+    get arr() { return 7 + insSteps().length; },
+    get fx() { return 8 + insSteps().length; },
+    get mix() { return 9 + insSteps().length; },
+    get pick() { return 10 + insSteps().length; },
   };
   /** Types d'instrument : nom, résumé du fil des étapes, couleur de rôle (batterie rose, basse verte, nappe bleue, arpège turquoise, mélodie violette). */
   const KIND_LABEL = { drums: 'Drums', bass: 'Basse', keys: 'Clavier', chords: 'Accords', arp: 'Arpèges', guitar: 'Guitariste', melody: 'Mélodie', orch: 'Orchestre', horns: 'Cuivres', ambient: 'Ambient', sampler: 'Sampler' };
@@ -2267,9 +2270,9 @@ SS.band = (() => {
     insMemo = { sig, wiz: S.wiz, val: out };
     return out;
   }
-  const insAt = (n = S.wiz && S.wiz.step) => (n > ST.chords && n < ST.arr ? insSteps()[n - ST.chords - 1] || null : null);
+  const insAt = (n = S.wiz && S.wiz.step) => (n > ST.chords && n < ST.lyrics ? insSteps()[n - ST.chords - 1] || null : null);
   /** Définition d'une étape fixe (Fondations ou Finaliser : FOUND, FINAL), null pour une étape instrument. */
-  const defAt = (n) => (n <= ST.chords ? FOUND[n - 1] : n >= ST.arr ? FINAL[n - ST.arr] : null) || null;
+  const defAt = (n) => (n <= ST.chords ? FOUND[n - 1] : n >= ST.lyrics ? FINAL[n - ST.lyrics] : null) || null;
   /** Adresse stable d'une étape : { inst: id } pour un instrument, sinon sa clé (« style », « chords », « mix »…). */
   function stepRef(n) {
     const t = insAt(n);
@@ -2291,10 +2294,10 @@ SS.band = (() => {
       return { label: t.title, sub: t.sound, hint: `${KIND_STEP[t.kind]} : ce que joue cet instrument, scène par scène`, line: 'Règle ce que joue cet instrument, scène par scène.', color: KIND_COLOR[t.kind], ins: t, group: n === ST.chords + 1 ? 'Instruments, scène par scène' : null };
     }
     const d = defAt(n);
-    return { ...d, color: d.key === 'chords' ? '#c9a227' : d.key === 'mix' ? '#d0d0da' : d.key === 'fx' ? FX_COLOR : d.key === 'arr' ? ARR_COLOR : null, ins: null, group: n === 1 ? 'Fondations' : n === ST.arr ? 'Finaliser' : null };
+    return { ...d, color: d.key === 'chords' ? '#c9a227' : d.key === 'mix' ? '#d0d0da' : d.key === 'fx' ? FX_COLOR : d.key === 'arr' ? ARR_COLOR : d.key === 'lyrics' ? LYR_COLOR : null, ins: null, group: n === 1 ? 'Fondations' : n === ST.arr ? 'Finaliser' : null };
   }
   /** Étapes où l'on travaille une scène (colonne des scènes, lecture de la scène en boucle). */
-  const sceneStep = (n = S.wiz && S.wiz.step) => n === ST.chords || !!insAt(n);
+  const sceneStep = (n = S.wiz && S.wiz.step) => n === ST.chords || n === ST.lyrics || !!insAt(n);
   /** L'étape en cours est celle d'un instrument de type Mélodie. */
   const melStep = () => !!S.wiz && (insAt() || {}).kind === 'melody';
   const cover = () => S.mode === 'cover';
@@ -2811,7 +2814,7 @@ SS.band = (() => {
     if (S.wiz.sig !== sig) {
       const sp = specEff();
       const fake = cols.map((c) => ({ id: c.id, type: c.o.type, sound: c.o.sound, band: c.o.band, ...(c.o.keep && c.o.keep.sampler ? { sampler: c.o.keep.sampler } : {}) }));
-      S.wiz.res = sp ? SS.bandSong.build(sp, p.id, fake, { melodySeed: S.wiz.seed, melody: melodyOpts(), harmony, parts, kinds: S.wiz.kinds, fx: fxOpts(), sig: sigOf() }) : null;
+      S.wiz.res = sp ? SS.bandSong.build(sp, p.id, fake, { melodySeed: S.wiz.seed, melody: melodyOpts(), harmony, parts, kinds: S.wiz.kinds, fx: fxOpts(), sig: sigOf() }) : null; // sans les paroles : elles ne changent pas l'écoute (posées à la création)
       S.wiz.sig = sig;
     }
     return { cols, res: S.wiz.res };
@@ -6575,6 +6578,7 @@ SS.band = (() => {
     el.classList.add('wizard');
     el.querySelectorAll('.wiz-only').forEach((x) => (x.hidden = false));
     if (!melStep()) leaveMel();
+    if (bandLyricsPart && S.wiz.step !== ST.lyrics) bandLyricsPart.stopHear();
     headBar = null; // l'étape qui se dessine remet sa barre « Mix » (splitView)
     // bandeau de lecture : dans l'en-tête (étapes 3 à 12), caché aux étapes 1 et 2
     // étapes 1 et 2 : l'écran Band (style et inspiration, puis musiciens) ; les autres blocs sont cachés par le CSS (bs-style, bs-inst)
@@ -6596,6 +6600,7 @@ SS.band = (() => {
       if (step === ST.tempo) renderTempo();
       else if (step === ST.chords) renderChords();
       else if (insAt(step)) renderIns(insAt(step));
+      else if (step === ST.lyrics) renderLyrics();
       else if (step === ST.arr) renderArr();
       else if (step === ST.fx) renderFx();
       else if (step === ST.mix) renderMix();
@@ -6702,7 +6707,7 @@ SS.band = (() => {
     // pistes ajoutées à la main que joue maintenant un musicien du groupe (instruments repris) : la chanson les remplace
     const drop = (S.gridInst || []).filter((i) => i.mu && muById(i.mu)).flatMap((i) => i.ids || []).filter((id) => !locks()[id]);
     const builtMus = musicians().map((mu) => mu.id);
-    const args = [cols.map((c) => ({ ...c.o, ...(soundT(c) ? soundOf(soundT(c)) : {}), band: { ...c.o.band, col: c.id } })), plan, tempo(), { keep: keep || null, lock, only, drop, restore: restore.length ? restore : null, melodySeed: seed, melody: melodyOpts(), harmony: harmonyOpts(), parts: S.wiz.parts, kinds: S.wiz.kinds, gains: cols.map((c) => volGain(c.id)), mix: S.wiz.mix, groove: grooveOf(), fx: fxOpts(), sig: sigOf(), bauto: movePlan(wizSong().res, { trial: false }).map((e) => ({ ...e, col: cols.findIndex((c) => c.id === e.col) })) }];
+    const args = [cols.map((c) => ({ ...c.o, ...(soundT(c) ? soundOf(soundT(c)) : {}), band: { ...c.o.band, col: c.id } })), plan, tempo(), { keep: keep || null, lock, only, drop, restore: restore.length ? restore : null, melodySeed: seed, melody: melodyOpts(), harmony: harmonyOpts(), parts: S.wiz.parts, kinds: S.wiz.kinds, gains: cols.map((c) => volGain(c.id)), mix: S.wiz.mix, groove: grooveOf(), fx: fxOpts(), sig: sigOf(), lyrics: lyricsOpts(), bauto: movePlan(wizSong().res, { trial: false }).map((e) => ({ ...e, col: cols.findIndex((c) => c.id === e.col) })) }];
     const draft = wizSnapshot(Date.now()); // le brouillon est gardé : rouvrir l'assistant permet de retoucher et de recréer
     draft.builtSig = SS.wizDraft.contentSig(draft.state); // la grille a maintenant cette chanson (bascule Assistant | Grille)
     leave({ keep: false });
@@ -6848,6 +6853,20 @@ SS.band = (() => {
     } catch (e) {
       return '';
     }
+  }
+
+  /* ---------- Étape Paroles (js/bandlyrics.js) ---------- */
+  let bandLyricsPart = null;
+  const LYP = () => bandLyricsPart || (bandLyricsPart = SS.bandLyrics({ S, h, $, wizSong, curScene, sceneNav, splitView, insSteps, putPart, renderWiz, stopListen, listenProject, L, goStep, stepNum, melKey, draftSoon, tempo, SPB, BEAT }));
+  function renderLyrics() {
+    return LYP().renderLyrics();
+  }
+  /** Paroles passées à SS.bandSong.build : { section: { lines, sung } } des scènes qui en ont, null sinon. */
+  function lyricsOpts() {
+    const ly = (S.wiz && S.wiz.lyrics) || {};
+    const out = {};
+    Object.entries(ly).forEach(([sec, e]) => e && Array.isArray(e.lines) && e.lines.some((l) => String(l).trim()) && (out[sec] = { lines: e.lines.slice(), ...(e.sung ? { sung: true } : {}) }));
+    return Object.keys(out).length ? out : null;
   }
 
   /* ---------- Étape Mix (js/bandmixstep.js) ---------- */
@@ -8465,18 +8484,20 @@ SS.band = (() => {
     S.tracksOpen = x.tracksOpen;
     S.wiz = {
       seed: 0, off: new Set(), mute: new Set(), solo: new Set(), sig: null, res: null, mel: S.mel, vol: new Map(), mix: null, mixScope: 'song', mixOpen: null, mixTab: 'eq', hscene: null, hsec: null, tempo: null, tempoFor: null,
-      plans: {}, pseeds: {}, keys: {}, grids: {}, peds: {}, emos: {}, chars: {}, parts: {}, kinds: {}, melPanel: {}, form: null, secs: {}, skey: null, snap: 'beat', gsel: null, efilter: 0, fresh: false, fx: {},
+      plans: {}, pseeds: {}, keys: {}, grids: {}, peds: {}, emos: {}, chars: {}, parts: {}, kinds: {}, melPanel: {}, form: null, secs: {}, skey: null, snap: 'beat', gsel: null, efilter: 0, fresh: false, fx: {}, lyrics: {},
       ...x.w, step: 1, melSec: null, insp: null, createdAt: d.createdAt, builtSig: d.builtSig, gridSig: d.gridSig, builtMus: d.builtMus,
     };
-    // brouillon d'avant l'étape « Effets et transitions » (v < 3), puis d'avant l'étape « Arrangement » (v < 4) : les étapes
+    // brouillon d'avant l'étape « Effets et transitions » (v < 3), d'avant « Arrangement » (v < 4), puis d'avant « Paroles » (v < 5) : les étapes
     // de Finaliser ont gagné un numéro à chaque fois (Mix était à ST.arr avant la v3)
     const shift = (from) => {
       const up = (m) => (typeof m === 'number' && m >= from ? m + 1 : m);
       x.w.step = up(x.w.step);
       x.w.seen = new Set([...x.w.seen].map(up));
     };
-    if (d.v < 3) shift(ST.arr);
-    if (d.v < 4) shift(ST.arr);
+    // (ST.lyrics : la place de la première étape de Finaliser avant la v5, où l'étape Paroles s'est glissée devant)
+    if (d.v < 3) shift(ST.lyrics);
+    if (d.v < 4) shift(ST.lyrics);
+    if (d.v < 5) shift(ST.lyrics);
     S.wiz.seen = new Set(x.w.seen);
     const n = x.w.step;
     if (n > 1 && n <= ST.pick && canGo(n)) S.wiz.step = n;
@@ -8716,7 +8737,13 @@ SS.band = (() => {
 
   /* ---------- Pont pour Claude (js/bandclaude.js, lu par js/claude-tools.js : StepSeq.assistant…) ---------- */
   let claudeBridge = null;
-  const claudeOf = () => claudeBridge || (claudeBridge = SS.bandClaude({ S, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio }));
+  /** Étape Paroles, pour le pont de Claude : lire, écrire et caler les vers d'une scène (section). */
+  const lyricsApi = {
+    read: (sec) => LYP().read(sec),
+    set: (sec, lines, sung) => LYP().setLines(sec, lines, sung === undefined ? {} : { sung: !!sung }),
+    fit: (sec, i) => LYP().fitSec(sec, i),
+  };
+  const claudeOf = () => claudeBridge || (claudeBridge = SS.bandClaude({ S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio }));
 
   function init(appApi) {
     app = appApi;

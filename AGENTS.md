@@ -73,7 +73,7 @@ son rôle, ce qu'il expose et qui l'utilise.
   (voir `tests/e2e/node-leak.js` pour les fuites de nœuds).
 - Les tables générées (`js/band-levels.js`, `js/band-drive.js`, `js/library.js`, `js/dirt.js`, `js/vsco.js`,
   `js/libre.js`, `js/sample-tuning.js`, `js/dirt-tuning.js`, `js/depart.js`, `js/keys-motifs.js`,
-  `js/horns-motifs.js`) ne s'éditent pas à la main : les régénérer avec leur script de `tools/` (lequel, et ce
+  `js/horns-motifs.js`, `js/rimes.js`) ne s'éditent pas à la main : les régénérer avec leur script de `tools/` (lequel, et ce
   qu'il faut pour le lancer : [tools/AGENTS.md](tools/AGENTS.md)). Nouveau modèle de chanson : `MISSING=1 node tools/measure-levels.js` puis
   `node tools/band-drive.js <id>`.
 

@@ -524,6 +524,20 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    proposition. L'**accompagnement** est sous le panneau, replié sur une ligne, déplié avec le
    **volume** (−30 à +6 dB, `gains` d'`addBandSong`) par instrument et le menu **Pistes** (Muet et Solo : barre de piste) ; test :
    `node tests/e2e/wizard-melody.js` ;
+10 bis. **Paroles** (juste après la dernière étape d'instrument, avant Arrangement ; `ST.lyrics`, adresse `'lyrics'`,
+   écran `js/bandlyrics.js`, calculs `js/lyrics.js` ; un brouillon d'avant l'étape, version < 5, est renuméroté à sa
+   réouverture). Pour la scène choisie, **un vers par phrase de la mélodie** (une phrase finit sur un silence d'au moins
+   une croche ; une phrase de plus de 12 notes est coupée en deux). Chaque vers montre sa **lettre de rime** (A, B…),
+   son nombre de **syllabes face aux notes** de sa phrase (« 9 / 8 », en vert quand ça tombe juste ; syllabes comptées par
+   le moteur de l'atelier Mélodie, e muets **Parlés** ou **Chantés**), **▶** (le vers joué par l'instrument de la
+   mélodie, syllabe par syllabe) et **Caler** (la phrase prend une note par syllabe : une note longue coupée en deux, une
+   note de passage fondue dans la précédente ; c'est alors la mélodie de la scène, comme à l'étape Mélodie). Sous le vers
+   choisi, ses notes et ses syllabes alignées (accent final souligné, syllabes de trop en rouge). À droite, les **rimes**
+   du dernier mot, rangées par nombre de syllabes, les rimes riches en tête ; un clic remplace le dernier mot. Le
+   dictionnaire (`js/rimes.js`, 22 000 mots, généré par `tools/rimes.js` depuis Lexique 3.83, CC BY-SA 4.0) est dans
+   l'application : rien ne passe par internet. **♪ Mélodie sur ces paroles** ouvre l'étape Mélodie de la scène avec ces
+   vers dans ses paroles. Les paroles (`S.wiz.lyrics`) sont posées sous les notes de la mélodie à la création de la
+   chanson (`ev.lyric`, visibles dans la Grille) ; test : `node tests/e2e/wizard-lyrics.js` ;
 11. **Effets et transitions** (groupe « Finaliser », entre la dernière étape d'instrument et Mix ; `ST.fx`, adresse `'fx'` :
    `stepRef` / `stepNum`, et `ST.mix` / `ST.pick` prennent un numéro de plus ; un brouillon enregistré avant l'étape, version < 3, est
    renuméroté à sa réouverture). En haut, la **frise** des scènes dans l'ordre de l'arrangement (blocs de la couleur du type de

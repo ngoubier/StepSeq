@@ -73,7 +73,8 @@ Les réglages d'une piste valent pour toutes les scènes ; seul son contenu (`st
   `analog` → `junoPatch`, `juno` ; `sampler` → `sampler` (jamais les octets du son : ils sont dans « Mes sons ») ;
   `ambient` → `ambient` (piste générative).
 
-Une **note** (`events[]`) : `{ step, len, notes: [midi…], vel, shift?, rat?, cond?, acc?, accAmt?, art?, chord? }`.
+Une **note** (`events[]`) : `{ step, len, notes: [midi…], vel, shift?, rat?, cond?, acc?, accAmt?, art?, chord?, lyric? }`
+(`lyric` : la syllabe chantée sur la note, posée par l'étape Paroles de l'assistant ou l'atelier Mélodie).
 
 Contrairement au projet, une piste garde ses champs inconnus : `SS.normalizeProject` nettoie ceux qu'il connaît et
 recopie le reste.
