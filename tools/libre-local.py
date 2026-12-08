@@ -36,6 +36,11 @@ RUSTY = 'https://github.com/sfzinstruments/karoryfer.big-rusty-drums'
 FP = 'https://github.com/freepats/{}/releases/download/{}'
 WARTUBA = 'https://github.com/sfzinstruments/karoryfer.war-tuba'
 MTG = 'https://github.com/sfzinstruments/MTG.SoloSax'
+DISCORD = 'https://github.com/sfzinstruments/Discord-SFZ-GM-Bank'
+SCG = 'https://github.com/freepats/spanish-classical-guitar'
+EMILY = 'https://github.com/sfzinstruments/karoryfer.emilyguitar'
+GREEN = 'https://github.com/sfzinstruments/karoryfer.black-and-green-guitars'
+GANJO = 'https://github.com/sfzinstruments/ganjo'
 IOWA = 'https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Brass/{0}/{1}.ff.{2}.stereo.aif'
 
 # clé, libellé, famille de js/sounds.js, relâchement (s), programme General MIDI le plus proche, source
@@ -56,6 +61,14 @@ INSTRUMENTS = [
     ('trombone', 'Trombone (Iowa)', 'brass', 0.3, 57, ('iowa', ('Tenor Trombone', 'TenorTrombone', 40, 72))),
     # trombone basse : l'Iowa s'arrête au Mi♭2 ; au-dessus, le trombone ténor (même salle, même nuance)
     ('bass_trombone', 'Trombone basse (Iowa)', 'brass', 0.3, 57, ('iowa', ('Bass Trombone', 'BassTrombone', 25, 51), ('Tenor Trombone', 'TenorTrombone', 52, 67))),
+    # guitares enregistrées (une note toutes les tierces mineures, nuance moyenne, première prise)
+    ('guitar_folk', 'Guitare folk, acier (Martin HD28)', 'guitar', 0.5, 25,
+     ('git', DISCORD, r'^Discord GM/Melodic/026-Acoustic Guitar \(steel\)/MartinGM2_(\d{3})_')),
+    ('guitar_nylon', 'Guitare classique, nylon (FreePats)', 'guitar', 0.6, 24, ('git', SCG, r'^samples/([A-G]#?)(\d)\.flac$')),
+    ('guitar_clean', 'Guitare électrique claire (Emily, Karoryfer)', 'guitar', 0.3, 27, ('git', EMILY, r'^notes/([a-g]b?)(\d)_mf_rr1\.wav$')),
+    ('guitar_twang', 'Guitare électrique twang (Gretsch, Karoryfer)', 'guitar', 0.4, 26,
+     ('git', GREEN, r'^Samples/green/ord/twang_([a-g]b?)(\d)_mf_rr1\.wav$')),
+    ('banjo', 'Guitare-banjo (ganjo)', 'world', 0.25, 105, ('git', GANJO, r'^Common/Banjo_Common - ([A-G]#?)(\d)\.wav$')),
 ]
 STEP = 3  # demi-tons entre deux échantillons gardés (cuivres)
 
@@ -182,6 +195,24 @@ def wartuba(dl, step):
     return {note_name(k): os.path.join(repo, v) for k, v in keep.items()}
 
 
+def peak_db(path):
+    err = subprocess.run(['ffmpeg', '-v', 'info', '-i', path, '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    return float(re.search(r'max_volume: (-?[\d.]+) dB', err).group(1))
+
+
+def normalize(dl, name, notes, top=-1.0):
+    """Crête de chaque note à `top` dB : les banques enregistrées gardent souvent 12 à 15 dB de marge (trop pour le réglage
+    de volume des pistes de Band, plafonné à +6 dB) et leurs notes aiguës sont bien plus faibles que les graves."""
+    out = {}
+    for n, f in notes.items():
+        gain = top - peak_db(f)
+        dst = os.path.join(dl, 'norm-' + name, n + '.wav')
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-af', f'volume={gain:.2f}dB', dst], check=True)
+        out[n] = dst
+    return out
+
+
 # ---------- MTG Solo Saxophones : régions SFZ (Data/<sax>_f_rr1.txt), nuance forte, première prise ----------
 def mtg(dl, sax):
     repo = os.path.join(dl, 'MTG.SoloSax')
@@ -241,6 +272,55 @@ def extend(path, sr=44100):
                    input=out.astype(np.float32).tobytes(), check=True)
 
 
+# ---------- dépôt git d'échantillons : un fichier par note, la note lue dans le nom ----------
+PC = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
+
+
+def name_midi(m):
+    """Note d'un nom de fichier : numéro MIDI (« 040 ») ou nom (« A#1 », « eb3 » à la Karoryfer)."""
+    if len(m.groups()) == 1:
+        return int(m.group(1))
+    n, octv = m.group(1), int(m.group(2))
+    acc = {'#': 1, 's': 1, 'b': -1}.get(n[1:], 0)
+    return 12 * (octv + 1) + PC[n[0].upper()] + acc
+
+
+def git_notes(dl, url, pattern, step=STEP):
+    repo = os.path.join(dl, os.path.basename(url))
+    if not os.path.isdir(repo):
+        subprocess.run(['git', 'clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', url, repo], check=True)
+    names = subprocess.run(['git', '-C', repo, 'ls-tree', '-r', '--name-only', 'HEAD'], capture_output=True, text=True, check=True).stdout.splitlines()
+    found = {}
+    for n in sorted(names):
+        m = re.match(pattern, n)
+        if m:
+            found.setdefault(name_midi(m), n)
+    keep, last = {}, -99
+    for k in sorted(found):  # au moins `step` demi-tons entre deux notes gardées (les écarts des sources sont irréguliers)
+        if k - last >= step:
+            keep[k], last = found[k], k
+    subprocess.run(['git', '-C', repo, 'checkout', 'HEAD', '--', *keep.values()], check=True)
+    return normalize(dl, os.path.basename(url), {note_name(k): os.path.join(repo, v) for k, v in keep.items()})
+
+
+def peak_db(path):
+    err = subprocess.run(['ffmpeg', '-v', 'info', '-i', path, '-af', 'volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    return float(re.search(r'max_volume: (-?[\d.]+) dB', err).group(1))
+
+
+def normalize(dl, name, notes, top=-1.0):
+    """Crête de chaque note à `top` dB : les banques enregistrées gardent souvent 12 à 15 dB de marge (trop pour le réglage
+    de volume des pistes de Band, plafonné à +6 dB) et leurs notes aiguës sont bien plus faibles que les graves."""
+    out = {}
+    for n, f in notes.items():
+        gain = top - peak_db(f)
+        dst = os.path.join(dl, 'norm-' + name, n + '.wav')
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-af', f'volume={gain:.2f}dB', dst], check=True)
+        out[n] = dst
+    return out
+
+
 # ---------- Iowa MIS : une note par fichier AIFF, silence du début retiré ----------
 IOWA_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 
@@ -289,7 +369,7 @@ def main():
             octs.update({k: v for k, v in old['octs'].items() if k == 'libre:' + key})
             tuning.update({k: v for k, v in old['tuning'].items() if k.startswith(f'libre:{key}/')})
             continue
-        chosen = {'sf2': celesta, 'sfz': freepats, 'reverse': reverse_crash, 'wartuba': wartuba, 'mtg': mtg, 'iowa': iowa}[kind](dl, *args)
+        chosen = {'sf2': celesta, 'sfz': freepats, 'reverse': reverse_crash, 'wartuba': wartuba, 'mtg': mtg, 'iowa': iowa, 'git': git_notes}[kind](dl, *args)
         notes = sorted(chosen, key=sp.parse_note)
         m = {n: f'{key}/{file_name(n)}' for n in notes}
 
@@ -335,7 +415,7 @@ def previous():
 
 HEADER = '''/*
  * Instruments libres hors VSCO : célesta, basse, guitare jazz, chœur synthétique, crash inversée, tuba, saxophones
- * alto, ténor et baryton, trombones ténor et basse.
+ * alto, ténor et baryton, trombones ténor et basse, guitares (folk, nylon, électrique claire, twang), guitare-banjo.
  * Généré par tools/libre-local.py ; les échantillons sont dans samples/libre/ (carte note -> fichier : libre.json,
  * sources et licences : samples/libre/LICENSE.txt). À charger après js/library.js et js/sample-tuning.js.
  */

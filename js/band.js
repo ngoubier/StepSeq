@@ -1357,7 +1357,7 @@ SS.band = (() => {
     juno: ['Juno-106', '#13c2a3'],
     syn: ['Synthé intégré', '#9b5cff'],
     gm: ['General MIDI', '#6fa8c9'],
-    smp: ['Échantillons', '#e8b04a'],
+    smp: ['Enregistrés', '#e8b04a'],
     dirt: ['Dirt-Samples', '#b08a5a'],
     tdm: ['Boîte à rythmes', '#e3179c'],
     ens: ['Orchestre', '#ff8a3d'],
