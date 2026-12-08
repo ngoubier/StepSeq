@@ -1905,6 +1905,11 @@ Les sons proviennent des bibliothèques utilisées par [strudel.cc](https://stru
   Technology Group de l'Universitat Pompeu Fabra (CC BY 4.0, programmés par kinwie), trombone et trombone basse des
   [Musical Instrument Samples](https://theremin.music.uiowa.edu/MIS.html) de l'Université de l'Iowa (libres d'usage).
   Les notes courtes des saxophones et des trombones sont prolongées à 6 s (partie tenue bouclée en fondu enchaîné) ;
+  **guitares enregistrées** (CC0) : folk Martin HD28 de Jeff Learman, classique nylon de FreePats, électrique claire
+  (Emilyguitar) et électrique twang (Gretsch de Black And Green Guitars) de Karoryfer Samples, guitare-banjo ganjo ; chaque
+  note ramenée à la même crête. Le Guitariste de l'assistant les prend à la place des guitares General MIDI (folk, nylon,
+  électrique claire, banjo) ; dans la fenêtre Nouvelle piste, leur étiquette est **Enregistrés** (tous les sons
+  enregistrés : VCSL, VSCO 2, bibliothèque libre), à choisir aussi dans « Toutes les sources » ;
 - le piano de dough-samples ;
 - [Dirt-Samples](https://github.com/tidalcycles/Dirt-Samples) : banques de batterie, et banques mélodiques jouées
   comme instruments (Mighty Moog, Pluck Bass, JV Bass, Jungle Bass, Juno, SID, Hoover, pads…) ;

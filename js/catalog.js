@@ -62,7 +62,7 @@ window.SS = window.SS || {};
   /* Sources d'un son : étiquette et couleur (les mêmes que les cartes de l'assistant, js/band.js). */
   const SOURCES = {
     syn: { label: 'Synthé intégré', color: '#9b5cff' },
-    smp: { label: 'Échantillons', color: '#e8b04a' },
+    smp: { label: 'Enregistrés', color: '#e8b04a' },
     dirt: { label: 'Dirt-Samples', color: '#b08a5a' },
     gm: { label: 'General MIDI', color: '#6fa8c9' },
     juno: { label: 'Juno-106', color: '#13c2a3' },
