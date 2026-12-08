@@ -11,7 +11,7 @@
 'use strict';
 
 SS.bandClaude = (ctx) => {
-  const { TR, S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio, grooveVals, grooveOf, listenProject } = ctx;
+  const { TR, S, lyricsApi, tplStyle, preset, spec, renderWiz, draftSoon, specEff, wizSong, curScene, secName, parseKeyStr, songKey, musicians, labelOf, stepRef, hasDraft, style, musState, kindNow, soundName, tempo, gridOf, chordOf, formOf, B, BG, recFor, SMU, resume, open, stepNum, canGo, goStep, setStyle, setPreset, ambInfo, group, baseNameOf, isSmp, picksOf, setPick, catOf, muById, groupChanged, removeMember, wizCols, setKind, KIND_LABEL, setSongKey, delScene, dupScene, setSecBars, renameSec, FORM_MAX, setForm, setSceneKey, SPB, editGrid, openKc, VR, closeKc, kcBuild, kcPlays, applyKc, createWizSong, film, filmOf, FM, filmTpl, ensOf, filmUnlock, filmChanged, BEAT, hasRole, fxJoins, fxEff, fxRecipeOf, FX_RECIPES, fxCount, fxPercModel, keptMoves, arrMoves, AR, fxState, fxApplyRecipe, fxChanged, fxAddMember, putPart, mixSync, dropListen, arrState, syncMoves, insSteps, sceneStarsOf, meterLib, drumStyle, BS, padModes, gtrFits, smpReport, hformOf, kbFits, gtFits, gtName, instSub, sigOf, KB, AM, putOff, partOf, arpOne, A1, planMode, pruneAccents, HM, noteName, wizSnapshot, L, stopListen, wizRestore, fxOf, WFX, AU, ownAuto, setAuto, modelAuto, setModelState, autoOf, setTempo, togglePlay, leave, setMode, coverFromAudio, grooveVals, grooveOf, listenProject, drummerOf } = ctx;
   const err = (m) => {
     throw new Error(m);
   };
@@ -978,6 +978,45 @@ SS.bandClaude = (ctx) => {
   }
 
   /**
+   * Batteur virtuel (js/drummer.js, carte « Batteur » de l'étape Batterie) : choisir le batteur (id ou nom), ses fills (0 à 1)
+   * et ses percussions, le placer sur le pavé dans des scènes (x : 0 simple → 1 complexe, y : 0 doux → 1 fort), ou
+   * « suivre la chanson » (chaque scène d'après son type).
+   */
+  function batteur({ musicien, batteur: who, scenes, x, y, fills, percussions, suivre } = {}) {
+    needPlan();
+    const T = musicien != null ? insOf(musicien) : insSteps().find((t) => t.kind === 'drums' && t.kit) || err('pas de batteur avec un kit dans le groupe');
+    if (T.kind !== 'drums' || !T.kit) err(`« ${T.title} » n’est pas une batterie`);
+    const api = drummerOf();
+    const patch = {};
+    if (who != null) {
+      const list = SS.drummer.DRUMMERS;
+      const d = list.find((b) => b.id === fold(who) || fold(b.name) === fold(who)) || err(`batteur inconnu : « ${who} » (${list.map((b) => `${b.name} : ${b.style}`).join(', ')})`);
+      patch.id = d.id;
+    }
+    if (fills != null) {
+      const f = Number(fills);
+      if (!(f >= 0 && f <= 1)) err('fills : de 0 (jamais) à 1 (une mesure sur 4)');
+      patch.fills = f;
+    }
+    if (percussions != null) patch.perc = !!percussions;
+    if (Object.keys(patch).length) api.choose(T, patch);
+    if (suivre) api.follow(T);
+    if (x != null || y != null) {
+      const c = (v, what) => {
+        const n = Number(v);
+        if (!(n >= 0 && n <= 1)) err(`${what} : de 0 à 1`);
+        return n;
+      };
+      const secs = (scenes === '*' || fold(scenes) === 'toutes' ? Object.keys(specEff().sections) : [].concat(scenes == null ? [null] : scenes)).map(secId);
+      secs.forEach((sec) => {
+        const cur = (partOf(sec, T) || {}).player || SS.drummer.follow(sec);
+        api.place(sec, T, x == null ? cur.x : c(x, 'x'), y == null ? cur.y : c(y, 'y'));
+      });
+    }
+    touched();
+    return api.state(T);
+  }
+  /**
    * Jeu des musiciens (js/humanize.js) : un jeu tout prêt (feel) et/ou les réglages d'un musicien (placement en ms,
    * souplesse et nuances de 0 à 100). Gardé dans le brouillon (S.wiz.groove), appliqué au projet d'écoute.
    */
@@ -1004,7 +1043,7 @@ SS.bandClaude = (ctx) => {
   }
 
   return {
-    transitionsAuto, liaison, jeuHumain,
+    transitionsAuto, liaison, jeuHumain, batteur,
     effets, transition, effetsScene, mouvements,
     varier, sonInstrument, etapeInstrument: (ref) => (needPlan(), etape({ inst: insOf(ref).id })),
     film: filmEtat, repere: filmRepere, filmScene,

@@ -1,0 +1,38 @@
+/* Carte « Batteur » de l'étape Batterie de l'Assistant (js/banddrummer.js) : visage, pavé simple ↔ complexe / doux ↔ fort, réglages. */
+.bdr-body { display: grid; grid-template-columns: minmax(170px, 220px) auto minmax(200px, 1fr); gap: 18px; align-items: start; }
+.bdr-face { display: inline-block; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex: none; background: var(--c-panel-2); }
+.bdr-face svg { display: block; width: 100%; height: 100%; }
+.bdr-face.big { width: 64px; height: 64px; }
+.bdr-who { display: flex; gap: 12px; align-items: flex-start; }
+.bdr-id { display: flex; flex-direction: column; gap: 3px; min-width: 0; color: var(--c-text-2); font-size: var(--fs-sm); }
+.bdr-id .btn { align-self: flex-start; margin-top: 4px; }
+.bdr-name { font-size: var(--fs-xl); color: var(--c-text); }
+.bdr-kit { color: var(--c-teal); font-size: var(--fs-xs); }
+.bdr-padwrap { position: relative; padding: 16px 20px; }
+.bdr-pad { position: relative; width: 190px; height: 190px; border-radius: 10px; border: 1px solid var(--c-line-strong); cursor: crosshair; touch-action: none;
+  background: linear-gradient(var(--c-line) 1px, transparent 1px) 0 0 / 25% 25%, linear-gradient(90deg, var(--c-line) 1px, transparent 1px) 0 0 / 25% 25%, var(--c-bg-deep); }
+.bdr-pad:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.bdr-dot { position: absolute; width: 18px; height: 18px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 30%, transparent), 0 0 14px var(--c); pointer-events: none; }
+.bdr-dot.idle { background: transparent; border: 2px dashed var(--c); box-shadow: none; }
+.bdr-oth { position: absolute; transform: translate(-50%, -50%); font-size: 9px; color: var(--c-text-2); background: var(--c-panel-3); border: 1px solid var(--c-line-strong); border-radius: 8px; padding: 0 4px; white-space: nowrap; pointer-events: none; }
+.bdr-trail, .bdr-trail svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bdr-trail polyline { fill: none; stroke: var(--c); stroke-opacity: 0.4; stroke-width: 1; stroke-dasharray: 3 2; }
+.bdr-ax { position: absolute; color: var(--c-muted); font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.05em; }
+.bdr-ax.t { top: 0; left: 50%; transform: translateX(-50%); }
+.bdr-ax.b { bottom: 0; left: 50%; transform: translateX(-50%); }
+.bdr-ax.l { left: 0; top: 50%; transform: translate(-40%, -50%) rotate(-90deg); }
+.bdr-ax.r { right: 0; top: 50%; transform: translate(40%, -50%) rotate(90deg); }
+.bdr-ctl { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; }
+.bdr-state { color: var(--c-text-2); }
+.bdr-state b { color: var(--c-text); }
+.bdr-state.muted { color: var(--c-muted); }
+.bdr-row { display: flex; align-items: center; gap: 8px; }
+.bdr-row input[type='range'] { flex: 1; accent-color: var(--c); }
+.bdr-val { min-width: 104px; color: var(--c-muted); font-size: var(--fs-sm); }
+.bdr-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.bdr-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; border-top: 1px solid var(--c-line); padding-top: 10px; }
+.bdr-pick { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel); color: var(--c-text-2); cursor: pointer; }
+.bdr-pick:hover { background: var(--c-panel-2); }
+.bdr-pick.on { border-color: var(--c); color: var(--c-text); background: var(--c-panel-2); }
+.bdr-pick small { color: var(--c-muted); font-size: var(--fs-xs); text-align: center; }
+@media (max-width: 1100px) { .bdr-body { grid-template-columns: 1fr; } }

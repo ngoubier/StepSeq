@@ -48,6 +48,7 @@
     "js/gridsync.js",
     "js/groove.js",
     "js/humanize.js",
+    "js/drummer.js",
     "js/playfeel.js",
     "js/harmony.js",
     "js/themesong.js",
