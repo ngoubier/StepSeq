@@ -390,7 +390,7 @@ SS.bandDrums = (ctx) => {
 
   function drumsSub(x, T) {
     const d = partOf(x.sec, T);
-    const who = SS.bandDrummer && DRM().sub(d, T);
+    const who = SS.bandDrummer && SS.drummerShown() && DRM().sub(d, T);
     if (who) return who + (d.fill && d.fill !== 'off' ? ' · fill' : '');
     const p = patOf(x.sec, T);
     return (p ? p.name : d && d.edits ? 'Motif perso' : 'Inspiration') + (d && d.edits && p ? ' · modifié' : '') + (d && d.edits && d.edits.bars > 1 ? ` · ${d.edits.bars} mes.` : '') + (d && d.build ? ' · montée réglée' : '') + (d && d.fill && d.fill !== 'off' ? ' · fill' : '');
@@ -818,8 +818,8 @@ SS.bandDrums = (ctx) => {
       h(
         'div',
         { class: 'bwp-ch' },
-        h('b', {}, d.player && d.edits && SS.drummer ? `Jeu de ${SS.drummer.byId(((musState()[T.musician] || {}).player || {}).id || SS.drummer.forStyle(S.styleId).id).name}` : pat ? pat.name : d.edits ? 'Motif perso' : build ? 'Reste de la batterie' : 'Motif de la scène'),
-        d.edits && !d.player ? h('span', { class: 'bwp-mod' }, '· modifié') : null,
+        h('b', {}, d.player && d.edits && SS.drummer && SS.drummerShown() ? `Jeu de ${SS.drummer.byId(((musState()[T.musician] || {}).player || {}).id || SS.drummer.forStyle(S.styleId).id).name}` : pat ? pat.name : d.edits ? 'Motif perso' : build ? 'Reste de la batterie' : 'Motif de la scène'),
+        d.edits && !(d.player && SS.drummerShown && SS.drummerShown()) ? h('span', { class: 'bwp-mod' }, '· modifié') : null,
         d.edits ? h('button', { type: 'button', class: 'btn btn-small', id: 'bwpUnedit', onclick: () => (putPart(sc.sec, T, { edits: undefined }), partChanged()) }, pat ? 'Revenir au motif' : 'Revenir à l’inspiration') : null,
         SS.helpTip('Clic : fort, moyen, léger, éteint · clic droit (appui long) : options de la case.', 'Motif')
       ),
@@ -860,7 +860,7 @@ SS.bandDrums = (ctx) => {
         placePop(w);
       });
     }, 0);
-    const who = SS.bandDrummer && SS.drummer ? DRM().card(sc, T) : null;
+    const who = SS.bandDrummer && SS.drummer && SS.drummerShown() ? DRM().card(sc, T) : null;
     return [partHead(sc, T, 'batterie', false), autoCard(sc, T), ...(who ? [who] : []), ...(build ? [...buildCards(sc, T)] : []), card1, card2];
   }
 

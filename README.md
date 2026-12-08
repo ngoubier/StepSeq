@@ -411,6 +411,8 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    **Percussions** valent pour toute la chanson ; **✦ Suivre la chanson** place chaque scène d'après son type (intro
    douce, refrain fort, pont plus simple ; les montées gardent leur progression). Toucher la grille, le motif, le fill ou
    le crash d'une scène rend la main (« Tu as la main sur cette scène », « ↺ Rendre à Léo »). Claude : `assistantBatteur`.
+   Options › Affichage › « Batteur virtuel dans l'Assistant » (cochée par défaut) masque la carte ; les scènes déjà jouées
+   gardent leur jeu.
    Dessous, pour la scène choisie, la **carte Motif commune** (`SS.DRUM_PATTERNS`) : « Batterie de « Scène » » et
    le motif joué, « Joue dans cette scène » à droite, styles communs (Électro réunit EDM et techno ; en 3/4, 6/8, 12/8 :
    la mesure, fixe), familles **Calme / Moyen / Intense** avec **« ★ Pour cette scène »** (les quatre premiers motifs de la

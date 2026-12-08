@@ -13,6 +13,14 @@
  * api (pour Claude, js/bandclaude.js) : choose(T, { id, fills, perc }), place(sec, T, x, y), follow(T), state(T).
  */
 window.SS = window.SS || {};
+/** La carte « Batteur » est-elle affichée ? (Options › Affichage, « Batteur virtuel dans l'Assistant », oui par défaut) */
+SS.drummerShown = () => {
+  try {
+    return localStorage.getItem('stepseq.drummer') !== '0';
+  } catch (_) {
+    return true;
+  }
+};
 SS.bandDrummer = (ctx) => {
   const { S, h, B, SPB, kindOf, partOf, putPart, partChanged, musState, kitLanes, meterLib, isBuild, wizSong, mixSync, dropListen } = ctx;
   const D = SS.drummer;

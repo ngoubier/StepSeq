@@ -8842,5 +8842,5 @@ SS.band = (() => {
     });
   }
 
-  return { init, open, openWizard, resume, close: () => leave(), toGrid, create: () => S.wiz && createWizSong(), hasDraft, wizSnapshot, wizRestore, draftWhen, active, wizSig, togglePlay, stopListen, slowListen, setTempo, plannedTracks, instKind, setKind, insSteps, stepRef, stepNum, instPartOf, putInstPart, melodyTrackOpts, BASS_MODES, get claude() { return claudeOf(); }, _state: S, _listen: () => L.proj, _spec: () => spec(), mixAuto };
+  return { init, rerender: () => active() && renderWiz(), open, openWizard, resume, close: () => leave(), toGrid, create: () => S.wiz && createWizSong(), hasDraft, wizSnapshot, wizRestore, draftWhen, active, wizSig, togglePlay, stopListen, slowListen, setTempo, plannedTracks, instKind, setKind, insSteps, stepRef, stepNum, instPartOf, putInstPart, melodyTrackOpts, BASS_MODES, get claude() { return claudeOf(); }, _state: S, _listen: () => L.proj, _spec: () => spec(), mixAuto };
 })();
