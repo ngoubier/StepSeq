@@ -192,7 +192,7 @@ def wartuba(dl, step):
     low = min(found)
     keep = {k: v for k, v in found.items() if (k - low) % step == 0}
     subprocess.run(['git', '-C', repo, 'checkout', 'HEAD', '--', *keep.values()], check=True)
-    return normalize(dl, os.path.basename(url), {note_name(k): os.path.join(repo, v) for k, v in keep.items()})
+    return {note_name(k): os.path.join(repo, v) for k, v in keep.items()}
 
 
 def peak_db(path):
