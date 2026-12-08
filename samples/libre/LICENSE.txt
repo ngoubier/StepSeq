@@ -1,6 +1,6 @@
 Instruments libres de StepSeq (samples/libre) — sources et licences
 
-Les instruments 1 à 6 sont sous Creative Commons Zero (CC0 1.0 Universal, domaine public) :
+Les instruments 1 à 6 et 12 à 16 sont sous Creative Commons Zero (CC0 1.0 Universal, domaine public) :
 https://creativecommons.org/publicdomain/zero/1.0/
 Les saxophones (7 à 9) sont sous Creative Commons Attribution 4.0 (à citer), les trombones (10 et 11) sont
 libres d'usage (University of Iowa).
@@ -27,6 +27,16 @@ libres d'usage (University of Iowa).
    Musical Instrument Samples, https://theremin.music.uiowa.edu/MIS.html (« may be downloaded and used for any
    projects, without restrictions ») ; notes isolées fortissimo ; le trombone basse est complété au-dessus du Mi♭2
    par le trombone ténor.
+
+12. Guitare folk, acier (guitar_folk) : Martin HD28 (2017), enregistrée par Jeff Learman pour le Discord SFZ GM Bank,
+   CC0, https://github.com/sfzinstruments/Discord-SFZ-GM-Bank (« 026-Acoustic Guitar (steel) »)
+13. Guitare classique, nylon (guitar_nylon) : FreePats, Spanish Classical Guitar (roberto@zenvoid.org), CC0,
+   https://github.com/freepats/spanish-classical-guitar
+14. Guitare électrique claire (guitar_clean) : Emilyguitar, Karoryfer Samples (D. Smolken), CC0,
+   https://github.com/sfzinstruments/karoryfer.emilyguitar (nuance mf, première prise)
+15. Guitare électrique twang (guitar_twang) : Black And Green Guitars, Karoryfer Samples (Brian Wood), Gretsch verte,
+   jeu « twang », CC0, https://github.com/sfzinstruments/karoryfer.black-and-green-guitars (nuance mf, première prise)
+16. Guitare-banjo (banjo) : ganjo, SX 6 cordes, enregistré par itsclipping, CC0, https://github.com/sfzinstruments/ganjo
 
 Modifications pour StepSeq (tools/libre-local.py) : un échantillon par note de référence, durée limitée à 8 s avec un
 fondu, conversion en MP3 ; crash : micros de proximité et overheads mélangés, puis jouée à l'envers.
