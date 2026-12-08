@@ -262,7 +262,7 @@ window.SS = window.SS || {};
             m('bass', 'syn_moogbass dirt_moog j:A55 syn_sawbass j:B68 gm_synth_bass_1', { label: 'Bassiste (riff séquencé)' }),
             m('pad', 'gm_synth_strings_1 j:A36 j:A15 gm_string_ensemble_2 syn_softpad j:B11'),
             m('lead', 'j:A14 gm_flute gm_pan_flute gm_ocarina gm_recorder syn_triangle', { note: 'La petite ligne de flûte' }),
-            m('strings', 'gm_cello j:B83 gm_viola gm_string_ensemble_1 gm_tremolo_strings j:B12', { cat: 'mono', label: 'Cordes (contre-chant)', optional: true }),
+            m('strings', 'libre_cello j:B83 gm_viola gm_string_ensemble_1 gm_tremolo_strings j:B12', { cat: 'mono', label: 'Cordes (contre-chant)', optional: true }),
           ],
         },
         {
@@ -322,7 +322,7 @@ window.SS = window.SS || {};
           musicians: [
             kit('drums', 'bd sd hh lt mt ht', 'LinnDrum OberheimDMX SimmonsSDS5 EmuDrumulator LinnLM1 RolandTR707', { note: 'Les toms sont au cœur du morceau' }),
             m('bass', 'syn_sub j:A55 syn_moogbass gm_synth_bass_1 gm_fretless_bass dirt_moog'),
-            m('strings', 'j:B83 gm_cello gm_synth_strings_2 gm_string_ensemble_1 j:B12 gm_viola', { cat: 'mono', label: 'Cordes (riff de violoncelle)' }),
+            m('strings', 'j:B83 libre_cello gm_synth_strings_2 gm_string_ensemble_1 j:B12 gm_viola', { cat: 'mono', label: 'Cordes (riff de violoncelle)' }),
             m('pad', 'j:B81 j:B43 gm_synth_strings_1 syn_superpad gm_pad_bowed j:A36'),
             m('lead', 'j:A14 gm_pan_flute j:B16 gm_shakuhachi syn_triangle gm_ocarina', opt),
           ],
@@ -472,7 +472,7 @@ window.SS = window.SS || {};
             kit('perc', 'sh tb', KPERC, opt),
             m('lead', 'syn_pluck syn_supersaw j:B24 gm_lead_2_sawtooth j:A53 j:A52', { label: 'Clavier lead (riff)' }),
             m('guitar', 'gm_electric_guitar_muted libre_guitar_clean dirt_gtr gm_electric_guitar_jazz j:A44 libre_guitar_folk', { cat: 'mono', note: 'Petites notes étouffées funky' }),
-            m('bass', 'syn_moogbass syn_sub gm_synth_bass_2 syn_sawbass gm_electric_bass_pick j:A48'),
+            m('bass', 'syn_moogbass syn_sub gm_synth_bass_2 syn_sawbass libre_bass_pick j:A48'),
             m('pad', 'syn_superpad gm_pad_warm j:A15 syn_softpad gm_synth_strings_1 j:B47'),
           ],
         },
@@ -907,7 +907,7 @@ window.SS = window.SS || {};
           desc: 'Rock nerveux : guitare en croches qui ne s’arrête jamais, basse rock, refrain qui monte d’un cran.',
           musicians: [
             kit('drums', 'bd sd hh oh cr lt ht', 'liveRock liveTama livePop livePacific RolandR8 LinnDrum'),
-            m('bass', 'gm_electric_bass_pick gm_electric_bass_finger dirt_bass1 gm_fretless_bass syn_sqbass gm_synth_bass_1', { note: 'Croches rock, octave en fin de mesure' }),
+            m('bass', 'libre_bass_pick gm_electric_bass_finger dirt_bass1 gm_fretless_bass syn_sqbass gm_synth_bass_1', { note: 'Croches rock, octave en fin de mesure' }),
             m('guitar', 'gm_overdriven_guitar gm_distortion_guitar libre_guitar_clean gm_electric_guitar_muted dirt_gtr libre_guitar_folk', { note: 'Les croches du riff' }),
             m('pad', 'syn_softpad gm_pad_warm gm_synth_strings_1 j:A15 gm_string_ensemble_1 syn_superpad', opt),
             m('lead', 'gm_lead_5_charang syn_saw gm_lead_2_sawtooth j:A53 gm_lead_8_bass_lead gm_synth_brass_1', { label: 'Mélodie (voix)' }),
@@ -955,7 +955,7 @@ window.SS = window.SS || {};
           desc: 'Crescendo plein d’espoir : orgue doux et piano, guitare claire arpégée au refrain, montée où la batterie se lance, dernier refrain tout ouvert. Grille et mélodie originales.',
           musicians: [
             kit('drums', 'bd sd hh oh rd cr lt ht', 'livePop liveBallade livePacific liveTama RolandR8 LinnDrum', { note: 'Légère au refrain, pleine au refrain final' }),
-            m('bass', 'gm_electric_bass_finger libre_bass_finger gm_electric_bass_pick gm_fretless_bass dirt_bass1 syn_moogbass', { note: 'Rondes, puis croches au refrain final' }),
+            m('bass', 'gm_electric_bass_finger libre_bass_finger libre_bass_pick gm_fretless_bass dirt_bass1 syn_moogbass', { note: 'Rondes, puis croches au refrain final' }),
             m('pad', 'vcsl_pipeorgan_quiet vcsl_organ_8inch gm_church_organ gm_pad_warm syn_softpad gm_string_ensemble_1', { label: 'Orgue' }),
             m('keys', 'vcsl_kawai vcsl_steinway vcsl_piano1 piano gm_piano gm_epiano1', { label: 'Piano' }),
             m('guitar', 'libre_guitar_clean libre_guitar_jazz libre_guitar_folk gm_electric_guitar_jazz libre_guitar_nylon dirt_gtr', { note: 'Arpège au refrain, grattage dans la montée' }),
@@ -972,7 +972,7 @@ window.SS = window.SS || {};
           desc: 'Mélancolie lumineuse en mi dorien : guitare acoustique grattée du début à la fin, batterie posée, violoncelles au refrain, harmonica pour la mélodie. Grille et mélodie originales.',
           musicians: [
             kit('drums', 'bd sd hh oh rd cr lt ht', 'livePop liveTama livePacific liveRock RolandR8 LinnDrum'),
-            m('bass', 'gm_electric_bass_finger gm_electric_bass_pick libre_bass_finger gm_fretless_bass dirt_bass1 syn_moogbass', { note: 'Croches, montée vers le refrain' }),
+            m('bass', 'gm_electric_bass_finger libre_bass_pick libre_bass_finger gm_fretless_bass dirt_bass1 syn_moogbass', { note: 'Croches, montée vers le refrain' }),
             m('guitar', 'libre_guitar_folk libre_guitar_nylon libre_guitar_jazz libre_guitar_clean dirt_gtr gm_electric_guitar_jazz', { label: 'Guitare acoustique', note: 'Grattage pop du début à la fin' }),
             m('strings', 'vsco_cellos vsco_violas vsco_violins gm_string_ensemble_1 syn_strings80 gm_synth_strings_1', { label: 'Violoncelles' }),
             m('lead', 'vcsl_harmonica vcsl_harmonica_vib vsco_flute vsco_violin_solo gm_harmonica gm_flute', { label: 'Mélodie (harmonica)' }),
