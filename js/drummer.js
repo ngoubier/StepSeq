@@ -195,6 +195,7 @@ SS.drummer = (() => {
       let str = '';
       if (['K', 'S', 'C', 'H', 'O'].includes(key)) str = lanes[key];
       else if (s0 === 'rim') str = lanes.R;
+      else if (s0 === 'rd') str = lanes.O; // la ride joue la ligne O du motif (charleston ouvert ou ride), comme sans batteur
       else if (PERC_SND.includes(s0) && !percDone && hits(lanes.P)) ((str = lanes.P), (percDone = true));
       else if (['ht', 'mt', 'lt'].includes(s0) && hits(L.T)) {
         const ti = { ht: 0, mt: 1, lt: 2 }[s0];

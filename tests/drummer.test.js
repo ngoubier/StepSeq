@@ -6,7 +6,7 @@ globalThis.window = globalThis;
 require('../js/drum-patterns.js');
 require('../js/drummer.js');
 const D = SS.drummer;
-const KIT = ['K', 'S', 'C', 'H', 'O'].map((key) => ({ key, snd: key })).concat([{ key: 'rim', snd: 'rim' }, { key: 'lt', snd: 'lt' }, { key: 'sh', snd: 'sh' }, { key: 'cr', snd: 'cr' }]);
+const KIT = ['K', 'S', 'C', 'H', 'O'].map((key) => ({ key, snd: key })).concat([{ key: 'rim', snd: 'rim' }, { key: 'lt', snd: 'lt' }, { key: 'sh', snd: 'sh' }, { key: 'cr', snd: 'cr' }, { key: 'rd', snd: 'rd' }]);
 const count = (s, re = /[xo.]/) => [...(s || '')].filter((c) => re.test(c)).length;
 const play = (o) => D.play({ drummer: 'leo', kit: KIT, spb: 16, lib: SS.DRUM_PATTERNS, seed: 'couplet', fills: 0.4, ...o });
 
@@ -38,6 +38,7 @@ test('la grille : 2 mesures pour chaque pièce du kit, toms et crash muets (fill
   assert.equal(p.edits.bars, 2);
   KIT.forEach(({ key }) => assert.equal(p.edits[key].length, 32, key));
   assert.ok(!/[xo.]/.test(p.edits.cr));
+  assert.equal(p.edits.rd, p.edits.O, 'la ride joue la ligne O du motif');
   assert.ok(/[xo.]/.test(p.edits.K) && /[xo.]/.test(p.edits.S + p.edits.C + p.edits.rim));
   assert.ok(Object.values(p.edits).every((v) => typeof v === 'number' || /^[xo.r-]+$/.test(v)));
 });
