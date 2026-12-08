@@ -408,6 +408,13 @@
       document.documentElement.classList.toggle('hide-shift-home', !shiftHome.checked);
       try { localStorage.setItem('stepseq.shiftHome', shiftHome.checked ? '1' : '0'); } catch (_) {}
     });
+    // batteur virtuel de l'Assistant (carte « Batteur » de l'étape Batterie, affichée par défaut)
+    const drummerOpt = $('#optDrummer');
+    drummerOpt.checked = SS.drummerShown ? SS.drummerShown() : true;
+    drummerOpt.addEventListener('change', () => {
+      try { localStorage.setItem('stepseq.drummer', drummerOpt.checked ? '1' : '0'); } catch (_) {}
+      if (SS.band && SS.band.rerender) SS.band.rerender();
+    });
     $('#undoBtn').addEventListener('click', undo);
     $('#redoBtn').addEventListener('click', redo);
     const num = $('#sigNum');

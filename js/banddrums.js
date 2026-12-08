@@ -8,7 +8,13 @@
  */
 window.SS = window.SS || {};
 SS.bandDrums = (ctx) => {
-  const { S, style, B, SPB, sigOf, kindOf, partOf, BS, putPart, partChanged, $, renderWiz, BEAT, h, preset, L, secOf, putOff, mutedIn, motifTargets, partCheck, motifScope, partSeg, musState, mixSync, dropListen, draftSoon, goStep, ST, partHead, autoCard, nameOf, playBox, listenProject } = ctx;
+  const { S, style, B, SPB, sigOf, kindOf, partOf, BS, putPart: putPart0, partChanged, $, renderWiz, BEAT, h, preset, L, secOf, putOff, mutedIn, motifTargets, partCheck, motifScope, partSeg, musState, mixSync, dropListen, draftSoon, goStep, ST, partHead, autoCard, nameOf, playBox, listenProject, wizSong } = ctx;
+  /** Toucher la grille, le motif, le fill ou le crash d'une scène rend la main : le batteur virtuel (player) ne la joue plus. */
+  const TAKE = ['edits', 'pattern', 'style', 'fill', 'fillType', 'crash'];
+  const putPart = (sec, T, patch) => putPart0(sec, T, patch && !('player' in patch) && TAKE.some((k) => k in patch) ? { ...patch, player: undefined } : patch);
+  /** Carte « Batteur » (js/banddrummer.js), créée au premier usage. */
+  let drm = null;
+  const DRM = () => drm || (drm = SS.bandDrummer({ S, h, B, SPB, kindOf, partOf, putPart, partChanged, musState, kitLanes, meterLib, isBuild, wizSong, mixSync, dropListen }));
 
   /* --- Batterie : bibliothèque de motifs, grille des éléments du kit (1, 2 ou 4 mesures), fills, crash, montée --- */
   const LANES = [['K', 'Grosse caisse'], ['S', 'Caisse claire'], ['C', 'Clap'], ['H', 'Charleston'], ['O', 'Charl. ouvert']]; // pistes des motifs (miniatures)
@@ -384,6 +390,8 @@ SS.bandDrums = (ctx) => {
 
   function drumsSub(x, T) {
     const d = partOf(x.sec, T);
+    const who = SS.bandDrummer && SS.drummerShown() && DRM().sub(d, T);
+    if (who) return who + (d.fill && d.fill !== 'off' ? ' · fill' : '');
     const p = patOf(x.sec, T);
     return (p ? p.name : d && d.edits ? 'Motif perso' : 'Inspiration') + (d && d.edits && p ? ' · modifié' : '') + (d && d.edits && d.edits.bars > 1 ? ` · ${d.edits.bars} mes.` : '') + (d && d.build ? ' · montée réglée' : '') + (d && d.fill && d.fill !== 'off' ? ' · fill' : '');
   }
@@ -810,8 +818,8 @@ SS.bandDrums = (ctx) => {
       h(
         'div',
         { class: 'bwp-ch' },
-        h('b', {}, pat ? pat.name : d.edits ? 'Motif perso' : build ? 'Reste de la batterie' : 'Motif de la scène'),
-        d.edits ? h('span', { class: 'bwp-mod' }, '· modifié') : null,
+        h('b', {}, d.player && d.edits && SS.drummer && SS.drummerShown() ? `Jeu de ${SS.drummer.byId(((musState()[T.musician] || {}).player || {}).id || SS.drummer.forStyle(S.styleId).id).name}` : pat ? pat.name : d.edits ? 'Motif perso' : build ? 'Reste de la batterie' : 'Motif de la scène'),
+        d.edits && !(d.player && SS.drummerShown && SS.drummerShown()) ? h('span', { class: 'bwp-mod' }, '· modifié') : null,
         d.edits ? h('button', { type: 'button', class: 'btn btn-small', id: 'bwpUnedit', onclick: () => (putPart(sc.sec, T, { edits: undefined }), partChanged()) }, pat ? 'Revenir au motif' : 'Revenir à l’inspiration') : null,
         SS.helpTip('Clic : fort, moyen, léger, éteint · clic droit (appui long) : options de la case.', 'Motif')
       ),
@@ -852,7 +860,8 @@ SS.bandDrums = (ctx) => {
         placePop(w);
       });
     }, 0);
-    return [partHead(sc, T, 'batterie', false), autoCard(sc, T), ...(build ? [...buildCards(sc, T)] : []), card1, card2];
+    const who = SS.bandDrummer && SS.drummer && SS.drummerShown() ? DRM().card(sc, T) : null;
+    return [partHead(sc, T, 'batterie', false), autoCard(sc, T), ...(who ? [who] : []), ...(build ? [...buildCards(sc, T)] : []), card1, card2];
   }
 
   /* --- Drums d'un instrument qui n'est pas un kit : notes courtes sur la fondamentale, jouées sur la grosse caisse et / ou la caisse claire du motif --- */
@@ -878,5 +887,5 @@ SS.bandDrums = (ctx) => {
     ];
   }
 
-  return { drumStyle, meterLib, keepScroll, closePop, grooveVals, grooveOf, drumsSub, drumsBody, drumsLiteSub, drumsLiteBody };
+  return { drumStyle, meterLib, keepScroll, closePop, grooveVals, grooveOf, drumsSub, drumsBody, drumsLiteSub, drumsLiteBody, drummer: () => DRM().api };
 };

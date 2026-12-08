@@ -250,6 +250,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/transitions.js` | `SS.transitions` | pur : transitions automatiques (recettes, idées par passage, liaisons `sec.link`) |
 | `js/bandtrans.js` | `SS.bandTrans` | étape Effets et transitions : « ✦ Générer les transitions », rangées Batterie et Liaison, ↻ |
 | `js/banddrums.js` | `SS.bandDrums` | étape Batterie : motifs, grille du kit, fills, groove, montée (sorti de `band.js`) |
+| `js/drummer.js` | `SS.drummer` | pur : batteur virtuel (personnages, pavé simple ↔ complexe / doux ↔ fort → partie de la scène) |
+| `js/banddrummer.js` | `SS.bandDrummer` | carte « Batteur » de l'étape Batterie : choix du batteur, pavé par scène, fills, percussions, « ✦ Suivre la chanson » |
 | `js/bandbass.js` | `SS.bandBass` | étape Basse : mode de jeu, pédale, registre, note d'approche, motifs de la scène (sorti de `band.js`) |
 | `js/bandguitar.js` | `SS.bandGuitar` | étapes Guitare : « Avancé » de la guitare d'Arp One, motifs, Guitariste et ses riffs (sorti de `band.js`) |
 | `js/bandkeys.js` | `SS.bandKeys` | étape Clavier : jeu Accords ou Arpèges, main gauche, « Avancé… » (sorti de `band.js`) |

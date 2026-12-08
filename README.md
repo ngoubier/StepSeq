@@ -401,7 +401,19 @@ caractère…), et **▶ joue la scène choisie en boucle** (pas toute la chanso
    Arpèges restent pour les sections que la nouvelle inspiration a aussi : couplet, refrain… ; les motifs de batterie
    seulement dans le même style ; la mélodie générée est oubliée, elle suivait les autres accords). On écoute la chanson (ou à partir d'un bloc) et
    chaque scène en boucle, sur un projet temporaire (même mixage que la chanson créée) ;
-5. **Batterie** : pour la scène choisie, la **carte Motif commune** (`SS.DRUM_PATTERNS`) : « Batterie de « Scène » » et
+5. **Batterie** : en haut, la carte **Batteur** (batteur virtuel, `js/drummer.js`, `js/banddrummer.js`) : un personnage
+   avec son visage, son style et son kit enregistré (Léo pop rock, Margaux rock, Jules funk, Inès ballade feutrée, Bastien
+   reggae, Camille cajón, Sami hip-hop, Nora électro ; « Changer de batteur » prend aussi son kit), et un **pavé simple ↔
+   complexe / doux ↔ fort** : un point par scène (les autres scènes en étiquettes, la ligne de la chanson). Cliquer ou
+   glisser sur le pavé fait jouer la scène par le batteur : il choisit un motif de ses styles et le joue à sa façon
+   (charleston en croches ou doubles croches, notes fantômes, grosse caisse qui relance, nuances, charleston ouvert, crash,
+   2 mesures avec une variation), écrit dans la grille « Jeu de Léo » ; **Fills** (jamais → une mesure sur 4) et
+   **Percussions** valent pour toute la chanson ; **✦ Suivre la chanson** place chaque scène d'après son type (intro
+   douce, refrain fort, pont plus simple ; les montées gardent leur progression). Toucher la grille, le motif, le fill ou
+   le crash d'une scène rend la main (« Tu as la main sur cette scène », « ↺ Rendre à Léo »). Claude : `assistantBatteur`.
+   Options › Affichage › « Batteur virtuel dans l'Assistant » (cochée par défaut) masque la carte ; les scènes déjà jouées
+   gardent leur jeu.
+   Dessous, pour la scène choisie, la **carte Motif commune** (`SS.DRUM_PATTERNS`) : « Batterie de « Scène » » et
    le motif joué, « Joue dans cette scène » à droite, styles communs (Électro réunit EDM et techno ; en 3/4, 6/8, 12/8 :
    la mesure, fixe), familles **Calme / Moyen / Intense** avec **« ★ Pour cette scène »** (les quatre premiers motifs de la
    nuance de la scène : intro, outro, break calmes, montée et pont moyens, refrain, drop et sommet intenses), menu Style et dé,
