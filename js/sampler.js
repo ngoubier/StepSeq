@@ -158,6 +158,8 @@ SS.sampler = (() => {
           bpm: x.bpm || null,
           boucle: !!x.bpm,
           tonalite: x.tonalite || null,
+          sous: x.sous || null, // famille Voix : phrases, chops, tenues… (SS.DEPART.sous)
+          voix: x.voix || null, // femme, homme, groupe
         }));
       if (sons.length) groups.push({ id: f.id, nom: f.nom, sons });
     });

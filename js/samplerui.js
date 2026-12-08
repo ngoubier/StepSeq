@@ -153,14 +153,56 @@ window.SS = window.SS || {};
 
     /* ---------- Mes sons ---------- */
     const srcId = (src) => (src.lib === 'depart' ? 'd:' + src.id : 'u:' + src.key);
+    /* famille Voix : puces de sous-familles, voix de femme / d'homme, tonalité de la scène d'abord */
+    const vf = { sous: null, voix: null, key: true };
+    function songKeyStr() {
+      const k = SS.sceneKey(app.project());
+      return k ? `${k.tonic} ${k.mode || 'major'}` : null;
+    }
+    /** Badge de tonalité d'un son : ✓ s'il va avec la scène, sinon sa tonalité courte (« Ré m »). */
+    function keyBadge(x, sk) {
+      if (!x.tonalite || !SS.samplerBand) return null;
+      const fit = SS.samplerBand.keyFit(x.tonalite, sk);
+      if (!fit.known) return null;
+      return fit.ok && sk
+        ? el('span', 'smp-key ok', { text: '✓', title: `${x.tonalite} : dans la tonalité de la scène` })
+        : el('span', 'smp-key', { text: x.tonalite.replace(' mineur', ' m').replace(' majeur', ''), title: x.tonalite });
+    }
+    function voixBar(g, sk) {
+      const D = SS.DEPART || {};
+      const subs = (D.sous || []).filter((f) => g.sons.some((x) => x.sous === f.id));
+      const voices = [['femme', 'Femme'], ['homme', 'Homme']].filter(([v]) => g.sons.some((x) => x.voix === v));
+      if (subs.length < 2 && !voices.length) return [];
+      const chip = (label, on, fn) => {
+        const b = el('button', 'smp-chip' + (on ? ' on' : ''), { type: 'button', text: label, 'aria-pressed': String(on) });
+        b.addEventListener('click', (e) => (e.stopPropagation(), fn(), renderLib()));
+        return b;
+      };
+      const out = [el('div', 'smp-chips', {}, chip('Toutes', !vf.sous, () => (vf.sous = null)), ...subs.map((f) => chip(f.nom, vf.sous === f.id, () => (vf.sous = vf.sous === f.id ? null : f.id))))];
+      const row = el('div', 'smp-chips smp-chips2', {});
+      if (voices.length) row.append(...voices.map(([v, l]) => chip(l, vf.voix === v, () => (vf.voix = vf.voix === v ? null : v))));
+      if (sk) row.append(chip('✓ Tonalité d’abord', vf.key, () => (vf.key = !vf.key)));
+      if (row.children.length) out.push(row);
+      return out;
+    }
+    function voixSons(g, sk) {
+      let sons = g.sons.filter((x) => (!vf.sous || x.sous === vf.sous) && (!vf.voix || x.voix === vf.voix));
+      if (vf.key && sk && SS.samplerBand) {
+        const fits = (x) => (x.tonalite && SS.samplerBand.keyFit(x.tonalite, sk).ok ? 0 : 1);
+        sons = sons.map((x, i) => [x, i]).sort((a, b) => fits(a[0]) - fits(b[0]) || a[1] - b[1]).map((a) => a[0]);
+      }
+      return sons;
+    }
     function renderLib() {
       const box = dlg.querySelector('#smpLib');
       const cur = S().src;
       const groups = SM().library(q);
+      const sk = songKeyStr();
       box.replaceChildren(
         ...groups.flatMap((g) => [
-          el('div', 'smp-grp', { text: g.nom }),
-          ...g.sons.map((x) => {
+          el('div', 'smp-grp', { text: g.id === 'voix' ? `${g.nom} · ${g.sons.length}` : g.nom }),
+          ...(g.id === 'voix' ? voixBar(g, sk) : []),
+          ...(g.id === 'voix' ? voixSons(g, sk) : g.sons).map((x) => {
             const id = srcId(x.src);
             const on = cur && srcId(cur) === id;
             const play = el('button', 'smp-listen' + (listening === id ? ' on' : ''), { type: 'button', title: 'Écouter', 'aria-label': `Écouter ${x.nom}`, text: listening === id ? '■' : '▷' });
@@ -176,7 +218,7 @@ window.SS = window.SS || {};
               const ok = await SM().listen(x.src, { onEnd: () => listening === id && ((listening = null), dlg.open && renderLib()) });
               if (!ok) SS.ui.toast('Ce son n’est plus dans ce navigateur.');
             });
-            const row = el('div', 'smp-item' + (on ? ' sel' : ''), { role: 'option', 'aria-selected': String(!!on), tabindex: 0, title: x.tonalite ? `Tonalité : ${x.tonalite}` : null }, play, el('span', 'smp-nm', { text: x.nom }), el('span', 'smp-meta', { text: x.meta }));
+            const row = el('div', 'smp-item' + (on ? ' sel' : ''), { role: 'option', 'aria-selected': String(!!on), tabindex: 0, title: x.tonalite ? `Tonalité : ${x.tonalite}` : null }, play, el('span', 'smp-nm', { text: x.nom }), keyBadge(x, sk), el('span', 'smp-meta', { text: x.meta }));
             row.addEventListener('click', () => choose(x.src, x.duree));
             row.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), choose(x.src, x.duree)));
             return row;

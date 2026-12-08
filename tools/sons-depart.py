@@ -948,19 +948,22 @@ def _():
 
 
 # --- Voix (8) ---------------------------------------------------------------------------------------------------
-VOICES = [('vx_hey_grave', '« Hey » grave', 'hey/hey1.wav', 'metrostock99', 'https://freesound.org/people/metrostock99/sounds/345083/'),
-          ('vx_hey_dj', '« Hey » de DJ', 'hey/hey2.wav', 'Sadiquecat', 'https://freesound.org/people/Sadiquecat/sounds/802501/'),
-          ('vx_oh_yeah', '« Oh yeah »', 'yeah/yeah1.wav', 'metrostock99', 'https://freesound.org/people/metrostock99/sounds/345086/'),
-          ('vx_ah_yeah', '« Ah yeah »', 'yeah/yeah2.wav', 'unfa', 'https://freesound.org/people/unfa/sounds/155864/'),
-          ('vx_ooh', '« Ooh »', 'ooh/ooh1.wav', 'schroedel', 'https://freesound.org/people/schroedel/sounds/337727/'),
-          ('vx_woo', '« Woo » de groupe', 'woo/woo1.wav', 'jayfrosting', 'https://freesound.org/people/jayfrosting/sounds/333418/'),
-          ('vx_lets_go', "« Let's go »", 'letsgo/letsgo1.wav', 'dastudiospr', 'https://freesound.org/people/dastudiospr/sounds/529817/'),
-          ('vx_chop', 'Voix découpée', 'chop/chop1.wav', 'wenter13', 'https://freesound.org/people/wenter13/sounds/161507/')]
-for sid, nm, path, who, url in VOICES:
+# Puces de la famille Voix dans l'échantillonneur (champ « sous » des sons ; « voix » : femme, homme ou groupe)
+VOIX_SOUS = [('phrases', 'Phrases'), ('chops', 'Chops'), ('tenues', 'Oh / Ah'), ('adlibs', 'Adlibs et cris'),
+             ('chuchotements', 'Chuchotements'), ('choeurs', 'Chœurs'), ('beatbox', 'Beatbox')]
+VOICES = [('vx_hey_grave', '« Hey » grave', 'hey/hey1.wav', 'metrostock99', 'https://freesound.org/people/metrostock99/sounds/345083/', 'adlibs', 'homme'),
+          ('vx_hey_dj', '« Hey » de DJ', 'hey/hey2.wav', 'Sadiquecat', 'https://freesound.org/people/Sadiquecat/sounds/802501/', 'adlibs', 'homme'),
+          ('vx_oh_yeah', '« Oh yeah »', 'yeah/yeah1.wav', 'metrostock99', 'https://freesound.org/people/metrostock99/sounds/345086/', 'adlibs', 'homme'),
+          ('vx_ah_yeah', '« Ah yeah »', 'yeah/yeah2.wav', 'unfa', 'https://freesound.org/people/unfa/sounds/155864/', 'adlibs', 'homme'),
+          ('vx_ooh', '« Ooh »', 'ooh/ooh1.wav', 'schroedel', 'https://freesound.org/people/schroedel/sounds/337727/', 'tenues', None),
+          ('vx_woo', '« Woo » de groupe', 'woo/woo1.wav', 'jayfrosting', 'https://freesound.org/people/jayfrosting/sounds/333418/', 'adlibs', 'groupe'),
+          ('vx_lets_go', "« Let's go »", 'letsgo/letsgo1.wav', 'dastudiospr', 'https://freesound.org/people/dastudiospr/sounds/529817/', 'adlibs', 'homme'),
+          ('vx_chop', 'Voix découpée', 'chop/chop1.wav', 'wenter13', 'https://freesound.org/people/wenter13/sounds/161507/', 'chops', None)]
+for sid, nm, path, who, url, sous, vx in VOICES:
     def _f(path=path):
         return normalize(trim_tail(trim_head(load('voix', path))))
     s = sound(sid, nm, 'voix', kind='oneshot', src=['voix'])(_f)
-    SOUNDS[-1]['credit'] = f'{who}, {url} (CC0)'
+    SOUNDS[-1].update(credit=f'{who}, {url} (CC0)', sous=sous, voix=vx)
 
 
 # --- Effets (6) -------------------------------------------------------------------------------------------------
@@ -1064,7 +1067,11 @@ def main():
     for s in SOUNDS:
         rel = f"{s['fam']}/{s['id']}.mp3"
         if ONLY and s['id'] not in ONLY and s['id'] in old:
-            out.append(old[s['id']])
+            e = old[s['id']]
+            for k in ('sous', 'voix'):  # rangement de la famille Voix : repris même sans recalculer le son
+                if s.get(k):
+                    e[k] = s[k]
+            out.append(e)
             continue
         a = render_one(s['id'])
         write_mp3(a, os.path.join(OUT, rel))
@@ -1081,6 +1088,9 @@ def main():
         entry['sources'] = s['src']
         if s.get('credit'):
             entry['credit'] = s['credit']
+        for k in ('sous', 'voix'):
+            if s.get(k):
+                entry[k] = s[k]
         out.append(entry)
         print(f"{s['id']:24s} {len(a) / SR:5.2f} s  {s['name']}")
     fams = [{'id': f, 'nom': nm} for f, nm in FAMILIES]
@@ -1088,7 +1098,7 @@ def main():
     srcs['vsco'] = {'nom': 'VSCO 2 Community Edition, Versilian Studios (CC0), samples/vsco', 'url': 'https://github.com/sgossner/VSCO-2-CE'}
     srcs['libre'] = {'nom': 'Instruments libres de StepSeq (samples/libre, voir son LICENSE.txt)', 'url': ''}
     srcs['fait'] = {'nom': 'Fabriqué par tools/sons-depart.py (CC0)', 'url': ''}
-    cat = {'familles': fams, 'sources': srcs, 'sons': out}
+    cat = {'familles': fams, 'sous': [{'id': f, 'nom': nm} for f, nm in VOIX_SOUS], 'sources': srcs, 'sons': out}
     with open(cat_path, 'w') as f:
         json.dump(cat, f, ensure_ascii=False, indent=1)
     with open(os.path.join(ROOT, 'js', 'depart.js'), 'w') as f:
