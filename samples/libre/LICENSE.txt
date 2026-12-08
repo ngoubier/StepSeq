@@ -1,6 +1,6 @@
 Instruments libres de StepSeq (samples/libre) — sources et licences
 
-Les instruments 1 à 6 et 12 à 16 sont sous Creative Commons Zero (CC0 1.0 Universal, domaine public) :
+Les instruments 1 à 6 et 12 à 21 sont sous Creative Commons Zero (CC0 1.0 Universal, domaine public) :
 https://creativecommons.org/publicdomain/zero/1.0/
 Les saxophones (7 à 9) sont sous Creative Commons Attribution 4.0 (à citer), les trombones (10 et 11) sont
 libres d'usage (University of Iowa).
@@ -37,6 +37,11 @@ libres d'usage (University of Iowa).
 15. Guitare électrique twang (guitar_twang) : Black And Green Guitars, Karoryfer Samples (Brian Wood), Gretsch verte,
    jeu « twang », CC0, https://github.com/sfzinstruments/karoryfer.black-and-green-guitars (nuance mf, première prise)
 16. Guitare-banjo (banjo) : ganjo, SX 6 cordes, enregistré par itsclipping, CC0, https://github.com/sfzinstruments/ganjo
+17. Basse au médiator (bass_pick), 18. Basse étouffée au médiator (bass_muted), 19. Basse vintage aux doigts (bass_flat) :
+   Pastabass, Karoryfer Samples (Squier Bass VI enregistrée par spacecoyote, D. Smolken), CC0,
+   https://github.com/sfzinstruments/karoryfer.pastabass (jeux linguine, tagliatelle et fetuccine, première prise)
+20. Violoncelle solo (cello), 21. Violoncelle solo pizzicato (cello_pizz) : Karoryfer x bigcat cello (Kamila Borowiak),
+   CC0, https://github.com/sfzinstruments/karoryfer-bigcat.cello ; tenues mf prolongées à 6 s
 
 Modifications pour StepSeq (tools/libre-local.py) : un échantillon par note de référence, durée limitée à 8 s avec un
 fondu, conversion en MP3 ; crash : micros de proximité et overheads mélangés, puis jouée à l'envers.

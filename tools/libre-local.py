@@ -23,7 +23,7 @@ Usage : python3 tools/libre-local.py [dossier de téléchargement]
         ONLY=sax_alto,tuba python3 tools/libre-local.py   (seulement ces instruments ; les autres sont gardés tels quels)
 Nécessite numpy, ffmpeg, git, git-lfs, curl et 7z (paquet p7zip-full).
 """
-import glob, importlib.util, json, os, re, struct, subprocess, sys, tempfile, wave
+import glob, hashlib, importlib.util, json, os, re, struct, subprocess, sys, tempfile, wave
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -41,6 +41,8 @@ SCG = 'https://github.com/freepats/spanish-classical-guitar'
 EMILY = 'https://github.com/sfzinstruments/karoryfer.emilyguitar'
 GREEN = 'https://github.com/sfzinstruments/karoryfer.black-and-green-guitars'
 GANJO = 'https://github.com/sfzinstruments/ganjo'
+PASTA = 'https://github.com/sfzinstruments/karoryfer.pastabass'
+CELLO = 'https://github.com/sfzinstruments/karoryfer-bigcat.cello'
 IOWA = 'https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Brass/{0}/{1}.ff.{2}.stereo.aif'
 
 # clé, libellé, famille de js/sounds.js, relâchement (s), programme General MIDI le plus proche, source
@@ -69,6 +71,13 @@ INSTRUMENTS = [
     ('guitar_twang', 'Guitare électrique twang (Gretsch, Karoryfer)', 'guitar', 0.4, 26,
      ('git', GREEN, r'^Samples/green/ord/twang_([a-g]b?)(\d)_mf_rr1\.wav$')),
     ('banjo', 'Guitare-banjo (ganjo)', 'world', 0.25, 105, ('git', GANJO, r'^Common/Banjo_Common - ([A-G]#?)(\d)\.wav$')),
+    # basses (Pastabass : Squier Bass VI, cordes à filet plat) et violoncelle solo (Kamila Borowiak)
+    ('bass_pick', 'Basse au médiator (Pastabass, Karoryfer)', 'bass', 0.2, 34, ('git', PASTA, r'^samples/linguine/([a-g]b?)(\d)_vl2_rr1\.wav$')),
+    ('bass_muted', 'Basse étouffée au médiator (Pastabass, Karoryfer)', 'bass', 0.12, 34,
+     ('git', PASTA, r'^samples/tagliatelle/([a-g]b?)(\d)_vl2_rr1\.wav$')),
+    ('bass_flat', 'Basse vintage aux doigts (Pastabass, Karoryfer)', 'bass', 0.2, 33, ('git', PASTA, r'^samples/fetuccine/([a-g]b?)(\d)_vl3_rr1\.wav$')),
+    ('cello', 'Violoncelle solo (Karoryfer x bigcat)', 'strings', 0.5, 42, ('git', CELLO, r'^Samples/sus/([A-G]b?)(\d)_mf_d\.wav$', True)),
+    ('cello_pizz', 'Violoncelle solo pizzicato (Karoryfer x bigcat)', 'strings', 0.3, 45, ('git', CELLO, r'^Samples/pizzcato/([A-G]b?)(\d)_1\.wav$')),
 ]
 STEP = 3  # demi-tons entre deux échantillons gardés (cuivres)
 
@@ -285,7 +294,7 @@ def name_midi(m):
     return 12 * (octv + 1) + PC[n[0].upper()] + acc
 
 
-def git_notes(dl, url, pattern, step=STEP):
+def git_notes(dl, url, pattern, hold=False, step=STEP):
     repo = os.path.join(dl, os.path.basename(url))
     if not os.path.isdir(repo):
         subprocess.run(['git', 'clone', '-q', '--depth', '1', '--filter=blob:none', '--no-checkout', url, repo], check=True)
@@ -300,7 +309,12 @@ def git_notes(dl, url, pattern, step=STEP):
         if k - last >= step:
             keep[k], last = found[k], k
     subprocess.run(['git', '-C', repo, 'checkout', 'HEAD', '--', *keep.values()], check=True)
-    return normalize(dl, os.path.basename(url), {note_name(k): os.path.join(repo, v) for k, v in keep.items()})
+    tag = os.path.basename(url) + '-' + hashlib.sha1(pattern.encode()).hexdigest()[:8]  # un dossier par jeu de notes
+    out = normalize(dl, tag, {note_name(k): os.path.join(repo, v) for k, v in keep.items()})
+    if hold:  # tenue d'archet de 4 s : prolongée comme les cuivres
+        for f in out.values():
+            extend(f)
+    return out
 
 
 def peak_db(path):
@@ -415,7 +429,8 @@ def previous():
 
 HEADER = '''/*
  * Instruments libres hors VSCO : célesta, basse, guitare jazz, chœur synthétique, crash inversée, tuba, saxophones
- * alto, ténor et baryton, trombones ténor et basse, guitares (folk, nylon, électrique claire, twang), guitare-banjo.
+ * alto, ténor et baryton, trombones ténor et basse, guitares (folk, nylon, électrique claire, twang), guitare-banjo,
+ * basses au médiator, étouffée et vintage (Pastabass), violoncelle solo (archet et pizzicato).
  * Généré par tools/libre-local.py ; les échantillons sont dans samples/libre/ (carte note -> fichier : libre.json,
  * sources et licences : samples/libre/LICENSE.txt). À charger après js/library.js et js/sample-tuning.js.
  */

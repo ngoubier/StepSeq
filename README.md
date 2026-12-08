@@ -1898,7 +1898,9 @@ Les sons proviennent des bibliothèques utilisées par [strudel.cc](https://stru
   **guitares enregistrées** (CC0) : folk Martin HD28 de Jeff Learman, classique nylon de FreePats, électrique claire
   (Emilyguitar) et électrique twang (Gretsch de Black And Green Guitars) de Karoryfer Samples, guitare-banjo ganjo ; chaque
   note ramenée à la même crête. Le Guitariste de l'assistant les prend à la place des guitares General MIDI (folk, nylon,
-  électrique claire, banjo) ; dans la fenêtre Nouvelle piste, leur étiquette est **Enregistrés** (tous les sons
+  électrique claire, banjo) ; **basses** au médiator, étouffée et vintage aux doigts (Pastabass de Karoryfer, CC0) et
+  **violoncelle solo** à l'archet et en pizzicato (Karoryfer x bigcat, CC0 ; la basse au médiator et le violoncelle
+  remplacent leurs sons General MIDI dans l'assistant) ; dans la fenêtre Nouvelle piste, leur étiquette est **Enregistrés** (tous les sons
   enregistrés : VCSL, VSCO 2, bibliothèque libre), à choisir aussi dans « Toutes les sources » ;
 - le piano de dough-samples ;
 - [Dirt-Samples](https://github.com/tidalcycles/Dirt-Samples) : banques de batterie, et banques mélodiques jouées
