@@ -32,6 +32,7 @@ SS.looperPanel = (() => {
     click: true,
     count: true,
     quant: true,
+    kb: { bass: { chroma: false, oct: 0 }, keys: { chroma: false, oct: 0 } }, // pads de Basse / Clavier : Gamme ou Notes, octave
     cur: null, // couche en cours d'enregistrement : { layer, sound, first }
     free: false, // 1re prise en longueur Libre
     redo: [], // couches retirées par ↶ : { layer, tracks, index }
@@ -41,14 +42,14 @@ SS.looperPanel = (() => {
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
-    ['len', 'click', 'count', 'quant', 'sound'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
+    ['len', 'click', 'count', 'quant', 'sound', 'kb'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
   } catch (e) {
     /* stockage indisponible */
   }
   const savePrefs = () => {
     try {
-      const { len, click, count, quant, sound } = st;
-      localStorage.setItem(PREFS, JSON.stringify({ len, click, count, quant, sound }));
+      const { len, click, count, quant, sound, kb } = st;
+      localStorage.setItem(PREFS, JSON.stringify({ len, click, count, quant, sound, kb }));
     } catch (e) {
       /* ignore */
     }
@@ -103,7 +104,9 @@ SS.looperPanel = (() => {
     if (src === 'drums') L().DRUM_PADS.forEach((_, i) => warm(previewTrack(src, i), null));
     else warm(previewTrack(src, 0), padNotes());
   }
-  const padNotes = () => L().gridNotes(SS.sceneKey(P(), scene() || undefined), st.src);
+  const kbOf = (src) => (st.kb && st.kb[src]) || { chroma: false, oct: 0 };
+  const notesOf = (src) => L().gridNotes(SS.sceneKey(P(), scene() || undefined), src, kbOf(src));
+  const padNotes = () => notesOf(st.src);
 
   /* ---------------- Scène du Looper ---------------- */
   /** La scène en cours si c'est une scène du Looper, sinon une nouvelle scène vide « Looper N ». */
@@ -379,7 +382,7 @@ SS.looperPanel = (() => {
     }
     const src = st.cur && pos != null ? st.cur.layer.src : st.src;
     if (src === 'drums' && pad == null) pad = L().drumPadOf(midi);
-    if (src !== 'drums' && midi == null) midi = L().gridNotes(SS.sceneKey(P(), scene() || undefined), src)[pad];
+    if (src !== 'drums' && midi == null) midi = notesOf(src)[pad];
     // le son part tout de suite : par la piste de la couche si elle existe, sinon par la piste d'écoute (déjà chargée,
     // tranche déjà créée) ; la piste de la couche n'est créée qu'après, pour y écrire la note
     const rec = pos != null && st.cur;
@@ -622,6 +625,29 @@ SS.looperPanel = (() => {
       `<div class="lp-keyrow lp-modes">${KEY_MODES.map(([id, lab]) => `<button type="button" class="btn${k.mode === id ? ' on' : ''}" data-m="${id}">${lab}</button>`).join('')}</div>`;
   }
 
+  /* ---------- Tempo : − / ＋, valeur, Tap tempo ---------- */
+  const curTempo = () => st.tempo || (scene() ? SS.tempoOf(P(), scene()) : P().tempo);
+  const tempoLocked = () => layers().length > 0 || st.mode !== 'idle';
+  function setTempo(v) {
+    if (tempoLocked() || !(v > 0)) return;
+    st.tempo = Math.max(40, Math.min(240, Math.round(v)));
+    render();
+  }
+  let taps = [];
+  /** Tap tempo : la moyenne des derniers écarts entre les touchers (on recommence après 2 s sans toucher). */
+  function tapTempo() {
+    const now = performance.now();
+    if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+    taps.push(now);
+    if (taps.length > 6) taps.shift();
+    const b = $('#lpTap');
+    b.classList.add('hit');
+    setTimeout(() => b.classList.remove('hit'), 90);
+    if (taps.length < 2) return;
+    const gaps = taps.slice(1).map((t, i) => t - taps[i]);
+    setTempo(60000 / (gaps.reduce((a, x) => a + x, 0) / gaps.length));
+  }
+
   function build() {
     dlg = document.createElement('dialog');
     dlg.className = 'lp-dialog';
@@ -630,7 +656,7 @@ SS.looperPanel = (() => {
     dlg.innerHTML = `<div class="lp-top">
         <h2>⟲<span class="lp-long"> Looper</span></h2><span class="lp-scene" id="lpScene"></span><span class="spacer"></span>
         <button type="button" class="btn lp-key" id="lpKey" aria-haspopup="true" aria-label="Tonalité"></button>
-        <label class="lp-field"><span class="lp-long">Tempo</span> <input id="lpTempo" type="number" min="40" max="240" step="1" aria-label="Tempo"></label>
+        <button type="button" class="btn lp-tempo" id="lpTempo" aria-haspopup="true" aria-label="Tempo"><span class="lp-long">Tempo </span><b id="lpTempoV"></b></button>
         <label class="lp-field"><span class="lp-long">Longueur</span> <select id="lpLen" aria-label="Longueur">${lens}</select></label>
         <button type="button" class="btn lp-tog" id="lpClick" aria-label="Clic">♩<span class="lp-long"> Clic</span></button>
         <button type="button" class="btn lp-tog" id="lpCount" aria-label="Décompte">1-2-3-4</button>
@@ -639,6 +665,10 @@ SS.looperPanel = (() => {
         <button type="button" class="btn btn-icon" id="lpClose" aria-label="Fermer le Looper">✕</button>
       </div>
       <div class="lp-keypop" id="lpKeyPop" hidden></div>
+      <div class="lp-keypop lp-tempop" id="lpTempoPop" hidden>
+        <div class="lp-tempo-row"><button type="button" class="btn" data-d="-1" aria-label="Tempo moins un">−</button><input id="lpTempoIn" type="number" min="40" max="240" step="1" inputmode="numeric" aria-label="Tempo"><button type="button" class="btn" data-d="1" aria-label="Tempo plus un">＋</button></div>
+        <button type="button" class="btn lp-tap" id="lpTap">Tap tempo</button>
+      </div>
       <div class="lp-body">
         <div class="lp-ped">
           <button type="button" class="lp-big" id="lpBig"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" class="lp-ring" id="lpRing"/></svg><span class="lp-big-t" id="lpBigT"></span><small id="lpBigS"></small></button>
@@ -653,13 +683,13 @@ SS.looperPanel = (() => {
         </div>
         <div class="lp-main">
           <div class="lp-layers" id="lpLayers"></div>
-          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select></div>
+          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span></div>
           <div class="lp-pads" id="lpPads"></div>
         </div>
       </div>`;
     document.body.append(dlg);
     $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité, qui se règle tant qu’aucune couche de Basse, Clavier ou Micro n’est enregistrée. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
-    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène. Espace : le gros bouton.', 'Jouer'));
+    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
     $('#lpUndo').addEventListener('click', undo);
@@ -672,11 +702,37 @@ SS.looperPanel = (() => {
       pop.hidden = !pop.hidden;
       if (!pop.hidden) renderKeyPop();
     });
-    // toucher ailleurs ferme le choix de tonalité
+    // toucher ailleurs ferme le choix de tonalité et celui du tempo
     dlg.addEventListener('pointerdown', (e) => {
       const t = e.target instanceof Element ? e.target : null;
       if (t && !t.closest('#lpKeyPop, #lpKey')) $('#lpKeyPop').hidden = true;
+      if (t && !t.closest('#lpTempoPop, #lpTempo')) $('#lpTempoPop').hidden = true;
     });
+    $('#lpTempo').addEventListener('click', () => {
+      const pop = $('#lpTempoPop');
+      pop.hidden = !pop.hidden;
+      $('#lpKeyPop').hidden = true;
+      taps = [];
+      render();
+    });
+    let hold = 0;
+    const stopHold = () => clearTimeout(hold);
+    $('#lpTempoPop').addEventListener('pointerdown', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('button[data-d]') : null;
+      if (!b) return;
+      // − / ＋ : un pas par toucher, puis de plus en plus vite si on tient
+      const d = +b.dataset.d;
+      let wait = 400;
+      const step = () => {
+        setTempo(curTempo() + d);
+        hold = setTimeout(step, (wait = Math.max(50, wait * 0.7)));
+      };
+      stopHold();
+      step();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => $('#lpTempoPop').addEventListener(k, stopHold));
+    $('#lpTempoIn').addEventListener('change', (e) => setTempo(Math.round(+(/** @type {HTMLInputElement} */ (e.target).value))));
+    $('#lpTap').addEventListener('pointerdown', tapTempo);
     $('#lpKeyPop').addEventListener('click', (e) => {
       const b = e.target instanceof Element ? e.target.closest('button') : null;
       if (!b || !scene()) return;
@@ -688,11 +744,6 @@ SS.looperPanel = (() => {
     $('#lpLen').addEventListener('change', (e) => {
       st.len = +e.target.value;
       savePrefs();
-    });
-    $('#lpTempo').addEventListener('change', (e) => {
-      const v = Math.round(+e.target.value);
-      if (v >= 40 && v <= 240) st.tempo = v;
-      render();
     });
     const tog = (id, k) =>
       $(id).addEventListener('click', () => {
@@ -713,6 +764,18 @@ SS.looperPanel = (() => {
       preload();
       render();
     });
+    // pads de Basse / Clavier : la gamme ou toutes les notes (demi-tons), une octave plus grave ou plus aiguë
+    const kb = (f) => {
+      if (st.src !== 'bass' && st.src !== 'keys') return;
+      if (!st.kb) st.kb = { bass: { chroma: false, oct: 0 }, keys: { chroma: false, oct: 0 } };
+      st.kb[st.src] = f({ ...kbOf(st.src) });
+      savePrefs();
+      preload();
+      render();
+    };
+    $('#lpChroma').addEventListener('click', () => kb((k) => ({ ...k, chroma: !k.chroma })));
+    $('#lpOctDn').addEventListener('click', () => kb((k) => ({ ...k, oct: Math.max(-2, (k.oct || 0) - 1) })));
+    $('#lpOctUp').addEventListener('click', () => kb((k) => ({ ...k, oct: Math.min(2, (k.oct || 0) + 1) })));
     $('#lpSound').addEventListener('change', (e) => {
       const old = soundOf(st.src);
       st.sound[st.src] = e.target.value;
@@ -882,10 +945,12 @@ SS.looperPanel = (() => {
     $('#lpBigT').textContent = big[0];
     $('#lpBigS').textContent = big[1];
     $('#lpBig').className = 'lp-big ' + st.mode;
-    $('#lpTempo').value = st.tempo || (sc ? SS.tempoOf(P(), sc) : P().tempo);
+    $('#lpTempoV').textContent = String(curTempo());
+    if (document.activeElement !== $('#lpTempoIn')) $('#lpTempoIn').value = String(curTempo());
     $('#lpLen').value = String(st.len);
     const locked = ls.length > 0 || st.mode !== 'idle';
     $('#lpTempo').disabled = locked;
+    if (locked) $('#lpTempoPop').hidden = true;
     $('#lpKey').innerHTML = `<span class="lp-long">Tonalité </span>${esc(keyShort(curKey()))}`;
     $('#lpKey').title = 'Tonalité : ' + SS.harmony.label(curKey());
     $('#lpKey').disabled = keyLocked();
@@ -940,6 +1005,14 @@ SS.looperPanel = (() => {
   let soundSrc = '';
   function renderSound() {
     const sel = $('#lpSound');
+    const k = kbOf(st.src);
+    $('#lpKb').hidden = st.src !== 'bass' && st.src !== 'keys';
+    $('#lpChroma').textContent = k.chroma ? 'Notes' : 'Gamme';
+    $('#lpChroma').title = k.chroma ? 'Pads : toutes les notes, demi-ton par demi-ton' : 'Pads : les notes de la gamme';
+    $('#lpOctDn').disabled = (k.oct || 0) <= -2;
+    $('#lpOctUp').disabled = (k.oct || 0) >= 2;
+    if (st.src === 'bass' || st.src === 'keys') $('#lpOct').textContent = String(Math.floor(Math.min(...padNotes()) / 12) - 1);
+    $('#lpChroma').classList.toggle('on', !!k.chroma);
     sel.hidden = st.src === 'mic';
     if (st.src === 'mic') return;
     if (soundSrc !== st.src) {
