@@ -89,3 +89,12 @@ test('pads de Basse / Clavier : Notes (demi-tons) et octaves', () => {
   assert.equal(g[12], 48, 'grave en bas à gauche');
   assert.equal(g[3], 63, 'aigu en haut à droite');
 });
+
+test('changer la tonalité d’une couche : même degré de la gamme', () => {
+  const Am = { tonic: 'A', mode: 'minor' };
+  assert.equal(L.transposeNote(64, Am, { tonic: 'G', mode: 'minor' }), 62, 'Mi4 (quinte de La) → Ré4 (quinte de Sol)');
+  assert.equal(L.transposeNote(57, Am, { tonic: 'D', mode: 'minor' }), 62, 'La3 → Ré4 (tonique, +5)');
+  assert.equal(L.transposeNote(57, Am, { tonic: 'E', mode: 'minor' }), 52, 'La3 → Mi3 (tonique, -5)');
+  assert.equal(L.transposeNote(60, Am, { tonic: 'A', mode: 'major' }), 61, 'Do (tierce mineure) → Do♯ en La majeur');
+  assert.equal(L.transposeNote(63, Am, { tonic: 'B', mode: 'minor' }), 65, 'note hors gamme : suit la tonique');
+});
