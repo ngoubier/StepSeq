@@ -1588,7 +1588,7 @@ Kick Snare Clap Rimshot en bas comme les pads de Jouer), **Basse** et **Clavier*
 octaves, les graves en bas, un son au choix parmi ceux du téléphone) ; **Micro** enregistre une boucle entière au micro (voix,
 guitare…), calée sur le début de la boucle, avec un vumètre : la prise devient une piste Échantillonneur (rangée dans
 Mes sons) qui ne joue que dans cette scène. **Clic** (métronome), **Calé** (notes sur la double croche),
-**Tempo** (propre à la scène). Chaque couche a son volume, **M** (couper) et **×** (retirer) ; **↶ Annuler** (Ctrl+Z)
+**Tempo** et **Tonalité** (propres à la scène ; la tonalité, choisie parmi 12 toniques et 9 modes, donne la gamme des pads de Basse et Clavier, notes écrites dans la tonalité, et se règle tant qu'aucune couche de Basse, Clavier ou Micro n'est jouée). Chaque couche a son volume, **M** (couper) et **×** (retirer) ; **↶ Annuler** (Ctrl+Z)
 retire la dernière, **↷** la remet ; **Tout effacer** (deux touchers). Les couches sont des pistes ordinaires de la
 Grille, rangées dans une scène « Looper 1 » où les autres pistes se taisent (`scene.looper`) ; **→ Chanson** ajoute
 cette scène à l'arrangement. Rouvrir le Looper depuis cette scène reprend ses couches ; fermé sans couche, la scène
