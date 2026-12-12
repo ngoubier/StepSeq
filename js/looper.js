@@ -38,9 +38,10 @@ SS.looper = (() => {
   /**
    * Les n notes (8 par défaut) de la basse ou du clavier, de grave à aigu : la gamme de la tonalité, depuis la tonique.
    * key = { tonic: 'A', mode: 'minor' } (SS.harmony) ou null (la mineur). Basse : octave 1-2 ; clavier : octave 4
-   * (octave 3 pour 16 notes).
+   * (octave 3 pour 16 notes). opts : { chroma (toutes les notes, demi-ton par demi-ton, depuis la tonique), oct
+   * (octaves en plus ou en moins, -2 à +2) }.
    */
-  function padNotes(key, src, n = 8) {
+  function padNotes(key, src, n = 8, opts = {}) {
     let pcs;
     let tonic = 9;
     if (key && SS.harmony && SS.harmony.valid(key)) {
@@ -49,6 +50,8 @@ SS.looper = (() => {
     } else pcs = MODES.minor.map((i) => (9 + i) % 12);
     // tonique : de Sol1 à Fa♯2 pour la basse, de Do4 à Si4 pour le clavier
     const root = src === 'bass' ? 36 + tonic - (tonic >= 7 ? 12 : 0) : (n > 8 ? 48 : 60) + tonic;
+    const shift = 12 * Math.max(-2, Math.min(2, Math.round(opts.oct || 0)));
+    if (opts.chroma) return Array.from({ length: n }, (_, i) => root + i + shift);
     const out = [];
     let prev = root - 1;
     for (let i = 0; i < n; i++) {
@@ -57,15 +60,15 @@ SS.looper = (() => {
       out.push(m);
       prev = m;
     }
-    return out;
+    return out.map((m) => m + shift);
   }
 
   /**
    * Notes des 16 pads de la basse ou du clavier, dans l'ordre de l'écran (4×4, de haut en bas) : les graves en bas,
    * de gauche à droite, comme sur un Circuit.
    */
-  function gridNotes(key, src) {
-    const asc = padNotes(key, src, 16);
+  function gridNotes(key, src, opts) {
+    const asc = padNotes(key, src, 16, opts);
     return asc.map((_, i) => asc[(3 - (i >> 2)) * 4 + (i & 3)]);
   }
 

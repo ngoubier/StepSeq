@@ -32,6 +32,7 @@ SS.looperPanel = (() => {
     click: true,
     count: true,
     quant: true,
+    kb: { bass: { chroma: false, oct: 0 }, keys: { chroma: false, oct: 0 } }, // pads de Basse / Clavier : Gamme ou Notes, octave
     cur: null, // couche en cours d'enregistrement : { layer, sound, first }
     free: false, // 1re prise en longueur Libre
     redo: [], // couches retirées par ↶ : { layer, tracks, index }
@@ -41,14 +42,14 @@ SS.looperPanel = (() => {
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
-    ['len', 'click', 'count', 'quant', 'sound'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
+    ['len', 'click', 'count', 'quant', 'sound', 'kb'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
   } catch (e) {
     /* stockage indisponible */
   }
   const savePrefs = () => {
     try {
-      const { len, click, count, quant, sound } = st;
-      localStorage.setItem(PREFS, JSON.stringify({ len, click, count, quant, sound }));
+      const { len, click, count, quant, sound, kb } = st;
+      localStorage.setItem(PREFS, JSON.stringify({ len, click, count, quant, sound, kb }));
     } catch (e) {
       /* ignore */
     }
@@ -103,7 +104,9 @@ SS.looperPanel = (() => {
     if (src === 'drums') L().DRUM_PADS.forEach((_, i) => warm(previewTrack(src, i), null));
     else warm(previewTrack(src, 0), padNotes());
   }
-  const padNotes = () => L().gridNotes(SS.sceneKey(P(), scene() || undefined), st.src);
+  const kbOf = (src) => (st.kb && st.kb[src]) || { chroma: false, oct: 0 };
+  const notesOf = (src) => L().gridNotes(SS.sceneKey(P(), scene() || undefined), src, kbOf(src));
+  const padNotes = () => notesOf(st.src);
 
   /* ---------------- Scène du Looper ---------------- */
   /** La scène en cours si c'est une scène du Looper, sinon une nouvelle scène vide « Looper N ». */
@@ -379,7 +382,7 @@ SS.looperPanel = (() => {
     }
     const src = st.cur && pos != null ? st.cur.layer.src : st.src;
     if (src === 'drums' && pad == null) pad = L().drumPadOf(midi);
-    if (src !== 'drums' && midi == null) midi = L().gridNotes(SS.sceneKey(P(), scene() || undefined), src)[pad];
+    if (src !== 'drums' && midi == null) midi = notesOf(src)[pad];
     // le son part tout de suite : par la piste de la couche si elle existe, sinon par la piste d'écoute (déjà chargée,
     // tranche déjà créée) ; la piste de la couche n'est créée qu'après, pour y écrire la note
     const rec = pos != null && st.cur;
@@ -653,13 +656,13 @@ SS.looperPanel = (() => {
         </div>
         <div class="lp-main">
           <div class="lp-layers" id="lpLayers"></div>
-          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select></div>
+          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">Oct −</button><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">Oct ＋</button></span></div>
           <div class="lp-pads" id="lpPads"></div>
         </div>
       </div>`;
     document.body.append(dlg);
     $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité, qui se règle tant qu’aucune couche de Basse, Clavier ou Micro n’est enregistrée. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
-    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène. Espace : le gros bouton.', 'Jouer'));
+    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; Oct − et Oct ＋ changent d’octave. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
     $('#lpUndo').addEventListener('click', undo);
@@ -713,6 +716,18 @@ SS.looperPanel = (() => {
       preload();
       render();
     });
+    // pads de Basse / Clavier : la gamme ou toutes les notes (demi-tons), une octave plus grave ou plus aiguë
+    const kb = (f) => {
+      if (st.src !== 'bass' && st.src !== 'keys') return;
+      if (!st.kb) st.kb = {};
+      st.kb[st.src] = f({ ...kbOf(st.src) });
+      savePrefs();
+      preload();
+      render();
+    };
+    $('#lpChroma').addEventListener('click', () => kb((k) => ({ ...k, chroma: !k.chroma })));
+    $('#lpOctDn').addEventListener('click', () => kb((k) => ({ ...k, oct: Math.max(-2, (k.oct || 0) - 1) })));
+    $('#lpOctUp').addEventListener('click', () => kb((k) => ({ ...k, oct: Math.min(2, (k.oct || 0) + 1) })));
     $('#lpSound').addEventListener('change', (e) => {
       const old = soundOf(st.src);
       st.sound[st.src] = e.target.value;
@@ -940,6 +955,15 @@ SS.looperPanel = (() => {
   let soundSrc = '';
   function renderSound() {
     const sel = $('#lpSound');
+    const k = kbOf(st.src);
+    $('#lpKb').hidden = st.src !== 'bass' && st.src !== 'keys';
+    $('#lpChroma').textContent = k.chroma ? 'Notes' : 'Gamme';
+    $('#lpChroma').title = k.chroma ? 'Pads : toutes les notes, demi-ton par demi-ton' : 'Pads : les notes de la gamme';
+    $('#lpOctDn').disabled = (k.oct || 0) <= -2;
+    $('#lpOctUp').disabled = (k.oct || 0) >= 2;
+    $('#lpOctDn').classList.toggle('on', (k.oct || 0) < 0);
+    $('#lpOctUp').classList.toggle('on', (k.oct || 0) > 0);
+    $('#lpChroma').classList.toggle('on', !!k.chroma);
     sel.hidden = st.src === 'mic';
     if (st.src === 'mic') return;
     if (soundSrc !== st.src) {

@@ -79,3 +79,13 @@ test('une chanson avec une scène du Looper se relit telle quelle', () => {
   const q = SS.normalizeProject(JSON.parse(SS.serialize(p)));
   assert.deepEqual(SS.currentScene(q).looper, { layers: [{ name: 'Basse 1', src: 'bass', tracks: [t.id] }] });
 });
+
+test('pads de Basse / Clavier : Notes (demi-tons) et octaves', () => {
+  const C = { tonic: 'C', mode: 'major' };
+  assert.deepEqual(L.padNotes(C, 'keys', 16, { chroma: true }).slice(0, 4), [48, 49, 50, 51], 'toutes les notes depuis la tonique');
+  assert.deepEqual(L.padNotes(C, 'keys', 3, { oct: 1 }), [72, 74, 76], 'une octave plus haut');
+  assert.deepEqual(L.padNotes(C, 'keys', 2, { oct: -5 }), [36, 38], 'pas plus de deux octaves');
+  const g = L.gridNotes(C, 'keys', { chroma: true });
+  assert.equal(g[12], 48, 'grave en bas à gauche');
+  assert.equal(g[3], 63, 'aigu en haut à droite');
+});
