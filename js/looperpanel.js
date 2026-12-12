@@ -601,11 +601,33 @@ SS.looperPanel = (() => {
   /** Tonalité de la scène du Looper (La mineur si la scène n'en a pas, comme les pads). */
   const curKey = () => SS.sceneKey(P(), scene() || undefined) || { tonic: 'A', mode: 'minor' };
   const keyShort = (k) => (SS.harmony.french(k.tonic) + ' ' + ((KEY_MODES.find((m) => m[0] === k.mode) || [])[2] || '')).trim();
-  /** Une couche de Basse, Clavier ou Micro est jouée dans la tonalité : on ne la change plus (comme le tempo). */
-  const keyLocked = () => st.mode !== 'idle' || layers().some((l) => l.src !== 'drums');
+  /**
+   * Tempo et tonalité se changent à l'arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes
+   * transposées). Une couche Micro est un enregistrement : elle ne suivrait pas, on ne change plus rien.
+   */
+  const hasMic = () => layers().some((l) => l.src === 'mic');
+  const lockWhy = () =>
+    st.mode !== 'idle'
+      ? 'Arrête la boucle (■) pour changer le tempo ou la tonalité.'
+      : hasMic()
+        ? 'Une couche Micro est un enregistrement : elle ne peut pas suivre un autre tempo ou une autre tonalité. Retire-la (×) pour les changer.'
+        : '';
+  const keyLocked = () => !!lockWhy();
   function setKey(k) {
-    if (keyLocked() || !SS.harmony.valid(k)) return;
+    if (keyLocked() || !SS.harmony.valid(k) || !scene()) return;
+    const from = curKey();
+    // les couches de Basse et de Clavier déjà jouées passent dans la nouvelle tonalité (même degré de la gamme)
+    const moved = layers()
+      .filter((l) => l.src === 'bass' || l.src === 'keys')
+      .flatMap(layerTracks)
+      .filter((t) => t.events && t.events.length);
+    moved.forEach((t) => t.events.forEach((e) => (e.notes = e.notes.map((m) => L().transposeNote(m, from, k)))));
     scene().key = k;
+    if (moved.length) {
+      renderLanes();
+      gridSoon();
+      app.changed();
+    }
     render();
     renderKeyPop();
   }
@@ -627,10 +649,16 @@ SS.looperPanel = (() => {
 
   /* ---------- Tempo : − / ＋, valeur, Tap tempo ---------- */
   const curTempo = () => st.tempo || (scene() ? SS.tempoOf(P(), scene()) : P().tempo);
-  const tempoLocked = () => layers().length > 0 || st.mode !== 'idle';
+  const tempoLocked = keyLocked;
   function setTempo(v) {
     if (tempoLocked() || !(v > 0)) return;
     st.tempo = Math.max(40, Math.min(240, Math.round(v)));
+    // couches déjà là : la scène prend le nouveau tempo tout de suite (les notes sont en pas, elles suivent)
+    if (layers().length && scene() && scene().tempo !== st.tempo) {
+      scene().tempo = st.tempo;
+      gridSoon();
+      app.changed();
+    }
     render();
   }
   let taps = [];
@@ -688,7 +716,7 @@ SS.looperPanel = (() => {
         </div>
       </div>`;
     document.body.append(dlg);
-    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité, qui se règle tant qu’aucune couche de Basse, Clavier ou Micro n’est enregistrée. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
+    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
     $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
@@ -698,6 +726,7 @@ SS.looperPanel = (() => {
     $('#lpClose').addEventListener('click', () => dlg.close());
     $('#lpToSong').addEventListener('click', toSong);
     $('#lpKey').addEventListener('click', () => {
+      if (keyLocked()) return toast(lockWhy(), 3500);
       const pop = $('#lpKeyPop');
       pop.hidden = !pop.hidden;
       if (!pop.hidden) renderKeyPop();
@@ -709,6 +738,7 @@ SS.looperPanel = (() => {
       if (t && !t.closest('#lpTempoPop, #lpTempo')) $('#lpTempoPop').hidden = true;
     });
     $('#lpTempo').addEventListener('click', () => {
+      if (tempoLocked()) return toast(lockWhy(), 3500);
       const pop = $('#lpTempoPop');
       pop.hidden = !pop.hidden;
       $('#lpKeyPop').hidden = true;
@@ -949,11 +979,12 @@ SS.looperPanel = (() => {
     if (document.activeElement !== $('#lpTempoIn')) $('#lpTempoIn').value = String(curTempo());
     $('#lpLen').value = String(st.len);
     const locked = ls.length > 0 || st.mode !== 'idle';
-    $('#lpTempo').disabled = locked;
-    if (locked) $('#lpTempoPop').hidden = true;
+    // tempo et tonalité : boutons grisés mais touchables (un message dit pourquoi)
+    $('#lpTempo').classList.toggle('dim', tempoLocked());
+    if (tempoLocked()) $('#lpTempoPop').hidden = true;
     $('#lpKey').innerHTML = `<span class="lp-long">Tonalité </span>${esc(keyShort(curKey()))}`;
     $('#lpKey').title = 'Tonalité : ' + SS.harmony.label(curKey());
-    $('#lpKey').disabled = keyLocked();
+    $('#lpKey').classList.toggle('dim', keyLocked());
     if (keyLocked()) $('#lpKeyPop').hidden = true;
     $('#lpLen').disabled = locked;
     $('#lpClick').classList.toggle('on', st.click);

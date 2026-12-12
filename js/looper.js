@@ -8,7 +8,7 @@
  * couches dans scene.looper = { layers: [{ name, src, tracks: [idPiste] }] }. La scène est donc jouée, exportée et
  * retouchée comme n'importe quelle autre.
  *
- * Expose SS.looper : SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, srcOf, padNotes, gridNotes, drumPadOf, roundBars, wrapSteps,
+ * Expose SS.looper : SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, srcOf, padNotes, gridNotes, transposeNote, drumPadOf, roundBars, wrapSteps,
  * wrapEvents, layerName, normalize. Utilisé par js/looperpanel.js, js/project.js (normalisation) et les tests.
  */
 window.SS = window.SS || {};
@@ -72,6 +72,25 @@ SS.looper = (() => {
     return asc.map((_, i) => asc[(3 - (i >> 2)) * 4 + (i & 3)]);
   }
 
+  /**
+   * Note d'une couche passée d'une tonalité à une autre : même degré de la gamme (le Mi de La mineur devient le Ré de
+   * Sol mineur, le Do♯ de La majeur s'il passe en majeur), tonique déplacée de -6 à +5 demi-tons ; une note hors gamme
+   * suit seulement la tonique.
+   */
+  function transposeNote(midi, from, to) {
+    const H = SS.harmony;
+    if (!H || !H.valid(from) || !H.valid(to)) return midi;
+    const sf = H.scale(from).map((d) => d.pc);
+    const sto = H.scale(to).map((d) => d.pc);
+    const shift = ((((sto[0] - sf[0]) % 12) + 18) % 12) - 6;
+    const pc = ((midi % 12) + 12) % 12;
+    const deg = sf.indexOf(pc);
+    if (deg < 0) return midi + shift;
+    const ivFrom = (pc - sf[0] + 12) % 12;
+    const ivTo = (sto[deg] - sto[0] + 12) % 12;
+    return midi - ivFrom + shift + ivTo;
+  }
+
   /** Pad de batterie d'une note MIDI (General MIDI : 36 grosse caisse, 38 caisse claire…), sinon la note modulo 16. */
   function drumPadOf(note) {
     const gm = SS.midiIn && SS.midiIn.GM_DRUMS ? SS.midiIn.GM_DRUMS[note] : null;
@@ -130,5 +149,5 @@ SS.looper = (() => {
     return { layers };
   }
 
-  return { SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, FREE_MAX, srcOf, padNotes, gridNotes, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize };
+  return { SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, FREE_MAX, srcOf, padNotes, gridNotes, transposeNote, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize };
 })();

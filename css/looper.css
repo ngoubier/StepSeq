@@ -9,6 +9,7 @@
 .lp-field { display: inline-flex; align-items: center; gap: 6px; color: var(--c-muted); font-size: var(--fs-sm); }
 .lp-field input { width: 64px; }
 .lp-key { white-space: nowrap; }
+.lp-top .btn.dim { opacity: 0.45; }
 .lp-tempo b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .lp-tempop { width: 230px; }
 .lp-tempo-row { display: grid; grid-template-columns: 52px 1fr 52px; gap: 6px; }
