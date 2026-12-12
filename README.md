@@ -1580,7 +1580,7 @@ arrêtées. Code : `js/live.js` (porte `noteOn(src, midi, vel)`), `js/midiin.js`
 ### Looper : une boucle couche par couche (`js/looper.js`, `js/looperpanel.js`)
 
 Menu principal ▸ **Looper…** ouvre une fenêtre façon pédale de boucle. Le gros bouton enchaîne : **● Enregistrer**
-(une mesure de décompte si **1-2-3-4** est allumé), on joue, la boucle se ferme seule au bout de la **Longueur**
+(une mesure de décompte si **1-2-3-4** est allumé, avant la 1re prise comme avant ▶ Lecture), on joue, la boucle se ferme seule au bout de la **Longueur**
 choisie (1, 2, 4 ou 8 mesures) ou, en **Libre**, au deuxième toucher (arrondie à 1, 2, 4, 8 ou 16 mesures) ; elle tourne,
 **＋ Ajouter** enregistre une couche par-dessus, un toucher de plus la garde. On joue sur 16 pads en 4×4 (souris, doigt,
 touches 1 2 3 4 / A Z E R / Q S D F / W X C V) ou au clavier MIDI branché : **Batterie** (16 éléments d'un kit au choix,

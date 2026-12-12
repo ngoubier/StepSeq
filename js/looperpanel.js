@@ -277,8 +277,9 @@ SS.looperPanel = (() => {
     SS.audio.ensureCtx();
     if (st.mode === 'idle') {
       if (layers().length) {
-        st.mode = 'play';
-        startPlay(0);
+        // Lecture : le décompte 1-2-3-4 aussi, s'il est allumé (on se prépare à jouer par-dessus)
+        st.mode = st.count ? 'count' : 'play';
+        startPlay(st.count ? SS.stepsPerBar(P()) : 0);
       } else startFirst();
     } else if (st.mode === 'count') stopAll();
     else if (st.mode === 'rec') finishFirst();
@@ -353,7 +354,7 @@ SS.looperPanel = (() => {
       return;
     }
     if (st.mode === 'count' && pos >= 0) {
-      st.mode = 'rec';
+      st.mode = st.cur ? 'rec' : 'play'; // décompte d'une 1re prise, ou de la lecture
       render();
     } else if (st.mode === 'rec' && !st.free && pos >= steps()) finishFirst();
   }
@@ -618,7 +619,7 @@ SS.looperPanel = (() => {
         </div>
       </div>`;
     document.body.append(dlg);
-    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo est celui de la scène du Looper.', 'Looper'));
+    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo est celui de la scène du Looper.', 'Looper'));
     $('#lpHelpLayers').append(SS.helpTip('Chaque passage enregistré est une couche : M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Couches'));
     $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
