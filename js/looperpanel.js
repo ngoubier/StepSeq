@@ -676,6 +676,11 @@ SS.looperPanel = (() => {
     setTempo(60000 / (gaps.reduce((a, x) => a + x, 0) / gaps.length));
   }
 
+  /** Volume d'une piste de couche : rangé dans la piste et appliqué tout de suite à sa tranche (le fader n'est lu qu'à sa création). */
+  function setLayerVol(t, v) {
+    t.volume = v;
+    SS.audio.setTrackGain(t, v);
+  }
   /* ---------- Volume d'une couche (téléphone : bouton du volume → curseur en grand) ---------- */
   let volAt = -1;
   function openVol(i, row) {
@@ -703,7 +708,7 @@ SS.looperPanel = (() => {
     const l = layers()[volAt];
     if (!l) return;
     v = Math.max(0, Math.min(150, Math.round(v)));
-    layerTracks(l).forEach((t) => (t.volume = v / 100));
+    layerTracks(l).forEach((t) => setLayerVol(t, v / 100));
     $('#lpVolV').textContent = String(v);
     const rng = dlg.querySelector(`.lp-layer[data-i="${volAt}"] input[type=range]`);
     if (rng) /** @type {HTMLInputElement} */ (rng).value = String(v);
@@ -893,7 +898,7 @@ SS.looperPanel = (() => {
     $('#lpLayers').addEventListener('input', (e) => {
       const row = e.target.closest('.lp-layer');
       if (!row || e.target.type !== 'range') return;
-      layerTracks(layers()[+row.dataset.i]).forEach((t) => (t.volume = +e.target.value / 100));
+      layerTracks(layers()[+row.dataset.i]).forEach((t) => setLayerVol(t, +e.target.value / 100));
     });
     $('#lpLayers').addEventListener('change', (e) => {
       if (e.target.type === 'range') {
