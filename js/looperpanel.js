@@ -676,6 +676,43 @@ SS.looperPanel = (() => {
     setTempo(60000 / (gaps.reduce((a, x) => a + x, 0) / gaps.length));
   }
 
+  /* ---------- Volume d'une couche (téléphone : bouton du volume → curseur en grand) ---------- */
+  let volAt = -1;
+  function openVol(i, row) {
+    const pop = $('#lpVolPop');
+    if (!pop.hidden && volAt === i) return void (pop.hidden = true);
+    volAt = i;
+    const l = layers()[i];
+    if (!l) return;
+    $('#lpVolName').textContent = l.name;
+    pop.hidden = false;
+    // sous la couche touchée (au-dessus si elle est trop bas)
+    const r = row.getBoundingClientRect();
+    const d = dlg.getBoundingClientRect();
+    const below = r.bottom - d.top + 4;
+    pop.style.top = `${below + pop.offsetHeight > d.height - 8 ? r.top - d.top - pop.offsetHeight - 4 : below}px`;
+    showVol();
+  }
+  function showVol() {
+    const ts = layerTracks(layers()[volAt] || { tracks: [] });
+    const v = ts.length ? Math.round(ts[0].volume * 100) : 80;
+    /** @type {HTMLInputElement} */ ($('#lpVolIn')).value = String(v);
+    $('#lpVolV').textContent = String(v);
+  }
+  function setVol(v, done) {
+    const l = layers()[volAt];
+    if (!l) return;
+    v = Math.max(0, Math.min(150, Math.round(v)));
+    layerTracks(l).forEach((t) => (t.volume = v / 100));
+    $('#lpVolV').textContent = String(v);
+    const rng = dlg.querySelector(`.lp-layer[data-i="${volAt}"] input[type=range]`);
+    if (rng) /** @type {HTMLInputElement} */ (rng).value = String(v);
+    if (done) {
+      app.renderAll();
+      app.changed();
+    }
+  }
+
   function build() {
     dlg = document.createElement('dialog');
     dlg.className = 'lp-dialog';
@@ -693,6 +730,7 @@ SS.looperPanel = (() => {
         <button type="button" class="btn btn-icon" id="lpClose" aria-label="Fermer le Looper">✕</button>
       </div>
       <div class="lp-keypop" id="lpKeyPop" hidden></div>
+      <div class="lp-keypop lp-volpop" id="lpVolPop" hidden><div class="lp-volname" id="lpVolName"></div><div class="lp-volrow"><button type="button" class="btn" data-dv="-10" aria-label="Moins fort">−</button><input type="range" id="lpVolIn" min="0" max="150" step="1" aria-label="Volume"><button type="button" class="btn" data-dv="10" aria-label="Plus fort">＋</button><b id="lpVolV"></b></div></div>
       <div class="lp-keypop lp-tempop" id="lpTempoPop" hidden>
         <div class="lp-tempo-row"><button type="button" class="btn" data-d="-1" aria-label="Tempo moins un">−</button><input id="lpTempoIn" type="number" min="40" max="240" step="1" inputmode="numeric" aria-label="Tempo"><button type="button" class="btn" data-d="1" aria-label="Tempo plus un">＋</button></div>
         <button type="button" class="btn lp-tap" id="lpTap">Tap tempo</button>
@@ -716,7 +754,7 @@ SS.looperPanel = (() => {
         </div>
       </div>`;
     document.body.append(dlg);
-    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
+    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, appui long pour son volume, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
     $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
@@ -736,6 +774,7 @@ SS.looperPanel = (() => {
       const t = e.target instanceof Element ? e.target : null;
       if (t && !t.closest('#lpKeyPop, #lpKey')) $('#lpKeyPop').hidden = true;
       if (t && !t.closest('#lpTempoPop, #lpTempo')) $('#lpTempoPop').hidden = true;
+      if (t && !t.closest('#lpVolPop')) $('#lpVolPop').hidden = true;
     });
     $('#lpTempo').addEventListener('click', () => {
       if (tempoLocked()) return toast(lockWhy(), 3500);
@@ -763,6 +802,14 @@ SS.looperPanel = (() => {
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => $('#lpTempoPop').addEventListener(k, stopHold));
     $('#lpTempoIn').addEventListener('change', (e) => setTempo(Math.round(+(/** @type {HTMLInputElement} */ (e.target).value))));
     $('#lpTap').addEventListener('pointerdown', tapTempo);
+    $('#lpVolIn').addEventListener('input', (e) => setVol(+(/** @type {HTMLInputElement} */ (e.target).value), false));
+    $('#lpVolIn').addEventListener('change', (e) => setVol(+(/** @type {HTMLInputElement} */ (e.target).value), true));
+    $('#lpVolPop').addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('button[data-dv]') : null;
+      if (!b) return;
+      setVol(+(/** @type {HTMLInputElement} */ ($('#lpVolIn')).value) + +(/** @type {HTMLElement} */ (b).dataset.dv), true);
+      showVol();
+    });
     $('#lpKeyPop').addEventListener('click', (e) => {
       const b = e.target instanceof Element ? e.target.closest('button') : null;
       if (!b || !scene()) return;
@@ -854,9 +901,36 @@ SS.looperPanel = (() => {
         app.changed();
       }
     });
+    // tenir le doigt sur une couche : son volume (curseur en grand sous la couche)
+    let lpress = null;
+    $('#lpLayers').addEventListener('pointerdown', (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      const row = t && t.closest('.lp-layer');
+      if (lpress) clearTimeout(lpress.timer);
+      lpress = null;
+      if (!row || t.closest('button, input')) return;
+      const p = { x: e.clientX, y: e.clientY, fired: false, timer: 0 };
+      p.timer = setTimeout(() => {
+        p.fired = true;
+        lastTap = { i: -1, at: 0 };
+        if (navigator.vibrate) navigator.vibrate(10);
+        openVol(+(/** @type {HTMLElement} */ (row)).dataset.i, row);
+      }, 450);
+      lpress = p;
+    });
+    $('#lpLayers').addEventListener('pointermove', (e) => {
+      if (lpress && !lpress.fired && Math.hypot(e.clientX - lpress.x, e.clientY - lpress.y) > 10) clearTimeout(lpress.timer);
+    });
+    $('#lpLayers').addEventListener('pointercancel', () => lpress && clearTimeout(lpress.timer));
     // double toucher (ou double clic) sur une couche, à l'arrêt : son éditeur de notes
     let lastTap = { i: -1, at: 0 };
     $('#lpLayers').addEventListener('pointerup', (e) => {
+      if (lpress) {
+        clearTimeout(lpress.timer);
+        const fired = lpress.fired;
+        lpress = null;
+        if (fired) return; // appui long : le volume, pas un toucher
+      }
       const t = e.target instanceof Element ? e.target : null;
       const row = t && t.closest('.lp-layer');
       if (!row || t.closest('button, input')) return;
