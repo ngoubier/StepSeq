@@ -681,3 +681,10 @@ dialog.lp-dialog::backdrop { background: var(--c-bg-deep); }
 .pd-foot .ph-next { flex: 2; }
 .ph-row .ph-direct { flex: none; padding: 12px 16px; }
 @media (prefers-reduced-motion: reduce) { .pd-pad.queued, .pd-stop.queued { animation: none; border-color: var(--c-text); } }
+/* Looper : la fenêtre remplit l'écran, les pads restent collés en bas ; les couches prennent la place du milieu
+   (et défilent s'il y en a beaucoup) */
+dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.lp-dialog .lp-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lp-dialog .lp-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lp-dialog .lp-layers { flex: 1; min-height: 0; overflow-y: auto; align-content: flex-start; justify-content: flex-start; }
+.lp-dialog .lp-pads { flex: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
