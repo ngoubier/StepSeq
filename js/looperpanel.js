@@ -719,7 +719,7 @@ SS.looperPanel = (() => {
     // pads de Basse / Clavier : la gamme ou toutes les notes (demi-tons), une octave plus grave ou plus aiguë
     const kb = (f) => {
       if (st.src !== 'bass' && st.src !== 'keys') return;
-      if (!st.kb) st.kb = {};
+      if (!st.kb) st.kb = { bass: { chroma: false, oct: 0 }, keys: { chroma: false, oct: 0 } };
       st.kb[st.src] = f({ ...kbOf(st.src) });
       savePrefs();
       preload();
