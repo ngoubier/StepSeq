@@ -644,9 +644,9 @@ dialog.lp-dialog::backdrop { background: var(--c-bg-deep); }
 .lp-dialog .lp-pad kbd { display: none; }
 .lp-dialog .lp-top { padding: 6px; gap: 2px; }
 .lp-dialog .lp-top h2 { font-size: var(--fs-lg); }
-.lp-dialog .lp-body { padding: 8px 10px; gap: 8px; }
-.lp-dialog .lp-ped { gap: 4px; }
-.lp-dialog .lp-big { width: 124px; height: 124px; }
+.lp-dialog .lp-body { padding: 6px 8px; gap: 6px; }
+
+.lp-dialog .lp-big { width: 112px; height: 112px; }
 .lp-dialog .lp-layers { margin-bottom: 8px; }
 .lp-dialog .lp-pad { height: 58px; }
 
@@ -681,3 +681,25 @@ dialog.lp-dialog::backdrop { background: var(--c-bg-deep); }
 .pd-foot .ph-next { flex: 2; }
 .ph-row .ph-direct { flex: none; padding: 12px 16px; }
 @media (prefers-reduced-motion: reduce) { .pd-pad.queued, .pd-stop.queued { animation: none; border-color: var(--c-text); } }
+/* Looper : la fenêtre remplit l'écran, les pads restent collés en bas ; les couches prennent la place du milieu
+   (et défilent s'il y en a beaucoup) */
+dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.lp-dialog .lp-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lp-dialog .lp-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.lp-dialog .lp-layers { flex: 1; min-height: 0; overflow-y: auto; align-content: flex-start; justify-content: flex-start; }
+.lp-dialog .lp-pads { flex: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* les couches se partagent la place du milieu : hautes quand il y en a peu, plus fines quand il y en a beaucoup */
+.lp-dialog .lp-layers { display: flex; flex-direction: column; }
+.lp-dialog .lp-layer { flex: 1 1 0; min-height: 34px; max-height: 96px; align-items: stretch; }
+.lp-dialog .lp-layer > .lp-dot, .lp-dialog .lp-layer > .btn { align-self: center; }
+.lp-dialog .lp-lname { display: flex; flex-direction: column; min-height: 0; }
+.lp-dialog .lp-lname > div:first-child { flex: none; }
+.lp-dialog .lp-lane { flex: 1; min-height: 8px; height: auto; }
+.lp-dialog .lp-empty { flex: 1; max-height: 96px; display: flex; align-items: center; justify-content: center; }
+.lp-dialog .lp-layer { min-height: 38px; padding-top: 2px; padding-bottom: 2px; }
+.lp-dialog .lp-layer > .btn { height: 30px; padding: 0 10px; }
+/* toutes les couches à la même hauteur, la plus fine */
+.lp-dialog .lp-layer { flex: none; height: 38px; max-height: none; }
+.lp-dialog .lp-empty { flex: none; height: 38px; }
+/* ■ ↶ ↷ : boutons carrés */
+.lp-dialog #lpStop, .lp-dialog #lpUndo, .lp-dialog #lpRedo { width: 40px; padding: 0; justify-content: center; flex: none; }

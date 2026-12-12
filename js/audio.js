@@ -252,7 +252,10 @@ SS.audio = (() => {
           })
       )
         .then((ab) => decode(ab))
-        .then((buf) => (entry.buffer = buf))
+        .then((buf) => {
+          leadOf(buf); // silence du début mesuré au chargement, pas au premier coup
+          return (entry.buffer = buf);
+        })
         .catch((e) => {
           entry.failed = true;
           console.warn(e);
@@ -1712,7 +1715,7 @@ SS.audio = (() => {
     // banque par niveaux : l'enregistrement porte déjà une partie de la nuance, le gain en fait moins
     g.gain.value = layered(track) ? Math.pow(Math.max(0, Math.min(1, vel)), 0.8) : velGain(vel);
     src.connect(g).connect(dest || bus(track));
-    src.start(Math.max(time, ctx.currentTime));
+    src.start(Math.max(time, ctx.currentTime), leadOf(entry.buffer));
     register([src], g);
   }
 
@@ -2170,6 +2173,29 @@ SS.audio = (() => {
     return v;
   }
 
+  /*
+   * Silence au début d'un échantillon (jusqu'à 45 ms sur certaines harpes, 10 ms sur des pianos) : on le saute, sinon
+   * la note sort d'autant plus tard qu'on frappe le pad. Mesuré une fois par échantillon : le premier point au-dessus
+   * de 1 % de la crête (−40 dB), moins 1 ms pour garder l'attaque entière.
+   */
+  const leads = new WeakMap();
+  function leadOf(buffer) {
+    if (!buffer) return 0;
+    let lead = leads.get(buffer);
+    if (lead == null) {
+      const d = buffer.getChannelData(0);
+      let pk = 0;
+      for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > pk) pk = Math.abs(d[i]);
+      let i = 0;
+      const th = pk * 0.01;
+      while (i < d.length && Math.abs(d[i]) < th) i++;
+      lead = Math.max(0, i / buffer.sampleRate - 0.001);
+      if (lead < 0.002 || i >= d.length) lead = 0;
+      leads.set(buffer, lead);
+    }
+    return lead;
+  }
+
   /** Voix échantillonnée ; `baseMidi` = note jouée (référence du glide). */
   function sampleVoice(p, buffer, rate, time, dur, vel, dest, loop, baseMidi) {
     const t = Math.max(time, ctx.currentTime);
@@ -2183,7 +2209,8 @@ SS.audio = (() => {
     }
     const chain = voiceChain(p, t, dur, vel, dest, 1);
     src.connect(chain.input);
-    src.start(t);
+    const lead = leadOf(buffer);
+    src.start(t, loop && lead >= loop.start ? 0 : lead);
     src.stop(chain.end);
     const mods = applyLfos(p, chain, { pitch: src.detune ? [src.detune] : [], pw: [] });
     register([src, ...mods], chain.amp, chain.flt.dispose);

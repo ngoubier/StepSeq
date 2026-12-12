@@ -277,8 +277,9 @@ SS.looperPanel = (() => {
     SS.audio.ensureCtx();
     if (st.mode === 'idle') {
       if (layers().length) {
-        st.mode = 'play';
-        startPlay(0);
+        // Lecture : le décompte 1-2-3-4 aussi, s'il est allumé (on se prépare à jouer par-dessus)
+        st.mode = st.count ? 'count' : 'play';
+        startPlay(st.count ? SS.stepsPerBar(P()) : 0);
       } else startFirst();
     } else if (st.mode === 'count') stopAll();
     else if (st.mode === 'rec') finishFirst();
@@ -353,19 +354,29 @@ SS.looperPanel = (() => {
       return;
     }
     if (st.mode === 'count' && pos >= 0) {
-      st.mode = 'rec';
+      st.mode = st.cur ? 'rec' : 'play'; // décompte d'une 1re prise, ou de la lecture
       render();
     } else if (st.mode === 'rec' && !st.free && pos >= steps()) finishFirst();
   }
 
   /* ---------------- Jeu ---------------- */
+  /** Une note jouée jusqu'à une croche avant le début de la boucle (fin du décompte) compte comme jouée sur le « 1 ». */
+  const EARLY = 2;
   const held = new Map(); // source (« pad:3 », « key:KeyA », « midi:60 ») -> { track, midi, handle, start, vel }
   function noteOn(key, pad, midi, vel) {
     if (held.has(key)) noteOff(key);
     if (st.src === 'mic' && !(st.cur && st.cur.layer.src !== 'mic')) return;
     SS.audio.ensureCtx();
-    let pos = recording() ? posNow() : null;
-    if (pos != null && pos < 0) pos = null;
+    let pos = null;
+    let early = false;
+    if (st.cur && (recording() || st.mode === 'count')) {
+      // 1re note : jouée un peu avant le « 1 » (fin du décompte, ou avant que la lecture n'ait démarré), elle compte
+      // quand même, calée sur le début de la boucle, au lieu d'être perdue
+      pos = posNow();
+      if (pos == null) pos = st.mode === 'rec' ? 0 : null;
+      else if (pos < 0) pos = pos >= -EARLY ? 0 : null;
+      early = pos === 0 && !(posNow() >= 0);
+    }
     const src = st.cur && pos != null ? st.cur.layer.src : st.src;
     if (src === 'drums' && pad == null) pad = L().drumPadOf(midi);
     if (src !== 'drums' && midi == null) midi = L().gridNotes(SS.sceneKey(P(), scene() || undefined), src)[pad];
@@ -376,13 +387,16 @@ SS.looperPanel = (() => {
     const play = ready || previewTrack(src, pad, rec ? st.cur.sound : soundOf(src));
     const handle = SS.audio.liveNoteOn(play, midi, vel);
     const track = rec ? ready || trackFor(src === 'drums' ? pad : 0) : play;
-    const h = { track, play, midi, handle, start: pos, vel };
+    const h = { track, play, midi, handle, start: pos, vel, early };
     held.set(key, h);
     light(src === 'drums' ? pad : padNotes().indexOf(midi), true);
     if (pos != null && track.type === 'drum') {
-      SS.live.writeNote(track, { ...SS.live.place(pos, pos + 0.5, 1, steps()), midi, vel });
+      const p0 = pos;
+      afterStart(early, () => {
+        SS.live.writeNote(track, { ...SS.live.place(p0, p0 + 0.5, 1, steps()), midi, vel });
+        laneSoon();
+      });
       h.start = null;
-      laneSoon();
     }
   }
   function noteOff(key) {
@@ -393,9 +407,26 @@ SS.looperPanel = (() => {
     light(h.track.type === 'drum' ? L().DRUM_PADS.indexOf(h.track.sound) : padNotes().indexOf(h.midi), false);
     if (h.start == null || !P().tracks.includes(h.track)) return;
     const end = posNow();
-    const stop = end == null ? h.start + 1 : Math.max(end, h.start + 0.05);
-    SS.live.writeNote(h.track, { ...SS.live.place(h.start, stop, st.quant ? 1 : 0, steps()), midi: h.midi, vel: h.vel });
-    laneSoon();
+    const stop = end == null || end < h.start ? h.start + 1 : Math.max(end, h.start + 0.05);
+    afterStart(h.early, () => {
+      SS.live.writeNote(h.track, { ...SS.live.place(h.start, stop, st.quant ? 1 : 0, steps()), midi: h.midi, vel: h.vel });
+      laneSoon();
+    });
+  }
+  /**
+   * Note jouée avant le « 1 » et calée dessus : déjà entendue en direct, elle n'est écrite qu'une fois le début de la
+   * boucle passé, sinon la lecture la rejouerait aussitôt (double coup).
+   */
+  function afterStart(early, write) {
+    if (!early) return write();
+    const t0 = Date.now();
+    const wait = () => {
+      const pos = posNow();
+      if (pos != null && pos >= 0.5) return write();
+      if (Date.now() - t0 > 4000 || st.mode === 'idle') return; // lecture arrêtée entre-temps
+      setTimeout(wait, 30);
+    };
+    wait();
   }
   function releaseAll() {
     [...held.keys()].forEach(noteOff);
@@ -569,8 +600,7 @@ SS.looperPanel = (() => {
       <div class="lp-body">
         <div class="lp-ped">
           <button type="button" class="lp-big" id="lpBig"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" class="lp-ring" id="lpRing"/></svg><span class="lp-big-t" id="lpBigT"></span><small id="lpBigS"></small></button>
-          <div class="lp-pos" id="lpPos">—</div>
-          <div class="lp-beats" id="lpBeats"></div>
+          <div class="lp-posrow"><div class="lp-pos" id="lpPos">—</div><div class="lp-beats" id="lpBeats"></div></div>
           <div class="lp-row">
             <button type="button" class="btn" id="lpStop" aria-label="Stop">■<span class="lp-long"> Stop</span></button>
             <button type="button" class="btn" id="lpUndo" title="Retirer la dernière couche (Ctrl+Z)" aria-label="Annuler">↶<span class="lp-long"> Annuler</span></button>
@@ -581,15 +611,13 @@ SS.looperPanel = (() => {
           <div class="lp-hint" id="lpHint"></div>
         </div>
         <div class="lp-main">
-          <div class="lp-head"><span class="lp-lab">Couches</span><span id="lpHelpLayers"></span></div>
           <div class="lp-layers" id="lpLayers"></div>
           <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select></div>
           <div class="lp-pads" id="lpPads"></div>
         </div>
       </div>`;
     document.body.append(dlg);
-    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo est celui de la scène du Looper.', 'Looper'));
-    $('#lpHelpLayers').append(SS.helpTip('Chaque passage enregistré est une couche : M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Couches'));
+    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo est celui de la scène du Looper. Chaque passage enregistré est une couche : M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
     $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
@@ -641,6 +669,11 @@ SS.looperPanel = (() => {
       pads.setPointerCapture(e.pointerId);
       noteOn('pad:' + e.pointerId, +b.dataset.i, null, 0.85);
     });
+    // appui long sur un pad : ni sélection du texte, ni menu, ni loupe (cela coupait le jeu au doigt)
+    pads.addEventListener('touchstart', (e) => e.target.closest('.lp-pad') && e.cancelable && e.preventDefault(), { passive: false });
+    const inField = (e) => !!(e.target instanceof Element && e.target.closest('input, select'));
+    dlg.addEventListener('contextmenu', (e) => !inField(e) && e.preventDefault());
+    dlg.addEventListener('selectstart', (e) => !inField(e) && e.preventDefault());
     const up = (e) => noteOff('pad:' + e.pointerId);
     pads.addEventListener('pointerup', up);
     pads.addEventListener('pointercancel', up);

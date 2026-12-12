@@ -1,4 +1,7 @@
 /* Fenêtre du Looper (js/looperpanel.js) : gros bouton façon pédale, couches, pads. */
+/* rien ne se sélectionne au doigt dans le Looper (sauf les champs) : un appui long gênait le jeu */
+.lp-dialog, .lp-dialog * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.lp-dialog input { -webkit-user-select: text; user-select: text; }
 .lp-dialog { width: min(1080px, 96vw); max-height: 92vh; padding: 0; overflow: auto; }
 .lp-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--c-line); background: var(--c-panel); }
 .lp-top h2 { margin: 0; font-size: var(--fs-xl); white-space: nowrap; }
@@ -20,6 +23,7 @@
 .lp-big.play .lp-ring { stroke: var(--c-green); }
 .lp-big.dub { border-color: var(--c-amber); box-shadow: 0 0 24px var(--c-amber-bg); }
 .lp-big.dub .lp-ring { stroke: var(--c-amber); }
+.lp-posrow { display: contents; }
 .lp-pos { font-size: var(--fs-xl); font-weight: 700; font-variant-numeric: tabular-nums; }
 .lp-beats { display: flex; gap: 5px; }
 .lp-beats i { width: 13px; height: 13px; border-radius: 50%; background: var(--c-panel-3); }
@@ -86,6 +90,22 @@
   .lp-layers { margin-bottom: 8px; }
   .lp-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lp-pad { height: 58px; }
+  /* téléphone : gros bouton, compteur à côté des 4 points, puis les boutons dessous ; rien de perdu en hauteur */
+  .lp-dialog .lp-body { gap: 6px; padding: 6px 8px; }
+  .lp-dialog .lp-ped { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .lp-dialog .lp-big { width: 112px; height: 112px; font-size: var(--fs-md); }
+  .lp-dialog .lp-posrow { display: flex; align-items: center; gap: 8px; }
+  .lp-dialog .lp-pos { font-size: var(--fs-lg); line-height: 1.1; min-width: 2.2em; text-align: right; }
+  .lp-dialog .lp-row { flex-wrap: nowrap; justify-content: center; }
+  .lp-dialog .lp-hint { min-height: 0; font-size: var(--fs-xs); }
+  .lp-dialog .lp-hint:empty { display: none; }
+  .lp-dialog .lp-head { margin-bottom: 2px; }
+  .lp-dialog .lp-layers { min-height: 0; margin-bottom: 4px; gap: 3px; }
+  .lp-dialog .lp-layer { padding: 3px 6px; }
+  .lp-dialog .lp-empty { padding: 4px; }
+  .lp-dialog .lp-srcs { gap: 4px; margin-bottom: 4px; }
+  .lp-dialog .lp-tabs .btn, .lp-dialog #lpSound { height: 34px; }
+  .lp-dialog .lp-pads { gap: 5px; }
   .lp-layer { grid-template-columns: 12px minmax(0, 1fr) auto auto; }
   .lp-layer input[type=range] { display: none; }
 }
