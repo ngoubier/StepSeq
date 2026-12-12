@@ -12,6 +12,8 @@
 .lp-kb { display: inline-flex; gap: 4px; flex: none; }
 .lp-kb[hidden] { display: none; }
 .lp-kb #lpChroma { min-width: 64px; justify-content: center; }
+.lp-kb #lpOctDn, .lp-kb #lpOctUp { min-width: 34px; justify-content: center; }
+.lp-oct { min-width: 20px; align-self: center; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
 .lp-keypop { position: absolute; z-index: 5; top: 52px; right: 14px; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel); box-shadow: 0 8px 24px var(--c-bg-deep); }
 .lp-keyrow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .lp-keyrow.lp-modes { grid-template-columns: repeat(3, 1fr); }

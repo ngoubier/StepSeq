@@ -656,13 +656,13 @@ SS.looperPanel = (() => {
         </div>
         <div class="lp-main">
           <div class="lp-layers" id="lpLayers"></div>
-          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">Oct −</button><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">Oct ＋</button></span></div>
+          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span></div>
           <div class="lp-pads" id="lpPads"></div>
         </div>
       </div>`;
     document.body.append(dlg);
     $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité, qui se règle tant qu’aucune couche de Basse, Clavier ou Micro n’est enregistrée. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
-    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; Oct − et Oct ＋ changent d’octave. Espace : le gros bouton.', 'Jouer'));
+    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
     $('#lpUndo').addEventListener('click', undo);
@@ -961,8 +961,7 @@ SS.looperPanel = (() => {
     $('#lpChroma').title = k.chroma ? 'Pads : toutes les notes, demi-ton par demi-ton' : 'Pads : les notes de la gamme';
     $('#lpOctDn').disabled = (k.oct || 0) <= -2;
     $('#lpOctUp').disabled = (k.oct || 0) >= 2;
-    $('#lpOctDn').classList.toggle('on', (k.oct || 0) < 0);
-    $('#lpOctUp').classList.toggle('on', (k.oct || 0) > 0);
+    if (st.src === 'bass' || st.src === 'keys') $('#lpOct').textContent = String(Math.floor(Math.min(...padNotes()) / 12) - 1);
     $('#lpChroma').classList.toggle('on', !!k.chroma);
     sel.hidden = st.src === 'mic';
     if (st.src === 'mic') return;
