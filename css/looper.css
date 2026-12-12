@@ -92,7 +92,11 @@
   /* téléphone : gros bouton à gauche, position et boutons à droite ; aucun espace perdu en hauteur */
   .lp-dialog .lp-body { gap: 6px; padding: 6px 8px; }
   .lp-dialog .lp-ped { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: auto; column-gap: 10px; row-gap: 4px; align-items: center; justify-items: start; }
-  .lp-dialog .lp-big { grid-row: 1 / span 4; width: 112px; height: 112px; font-size: var(--fs-md); }
+  .lp-dialog .lp-big { grid-column: 1; grid-row: 1 / span 3; width: 112px; height: 112px; font-size: var(--fs-md); }
+  .lp-dialog .lp-beats { grid-column: 1; grid-row: 4; justify-self: center; }
+  .lp-dialog .lp-pos { grid-column: 2; grid-row: 1; }
+  .lp-dialog .lp-row { grid-column: 2; grid-row: 2; }
+  .lp-dialog .lp-hint { grid-column: 2; grid-row: 3; align-self: start; }
   .lp-dialog .lp-pos { font-size: var(--fs-lg); line-height: 1.1; }
   .lp-dialog .lp-row { flex-wrap: wrap; justify-content: flex-start; }
   .lp-dialog .lp-hint { min-height: 0; text-align: left; font-size: var(--fs-xs); }
