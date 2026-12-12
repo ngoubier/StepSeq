@@ -9,7 +9,6 @@
 .lp-field { display: inline-flex; align-items: center; gap: 6px; color: var(--c-muted); font-size: var(--fs-sm); }
 .lp-field input { width: 64px; }
 .lp-key { white-space: nowrap; }
-.lp-vol { display: none; }
 .lp-volpop { width: auto; }
 .lp-volname { font-weight: 700; font-size: var(--fs-md); }
 .lp-volrow { display: grid; grid-template-columns: 44px 1fr 44px 40px; gap: 8px; align-items: center; }
@@ -132,9 +131,8 @@
   .lp-dialog .lp-srcs { gap: 4px; margin-bottom: 4px; }
   .lp-dialog .lp-tabs .btn, .lp-dialog #lpSound, .lp-dialog .lp-kb .btn { height: 34px; }
   .lp-dialog .lp-pads { gap: 5px; }
-  .lp-layer { grid-template-columns: 12px minmax(0, 1fr) auto auto auto; }
+  .lp-layer { grid-template-columns: 12px minmax(0, 1fr) auto auto; }
   .lp-layer input[type=range] { display: none; }
-  .lp-layer .lp-vol { display: inline-flex; min-width: 40px; justify-content: center; font-variant-numeric: tabular-nums; }
   .lp-volpop { left: 6px; right: 6px; }
 }
 /* très petit téléphone : le titre ⟲ laisse sa place au bouton Tonalité */

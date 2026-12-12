@@ -705,8 +705,6 @@ SS.looperPanel = (() => {
     v = Math.max(0, Math.min(150, Math.round(v)));
     layerTracks(l).forEach((t) => (t.volume = v / 100));
     $('#lpVolV').textContent = String(v);
-    const btn = dlg.querySelector(`.lp-layer[data-i="${volAt}"] .lp-vol`);
-    if (btn) btn.textContent = String(v);
     const rng = dlg.querySelector(`.lp-layer[data-i="${volAt}"] input[type=range]`);
     if (rng) /** @type {HTMLInputElement} */ (rng).value = String(v);
     if (done) {
@@ -756,7 +754,7 @@ SS.looperPanel = (() => {
         </div>
       </div>`;
     document.body.append(dlg);
-    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
+    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, appui long pour son volume, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
     $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
@@ -776,7 +774,7 @@ SS.looperPanel = (() => {
       const t = e.target instanceof Element ? e.target : null;
       if (t && !t.closest('#lpKeyPop, #lpKey')) $('#lpKeyPop').hidden = true;
       if (t && !t.closest('#lpTempoPop, #lpTempo')) $('#lpTempoPop').hidden = true;
-      if (t && !t.closest('#lpVolPop, .lp-vol')) $('#lpVolPop').hidden = true;
+      if (t && !t.closest('#lpVolPop')) $('#lpVolPop').hidden = true;
     });
     $('#lpTempo').addEventListener('click', () => {
       if (tempoLocked()) return toast(lockWhy(), 3500);
@@ -885,7 +883,6 @@ SS.looperPanel = (() => {
       const layer = layers()[+row.dataset.i];
       if (!layer) return;
       if (b.dataset.a === 'x') return removeLayer(layer);
-      if (b.dataset.a === 'v') return openVol(+row.dataset.i, row);
       const tracks = layerTracks(layer);
       const mute = !tracks.every((t) => t.mute);
       tracks.forEach((t) => (t.mute = mute));
@@ -904,9 +901,36 @@ SS.looperPanel = (() => {
         app.changed();
       }
     });
+    // tenir le doigt sur une couche : son volume (curseur en grand sous la couche)
+    let lpress = null;
+    $('#lpLayers').addEventListener('pointerdown', (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      const row = t && t.closest('.lp-layer');
+      if (lpress) clearTimeout(lpress.timer);
+      lpress = null;
+      if (!row || t.closest('button, input')) return;
+      const p = { x: e.clientX, y: e.clientY, fired: false, timer: 0 };
+      p.timer = setTimeout(() => {
+        p.fired = true;
+        lastTap = { i: -1, at: 0 };
+        if (navigator.vibrate) navigator.vibrate(10);
+        openVol(+(/** @type {HTMLElement} */ (row)).dataset.i, row);
+      }, 450);
+      lpress = p;
+    });
+    $('#lpLayers').addEventListener('pointermove', (e) => {
+      if (lpress && !lpress.fired && Math.hypot(e.clientX - lpress.x, e.clientY - lpress.y) > 10) clearTimeout(lpress.timer);
+    });
+    $('#lpLayers').addEventListener('pointercancel', () => lpress && clearTimeout(lpress.timer));
     // double toucher (ou double clic) sur une couche, à l'arrêt : son éditeur de notes
     let lastTap = { i: -1, at: 0 };
     $('#lpLayers').addEventListener('pointerup', (e) => {
+      if (lpress) {
+        clearTimeout(lpress.timer);
+        const fired = lpress.fired;
+        lpress = null;
+        if (fired) return; // appui long : le volume, pas un toucher
+      }
       const t = e.target instanceof Element ? e.target : null;
       const row = t && t.closest('.lp-layer');
       if (!row || t.closest('button, input')) return;
@@ -1056,7 +1080,6 @@ SS.looperPanel = (() => {
               <span class="lp-dot ${l.src}"></span>
               <div class="lp-lname"><div>${esc(l.name)}${l.busy ? ' …' : ''}</div><div class="lp-lane" data-i="${i}"><i class="lp-ph"></i></div></div>
               <input type="range" min="0" max="150" value="${vol}" aria-label="Volume de ${esc(l.name)}">
-              <button type="button" class="btn lp-vol" data-a="v" aria-label="Volume de ${esc(l.name)}">${vol}</button>
               <button type="button" class="btn lp-tog${muted ? ' on' : ''}" data-a="m" aria-label="Couper ${esc(l.name)}">M</button>
               <button type="button" class="btn" data-a="x" aria-label="Retirer ${esc(l.name)}">×</button>
             </div>`;
