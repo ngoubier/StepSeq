@@ -701,3 +701,5 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 /* toutes les couches à la même hauteur, la plus fine */
 .lp-dialog .lp-layer { flex: none; height: 38px; max-height: none; }
 .lp-dialog .lp-empty { flex: none; height: 38px; }
+/* ■ ↶ ↷ : boutons carrés */
+.lp-dialog #lpStop, .lp-dialog #lpUndo, .lp-dialog #lpRedo { width: 40px; padding: 0; justify-content: center; flex: none; }
