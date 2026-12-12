@@ -1,4 +1,7 @@
 /* Fenêtre du Looper (js/looperpanel.js) : gros bouton façon pédale, couches, pads. */
+/* rien ne se sélectionne au doigt dans le Looper (sauf les champs) : un appui long gênait le jeu */
+.lp-dialog, .lp-dialog * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.lp-dialog input { -webkit-user-select: text; user-select: text; }
 .lp-dialog { width: min(1080px, 96vw); max-height: 92vh; padding: 0; overflow: auto; }
 .lp-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--c-line); background: var(--c-panel); }
 .lp-top h2 { margin: 0; font-size: var(--fs-xl); white-space: nowrap; }

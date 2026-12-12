@@ -641,6 +641,10 @@ SS.looperPanel = (() => {
       pads.setPointerCapture(e.pointerId);
       noteOn('pad:' + e.pointerId, +b.dataset.i, null, 0.85);
     });
+    // appui long sur un pad : ni sélection du texte, ni menu, ni loupe (cela coupait le jeu au doigt)
+    pads.addEventListener('touchstart', (e) => e.target.closest('.lp-pad') && e.cancelable && e.preventDefault(), { passive: false });
+    dlg.addEventListener('contextmenu', (e) => !e.target.closest('input, select') && e.preventDefault());
+    dlg.addEventListener('selectstart', (e) => !e.target.closest('input, select') && e.preventDefault());
     const up = (e) => noteOff('pad:' + e.pointerId);
     pads.addEventListener('pointerup', up);
     pads.addEventListener('pointercancel', up);
