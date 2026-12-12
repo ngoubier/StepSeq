@@ -8,7 +8,7 @@
  * couches dans scene.looper = { layers: [{ name, src, tracks: [idPiste] }] }. La scène est donc jouée, exportée et
  * retouchée comme n'importe quelle autre.
  *
- * Expose SS.looper : SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, srcOf, padNotes, drumPadOf, roundBars, wrapSteps,
+ * Expose SS.looper : SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, srcOf, padNotes, gridNotes, drumPadOf, roundBars, wrapSteps,
  * wrapEvents, layerName, normalize. Utilisé par js/looperpanel.js, js/project.js (normalisation) et les tests.
  */
 window.SS = window.SS || {};
@@ -21,10 +21,13 @@ SS.looper = (() => {
     { id: 'mic', label: 'Micro', color: 'pink', sound: null }, // une prise d'une boucle entière : piste Échantillonneur
   ];
   const srcOf = (id) => SRCS.find((s) => s.id === id) || null;
-  /** Les 8 pads de la batterie (identifiants des éléments de SS.Band). */
-  const DRUM_PADS = ['bd', 'sd', 'cp', 'hh', 'oh', 'lt', 'rim', 'cr'];
-  /** Touches du clavier d'ordinateur pour les 8 pads (event.code : Q S D F G H J K d'un clavier AZERTY). */
-  const PAD_KEYS = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK'];
+  /**
+   * Les 16 pads de la batterie (4×4, rangés de haut en bas comme à l'écran ; identifiants des éléments de SS.Band) :
+   * même disposition que les pads de Jouer du téléphone, Kick Snare Clap Rimshot en bas.
+   */
+  const DRUM_PADS = ['cr', 'rd', 'cb', 'tb', 'lt', 'mt', 'ht', 'sh', 'hh', 'oh', 'perc', 'misc', 'bd', 'sd', 'cp', 'rim'];
+  /** Touches du clavier d'ordinateur pour les 16 pads, à la même place (event.code ; AZERTY : 1 2 3 4, A Z E R, Q S D F, W X C V). */
+  const PAD_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyZ', 'KeyX', 'KeyC', 'KeyV'];
   /** Longueurs proposées, en mesures ; 0 = Libre (la 1re prise donne la longueur). */
   const LENGTHS = [0, 1, 2, 4, 8];
   /** Longueurs possibles d'une boucle libre, et l'espace laissé à la 1re prise. */
@@ -33,10 +36,11 @@ SS.looper = (() => {
 
   const MODES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10] };
   /**
-   * Les 8 notes des pads de la basse ou du clavier : la gamme de la tonalité, de la tonique à son octave.
-   * key = { tonic: 'A', mode: 'minor' } (SS.harmony) ou null (la mineur). Basse : octave 1-2 ; clavier : octave 4.
+   * Les n notes (8 par défaut) de la basse ou du clavier, de grave à aigu : la gamme de la tonalité, depuis la tonique.
+   * key = { tonic: 'A', mode: 'minor' } (SS.harmony) ou null (la mineur). Basse : octave 1-2 ; clavier : octave 4
+   * (octave 3 pour 16 notes).
    */
-  function padNotes(key, src) {
+  function padNotes(key, src, n = 8) {
     let pcs;
     let tonic = 9;
     if (key && SS.harmony && SS.harmony.valid(key)) {
@@ -44,10 +48,10 @@ SS.looper = (() => {
       tonic = pcs[0];
     } else pcs = MODES.minor.map((i) => (9 + i) % 12);
     // tonique : de Sol1 à Fa♯2 pour la basse, de Do4 à Si4 pour le clavier
-    const root = src === 'bass' ? 36 + tonic - (tonic >= 7 ? 12 : 0) : 60 + tonic;
+    const root = src === 'bass' ? 36 + tonic - (tonic >= 7 ? 12 : 0) : (n > 8 ? 48 : 60) + tonic;
     const out = [];
     let prev = root - 1;
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < n; i++) {
       let m = root - tonic + pcs[i % 7];
       while (m <= prev) m += 12;
       out.push(m);
@@ -56,14 +60,25 @@ SS.looper = (() => {
     return out;
   }
 
-  /** Pad de batterie d'une note MIDI (General MIDI : 36 grosse caisse, 38 caisse claire…), sinon la note modulo 8. */
+  /**
+   * Notes des 16 pads de la basse ou du clavier, dans l'ordre de l'écran (4×4, de haut en bas) : les graves en bas,
+   * de gauche à droite, comme sur un Circuit.
+   */
+  function gridNotes(key, src) {
+    const asc = padNotes(key, src, 16);
+    return asc.map((_, i) => asc[(3 - (i >> 2)) * 4 + (i & 3)]);
+  }
+
+  /** Pad de batterie d'une note MIDI (General MIDI : 36 grosse caisse, 38 caisse claire…), sinon la note modulo 16. */
   function drumPadOf(note) {
     const gm = SS.midiIn && SS.midiIn.GM_DRUMS ? SS.midiIn.GM_DRUMS[note] : null;
     const i = gm ? DRUM_PADS.indexOf(gm) : -1;
     if (i >= 0) return i;
-    if ([41, 43, 45, 47, 48, 50].includes(note)) return DRUM_PADS.indexOf('lt');
+    if ([41, 43].includes(note)) return DRUM_PADS.indexOf('lt');
+    if ([45, 47].includes(note)) return DRUM_PADS.indexOf('mt');
+    if ([48, 50].includes(note)) return DRUM_PADS.indexOf('ht');
     if (note === 37) return DRUM_PADS.indexOf('rim');
-    return ((note % 8) + 8) % 8;
+    return ((note % 16) + 16) % 16;
   }
 
   /** Longueur d'une boucle libre : la plus proche de 1, 2, 4, 8 ou 16 mesures (à égalité, la plus courte). */
@@ -112,5 +127,5 @@ SS.looper = (() => {
     return { layers };
   }
 
-  return { SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, FREE_MAX, srcOf, padNotes, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize };
+  return { SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, FREE_MAX, srcOf, padNotes, gridNotes, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize };
 })();

@@ -18,12 +18,27 @@ test('pads de basse et de clavier : la gamme de la scène, de la tonique à son 
   assert.equal(L.padNotes({ tonic: 'E', mode: 'minor' }, 'bass')[0], 40, 'Mi2');
 });
 
-test('clavier MIDI sur la batterie : notes General MIDI, sinon modulo 8', () => {
+test('16 pads en 4×4 : batterie comme les pads de Jouer, notes graves en bas', () => {
+  assert.equal(L.DRUM_PADS.length, 16);
+  assert.equal(L.PAD_KEYS.length, 16);
+  assert.deepEqual(L.DRUM_PADS.slice(12), ['bd', 'sd', 'cp', 'rim'], 'Kick Snare Clap Rimshot en bas');
+  assert.equal(new Set(L.DRUM_PADS).size, 16);
+  const asc = L.padNotes({ tonic: 'C', mode: 'major' }, 'keys', 16);
+  assert.equal(asc.length, 16);
+  assert.equal(asc[0], 48, 'clavier à 16 notes : depuis Do3');
+  const grid = L.gridNotes({ tonic: 'C', mode: 'major' }, 'keys');
+  assert.deepEqual(grid.slice(12), asc.slice(0, 4), 'rangée du bas : les 4 plus graves');
+  assert.deepEqual(grid.slice(0, 4), asc.slice(12), 'rangée du haut : les 4 plus aiguës');
+});
+
+test('clavier MIDI sur la batterie : notes General MIDI, sinon modulo 16', () => {
   assert.equal(L.DRUM_PADS[L.drumPadOf(36)], 'bd');
   assert.equal(L.DRUM_PADS[L.drumPadOf(38)], 'sd');
   assert.equal(L.DRUM_PADS[L.drumPadOf(42)], 'hh');
-  assert.equal(L.DRUM_PADS[L.drumPadOf(45)], 'lt');
-  assert.equal(L.drumPadOf(61), 61 % 8);
+  assert.equal(L.DRUM_PADS[L.drumPadOf(41)], 'lt');
+  assert.equal(L.DRUM_PADS[L.drumPadOf(45)], 'mt');
+  assert.equal(L.DRUM_PADS[L.drumPadOf(50)], 'ht');
+  assert.equal(L.drumPadOf(61), 61 % 16);
 });
 
 test('boucle libre : la longueur jouée arrondie à 1, 2, 4, 8 ou 16 mesures', () => {

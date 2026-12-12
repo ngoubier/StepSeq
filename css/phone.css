@@ -642,11 +642,11 @@ dialog.lp-dialog::backdrop { background: var(--c-bg-deep); }
 .lp-dialog .spacer { flex: 1; }
 .lp-dialog .ph-toast { position: absolute; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 .lp-dialog .lp-pad kbd { display: none; }
-.lp-dialog .lp-top { padding: 8px 10px; gap: 6px; }
+.lp-dialog .lp-top { padding: 6px; gap: 2px; }
 .lp-dialog .lp-top h2 { font-size: var(--fs-lg); }
-.lp-dialog .lp-body { padding: 10px; gap: 10px; }
-.lp-dialog .lp-ped { gap: 6px; }
-.lp-dialog .lp-big { width: 150px; height: 150px; }
+.lp-dialog .lp-body { padding: 8px 10px; gap: 8px; }
+.lp-dialog .lp-ped { gap: 4px; }
+.lp-dialog .lp-big { width: 124px; height: 124px; }
 .lp-dialog .lp-layers { margin-bottom: 8px; }
 .lp-dialog .lp-pad { height: 58px; }
 

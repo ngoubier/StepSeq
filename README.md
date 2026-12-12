@@ -1582,9 +1582,10 @@ arrêtées. Code : `js/live.js` (porte `noteOn(src, midi, vel)`), `js/midiin.js`
 Menu principal ▸ **Looper…** ouvre une fenêtre façon pédale de boucle. Le gros bouton enchaîne : **● Enregistrer**
 (une mesure de décompte si **1-2-3-4** est allumé), on joue, la boucle se ferme seule au bout de la **Longueur**
 choisie (1, 2, 4 ou 8 mesures) ou, en **Libre**, au deuxième toucher (arrondie à 1, 2, 4, 8 ou 16 mesures) ; elle tourne,
-**＋ Ajouter** enregistre une couche par-dessus, un toucher de plus la garde. On joue sur 8 pads (souris, doigt, touches
-Q S D F G H J K) ou au clavier MIDI branché : **Batterie** (8 éléments d'un kit au choix), **Basse** et **Clavier** (la
-gamme de la scène, un son au choix parmi ceux du téléphone) ; **Micro** enregistre une boucle entière au micro (voix,
+**＋ Ajouter** enregistre une couche par-dessus, un toucher de plus la garde. On joue sur 16 pads en 4×4 (souris, doigt,
+touches 1 2 3 4 / A Z E R / Q S D F / W X C V) ou au clavier MIDI branché : **Batterie** (16 éléments d'un kit au choix,
+Kick Snare Clap Rimshot en bas comme les pads de Jouer), **Basse** et **Clavier** (la gamme de la scène sur deux
+octaves, les graves en bas, un son au choix parmi ceux du téléphone) ; **Micro** enregistre une boucle entière au micro (voix,
 guitare…), calée sur le début de la boucle, avec un vumètre : la prise devient une piste Échantillonneur (rangée dans
 Mes sons) qui ne joue que dans cette scène. **Clic** (métronome), **Calé** (notes sur la double croche),
 **Tempo** (propre à la scène). Chaque couche a son volume, **M** (couper) et **×** (retirer) ; **↶ Annuler** (Ctrl+Z)
