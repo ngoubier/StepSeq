@@ -91,7 +91,7 @@ SS.looperPanel = (() => {
     if (src === 'drums') L().DRUM_PADS.forEach((_, i) => warm(previewTrack(src, i), null));
     else warm(previewTrack(src, 0), padNotes());
   }
-  const padNotes = () => L().padNotes(SS.sceneKey(P(), scene() || undefined), st.src);
+  const padNotes = () => L().gridNotes(SS.sceneKey(P(), scene() || undefined), st.src);
 
   /* ---------------- Scène du Looper ---------------- */
   /** La scène en cours si c'est une scène du Looper, sinon une nouvelle scène vide « Looper N ». */
@@ -356,7 +356,7 @@ SS.looperPanel = (() => {
     if (pos != null && pos < 0) pos = null;
     const src = st.cur && pos != null ? st.cur.layer.src : st.src;
     if (src === 'drums' && pad == null) pad = L().drumPadOf(midi);
-    if (src !== 'drums' && midi == null) midi = L().padNotes(SS.sceneKey(P(), scene() || undefined), src)[pad];
+    if (src !== 'drums' && midi == null) midi = L().gridNotes(SS.sceneKey(P(), scene() || undefined), src)[pad];
     // le son part tout de suite : par la piste de la couche si elle existe, sinon par la piste d'écoute (déjà chargée,
     // tranche déjà créée) ; la piste de la couche n'est créée qu'après, pour y écrire la note
     const rec = pos != null && st.cur;
@@ -545,12 +545,12 @@ SS.looperPanel = (() => {
     dlg.setAttribute('aria-label', 'Looper');
     const lens = L().LENGTHS.map((n) => `<option value="${n}">${n ? n + ' mes.' : 'Libre'}</option>`).join('');
     dlg.innerHTML = `<div class="lp-top">
-        <h2>⟲ Looper</h2><span class="lp-scene" id="lpScene"></span><span class="spacer"></span>
-        <label class="lp-field">Tempo <input id="lpTempo" type="number" min="40" max="240" step="1"></label>
-        <label class="lp-field">Longueur <select id="lpLen">${lens}</select></label>
-        <button type="button" class="btn lp-tog" id="lpClick">♩ Clic</button>
-        <button type="button" class="btn lp-tog" id="lpCount">1-2-3-4</button>
-        <button type="button" class="btn lp-tog" id="lpQuant">⌗ Calé</button>
+        <h2>⟲<span class="lp-long"> Looper</span></h2><span class="lp-scene" id="lpScene"></span><span class="spacer"></span>
+        <label class="lp-field"><span class="lp-long">Tempo</span> <input id="lpTempo" type="number" min="40" max="240" step="1" aria-label="Tempo"></label>
+        <label class="lp-field"><span class="lp-long">Longueur</span> <select id="lpLen" aria-label="Longueur">${lens}</select></label>
+        <button type="button" class="btn lp-tog" id="lpClick" aria-label="Clic">♩<span class="lp-long"> Clic</span></button>
+        <button type="button" class="btn lp-tog" id="lpCount" aria-label="Décompte">1-2-3-4</button>
+        <button type="button" class="btn lp-tog" id="lpQuant" aria-label="Calé">⌗<span class="lp-long"> Calé</span></button>
         <span id="lpHelpTop"></span>
         <button type="button" class="btn btn-icon" id="lpClose" aria-label="Fermer le Looper">✕</button>
       </div>
@@ -560,15 +560,16 @@ SS.looperPanel = (() => {
           <div class="lp-pos" id="lpPos">—</div>
           <div class="lp-beats" id="lpBeats"></div>
           <div class="lp-row">
-            <button type="button" class="btn" id="lpStop">■ Stop</button>
-            <button type="button" class="btn" id="lpUndo" title="Retirer la dernière couche (Ctrl+Z)">↶ Annuler</button>
+            <button type="button" class="btn" id="lpStop" aria-label="Stop">■<span class="lp-long"> Stop</span></button>
+            <button type="button" class="btn" id="lpUndo" title="Retirer la dernière couche (Ctrl+Z)" aria-label="Annuler">↶<span class="lp-long"> Annuler</span></button>
             <button type="button" class="btn" id="lpRedo" title="Remettre la couche retirée">↷</button>
             <button type="button" class="btn" id="lpClear">Tout effacer</button>
+            <button type="button" class="btn" id="lpToSong">→ Chanson</button>
           </div>
           <div class="lp-hint" id="lpHint"></div>
         </div>
         <div class="lp-main">
-          <div class="lp-head"><span class="lp-lab">Couches</span><span id="lpHelpLayers"></span><span class="spacer"></span><button type="button" class="btn" id="lpToSong">→ Chanson</button></div>
+          <div class="lp-head"><span class="lp-lab">Couches</span><span id="lpHelpLayers"></span></div>
           <div class="lp-layers" id="lpLayers"></div>
           <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select></div>
           <div class="lp-pads" id="lpPads"></div>
@@ -577,7 +578,7 @@ SS.looperPanel = (() => {
     document.body.append(dlg);
     $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo est celui de la scène du Looper.', 'Looper'));
     $('#lpHelpLayers').append(SS.helpTip('Chaque passage enregistré est une couche : M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Couches'));
-    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches Q S D F G H J K, ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène. Espace : le gros bouton.', 'Jouer'));
+    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
     $('#lpUndo').addEventListener('click', undo);
@@ -736,7 +737,7 @@ SS.looperPanel = (() => {
       return;
     }
     const labels = st.src === 'drums' ? L().DRUM_PADS.map((d) => SS.Band.drumLabel(d)) : padNotes().map((m) => SS.noteNameFr(m));
-    const keys = 'QSDFGHJK';
+    const keys = '1234AZERQSDFWXCV';
     // pads reconstruits seulement s'ils changent : un pad tenu n'est pas remplacé sous le doigt
     const sig = st.src + '|' + labels.join(',');
     const padsEl = $('#lpPads');

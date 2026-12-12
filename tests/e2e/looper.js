@@ -86,7 +86,7 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     await page.click('#lpTabs [data-s="bass"]');
     await page.click('#lpBig');
     ok((await proj(() => SS.looperPanel.state().mode)) === 'dub', '＋ Ajouter : une couche s’enregistre par-dessus');
-    for (const k of ['KeyA', 'KeyD', 'KeyG']) {
+    for (const k of ['KeyZ', 'KeyX', 'KeyC']) {
       await page.keyboard.down(k);
       await page.waitForTimeout(200);
       await page.keyboard.up(k);
