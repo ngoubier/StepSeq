@@ -80,6 +80,18 @@ SS.looperPanel = (() => {
     if (!preview.has(k)) preview.set(k, SS.newTrack({ ...trackOpts(src, sound, pad), name: 'Looper', color: COLOR[src] }, P()));
     return preview.get(k);
   }
+  /**
+   * Retire les pistes d'écoute d'un son qu'on quitte : un synthé (Juno…) calcule tant que sa piste existe ; après
+   * quelques changements de son, les anciens tournaient encore ensemble et le téléphone saturait (son sale, craquements).
+   */
+  function dropPreviews(src, sound) {
+    const busy = new Set([...held.values()].map((h) => h.play));
+    preview.forEach((t, k) => {
+      if (!k.startsWith(`${src}|${sound}|`) || busy.has(t)) return;
+      SS.audio.removeTrack(t.id);
+      preview.delete(k);
+    });
+  }
   /** Charge les sons des pads de la source en cours (avant le premier coup). */
   function preload() {
     const src = st.src;
@@ -615,8 +627,10 @@ SS.looperPanel = (() => {
       render();
     });
     $('#lpSound').addEventListener('change', (e) => {
+      const old = soundOf(st.src);
       st.sound[st.src] = e.target.value;
       savePrefs();
+      dropPreviews(st.src, old);
       preload();
     });
     const pads = $('#lpPads');
