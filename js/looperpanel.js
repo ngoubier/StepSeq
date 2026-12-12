@@ -600,8 +600,7 @@ SS.looperPanel = (() => {
       <div class="lp-body">
         <div class="lp-ped">
           <button type="button" class="lp-big" id="lpBig"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" class="lp-ring" id="lpRing"/></svg><span class="lp-big-t" id="lpBigT"></span><small id="lpBigS"></small></button>
-          <div class="lp-pos" id="lpPos">—</div>
-          <div class="lp-beats" id="lpBeats"></div>
+          <div class="lp-posrow"><div class="lp-pos" id="lpPos">—</div><div class="lp-beats" id="lpBeats"></div></div>
           <div class="lp-row">
             <button type="button" class="btn" id="lpStop" aria-label="Stop">■<span class="lp-long"> Stop</span></button>
             <button type="button" class="btn" id="lpUndo" title="Retirer la dernière couche (Ctrl+Z)" aria-label="Annuler">↶<span class="lp-long"> Annuler</span></button>

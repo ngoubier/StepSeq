@@ -688,3 +688,11 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 .lp-dialog .lp-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .lp-dialog .lp-layers { flex: 1; min-height: 0; overflow-y: auto; align-content: flex-start; justify-content: flex-start; }
 .lp-dialog .lp-pads { flex: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* les couches se partagent la place du milieu : hautes quand il y en a peu, plus fines quand il y en a beaucoup */
+.lp-dialog .lp-layers { display: flex; flex-direction: column; }
+.lp-dialog .lp-layer { flex: 1 1 0; min-height: 34px; max-height: 96px; align-items: stretch; }
+.lp-dialog .lp-layer > .lp-dot, .lp-dialog .lp-layer > .btn { align-self: center; }
+.lp-dialog .lp-lname { display: flex; flex-direction: column; min-height: 0; }
+.lp-dialog .lp-lname > div:first-child { flex: none; }
+.lp-dialog .lp-lane { flex: 1; min-height: 8px; height: auto; }
+.lp-dialog .lp-empty { flex: 1; max-height: 96px; display: flex; align-items: center; justify-content: center; }
