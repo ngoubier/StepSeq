@@ -698,3 +698,6 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 .lp-dialog .lp-empty { flex: 1; max-height: 96px; display: flex; align-items: center; justify-content: center; }
 .lp-dialog .lp-layer { min-height: 38px; padding-top: 2px; padding-bottom: 2px; }
 .lp-dialog .lp-layer > .btn { height: 30px; padding: 0 10px; }
+/* toutes les couches à la même hauteur, la plus fine */
+.lp-dialog .lp-layer { flex: none; height: 38px; max-height: none; }
+.lp-dialog .lp-empty { flex: none; height: 38px; }
