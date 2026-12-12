@@ -618,11 +618,25 @@ SS.audio = (() => {
   /*
    * Latence des modules Web Audio : le compresseur (et donc le limiteur) retarde le son de quelques millisecondes
    * (anticipation), l'écrêteur suréchantillonné aussi quand il a une courbe (limiteur allumé). Quand un module
-   * éteint est débranché, un délai fixe de la même durée le remplace : toutes les pistes restent calées entre
-   * elles, comme quand tout était branché.
+   * éteint est débranché, un délai le remplace pour que toutes les pistes restent calées entre elles. Ce délai ne
+   * comble que l'écart avec la piste la plus en retard (aucun délai si aucune piste n'a de compresseur ni de
+   * limiteur allumé), et le Master, par où passe tout le son, n'en reçoit jamais : chaque milliseconde gagnée
+   * s'entend quand on joue en direct (pads, clavier, Looper).
    * Mesurée une fois (rendu hors temps réel d'une impulsion), car elle dépend du navigateur.
    */
   let stripLat = null; // { comp, clip } en secondes
+  let groupLat = 0; // retard propre de la piste la plus en retard (compresseur et limiteur allumés)
+  /** Retard propre d'une tranche : ses modules allumés qui anticipent. */
+  const ownLat = (st) => (st.bypass ? 0 : !st.stages ? 2 * stripLat.comp : (st.stages.comp ? stripLat.comp : 0) + (st.stages.lim ? stripLat.comp : 0));
+  /** Recalcule le retard de la piste la plus en retard ; s'il change, recale toutes les tranches des pistes. */
+  function regroupLat() {
+    if (!stripLat) return;
+    let max = 0;
+    buses.forEach((b) => (max = Math.max(max, ownLat(b.strip))));
+    if (Math.abs(max - groupLat) < 1e-7) return;
+    groupLat = max;
+    buses.forEach((b) => wireStrip(b.strip, true));
+  }
   let stripLatReady = null;
   function measureStripLatency() {
     if (stripLatReady) return stripLatReady;
@@ -658,14 +672,21 @@ SS.audio = (() => {
       .then(([c, w]) => {
         stripLat = { comp: c, clip: w };
         if (masterStrip) wireStrip(masterStrip);
-        buses.forEach((b) => wireStrip(b.strip));
+        groupLat = -1;
+        regroupLat();
       })
       .catch(() => {}); // mesure impossible : toute la tranche reste branchée, comme avant
     return stripLatReady;
   }
 
   /** Branche les modules de la tranche selon st.stages et st.bypass ; court fondu si la lecture est en cours. */
-  function wireStrip(st) {
+  function wireStrip(st, regrouped = false) {
+    if (!regrouped && stripLat && st !== masterStrip) {
+      // la piste la plus en retard a peut-être changé : regroupLat recale toutes les tranches (celle-ci comprise)
+      const before = groupLat;
+      regroupLat();
+      if (Math.abs(before - groupLat) > 1e-7) return;
+    }
     let chain;
     let lat = 0;
     if (st.bypass) chain = [st.entry, st.out];
@@ -673,8 +694,8 @@ SS.audio = (() => {
     else {
       const g = st.stages;
       chain = [st.entry, ...g.nodes];
-      if (!g.comp) lat += stripLat.comp;
-      if (!g.lim) lat += stripLat.comp; // écrêteur sans courbe (limiteur éteint) : il ne retardait rien
+      // écart avec la piste la plus en retard (le Master, en série pour tout le son, n'a rien à rattraper)
+      if (st !== masterStrip) lat = Math.max(0, groupLat - ownLat(st));
       if (lat > 0) {
         if (!st.latency) st.latency = ctx.createDelay(0.1);
         chain.push(st.latency);
@@ -842,6 +863,7 @@ SS.audio = (() => {
       b.duck.connect(master);
       b.duck.connect(b.meter.node);
       buses.set(track.id, b);
+      wireStrip(b.strip); // la nouvelle tranche compte dans le calage des pistes
       // rendu « Figer » (js/freeze.js, cadre de rendu) : on enregistre le son de l'instrument, avant la tranche
       if (tapId && track.id === tapId) b.strip.entry.connect(ctx.destination);
       applyFx(track);
@@ -1286,6 +1308,7 @@ SS.audio = (() => {
       if (b.auto) [b.auto.vol, b.auto.reverb, b.auto.echo, b.auto.space].forEach((g) => g.disconnect());
     }
     buses.delete(id);
+    regroupLat(); // c'était peut-être la piste la plus en retard
     glides.delete(id);
     if (SS.juno) SS.juno.remove(id);
     if (SS.ambient) SS.ambient.remove(id);
@@ -3822,6 +3845,8 @@ SS.audio = (() => {
     isSongPlaying: () => !!(seq.song || (seq.pending && seq.pending.opts.song)),
     applySynth: (t) => SS.juno && SS.juno.applyChorus(ctx, t),
     _bus: bus, // accès internes pour les tests
+    /** Tests : retard de calage des tranches (s) : piste la plus en retard, Master, une piste. */
+    _stripLat: (id) => ({ group: groupLat, master: masterStrip ? masterStrip.wantLat : null, track: buses.get(id) ? buses.get(id).strip.wantLat : null }),
     _master: () => master,
     _out: () => masterFader, // sortie finale (après la tranche Master), pour enregistrer
     _duckValue: (id) => (buses.get(id) ? buses.get(id).duck.gain.value : null),
