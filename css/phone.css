@@ -644,9 +644,9 @@ dialog.lp-dialog::backdrop { background: var(--c-bg-deep); }
 .lp-dialog .lp-pad kbd { display: none; }
 .lp-dialog .lp-top { padding: 6px; gap: 2px; }
 .lp-dialog .lp-top h2 { font-size: var(--fs-lg); }
-.lp-dialog .lp-body { padding: 8px 10px; gap: 8px; }
-.lp-dialog .lp-ped { gap: 4px; }
-.lp-dialog .lp-big { width: 124px; height: 124px; }
+.lp-dialog .lp-body { padding: 6px 8px; gap: 6px; }
+
+.lp-dialog .lp-big { width: 112px; height: 112px; }
 .lp-dialog .lp-layers { margin-bottom: 8px; }
 .lp-dialog .lp-pad { height: 58px; }
 
