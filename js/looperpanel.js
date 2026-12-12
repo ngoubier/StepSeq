@@ -75,8 +75,7 @@ SS.looperPanel = (() => {
     if (src === 'drums') return SS.Band.pieceOpts(sound, L().DRUM_PADS[pad]).opts;
     return SS.Band.choiceOpts(sound);
   }
-  function previewTrack(src, pad) {
-    const sound = soundOf(src);
+  function previewTrack(src, pad, sound = soundOf(src)) {
     const k = `${src}|${sound}|${src === 'drums' ? pad : 0}`;
     if (!preview.has(k)) preview.set(k, SS.newTrack({ ...trackOpts(src, sound, pad), name: 'Looper', color: COLOR[src] }, P()));
     return preview.get(k);
@@ -85,8 +84,12 @@ SS.looperPanel = (() => {
   function preload() {
     const src = st.src;
     if (src === 'mic') return;
-    if (src === 'drums') L().DRUM_PADS.forEach((_, i) => SS.audio.preparePreview(previewTrack(src, i), null).catch(() => {}));
-    else SS.audio.preparePreview(previewTrack(src, 0), padNotes()).catch(() => {});
+    const warm = (t, midi) => {
+      SS.audio.ensureBus(t); // tranche de console créée d'avance : rien à construire sous le doigt
+      SS.audio.preparePreview(t, midi).catch(() => {});
+    };
+    if (src === 'drums') L().DRUM_PADS.forEach((_, i) => warm(previewTrack(src, i), null));
+    else warm(previewTrack(src, 0), padNotes());
   }
   const padNotes = () => L().padNotes(SS.sceneKey(P(), scene() || undefined), st.src);
 
@@ -138,6 +141,13 @@ SS.looperPanel = (() => {
     render();
     return layer;
   }
+  /** Piste de la couche pour ce pad, si elle existe déjà. */
+  function layerTrack(pad) {
+    const c = st.cur;
+    if (c.layer.src !== 'drums') return layerTracks(c.layer)[0] || null;
+    const piece = L().DRUM_PADS[pad];
+    return layerTracks(c.layer).find((x) => x.sound === piece) || null;
+  }
   /** Piste de la couche pour ce pad (créée au premier coup). */
   function trackFor(pad) {
     const c = st.cur;
@@ -159,8 +169,9 @@ SS.looperPanel = (() => {
       p.tracks.push(t);
       c.layer.tracks.push(t.id);
       SS.audio.prepareTrack(t);
+      SS.audio.ensureBus(t); // pour le coup suivant (celui-ci est déjà parti par la piste d'écoute)
       gridSoon();
-      render();
+      renderSoon(); // après le coup : le son d'abord, l'affichage ensuite
     }
     return t;
   }
@@ -346,9 +357,14 @@ SS.looperPanel = (() => {
     const src = st.cur && pos != null ? st.cur.layer.src : st.src;
     if (src === 'drums' && pad == null) pad = L().drumPadOf(midi);
     if (src !== 'drums' && midi == null) midi = L().padNotes(SS.sceneKey(P(), scene() || undefined), src)[pad];
-    const track = pos != null && st.cur ? trackFor(src === 'drums' ? pad : 0) : previewTrack(src, pad);
-    const handle = SS.audio.liveNoteOn(track, midi, vel);
-    const h = { track, midi, handle, start: pos, vel };
+    // le son part tout de suite : par la piste de la couche si elle existe, sinon par la piste d'écoute (déjà chargée,
+    // tranche déjà créée) ; la piste de la couche n'est créée qu'après, pour y écrire la note
+    const rec = pos != null && st.cur;
+    const ready = rec ? layerTrack(src === 'drums' ? pad : 0) : null;
+    const play = ready || previewTrack(src, pad, rec ? st.cur.sound : soundOf(src));
+    const handle = SS.audio.liveNoteOn(play, midi, vel);
+    const track = rec ? ready || trackFor(src === 'drums' ? pad : 0) : play;
+    const h = { track, play, midi, handle, start: pos, vel };
     held.set(key, h);
     light(src === 'drums' ? pad : padNotes().indexOf(midi), true);
     if (pos != null && track.type === 'drum') {
@@ -361,7 +377,7 @@ SS.looperPanel = (() => {
     const h = held.get(key);
     if (!h) return;
     held.delete(key);
-    SS.audio.liveNoteOff(h.track, h.handle);
+    SS.audio.liveNoteOff(h.play, h.handle);
     light(h.track.type === 'drum' ? L().DRUM_PADS.indexOf(h.track.sound) : padNotes().indexOf(h.midi), false);
     if (h.start == null || !P().tracks.includes(h.track)) return;
     const end = posNow();
@@ -372,9 +388,20 @@ SS.looperPanel = (() => {
   function releaseAll() {
     [...held.keys()].forEach(noteOff);
   }
+  const lit = new Map(); // pad -> instant où il s'est allumé
+  /** Pad allumé tant qu'il est tenu, et au moins 120 ms (un coup bref se voit aussi). */
   function light(i, on) {
     const el = dlg && dlg.querySelector(`.lp-pad[data-i="${i}"]`);
-    if (el) el.classList.toggle('hit', on);
+    if (!el) return;
+    if (on) {
+      lit.set(i, performance.now());
+      return el.classList.add('hit');
+    }
+    const at = lit.get(i) || 0;
+    const left = 120 - (performance.now() - at);
+    const off = () => lit.get(i) === at && el.classList.remove('hit');
+    if (left > 0) setTimeout(off, left);
+    else off();
   }
   function onMidi(m) {
     if (m.type === 'on') noteOn('midi:' + m.note, null, m.note, Math.max(0.05, m.vel / 127));
@@ -483,6 +510,11 @@ SS.looperPanel = (() => {
   }
 
   /* ---------------- Affichage ---------------- */
+  let renderT = 0;
+  const renderSoon = () => {
+    clearTimeout(renderT);
+    renderT = setTimeout(render, 0);
+  };
   let gridT = 0;
   const gridSoon = () => {
     clearTimeout(gridT);
@@ -705,7 +737,12 @@ SS.looperPanel = (() => {
     }
     const labels = st.src === 'drums' ? L().DRUM_PADS.map((d) => SS.Band.drumLabel(d)) : padNotes().map((m) => SS.noteNameFr(m));
     const keys = 'QSDFGHJK';
-    $('#lpPads').innerHTML = labels.map((t, i) => `<button type="button" class="lp-pad ${st.src}" data-i="${i}">${esc(t)}<kbd>${keys[i]}</kbd></button>`).join('');
+    // pads reconstruits seulement s'ils changent : un pad tenu n'est pas remplacé sous le doigt
+    const sig = st.src + '|' + labels.join(',');
+    const padsEl = $('#lpPads');
+    if (padsEl.dataset.sig === sig && padsEl.querySelector('.lp-pad')) return;
+    padsEl.dataset.sig = sig;
+    padsEl.innerHTML = labels.map((t, i) => `<button type="button" class="lp-pad ${st.src}" data-i="${i}">${esc(t)}<kbd>${keys[i]}</kbd></button>`).join('');
   }
   let soundSrc = '';
   function renderSound() {
