@@ -359,13 +359,23 @@ SS.looperPanel = (() => {
   }
 
   /* ---------------- Jeu ---------------- */
+  /** Une note jouée jusqu'à une croche avant le début de la boucle (fin du décompte) compte comme jouée sur le « 1 ». */
+  const EARLY = 2;
   const held = new Map(); // source (« pad:3 », « key:KeyA », « midi:60 ») -> { track, midi, handle, start, vel }
   function noteOn(key, pad, midi, vel) {
     if (held.has(key)) noteOff(key);
     if (st.src === 'mic' && !(st.cur && st.cur.layer.src !== 'mic')) return;
     SS.audio.ensureCtx();
-    let pos = recording() ? posNow() : null;
-    if (pos != null && pos < 0) pos = null;
+    let pos = null;
+    let early = false;
+    if (st.cur && (recording() || st.mode === 'count')) {
+      // 1re note : jouée un peu avant le « 1 » (fin du décompte, ou avant que la lecture n'ait démarré), elle compte
+      // quand même, calée sur le début de la boucle, au lieu d'être perdue
+      pos = posNow();
+      if (pos == null) pos = st.mode === 'rec' ? 0 : null;
+      else if (pos < 0) pos = pos >= -EARLY ? 0 : null;
+      early = pos === 0 && !(posNow() >= 0);
+    }
     const src = st.cur && pos != null ? st.cur.layer.src : st.src;
     if (src === 'drums' && pad == null) pad = L().drumPadOf(midi);
     if (src !== 'drums' && midi == null) midi = L().gridNotes(SS.sceneKey(P(), scene() || undefined), src)[pad];
@@ -376,13 +386,16 @@ SS.looperPanel = (() => {
     const play = ready || previewTrack(src, pad, rec ? st.cur.sound : soundOf(src));
     const handle = SS.audio.liveNoteOn(play, midi, vel);
     const track = rec ? ready || trackFor(src === 'drums' ? pad : 0) : play;
-    const h = { track, play, midi, handle, start: pos, vel };
+    const h = { track, play, midi, handle, start: pos, vel, early };
     held.set(key, h);
     light(src === 'drums' ? pad : padNotes().indexOf(midi), true);
     if (pos != null && track.type === 'drum') {
-      SS.live.writeNote(track, { ...SS.live.place(pos, pos + 0.5, 1, steps()), midi, vel });
+      const p0 = pos;
+      afterStart(early, () => {
+        SS.live.writeNote(track, { ...SS.live.place(p0, p0 + 0.5, 1, steps()), midi, vel });
+        laneSoon();
+      });
       h.start = null;
-      laneSoon();
     }
   }
   function noteOff(key) {
@@ -393,9 +406,26 @@ SS.looperPanel = (() => {
     light(h.track.type === 'drum' ? L().DRUM_PADS.indexOf(h.track.sound) : padNotes().indexOf(h.midi), false);
     if (h.start == null || !P().tracks.includes(h.track)) return;
     const end = posNow();
-    const stop = end == null ? h.start + 1 : Math.max(end, h.start + 0.05);
-    SS.live.writeNote(h.track, { ...SS.live.place(h.start, stop, st.quant ? 1 : 0, steps()), midi: h.midi, vel: h.vel });
-    laneSoon();
+    const stop = end == null || end < h.start ? h.start + 1 : Math.max(end, h.start + 0.05);
+    afterStart(h.early, () => {
+      SS.live.writeNote(h.track, { ...SS.live.place(h.start, stop, st.quant ? 1 : 0, steps()), midi: h.midi, vel: h.vel });
+      laneSoon();
+    });
+  }
+  /**
+   * Note jouée avant le « 1 » et calée dessus : déjà entendue en direct, elle n'est écrite qu'une fois le début de la
+   * boucle passé, sinon la lecture la rejouerait aussitôt (double coup).
+   */
+  function afterStart(early, write) {
+    if (!early) return write();
+    const t0 = Date.now();
+    const wait = () => {
+      const pos = posNow();
+      if (pos != null && pos >= 0.5) return write();
+      if (Date.now() - t0 > 4000 || st.mode === 'idle') return; // lecture arrêtée entre-temps
+      setTimeout(wait, 30);
+    };
+    wait();
   }
   function releaseAll() {
     [...held.keys()].forEach(noteOff);
