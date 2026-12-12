@@ -625,6 +625,29 @@ SS.looperPanel = (() => {
       `<div class="lp-keyrow lp-modes">${KEY_MODES.map(([id, lab]) => `<button type="button" class="btn${k.mode === id ? ' on' : ''}" data-m="${id}">${lab}</button>`).join('')}</div>`;
   }
 
+  /* ---------- Tempo : − / ＋, valeur, Tap tempo ---------- */
+  const curTempo = () => st.tempo || (scene() ? SS.tempoOf(P(), scene()) : P().tempo);
+  const tempoLocked = () => layers().length > 0 || st.mode !== 'idle';
+  function setTempo(v) {
+    if (tempoLocked() || !(v > 0)) return;
+    st.tempo = Math.max(40, Math.min(240, Math.round(v)));
+    render();
+  }
+  let taps = [];
+  /** Tap tempo : la moyenne des derniers écarts entre les touchers (on recommence après 2 s sans toucher). */
+  function tapTempo() {
+    const now = performance.now();
+    if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+    taps.push(now);
+    if (taps.length > 6) taps.shift();
+    const b = $('#lpTap');
+    b.classList.add('hit');
+    setTimeout(() => b.classList.remove('hit'), 90);
+    if (taps.length < 2) return;
+    const gaps = taps.slice(1).map((t, i) => t - taps[i]);
+    setTempo(60000 / (gaps.reduce((a, x) => a + x, 0) / gaps.length));
+  }
+
   function build() {
     dlg = document.createElement('dialog');
     dlg.className = 'lp-dialog';
@@ -633,7 +656,7 @@ SS.looperPanel = (() => {
     dlg.innerHTML = `<div class="lp-top">
         <h2>⟲<span class="lp-long"> Looper</span></h2><span class="lp-scene" id="lpScene"></span><span class="spacer"></span>
         <button type="button" class="btn lp-key" id="lpKey" aria-haspopup="true" aria-label="Tonalité"></button>
-        <label class="lp-field"><span class="lp-long">Tempo</span> <input id="lpTempo" type="number" min="40" max="240" step="1" aria-label="Tempo"></label>
+        <button type="button" class="btn lp-tempo" id="lpTempo" aria-haspopup="true" aria-label="Tempo"><span class="lp-long">Tempo </span><b id="lpTempoV"></b></button>
         <label class="lp-field"><span class="lp-long">Longueur</span> <select id="lpLen" aria-label="Longueur">${lens}</select></label>
         <button type="button" class="btn lp-tog" id="lpClick" aria-label="Clic">♩<span class="lp-long"> Clic</span></button>
         <button type="button" class="btn lp-tog" id="lpCount" aria-label="Décompte">1-2-3-4</button>
@@ -642,6 +665,10 @@ SS.looperPanel = (() => {
         <button type="button" class="btn btn-icon" id="lpClose" aria-label="Fermer le Looper">✕</button>
       </div>
       <div class="lp-keypop" id="lpKeyPop" hidden></div>
+      <div class="lp-keypop lp-tempop" id="lpTempoPop" hidden>
+        <div class="lp-tempo-row"><button type="button" class="btn" data-d="-1" aria-label="Tempo moins un">−</button><input id="lpTempoIn" type="number" min="40" max="240" step="1" inputmode="numeric" aria-label="Tempo"><button type="button" class="btn" data-d="1" aria-label="Tempo plus un">＋</button></div>
+        <button type="button" class="btn lp-tap" id="lpTap">Tap tempo</button>
+      </div>
       <div class="lp-body">
         <div class="lp-ped">
           <button type="button" class="lp-big" id="lpBig"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" class="lp-ring" id="lpRing"/></svg><span class="lp-big-t" id="lpBigT"></span><small id="lpBigS"></small></button>
@@ -675,11 +702,37 @@ SS.looperPanel = (() => {
       pop.hidden = !pop.hidden;
       if (!pop.hidden) renderKeyPop();
     });
-    // toucher ailleurs ferme le choix de tonalité
+    // toucher ailleurs ferme le choix de tonalité et celui du tempo
     dlg.addEventListener('pointerdown', (e) => {
       const t = e.target instanceof Element ? e.target : null;
       if (t && !t.closest('#lpKeyPop, #lpKey')) $('#lpKeyPop').hidden = true;
+      if (t && !t.closest('#lpTempoPop, #lpTempo')) $('#lpTempoPop').hidden = true;
     });
+    $('#lpTempo').addEventListener('click', () => {
+      const pop = $('#lpTempoPop');
+      pop.hidden = !pop.hidden;
+      $('#lpKeyPop').hidden = true;
+      taps = [];
+      render();
+    });
+    let hold = 0;
+    const stopHold = () => clearTimeout(hold);
+    $('#lpTempoPop').addEventListener('pointerdown', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('button[data-d]') : null;
+      if (!b) return;
+      // − / ＋ : un pas par toucher, puis de plus en plus vite si on tient
+      const d = +b.dataset.d;
+      let wait = 400;
+      const step = () => {
+        setTempo(curTempo() + d);
+        hold = setTimeout(step, (wait = Math.max(50, wait * 0.7)));
+      };
+      stopHold();
+      step();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => $('#lpTempoPop').addEventListener(k, stopHold));
+    $('#lpTempoIn').addEventListener('change', (e) => setTempo(Math.round(+(/** @type {HTMLInputElement} */ (e.target).value))));
+    $('#lpTap').addEventListener('pointerdown', tapTempo);
     $('#lpKeyPop').addEventListener('click', (e) => {
       const b = e.target instanceof Element ? e.target.closest('button') : null;
       if (!b || !scene()) return;
@@ -691,11 +744,6 @@ SS.looperPanel = (() => {
     $('#lpLen').addEventListener('change', (e) => {
       st.len = +e.target.value;
       savePrefs();
-    });
-    $('#lpTempo').addEventListener('change', (e) => {
-      const v = Math.round(+e.target.value);
-      if (v >= 40 && v <= 240) st.tempo = v;
-      render();
     });
     const tog = (id, k) =>
       $(id).addEventListener('click', () => {
@@ -897,10 +945,12 @@ SS.looperPanel = (() => {
     $('#lpBigT').textContent = big[0];
     $('#lpBigS').textContent = big[1];
     $('#lpBig').className = 'lp-big ' + st.mode;
-    $('#lpTempo').value = st.tempo || (sc ? SS.tempoOf(P(), sc) : P().tempo);
+    $('#lpTempoV').textContent = String(curTempo());
+    if (document.activeElement !== $('#lpTempoIn')) $('#lpTempoIn').value = String(curTempo());
     $('#lpLen').value = String(st.len);
     const locked = ls.length > 0 || st.mode !== 'idle';
     $('#lpTempo').disabled = locked;
+    if (locked) $('#lpTempoPop').hidden = true;
     $('#lpKey').innerHTML = `<span class="lp-long">Tonalité </span>${esc(keyShort(curKey()))}`;
     $('#lpKey').title = 'Tonalité : ' + SS.harmony.label(curKey());
     $('#lpKey').disabled = keyLocked();
