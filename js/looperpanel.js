@@ -650,7 +650,6 @@ SS.looperPanel = (() => {
             <button type="button" class="btn" id="lpClear">Tout effacer</button>
             <button type="button" class="btn" id="lpToSong">→ Chanson</button>
           </div>
-          <div class="lp-hint" id="lpHint"></div>
         </div>
         <div class="lp-main">
           <div class="lp-layers" id="lpLayers"></div>
@@ -900,8 +899,6 @@ SS.looperPanel = (() => {
     $('#lpClear').disabled = !ls.length;
     $('#lpStop').disabled = st.mode === 'idle';
     $('#lpToSong').disabled = !ls.length;
-    const p = P();
-    $('#lpHint').textContent = ls.length || st.mode !== 'idle' ? (st.free ? 'Boucle libre' : `Boucle de ${p.bars} mesure${p.bars > 1 ? 's' : ''} à ${SS.tempoOf(p)}`) : '';
     $('#lpLayers').innerHTML = ls.length
       ? ls
           .map((l, i) => {

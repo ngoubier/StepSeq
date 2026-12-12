@@ -35,7 +35,6 @@
 .lp-beats i.on { background: var(--c-text); }
 .lp-beats i.one.on { background: var(--c-blue); }
 .lp-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.lp-hint { color: var(--c-muted); font-size: var(--fs-sm); min-height: 1.2em; text-align: center; }
 .lp-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 .lp-lab { font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--c-muted); }
 .lp-layers { display: flex; flex-direction: column; gap: 5px; min-height: 44px; margin-bottom: 14px; }
@@ -104,8 +103,6 @@
   .lp-dialog .lp-posrow { display: flex; align-items: center; gap: 8px; }
   .lp-dialog .lp-pos { font-size: var(--fs-lg); line-height: 1.1; min-width: 2.2em; text-align: right; }
   .lp-dialog .lp-row { flex-wrap: nowrap; justify-content: center; }
-  .lp-dialog .lp-hint { min-height: 0; font-size: var(--fs-xs); }
-  .lp-dialog .lp-hint:empty { display: none; }
   .lp-dialog .lp-head { margin-bottom: 2px; }
   .lp-dialog .lp-layers { min-height: 0; margin-bottom: 4px; gap: 3px; }
   .lp-dialog .lp-layer { padding: 3px 6px; }
