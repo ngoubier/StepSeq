@@ -1929,6 +1929,7 @@
     clearTimeout(quietTimer);
     quietTimer = setTimeout(() => {
       if (play && play.live) return; // lecture en direct : c'est lui qui joue
+      if (SS.phoneLooper && SS.phoneLooper.isOpen()) return; // Looper : on y joue en direct, le moteur reste éveillé
       if (liveKeys.size || (view() === 'partie' && (S.tab === 'jouer' || midiLive()))) return quietLater(); // on joue : le moteur reste éveillé
       const c = SS.audio.ensureCtx();
       if (c.state === 'running') c.suspend();
@@ -3747,6 +3748,7 @@
   /** Ouvre le Looper : une nouvelle chanson (id null) ou une chanson du Looper de « Mes chansons ». */
   async function openLooper(id) {
     stopPlay();
+    clearTimeout(quietTimer); // pas de mise en veille du moteur pendant qu'on joue au Looper
     let project = null;
     if (id) {
       project = await projectOf(id);
