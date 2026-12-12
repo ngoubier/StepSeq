@@ -8,6 +8,11 @@
 .lp-scene { color: var(--c-muted); font-size: var(--fs-sm); }
 .lp-field { display: inline-flex; align-items: center; gap: 6px; color: var(--c-muted); font-size: var(--fs-sm); }
 .lp-field input { width: 64px; }
+.lp-key { white-space: nowrap; }
+.lp-keypop { position: absolute; z-index: 5; top: 52px; right: 14px; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel); box-shadow: 0 8px 24px var(--c-bg-deep); }
+.lp-keyrow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.lp-keyrow.lp-modes { grid-template-columns: repeat(3, 1fr); }
+.lp-keyrow .btn { justify-content: center; font-size: var(--fs-sm); padding: 6px 4px; min-height: 34px; }
 .lp-dialog .btn.on, .lp-dialog .lp-tog.on { background: var(--c-blue-bg); border-color: var(--c-blue); color: var(--c-blue-soft); }
 .lp-body { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; padding: 14px; }
 .lp-ped { display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -74,6 +79,8 @@
   .lp-dialog .lp-top h2 { font-size: var(--fs-lg); }
   .lp-dialog .lp-field input { width: 42px; }
   .lp-field select { width: auto; }
+  .lp-dialog .lp-top .lp-key { padding-left: 4px; padding-right: 4px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .lp-keypop { left: 6px; right: 6px; top: 46px; }
   .lp-row { flex-wrap: nowrap; gap: 4px; }
   .lp-dialog .lp-row .btn { padding-left: 8px; padding-right: 8px; font-size: var(--fs-sm); white-space: nowrap; }
   .lp-row .lp-long { display: none; }
@@ -108,4 +115,8 @@
   .lp-dialog .lp-pads { gap: 5px; }
   .lp-layer { grid-template-columns: 12px minmax(0, 1fr) auto auto; }
   .lp-layer input[type=range] { display: none; }
+}
+/* très petit téléphone : le titre ⟲ laisse sa place au bouton Tonalité */
+@media (max-width: 380px) {
+  .lp-dialog .lp-top h2 { display: none; }
 }

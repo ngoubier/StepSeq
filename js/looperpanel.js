@@ -582,6 +582,46 @@ SS.looperPanel = (() => {
       return st.mic.end != null && pos != null && pos < st.mic.end - steps() ? ['● Micro', 'au début de la boucle'] : ['● Micro', 'une boucle entière'];
     },
   };
+  /* ---------- Tonalité (scène du Looper) : les pads de Basse et Clavier jouent sa gamme ---------- */
+  const KEY_TONICS = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+  const KEY_MODES = [
+    ['major', 'Majeur', ''],
+    ['minor', 'Mineur', 'm'],
+    ['harmonic', 'Harmonique', 'm h'],
+    ['dorian', 'Dorien', 'dor'],
+    ['phrygian', 'Phrygien', 'phr'],
+    ['lydian', 'Lydien', 'lyd'],
+    ['mixolydian', 'Mixolydien', 'mix'],
+    ['phrygdom', 'Phryg. dom.', 'phr d'],
+    ['locrian', 'Locrien', 'loc'],
+  ];
+  /** Tonalité de la scène du Looper (La mineur si la scène n'en a pas, comme les pads). */
+  const curKey = () => SS.sceneKey(P(), scene() || undefined) || { tonic: 'A', mode: 'minor' };
+  const keyShort = (k) => (SS.harmony.french(k.tonic) + ' ' + ((KEY_MODES.find((m) => m[0] === k.mode) || [])[2] || '')).trim();
+  /** Une couche de Basse, Clavier ou Micro est jouée dans la tonalité : on ne la change plus (comme le tempo). */
+  const keyLocked = () => st.mode !== 'idle' || layers().some((l) => l.src !== 'drums');
+  function setKey(k) {
+    if (keyLocked() || !SS.harmony.valid(k)) return;
+    scene().key = k;
+    render();
+    renderKeyPop();
+  }
+  /** Nom d'une note de pad écrit dans la tonalité (Sol♯ en La majeur, La♭ en Fa mineur). */
+  function noteInKey(m) {
+    const name = SS.harmony.spell(curKey(), m);
+    const pc = ((m % 12) + 12) % 12;
+    const oct = Math.floor(m / 12) - 1 + (name[0] === 'B' && pc < 2 ? -1 : 0) + (name[0] === 'C' && pc > 9 ? 1 : 0);
+    return SS.harmony.french(name) + oct;
+  }
+  function renderKeyPop() {
+    const pop = $('#lpKeyPop');
+    if (!pop || pop.hidden) return;
+    const k = curKey();
+    pop.innerHTML =
+      `<div class="lp-keyrow">${KEY_TONICS.map((t) => `<button type="button" class="btn${k.tonic === t ? ' on' : ''}" data-t="${t}">${SS.harmony.french(t)}</button>`).join('')}</div>` +
+      `<div class="lp-keyrow lp-modes">${KEY_MODES.map(([id, lab]) => `<button type="button" class="btn${k.mode === id ? ' on' : ''}" data-m="${id}">${lab}</button>`).join('')}</div>`;
+  }
+
   function build() {
     dlg = document.createElement('dialog');
     dlg.className = 'lp-dialog';
@@ -589,6 +629,7 @@ SS.looperPanel = (() => {
     const lens = L().LENGTHS.map((n) => `<option value="${n}">${n ? n + ' mes.' : 'Libre'}</option>`).join('');
     dlg.innerHTML = `<div class="lp-top">
         <h2>⟲<span class="lp-long"> Looper</span></h2><span class="lp-scene" id="lpScene"></span><span class="spacer"></span>
+        <button type="button" class="btn lp-key" id="lpKey" aria-haspopup="true" aria-label="Tonalité"></button>
         <label class="lp-field"><span class="lp-long">Tempo</span> <input id="lpTempo" type="number" min="40" max="240" step="1" aria-label="Tempo"></label>
         <label class="lp-field"><span class="lp-long">Longueur</span> <select id="lpLen" aria-label="Longueur">${lens}</select></label>
         <button type="button" class="btn lp-tog" id="lpClick" aria-label="Clic">♩<span class="lp-long"> Clic</span></button>
@@ -597,6 +638,7 @@ SS.looperPanel = (() => {
         <span id="lpHelpTop"></span>
         <button type="button" class="btn btn-icon" id="lpClose" aria-label="Fermer le Looper">✕</button>
       </div>
+      <div class="lp-keypop" id="lpKeyPop" hidden></div>
       <div class="lp-body">
         <div class="lp-ped">
           <button type="button" class="lp-big" id="lpBig"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" class="lp-ring" id="lpRing"/></svg><span class="lp-big-t" id="lpBigT"></span><small id="lpBigS"></small></button>
@@ -617,7 +659,7 @@ SS.looperPanel = (() => {
         </div>
       </div>`;
     document.body.append(dlg);
-    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo est celui de la scène du Looper. Chaque passage enregistré est une couche : M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
+    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité, qui se règle tant qu’aucune couche de Basse, Clavier ou Micro n’est enregistrée. Chaque passage enregistré est une couche : M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
     $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
@@ -626,6 +668,24 @@ SS.looperPanel = (() => {
     $('#lpClear').addEventListener('click', clearAll);
     $('#lpClose').addEventListener('click', () => dlg.close());
     $('#lpToSong').addEventListener('click', toSong);
+    $('#lpKey').addEventListener('click', () => {
+      const pop = $('#lpKeyPop');
+      pop.hidden = !pop.hidden;
+      if (!pop.hidden) renderKeyPop();
+    });
+    // toucher ailleurs ferme le choix de tonalité
+    dlg.addEventListener('pointerdown', (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (t && !t.closest('#lpKeyPop, #lpKey')) $('#lpKeyPop').hidden = true;
+    });
+    $('#lpKeyPop').addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('button') : null;
+      if (!b || !scene()) return;
+      const k = { ...curKey() };
+      if (b.dataset.t) k.tonic = b.dataset.t;
+      if (b.dataset.m) k.mode = b.dataset.m;
+      setKey(k);
+    });
     $('#lpLen').addEventListener('change', (e) => {
       st.len = +e.target.value;
       savePrefs();
@@ -743,6 +803,10 @@ SS.looperPanel = (() => {
     $('#lpLen').value = String(st.len);
     const locked = ls.length > 0 || st.mode !== 'idle';
     $('#lpTempo').disabled = locked;
+    $('#lpKey').innerHTML = `<span class="lp-long">Tonalité </span>${esc(keyShort(curKey()))}`;
+    $('#lpKey').title = 'Tonalité : ' + SS.harmony.label(curKey());
+    $('#lpKey').disabled = keyLocked();
+    if (keyLocked()) $('#lpKeyPop').hidden = true;
     $('#lpLen').disabled = locked;
     $('#lpClick').classList.toggle('on', st.click);
     $('#lpCount').classList.toggle('on', st.count);
@@ -783,7 +847,7 @@ SS.looperPanel = (() => {
       }
       return;
     }
-    const labels = st.src === 'drums' ? L().DRUM_PADS.map((d) => SS.Band.drumLabel(d)) : padNotes().map((m) => SS.noteNameFr(m));
+    const labels = st.src === 'drums' ? L().DRUM_PADS.map((d) => SS.Band.drumLabel(d)) : padNotes().map(noteInKey);
     const keys = '1234AZERQSDFWXCV';
     // pads reconstruits seulement s'ils changent : un pad tenu n'est pas remplacé sous le doigt
     const sig = st.src + '|' + labels.join(',');
@@ -923,12 +987,19 @@ SS.looperPanel = (() => {
     close: () => dlg && dlg.open && dlg.close(),
     isOpen: () => !!(dlg && dlg.open),
     press: () => dlg && dlg.open && press(),
+    /** Tonalité de la scène du Looper ({ tonic, mode }) ; refusée une fois une couche de Basse, Clavier ou Micro jouée. */
+    setKey: (k) => {
+      if (keyLocked() || !SS.harmony.valid(k)) return false;
+      setKey(k);
+      return true;
+    },
     /** État lisible (Claude) : scène, mode, couches. */
     state: () => ({
       ouvert: !!(dlg && dlg.open),
       scene: scene() ? scene().name : null,
       mode: st.mode,
       source: st.src,
+      tonalite: SS.harmony.label(curKey()),
       couches: layers().map((l) => ({ nom: l.name, source: l.src, pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),
     }),
   };
