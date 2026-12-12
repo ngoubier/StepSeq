@@ -314,6 +314,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/lyricspanel.js` | `SS.lyricsPanel` | tiroir Paroles de la Grille : le carnet sur la scène en cours, `scene.lyrics`, syllabes sous les notes |
 | `js/livemidi.js` | `SS.liveMidi` | Console Live au contrôleur MIDI : liens potard → réglage (Apprendre, colonnes du Launch Control XL), rattrapage |
 | `js/looper.js` | `SS.looper` | pur : Looper façon pédale (notes des pads, boucle libre, couches de `scene.looper`) |
+| `js/looperedit.js` | `SS.looperEdit` | éditeur d'une couche du Looper (double toucher à l'arrêt) : batterie en lignes par élément, basse/clavier en rouleau de notes sur la gamme |
 | `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads |
 | `js/jam.js` | `SS.jam` | pur : Session jam, accord reconnu dans les notes frappées (un doigt, quinte, renversement), tonalité devinée, prise → mesures → phrases de 4 → scènes, recette de la chanson |
 | `js/jampanel.js` | `SS.jamPanel` | fenêtre Session jam (menu principal → Session jam…) : le groupe (recette de `phonesong.js`, une mesure à la fois) suit en direct les accords du clavier d'ordinateur ou MIDI ; prise → chanson de la Grille |

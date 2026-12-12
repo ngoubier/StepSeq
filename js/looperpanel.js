@@ -650,7 +650,6 @@ SS.looperPanel = (() => {
             <button type="button" class="btn" id="lpClear">Tout effacer</button>
             <button type="button" class="btn" id="lpToSong">→ Chanson</button>
           </div>
-          <div class="lp-hint" id="lpHint"></div>
         </div>
         <div class="lp-main">
           <div class="lp-layers" id="lpLayers"></div>
@@ -659,7 +658,7 @@ SS.looperPanel = (() => {
         </div>
       </div>`;
     document.body.append(dlg);
-    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité, qui se règle tant qu’aucune couche de Basse, Clavier ou Micro n’est enregistrée. Chaque passage enregistré est une couche : M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
+    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité, qui se règle tant qu’aucune couche de Basse, Clavier ou Micro n’est enregistrée. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
     $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
@@ -762,14 +761,98 @@ SS.looperPanel = (() => {
         app.changed();
       }
     });
+    // double toucher (ou double clic) sur une couche, à l'arrêt : son éditeur de notes
+    let lastTap = { i: -1, at: 0 };
+    $('#lpLayers').addEventListener('pointerup', (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      const row = t && t.closest('.lp-layer');
+      if (!row || t.closest('button, input')) return;
+      const i = +row.dataset.i;
+      const now = Date.now();
+      if (lastTap.i === i && now - lastTap.at < 400) {
+        lastTap = { i: -1, at: 0 };
+        return openEdit(layers()[i]);
+      }
+      lastTap = { i, at: now };
+    });
+    // Échap ferme d'abord l'éditeur de couche, pas le Looper
+    dlg.addEventListener('cancel', (e) => {
+      if (!SS.looperEdit.isOpen()) return;
+      e.preventDefault();
+      SS.looperEdit.close();
+    });
     dlg.addEventListener('keydown', onKey);
     dlg.addEventListener('keyup', onKeyUp);
     dlg.addEventListener('close', onClose);
+  }
+
+  /* ---------------- Éditeur d'une couche (js/looperedit.js) ---------------- */
+  function openEdit(layer) {
+    if (!layer) return;
+    if (st.mode !== 'idle') return toast('Arrête la boucle (■) pour modifier une couche.');
+    if (layer.src === 'mic') return toast('Une couche Micro est un enregistrement : elle n’a pas de notes à modifier.');
+    if (!layerTracks(layer).length) return;
+    releaseAll();
+    const p = P();
+    SS.looperEdit.open({
+      host: dlg,
+      layer,
+      tracks: () => layerTracks(layer),
+      others: () => layers().filter((l) => l !== layer).flatMap(layerTracks),
+      addPiece: (piece) => {
+        const kit = SS.Band.kitOfTrack(layerTracks(layer)[0]) || soundOf('drums');
+        const po = SS.Band.pieceOpts(kit, piece);
+        const t = SS.newTrack({ ...po.opts, name: `${layer.name} · ${po.label}`, color: COLOR.drums }, p);
+        p.tracks.push(t);
+        layer.tracks.push(t.id);
+        SS.audio.prepareTrack(t);
+        SS.audio.ensureBus(t);
+        return t;
+      },
+      scale: () => {
+        const k = curKey();
+        const pcs = SS.harmony.scale(k).map((d) => d.pc);
+        return { notes: L().gridNotes(k, layer.src), pcs, tonic: pcs[0] };
+      },
+      label: noteInKey,
+      steps,
+      spb: () => SS.stepsPerBar(P()),
+      spbeat: () => SS.stepsPerBeat(P()),
+      play: () => app.play({ loop: true, preroll: 0 }),
+      stop: () => app.stop(),
+      playing: () => SS.audio.isPlaying(),
+      pos: posNow,
+      changed: () => {
+        renderLanes();
+        gridSoon();
+        app.changed();
+      },
+      onClose: () => {
+        // éléments de batterie ajoutés puis vidés : retirés
+        const empty = layerTracks(layer).filter((t) => !hasNotes(t));
+        if (empty.length && empty.length < layerTracks(layer).length) {
+          app.removeTracks(empty);
+          layer.tracks = layer.tracks.filter((id) => trackById(id));
+        }
+        app.renderAll();
+        app.changed();
+        render();
+      },
+    });
   }
   function onKey(e) {
     e.stopPropagation(); // pas de raccourcis de la Grille derrière la fenêtre
     if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
     if (e.key === 'Escape') return;
+    if (SS.looperEdit.isOpen()) {
+      // éditeur ouvert : Ctrl+Z annule ses retouches, les touches des pads ne jouent pas
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) SS.looperEdit.redo();
+        else SS.looperEdit.undo();
+      }
+      return;
+    }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault();
       return e.shiftKey ? restoreLayer() : undo();
@@ -816,8 +899,6 @@ SS.looperPanel = (() => {
     $('#lpClear').disabled = !ls.length;
     $('#lpStop').disabled = st.mode === 'idle';
     $('#lpToSong').disabled = !ls.length;
-    const p = P();
-    $('#lpHint').textContent = ls.length || st.mode !== 'idle' ? (st.free ? 'Boucle libre' : `Boucle de ${p.bars} mesure${p.bars > 1 ? 's' : ''} à ${SS.tempoOf(p)}`) : '';
     $('#lpLayers').innerHTML = ls.length
       ? ls
           .map((l, i) => {
@@ -971,6 +1052,7 @@ SS.looperPanel = (() => {
     if (!raf) raf = requestAnimationFrame(frame);
   }
   function onClose() {
+    if (SS.looperEdit.isOpen()) SS.looperEdit.close();
     stopAll();
     meterOff();
     preview.forEach((t) => SS.audio.removeTrack(t.id));
@@ -987,6 +1069,13 @@ SS.looperPanel = (() => {
     close: () => dlg && dlg.open && dlg.close(),
     isOpen: () => !!(dlg && dlg.open),
     press: () => dlg && dlg.open && press(),
+    /** Ouvre l'éditeur de la couche nommée (comme un double toucher), ou le ferme (null). */
+    edit: (name) => {
+      if (name == null) return SS.looperEdit.close();
+      const l = layers().find((x) => x.name === name);
+      if (!l) throw new Error(`couche inconnue : ${layers().map((x) => x.name).join(', ') || 'aucune'}`);
+      openEdit(l);
+    },
     /** Tonalité de la scène du Looper ({ tonic, mode }) ; refusée une fois une couche de Basse, Clavier ou Micro jouée. */
     setKey: (k) => {
       if (keyLocked() || !SS.harmony.valid(k)) return false;
@@ -1000,6 +1089,7 @@ SS.looperPanel = (() => {
       mode: st.mode,
       source: st.src,
       tonalite: SS.harmony.label(curKey()),
+      editeur: SS.looperEdit.isOpen() ? SS.looperEdit.layer().name : null,
       couches: layers().map((l) => ({ nom: l.name, source: l.src, pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),
     }),
   };

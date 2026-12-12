@@ -35,7 +35,6 @@
 .lp-beats i.on { background: var(--c-text); }
 .lp-beats i.one.on { background: var(--c-blue); }
 .lp-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.lp-hint { color: var(--c-muted); font-size: var(--fs-sm); min-height: 1.2em; text-align: center; }
 .lp-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 .lp-lab { font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--c-muted); }
 .lp-layers { display: flex; flex-direction: column; gap: 5px; min-height: 44px; margin-bottom: 14px; }
@@ -104,8 +103,6 @@
   .lp-dialog .lp-posrow { display: flex; align-items: center; gap: 8px; }
   .lp-dialog .lp-pos { font-size: var(--fs-lg); line-height: 1.1; min-width: 2.2em; text-align: right; }
   .lp-dialog .lp-row { flex-wrap: nowrap; justify-content: center; }
-  .lp-dialog .lp-hint { min-height: 0; font-size: var(--fs-xs); }
-  .lp-dialog .lp-hint:empty { display: none; }
   .lp-dialog .lp-head { margin-bottom: 2px; }
   .lp-dialog .lp-layers { min-height: 0; margin-bottom: 4px; gap: 3px; }
   .lp-dialog .lp-layer { padding: 3px 6px; }
@@ -120,3 +117,44 @@
 @media (max-width: 380px) {
   .lp-dialog .lp-top h2 { display: none; }
 }
+
+/* Éditeur d'une couche (js/looperedit.js) : par-dessus la fenêtre du Looper */
+.lp-dialog:has(.le-ed) { height: min(760px, 92vh); }
+.le-ed { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; background: var(--c-panel); color: var(--c-text); }
+.le-head, .le-bars { display: flex; align-items: center; gap: 5px; padding: 8px; }
+.le-head { border-bottom: 1px solid var(--c-line); }
+.le-name { font-size: var(--fs-lg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.le-ed .spacer { flex: 1; }
+.le-sq { width: 38px; height: 34px; padding: 0; justify-content: center; }
+.le-ok { height: 34px; color: var(--c-green); border-color: var(--c-green); font-weight: 700; }
+.le-lbl { color: var(--c-muted); font-size: var(--fs-sm); margin-right: 2px; }
+.le-pages { display: flex; gap: 4px; overflow-x: auto; min-width: 0; }
+.le-pages .btn { min-width: 32px; justify-content: center; }
+.le-ruler { display: grid; margin: 0 8px 2px 78px; }
+.le-ruler span { font-size: var(--fs-xs); color: var(--c-muted); }
+.le-grid { flex: 1; overflow-y: auto; padding: 0 8px 6px 0; }
+.le-rows { position: relative; }
+.le-row { display: flex; align-items: center; height: 34px; }
+.le-grid.drums .le-row { height: 52px; }
+.le-lab { width: 78px; flex: none; padding-left: 8px; font-size: var(--fs-xs); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.le-lab.root { color: var(--c-violet); font-weight: 700; }
+.le-row.out .le-lab, .le-row.unused .le-lab { opacity: 0.55; }
+.le-cells { flex: 1; display: grid; gap: 2px; height: calc(100% - 4px); position: relative; touch-action: pan-y; }
+.le-cell { border-radius: 4px; background: var(--c-bg); cursor: pointer; }
+.le-cell.b { background: var(--c-bg-deep); }
+.le-row.out .le-cell { opacity: 0.6; }
+.le-cell.x { background: var(--c-teal); }
+.le-cell.o { background: var(--c-teal); opacity: 0.7; }
+.le-cell.d { background: var(--c-teal); opacity: 0.4; }
+.le-note { position: absolute; top: 3px; bottom: 3px; border-radius: 5px; background: var(--c-violet); touch-action: none; cursor: grab; }
+.le-note.keys { background: var(--c-amber); }
+.le-note.off { outline: 1px dashed var(--c-text); }
+.le-note.moving { outline: 2px solid var(--c-text); }
+.le-handle { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+.le-handle::after { content: ''; position: absolute; right: 2px; top: 25%; bottom: 25%; width: 3px; border-radius: 2px; background: var(--c-text); opacity: 0.7; }
+.le-ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--c-blue); pointer-events: none; }
+.le-none { padding: 20px; color: var(--c-muted); text-align: center; }
+.le-foot { border-top: 1px solid var(--c-line); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.le-r { display: flex; align-items: center; gap: 5px; }
+.le-r .le-lbl { width: 56px; flex: none; }
+.le-r .btn { flex: 1; justify-content: center; height: 32px; font-size: var(--fs-sm); }
