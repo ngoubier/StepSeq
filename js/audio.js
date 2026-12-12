@@ -627,7 +627,7 @@ SS.audio = (() => {
   let stripLat = null; // { comp, clip } en secondes
   let groupLat = 0; // retard propre de la piste la plus en retard (compresseur et limiteur allumés)
   /** Retard propre d'une tranche : ses modules allumés qui anticipent. */
-  const ownLat = (st) => (st.bypass ? 0 : !st.stages ? 2 * stripLat.comp : (st.stages.comp ? stripLat.comp : 0) + (st.stages.lim ? stripLat.comp : 0));
+  const ownLat = (st) => (st.bypass ? 0 : !st.stages ? 2 * stripLat.comp + stripLat.clip : (st.stages.comp ? stripLat.comp : 0) + (st.stages.lim ? stripLat.comp + stripLat.clip : 0)); // limiteur : son compresseur et son écrêteur suréchantillonné
   /** Recalcule le retard de la piste la plus en retard ; s'il change, recale toutes les tranches des pistes. */
   function regroupLat() {
     if (!stripLat) return;
