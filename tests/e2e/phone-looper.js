@@ -76,6 +76,23 @@ const ok = (c, m) => {
     await page.waitForSelector('.lp-dialog[open]');
     const s4 = await page.evaluate(() => SS.looperPanel.state());
     ok(s4.scene === 'Looper 1' && s4.couches.length === 1, 'Modifier rouvre le Looper avec sa couche ' + JSON.stringify(s4));
+
+    // 4 bis. Double toucher sur la couche (à l'arrêt) : son éditeur ; un coup ajouté, ↶ le retire, ✓ OK revient
+    const lname = page.locator('.lp-layer >> nth=0 >> .lp-lname');
+    await lname.tap();
+    await page.waitForTimeout(120);
+    await lname.tap();
+    await page.waitForSelector('.le-ed', { timeout: 3000 });
+    const hits = () => page.evaluate(() => document.querySelectorAll('.le-cell.x, .le-cell.o, .le-cell.d').length);
+    const h0 = await hits();
+    const free = await page.evaluate(() => [...document.querySelectorAll('.le-row .le-cell')].findIndex((c) => !/ (x|o|d)\b/.test(c.className)));
+    await page.tap(`.le-row .le-cell >> nth=${free}`);
+    const h1 = await hits();
+    await page.tap('.le-head [data-a="undo"]');
+    const h2 = await hits();
+    ok(h0 > 0 && h1 === h0 + 1 && h2 === h0, `éditeur de couche : ${h0} coups, +1 au toucher, ↶ le retire (${h0}/${h1}/${h2})`);
+    await page.tap('.le-ok');
+    ok(!(await page.evaluate(() => !!document.querySelector('.le-ed'))) && (await page.evaluate(() => SS.looperPanel.isOpen())), '✓ OK revient au Looper');
     await page.goBack();
     await page.waitForFunction(() => !SS.looperPanel.isOpen(), null, { timeout: 3000 }).catch(() => {});
     ok(!(await page.evaluate(() => SS.looperPanel.isOpen())), 'le bouton Retour ferme le Looper');
