@@ -676,6 +676,45 @@ SS.looperPanel = (() => {
     setTempo(60000 / (gaps.reduce((a, x) => a + x, 0) / gaps.length));
   }
 
+  /* ---------- Volume d'une couche (téléphone : bouton du volume → curseur en grand) ---------- */
+  let volAt = -1;
+  function openVol(i, row) {
+    const pop = $('#lpVolPop');
+    if (!pop.hidden && volAt === i) return void (pop.hidden = true);
+    volAt = i;
+    const l = layers()[i];
+    if (!l) return;
+    $('#lpVolName').textContent = l.name;
+    pop.hidden = false;
+    // sous la couche touchée (au-dessus si elle est trop bas)
+    const r = row.getBoundingClientRect();
+    const d = dlg.getBoundingClientRect();
+    const below = r.bottom - d.top + 4;
+    pop.style.top = `${below + pop.offsetHeight > d.height - 8 ? r.top - d.top - pop.offsetHeight - 4 : below}px`;
+    showVol();
+  }
+  function showVol() {
+    const ts = layerTracks(layers()[volAt] || { tracks: [] });
+    const v = ts.length ? Math.round(ts[0].volume * 100) : 80;
+    /** @type {HTMLInputElement} */ ($('#lpVolIn')).value = String(v);
+    $('#lpVolV').textContent = String(v);
+  }
+  function setVol(v, done) {
+    const l = layers()[volAt];
+    if (!l) return;
+    v = Math.max(0, Math.min(150, Math.round(v)));
+    layerTracks(l).forEach((t) => (t.volume = v / 100));
+    $('#lpVolV').textContent = String(v);
+    const btn = dlg.querySelector(`.lp-layer[data-i="${volAt}"] .lp-vol`);
+    if (btn) btn.textContent = String(v);
+    const rng = dlg.querySelector(`.lp-layer[data-i="${volAt}"] input[type=range]`);
+    if (rng) /** @type {HTMLInputElement} */ (rng).value = String(v);
+    if (done) {
+      app.renderAll();
+      app.changed();
+    }
+  }
+
   function build() {
     dlg = document.createElement('dialog');
     dlg.className = 'lp-dialog';
@@ -693,6 +732,7 @@ SS.looperPanel = (() => {
         <button type="button" class="btn btn-icon" id="lpClose" aria-label="Fermer le Looper">✕</button>
       </div>
       <div class="lp-keypop" id="lpKeyPop" hidden></div>
+      <div class="lp-keypop lp-volpop" id="lpVolPop" hidden><div class="lp-volname" id="lpVolName"></div><div class="lp-volrow"><button type="button" class="btn" data-dv="-10" aria-label="Moins fort">−</button><input type="range" id="lpVolIn" min="0" max="150" step="1" aria-label="Volume"><button type="button" class="btn" data-dv="10" aria-label="Plus fort">＋</button><b id="lpVolV"></b></div></div>
       <div class="lp-keypop lp-tempop" id="lpTempoPop" hidden>
         <div class="lp-tempo-row"><button type="button" class="btn" data-d="-1" aria-label="Tempo moins un">−</button><input id="lpTempoIn" type="number" min="40" max="240" step="1" inputmode="numeric" aria-label="Tempo"><button type="button" class="btn" data-d="1" aria-label="Tempo plus un">＋</button></div>
         <button type="button" class="btn lp-tap" id="lpTap">Tap tempo</button>
@@ -736,6 +776,7 @@ SS.looperPanel = (() => {
       const t = e.target instanceof Element ? e.target : null;
       if (t && !t.closest('#lpKeyPop, #lpKey')) $('#lpKeyPop').hidden = true;
       if (t && !t.closest('#lpTempoPop, #lpTempo')) $('#lpTempoPop').hidden = true;
+      if (t && !t.closest('#lpVolPop, .lp-vol')) $('#lpVolPop').hidden = true;
     });
     $('#lpTempo').addEventListener('click', () => {
       if (tempoLocked()) return toast(lockWhy(), 3500);
@@ -763,6 +804,14 @@ SS.looperPanel = (() => {
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => $('#lpTempoPop').addEventListener(k, stopHold));
     $('#lpTempoIn').addEventListener('change', (e) => setTempo(Math.round(+(/** @type {HTMLInputElement} */ (e.target).value))));
     $('#lpTap').addEventListener('pointerdown', tapTempo);
+    $('#lpVolIn').addEventListener('input', (e) => setVol(+(/** @type {HTMLInputElement} */ (e.target).value), false));
+    $('#lpVolIn').addEventListener('change', (e) => setVol(+(/** @type {HTMLInputElement} */ (e.target).value), true));
+    $('#lpVolPop').addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('button[data-dv]') : null;
+      if (!b) return;
+      setVol(+(/** @type {HTMLInputElement} */ ($('#lpVolIn')).value) + +(/** @type {HTMLElement} */ (b).dataset.dv), true);
+      showVol();
+    });
     $('#lpKeyPop').addEventListener('click', (e) => {
       const b = e.target instanceof Element ? e.target.closest('button') : null;
       if (!b || !scene()) return;
@@ -836,6 +885,7 @@ SS.looperPanel = (() => {
       const layer = layers()[+row.dataset.i];
       if (!layer) return;
       if (b.dataset.a === 'x') return removeLayer(layer);
+      if (b.dataset.a === 'v') return openVol(+row.dataset.i, row);
       const tracks = layerTracks(layer);
       const mute = !tracks.every((t) => t.mute);
       tracks.forEach((t) => (t.mute = mute));
@@ -1006,6 +1056,7 @@ SS.looperPanel = (() => {
               <span class="lp-dot ${l.src}"></span>
               <div class="lp-lname"><div>${esc(l.name)}${l.busy ? ' …' : ''}</div><div class="lp-lane" data-i="${i}"><i class="lp-ph"></i></div></div>
               <input type="range" min="0" max="150" value="${vol}" aria-label="Volume de ${esc(l.name)}">
+              <button type="button" class="btn lp-vol" data-a="v" aria-label="Volume de ${esc(l.name)}">${vol}</button>
               <button type="button" class="btn lp-tog${muted ? ' on' : ''}" data-a="m" aria-label="Couper ${esc(l.name)}">M</button>
               <button type="button" class="btn" data-a="x" aria-label="Retirer ${esc(l.name)}">×</button>
             </div>`;
