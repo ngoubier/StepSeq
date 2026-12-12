@@ -696,3 +696,5 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 .lp-dialog .lp-lname > div:first-child { flex: none; }
 .lp-dialog .lp-lane { flex: 1; min-height: 8px; height: auto; }
 .lp-dialog .lp-empty { flex: 1; max-height: 96px; display: flex; align-items: center; justify-content: center; }
+.lp-dialog .lp-layer { min-height: 38px; padding-top: 2px; padding-bottom: 2px; }
+.lp-dialog .lp-layer > .btn { height: 30px; padding: 0 10px; }

@@ -90,18 +90,14 @@
   .lp-layers { margin-bottom: 8px; }
   .lp-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lp-pad { height: 58px; }
-  /* téléphone : gros bouton à gauche, position et boutons à droite ; aucun espace perdu en hauteur */
+  /* téléphone : gros bouton, compteur à côté des 4 points, puis les boutons dessous ; rien de perdu en hauteur */
   .lp-dialog .lp-body { gap: 6px; padding: 6px 8px; }
-  .lp-dialog .lp-ped { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: auto; column-gap: 10px; row-gap: 4px; align-items: center; justify-items: start; }
-  .lp-dialog .lp-big { grid-column: 1; grid-row: 1 / span 3; width: 112px; height: 112px; font-size: var(--fs-md); }
-  /* compteur (mesure.temps) à côté des 4 points, sous le gros bouton */
-  .lp-dialog .lp-posrow { display: flex; align-items: center; gap: 8px; grid-column: 1; grid-row: 4; justify-self: center; }
-  .lp-dialog .lp-pos { min-width: 2.2em; text-align: right; }
-  .lp-dialog .lp-row { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-  .lp-dialog .lp-hint { grid-column: 2; grid-row: 3; align-self: start; }
-  .lp-dialog .lp-pos { font-size: var(--fs-lg); line-height: 1.1; }
-  .lp-dialog .lp-row { flex-wrap: wrap; justify-content: flex-start; }
-  .lp-dialog .lp-hint { min-height: 0; text-align: left; font-size: var(--fs-xs); }
+  .lp-dialog .lp-ped { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .lp-dialog .lp-big { width: 112px; height: 112px; font-size: var(--fs-md); }
+  .lp-dialog .lp-posrow { display: flex; align-items: center; gap: 8px; }
+  .lp-dialog .lp-pos { font-size: var(--fs-lg); line-height: 1.1; min-width: 2.2em; text-align: right; }
+  .lp-dialog .lp-row { flex-wrap: nowrap; justify-content: center; }
+  .lp-dialog .lp-hint { min-height: 0; font-size: var(--fs-xs); }
   .lp-dialog .lp-hint:empty { display: none; }
   .lp-dialog .lp-head { margin-bottom: 2px; }
   .lp-dialog .lp-layers { min-height: 0; margin-bottom: 4px; gap: 3px; }
