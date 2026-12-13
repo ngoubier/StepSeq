@@ -588,11 +588,11 @@ SS.audio = (() => {
    * piste calculait toute sa tranche (9 filtres, 2 compresseurs, écrêteur suréchantillonné ×4) même éteinte : ≈ 25 %
    * du calcul audio d'une chanson de 10 pistes, assez pour faire décrocher un téléphone (rapport du 2026-11-22).
    */
-  function makeStrip() {
+  function makeStrip(ac = ctx) {
     const st = {};
-    st.entry = ctx.createGain();
+    st.entry = ac.createGain();
     const bq = (type) => {
-      const f = ctx.createBiquadFilter();
+      const f = ac.createBiquadFilter();
       f.type = type;
       return f;
     };
@@ -603,18 +603,18 @@ SS.audio = (() => {
     st.high = bq('highshelf');
     // filtre VCF (utilisé par le Master) : 2 étages par filtre pour la pente 24 dB/oct
     st.vcf = [bq('highpass'), bq('highpass'), bq('lowpass'), bq('lowpass')];
-    st.comp = ctx.createDynamicsCompressor();
-    st.makeup = ctx.createGain();
-    st.lim = ctx.createDynamicsCompressor();
+    st.comp = ac.createDynamicsCompressor();
+    st.makeup = ac.createGain();
+    st.lim = ac.createDynamicsCompressor();
     // écrêteur doux après le limiteur : garantit le plafond (le compresseur Web Audio n'est pas un vrai « brickwall »)
-    st.clip = ctx.createWaveShaper();
+    st.clip = ac.createWaveShaper();
     st.clip.oversample = '4x';
-    st.limOut = ctx.createGain();
-    st.out = ctx.createGain();
+    st.limOut = ac.createGain();
+    st.out = ac.createGain();
     st.links = [];
     st.bypass = false;
     st.stages = null; // modules à brancher (null : tous, tant que la latence des modules n'est pas mesurée)
-    applyStrip(st, SS.MIX_DEFAULTS);
+    applyStrip(st, SS.MIX_DEFAULTS, ac);
     return st;
   }
 
@@ -682,6 +682,25 @@ SS.audio = (() => {
     return stripLatReady;
   }
 
+  /*
+   * Le calage ne sert qu'à garder les pistes ensemble quand le séquenceur les joue. À l'arrêt, on ne fait que jouer en
+   * direct (pads, clavier) : le délai de calage tombe à zéro, une note de basse ou de clavier sort jusqu'à 16 ms plus
+   * tôt. Il revient avant la première note d'une lecture (begin, resume) ; les rendus hors temps réel le gardent.
+   */
+  const aligning = () => seq.playing || (typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext);
+  const alignedLat = (st) => (aligning() ? st.wantLat || 0 : 0);
+  function realign() {
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    buses.forEach(({ strip: st }) => {
+      if (!st.latency || st.wantLinks) return; // un rebranchement en cours posera la bonne valeur
+      const d = st.latency.delayTime;
+      d.cancelScheduledValues(now);
+      if (aligning()) d.setValueAtTime(alignedLat(st), now);
+      else d.setTargetAtTime(0, now, 0.03); // fin de lecture : les queues de son glissent sans claquer
+    });
+  }
+
   /** Branche les modules de la tranche selon st.stages et st.bypass ; court fondu si la lecture est en cours. */
   function wireStrip(st, regrouped = false) {
     if (!regrouped && stripLat && st !== masterStrip) {
@@ -710,11 +729,11 @@ SS.audio = (() => {
     const cur = st.wantLinks || st.links; // un fondu en cours branchera st.wantLinks
     const same = links.length === cur.length && links.every(([a, b], i) => cur[i][0] === a && cur[i][1] === b);
     st.wantLat = lat;
-    if (same && (!st.latency || lat === 0 || Math.abs(st.latency.delayTime.value - lat) < 1e-7)) return;
+    if (same && (!st.latency || lat === 0 || Math.abs(st.latency.delayTime.value - alignedLat(st)) < 1e-7)) return;
     const apply = () => {
       const want = st.wantLinks;
       st.wantLinks = null;
-      if (st.latency && st.wantLat > 0) st.latency.delayTime.value = st.wantLat;
+      if (st.latency && st.wantLat > 0) st.latency.delayTime.value = alignedLat(st);
       const has = (list, [a, b]) => list.some(([x, y]) => x === a && y === b);
       st.links.forEach((l) => !has(want, l) && link(l[0], l[1], false));
       want.forEach((l) => !has(st.links, l) && link(l[0], l[1], true));
@@ -738,8 +757,8 @@ SS.audio = (() => {
   }
 
   /** Règle une tranche ; un module coupé devient transparent (gain 0 dB, ratio 1:1). */
-  function applyStrip(st, m) {
-    const now = ctx.currentTime;
+  function applyStrip(st, m, ac = ctx) {
+    const now = ac.currentTime;
     if (!st.targets) st.targets = new WeakMap();
     const set = (param, v) => {
       if (st.targets.get(param) === v) return;
@@ -762,7 +781,7 @@ SS.audio = (() => {
     // VCF : coupé = filtres grands ouverts ; en 12 dB/oct le 1er étage de chaque filtre reste ouvert.
     // Pour les passe-haut / passe-bas, Web Audio lit Q en dB : c'est directement le pic de résonance.
     const v = m.vcf;
-    const nyq = Math.min(22000, ctx.sampleRate / 2);
+    const nyq = Math.min(22000, ac.sampleRate / 2);
     const vOn = !!(v && v.on);
     const two = vOn && v.slope === 24;
     set(st.vcf[0].frequency, two ? v.hp.f : 10);
@@ -805,7 +824,7 @@ SS.audio = (() => {
     if (c.on) nodes.push(st.comp, st.makeup);
     if (l.on) nodes.push(st.lim, st.clip);
     st.stages = { nodes, comp: !!c.on, lim: !!l.on };
-    wireStrip(st);
+    if (ac === ctx) wireStrip(st); // tranche d'un rendu hors temps réel (coup direct) : branchée par l'appelant
   }
 
   /** Courbe d'écrêtage doux : linéaire jusqu'à 85 % du plafond, puis arrondie jusqu'au plafond exact. */
@@ -1703,20 +1722,152 @@ SS.audio = (() => {
 
   const velGain = (v) => Math.pow(Math.max(0, Math.min(1, v)), 1.4);
 
-  async function playDrum(track, time, vel, dest) {
+  // banque par niveaux : l'enregistrement porte déjà une partie de la nuance, le gain en fait moins
+  const drumGain = (track, vel) => (layered(track) ? Math.pow(Math.max(0, Math.min(1, vel)), 0.8) : velGain(vel));
+
+  /** Coup de batterie ; `direct` : joué en direct (pad, touche), il sort sans le retard de la tranche (voir directHit). */
+  async function playDrum(track, time, vel, dest, direct = false) {
     const url = await drumUrl(track, vel);
     if (!url) return;
     const entry = drumEntry(track, url);
     if (!entry.buffer) return; // pas encore chargé : on saute ce coup
+    if (direct && playDirect(track, entry, vel)) return;
     const src = ctx.createBufferSource();
     src.buffer = entry.buffer;
     if (entry.detune) src.detune.value = entry.detune;
     const g = ctx.createGain();
-    // banque par niveaux : l'enregistrement porte déjà une partie de la nuance, le gain en fait moins
-    g.gain.value = layered(track) ? Math.pow(Math.max(0, Math.min(1, vel)), 0.8) : velGain(vel);
+    g.gain.value = drumGain(track, vel);
     src.connect(g).connect(dest || bus(track));
     src.start(Math.max(time, ctx.currentTime), leadOf(entry.buffer));
     register([src], g);
+  }
+
+  /*
+   * Coup direct : la tranche d'une piste de batterie (compresseur, limiteur-écrêteur, calage sur la piste la plus en
+   * retard) retarde le son de 6 à 16 ms, à cause de l'anticipation des compresseurs Web Audio. Pour un pad touché, on
+   * joue l'échantillon déjà passé par une copie de la tranche (rendu hors temps réel, mêmes réglages, même force à 1/16
+   * près), retard retiré, branché juste après la tranche : même son, sans attente. Le premier coup d'une force
+   * passe par la tranche le temps du calcul (quelques ms), les suivants sont directs. Seule différence : deux coups
+   * rapprochés ne se compressent pas l'un l'autre.
+   */
+  const DIRECT_STEPS = 16;
+  const DIRECT_MAX = 48000 * 90; // images gardées en tout (≈ 90 s de son, 17 Mo en mono) ; au-delà, les plus anciennes partent
+  const directCache = new Map(); // échantillon -> (force et réglage de tranche -> { buffer })
+  let directFrames = 0;
+  /** Retard de la tranche d'une piste (s) : ses modules qui anticipent et son calage ; null si inconnu. */
+  function stripDelay(st) {
+    if (!stripLat) return null;
+    if (st.bypass) return 0;
+    return ownLat(st) + (st.latency && st.wantLat > 0 ? alignedLat(st) : 0);
+  }
+  function playDirect(track, entry, vel) {
+    const b = track.id ? buses.get(track.id) : null;
+    if (!b || !b.strip.stages || !b.strip.stages.nodes.length || b.strip.wantLinks) return false;
+    const lat = stripDelay(b.strip);
+    if (!lat || typeof OfflineAudioContext === 'undefined' || ctx instanceof OfflineAudioContext) return false;
+    const q = Math.max(1, Math.round(Math.max(0, Math.min(1, vel)) * DIRECT_STEPS)) / DIRECT_STEPS;
+    const hit = directHit(track, entry, q);
+    if (!hit) {
+      // premier coup sur ce son : il passe par la tranche ; toutes les forces se calculent ensuite, une à une, quand
+      // la page a le temps (chaque calcul prend quelques ms : jamais pendant un coup)
+      const order = [q, ...Array.from({ length: DIRECT_STEPS }, (_, k) => (k + 1) / DIRECT_STEPS).filter((x) => x !== q)];
+      order.forEach((x) => directWarm.push(() => directHit(track, entry, x, true)));
+      directPump();
+      return false;
+    }
+    if (!hit.buffer) return false;
+    const src = ctx.createBufferSource();
+    src.buffer = hit.buffer;
+    const g = ctx.createGain();
+    g.gain.value = drumGain(track, vel) / drumGain(track, q); // l'écart de force qui reste, après la tranche
+    src.connect(g).connect(b.pan);
+    src.start(ctx.currentTime);
+    register([src], g);
+    return true;
+  }
+  /** Prépare d'avance les coups directs d'une piste de batterie (pads affichés) : même le premier coup est direct. */
+  async function warmDirect(track) {
+    if (!ctx || !track || track.type !== 'drum' || !track.id) return;
+    const m = SS.mixParams(track);
+    if (!m.comp.on && !m.lim.on) return; // sans compresseur ni limiteur, le coup passe déjà sans attendre
+    await measureStripLatency();
+    const b = buses.get(track.id) || (bus(track), buses.get(track.id));
+    if (!b || !b.strip.stages || !b.strip.stages.nodes.length || !stripDelay(b.strip)) return; // tranche sans retard
+    for (let k = 1; k <= DIRECT_STEPS; k++) {
+      const q = k / DIRECT_STEPS;
+      const url = await drumUrl(track, q);
+      if (!url) return;
+      const entry = drumEntry(track, url);
+      await entry.promise;
+      if (entry.buffer) directWarm.push(() => directHit(track, entry, q, true));
+    }
+    directPump();
+  }
+  const directWarm = [];
+  let directBusy = false;
+  function directPump() {
+    if (directBusy || !directWarm.length) return;
+    directBusy = true;
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 30));
+    idle(() => {
+      directBusy = false;
+      const job = directWarm.shift();
+      if (job) job();
+      directPump();
+    }, { timeout: 200 });
+  }
+  /** L'échantillon passé par la tranche de la piste, à la force q ; `make` : le calcule s'il manque (sinon null). */
+  function directHit(track, entry, q, make = false) {
+    const m = SS.mixParams(track);
+    const key = JSON.stringify([q, entry.detune || 0, m.eq, m.vcf || null, m.comp, m.lim]);
+    let byKey = directCache.get(entry.buffer) || new Map();
+    directCache.delete(entry.buffer);
+    directCache.set(entry.buffer, byKey); // le dernier son joué passe en fin de liste : le plus ancien partira d'abord
+    let hit = byKey.get(key);
+    if (hit || !make) return hit || null;
+    hit = { buffer: null };
+    byKey.set(key, hit);
+    const buf = entry.buffer;
+    const sr = ctx.sampleRate;
+    const PRE = 0.1; // les réglages de la tranche glissent vers leur valeur (15 ms) avant le coup
+    const lead = leadOf(buf);
+    const rate = Math.pow(2, (entry.detune || 0) / 1200);
+    try {
+      const len = Math.ceil(sr * (PRE + 0.05 + (buf.duration - lead) / rate + 0.03));
+      const off = new OfflineAudioContext(buf.numberOfChannels, len, sr);
+      const st = makeStrip(off);
+      applyStrip(st, m, off);
+      const src = off.createBufferSource();
+      src.buffer = buf;
+      if (entry.detune) src.detune.value = entry.detune;
+      const g = off.createGain();
+      g.gain.value = drumGain(track, q);
+      let last = src.connect(g).connect(st.entry);
+      st.stages.nodes.forEach((n) => (last = last.connect(n)));
+      last.connect(off.destination);
+      src.start(PRE, lead);
+      const skip = Math.round(sr * (PRE + ownLat(st)));
+      off
+        .startRendering()
+        .then((out) => {
+          if (directCache.get(buf) !== byKey) return; // son retiré entre-temps
+          const n = Math.max(1, out.length - skip);
+          const res = ctx.createBuffer(out.numberOfChannels, n, sr);
+          for (let c = 0; c < out.numberOfChannels; c++) res.copyToChannel(out.getChannelData(c).subarray(skip, skip + n), c);
+          hit.buffer = res;
+          directFrames += n;
+          // trop de coups gardés : les sons calculés les plus anciens laissent leur place
+          while (directFrames > DIRECT_MAX && directCache.size > 1) {
+            const [first, map] = directCache.entries().next().value;
+            map.forEach((h) => (directFrames -= h.buffer ? h.buffer.length : 0));
+            directCache.delete(first);
+          }
+        })
+        .catch(() => {});
+    } catch (e) {
+      /* rendu impossible : les coups passent par la tranche */
+    }
+    return hit;
   }
 
   /* Chaîne commune : sources -> filtre (VCF) -> saturation -> ampli (VCA, ADSR) -> panoramique -> sortie */
@@ -2541,7 +2692,7 @@ SS.audio = (() => {
     ensureCtx();
     const out = bus(track);
     if (track.type === 'drum') {
-      playDrum(track, ctx.currentTime, vel, out);
+      playDrum(track, ctx.currentTime, vel, out, true);
       return null;
     }
     if (instOf(track).kind === 'analog') {
@@ -2656,7 +2807,7 @@ SS.audio = (() => {
     if (options.signal?.aborted) return;
     midi = await preparePreview(track, midi);
     if (options.signal?.aborted) return;
-    const t = ctx.currentTime + 0.02;
+    const t = ctx.currentTime + (options.now ? 0 : 0.02); // now : pad touché, le son part tout de suite
     const out = track.id ? bus(track) : master; // le bus de la piste fait entendre ses effets
     if (track.type === 'drum') playDrum(track, t, 0.9, out);
     else {
@@ -3226,6 +3377,7 @@ SS.audio = (() => {
     applyAllFx(getProject());
     resetLoudness();
     seq.playing = true;
+    realign(); // les pistes se recalent entre elles avant la première note
     seq.step = Math.max(0, Math.floor(opts.from || 0));
     seq.loops = 0;
     seq.queue = [];
@@ -3260,6 +3412,7 @@ SS.audio = (() => {
 
   function halt() {
     seq.playing = false;
+    realign(); // à l'arrêt, plus de calage : le jeu en direct sort plus tôt
     clearInterval(seq.timer);
     cancelAnimationFrame(seq.raf);
     seq.queue = [];
@@ -3302,6 +3455,7 @@ SS.audio = (() => {
     const at = seq.paused;
     seq.paused = null;
     seq.playing = true;
+    realign();
     seq.queue = [];
     seq.step = Math.max(0, at.step);
     seq.nextTime = ctx.currentTime + 0.06;
@@ -3847,6 +4001,8 @@ SS.audio = (() => {
     taps,
     applyMutes,
     ensureBus: (t) => bus(t),
+    /** Coups de batterie joués en direct calculés d'avance (voir directHit). */
+    warmDirect: (t) => warmDirect(t).catch(() => {}),
     /** Rendu « Figer » (cadre de rendu) : la sortie est le son de l'instrument de la piste `id`, rien d'autre. */
     freezeTap: (id) => {
       ensureCtx();
@@ -3873,7 +4029,11 @@ SS.audio = (() => {
     applySynth: (t) => SS.juno && SS.juno.applyChorus(ctx, t),
     _bus: bus, // accès internes pour les tests
     /** Tests : retard de calage des tranches (s) : piste la plus en retard, Master, une piste. */
-    _stripLat: (id) => ({ group: groupLat, master: masterStrip ? masterStrip.wantLat : null, track: buses.get(id) ? buses.get(id).strip.wantLat : null }),
+    _stripLat: (id) => {
+      const st = buses.get(id) ? buses.get(id).strip : null;
+      // delay : calage appliqué en ce moment (0 à l'arrêt, voir aligning)
+      return { group: groupLat, master: masterStrip ? masterStrip.wantLat : null, track: st ? st.wantLat : null, delay: st && st.latency ? st.latency.delayTime.value : 0 };
+    },
     _master: () => master,
     _out: () => masterFader, // sortie finale (après la tranche Master), pour enregistrer
     _duckValue: (id) => (buses.get(id) ? buses.get(id).duck.gain.value : null),

@@ -1762,9 +1762,9 @@
     try {
       b.setPointerCapture(e.pointerId);
     } catch (err) {}
+    hitPad(k, b, v); // le son avant l'éclairage du pad tenu
     b.classList.add('held');
     b.querySelector('.ph-lvl').style.height = `${Math.round(v * 100)}%`;
-    hitPad(k, b, v);
     if (h.rep) repStart(h);
   }
   /** Répéter : le pad tenu rejoue à chaque division du tempo, calée sur la scène qu'on entend (sinon sur le premier toucher). */
@@ -1887,7 +1887,8 @@
     if (!proj) {
       if (!S.padProj) {
         S.padProj = P.build({ ...S.recipe, scenes: [S.cell.sc] });
-        if (S.padProj) S.padProj.tracks.forEach((t) => SS.audio.prepareTrack(t).catch(() => {}));
+        // sons chargés, tranches créées et coups de batterie directs calculés d'avance : rien à construire sous le doigt
+        if (S.padProj) S.padProj.tracks.forEach((t) => SS.audio.prepareTrack(t).then(() => SS.audio.warmDirect(t)).catch(() => {}));
         quietLater();
       }
       proj = S.padProj;
@@ -1913,11 +1914,11 @@
     if (!chord) return;
     const t = tracks.find((x) => x.band && x.band.key === mu && P.playerOfTrack(x) === S.cell.mu); // Clavier 2 : sa propre piste
     if (!t) return;
-    if (mu === 'bass') return SS.audio.preview(t, 36 + chord.rootPc + P.rowSemis(typeof id === 'string' && /^-?\d+$/.test(id) ? +id : id, chord), 0.4);
+    if (mu === 'bass') return SS.audio.preview(t, 36 + chord.rootPc + P.rowSemis(typeof id === 'string' && /^-?\d+$/.test(id) ? +id : id, chord), 0.4, { now: true });
     const third = P.rowSemis('t', chord);
     const root = chord.rootPc;
     const notes = id === 'B' ? [48 + root] : id === 'O' ? [36 + root, 48 + root] : [60 + root, 60 + root + third, 60 + root + 7].map((n) => (n > 72 ? n - 12 : n));
-    return SS.audio.preview(t, notes, id === 'c' ? 0.18 : 0.7);
+    return SS.audio.preview(t, notes, id === 'c' ? 0.18 : 0.7, { now: true });
   }
   /**
    * Le moteur complet (pads) se met en veille 4 s après le dernier pad, hors de Jouer : il ne calcule plus rien pendant
@@ -1938,12 +1939,12 @@
   /** Pad touché : il sonne, et avec ● il est posé sur le pas le plus proche de ce qu'on entend. */
   function hitPad(id, el, vel = null) {
     const drums = P.kindOf(S.cell.mu) === 'drums';
+    previewPad(id, null, vel); // le son d'abord, l'éclairage du pad ensuite
     if (el && drums && el.querySelector('.ph-glow')) padFlash(el, vel == null ? 0.9 : vel);
     else if (el) {
       el.classList.add('hit');
       setTimeout(() => el.classList.remove('hit'), 120);
     }
-    previewPad(id, null, vel);
     const st = heardStep();
     if (st == null) return;
     const i = Math.round(st) % (drums ? LS() : P.STEPS);

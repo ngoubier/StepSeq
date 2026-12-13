@@ -382,6 +382,11 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
   échoue et le navigateur garde l'ancien fichier en ligne.
 - **Fichiers générés** : les régénérer avec leur script de `tools/` (liste dans AGENTS.md).
 - **Un seul fil audio** : un module éteint se débranche (`tests/e2e/node-leak.js`) ; la jauge CALCUL montre la charge.
+- **Retard du jeu en direct** : chaque compresseur Web Audio retarde le son de 6 ms (anticipation), l'écrêteur
+  suréchantillonné de 4 ms. Un coup de batterie joué en direct (`liveNoteOn`) sort donc par un échantillon déjà passé
+  par une copie de sa tranche (`directHit`, `SS.audio.warmDirect`), et le calage entre pistes ne s'applique que
+  pendant la lecture (`aligning`). Mesure : `tests/e2e/jeu-direct.js`. Changer la tranche (`makeStrip`, `applyStrip`)
+  change aussi ces coups.
 - **Empreinte des mélodies** : `SIG` de `tests/melody-section.test.js` fige les 40 inspirations d'origine.
 - **Tests sous Node** : `globalThis.window = globalThis`, puis `require` des fichiers dans l'ordre des pages.
 - **`js/band.js`** (≈ 8 700 lignes ; les étapes des musiciens sont dans `js/band<musicien>.js`, l'étape Accords dans `js/bandchords.js`, le pont pour Claude dans `js/bandclaude.js`) : pour en sortir un bloc, modèle `js/bandfilm.js` (`SS.bandFilm(ctx)`), puis
