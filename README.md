@@ -275,8 +275,11 @@ puis **Ouvrir cette chanson** ouvre une copie du morceau (scènes, arrangement, 
 « Mes chansons » ; sur un projet commencé, on confirme d'abord. Un modèle n'a pas d'étapes : il s'ouvre tel quel.
 Test : `node tests/e2e/band-template.js`.
 
-**Techno mélodique** (10 inspirations : Stephan Bodzin, Anyma & Chris Avantgarde, ARTBAT, Monolink, Kölsch,
-Boris Brejcha, Paul & Fritz Kalkbrenner, Adam Beyer & Bart Skils, Âme, Kiasmos) : les chansons se servent de tous
+**Techno mélodique** (15 inspirations : Stephan Bodzin, Anyma & Chris Avantgarde, ARTBAT, Monolink, Kölsch,
+Boris Brejcha, Paul & Fritz Kalkbrenner, Adam Beyer & Bart Skils, Âme, Kiasmos, et cinq morceaux originaux dans
+l'esprit de Tale of Us : « Monolithe », « Orbite basse », « Requiem des astres », « Les heures pâles », « Rive sans
+fin », chacun bâti sur un ostinato écrit qui suit les accords : piano, séquence Moog, violoncelles, riff phrygien,
+piano néo-classique) : les chansons se servent de tous
 les outils du séquenceur, comme un producteur dans son DAW (`spec.tech` dans `js/band-songs.js`) :
 
 - **intro planante** de 16 mesures sans batterie : nappe ouverte (fondamentale grave + accord + octave), arpège en

@@ -22,7 +22,7 @@ const tracksOf = (p) =>
 const plays = (d) => (d.steps ? d.steps.some((v) => v > 0) : d.events.length > 0);
 
 test('chaque inspiration a un plan de chanson, et toutes les chansons se construisent', () => {
-  assert.equal(PRESETS.length, 58);
+  assert.equal(PRESETS.length, 63);
   for (const p of PRESETS) {
     assert.ok(SS.BandSongs[p.id], `plan manquant : ${p.id}`);
     const s = SS.bandSong.build(SS.BandSongs[p.id], p.id, tracksOf(p));
@@ -116,7 +116,7 @@ test('même inspiration, même chanson (déterministe) ; deux chansons différen
   assert.equal(strip(a), strip(b));
   // grilles : pas toutes identiques d'une chanson à l'autre
   const grids = new Set(PRESETS.map((x) => Object.values(SS.BandSongs[x.id].sections).map((sec) => sec.chords).join(';')));
-  assert.equal(grids.size, 58);
+  assert.equal(grids.size, 63);
 });
 
 /* ---------- Tonalité : toutes les pistes instrumentales sont dans la bonne tonalité ---------- */
@@ -200,7 +200,7 @@ test('nuances : refrain / drop plus forts que l\'intro, accents et ghost notes',
 /* ---------- Techno mélodique : intro planante, montées, drops ---------- */
 test('techno mélodique : intro planante (filtre qui s\'ouvre, pas de batterie, une mélodie), montée au passe-haut et drop puissant', () => {
   const list = PRESETS.filter((x) => x.style === 'techno');
-  assert.equal(list.length, 10);
+  assert.equal(list.length, 15);
   for (const p of list) {
     const spec = SS.BandSongs[p.id];
     assert.ok(spec.tech, `${p.id} : plan techno`);
@@ -564,4 +564,27 @@ test('salsa écrite en croches (eighths) : la section de cuivres joue ses jeux �
   const mambo = s.scenes.find((sc) => sc.sec === 'instr').data['horns:salsa-t1'].events;
   // Mambo 2-3 : 7 attaques sur deux mesures jouées, soit une mesure de la grille (16 croches)
   assert.equal(mambo.filter((e) => e.step < 16).length, 7);
+});
+
+/* ---------- Afterlife (esprit Tale of Us) : ostinatos écrits qui suivent les accords et la tonalité ---------- */
+test('esprit Tale of Us : chaque morceau joue son ostinato écrit, dans la gamme, et le transpose avec la tonalité', () => {
+  const ROLE = { monolithe: 'keys', orbite: 'arp', requiem: 'strings', heurespales: 'arp', rivesansfin: 'keys' };
+  for (const [id, role] of Object.entries(ROLE)) {
+    const p = PRESETS.find((x) => x.id === id);
+    assert.ok(p && p.style === 'techno' && /Tale of Us/.test(p.artist), `${id} : modèle techno`);
+    const spec = SS.BandSongs[id];
+    const tr = tracksOf(p);
+    const t = tr.find((x) => x.band.key === role);
+    const a = SS.bandSong.build(spec, id, tr);
+    const sc = a.scenes.find((s) => s.sec === 'drop');
+    const ev = sc.data[t.id].events;
+    assert.ok(ev.length >= sc.bars * 8, `${id} : ostinato trop clairsemé au drop`);
+    // la partie écrite est celle du plan (rejouée), dans la gamme de la chanson ou de l'accord (V majeur, VII)
+    const want = spec.sections.drop.notes[role];
+    assert.deepEqual(ev.slice(0, 8).map((e) => e.notes[0]), want.slice(0, 8).map((e) => e.notes[0]), `${id} : ostinato du plan`);
+    // tonalité changée dans l'assistant (un ton plus haut) : l'ostinato suit
+    const up = SS.bandSong.build({ ...spec, key: spec.key.replace(/^\S+/, (k) => ({ A: 'B', F: 'G', D: 'E', G: 'A', E: 'F♯' })[k]) }, id, tr);
+    const ev2 = up.scenes.find((s) => s.sec === 'drop').data[t.id].events;
+    assert.deepEqual(ev2.slice(0, 8).map((e) => e.notes[0]), ev.slice(0, 8).map((e) => e.notes[0] + 2), `${id} : l'ostinato ne suit pas la tonalité`);
+  }
 });

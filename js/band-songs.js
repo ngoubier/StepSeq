@@ -27,6 +27,8 @@
  *   tech : techno mélodique — automation des sections (intro planante, montée au passe-haut, drop qui s'ouvre,
  *     outro qui se referme), ratchets et conditions de déclenchement sur la batterie (js/bandsong.js)
  *   form : ordre des sections, « chorus*2 » = deux fois de suite
+ *   sections[id].notes : parties écrites { rôle: [{ step, len, notes, vel }] } (pédale, thème, ostinato) ; elles suivent la
+ *     tonalité si l'assistant la change (transposées de l'écart de tonique) ; sections[id].auto : courbes de son de la scène
  */
 window.SS = window.SS || {};
 
@@ -663,6 +665,131 @@ SS.BandSongs = {
     },
     form: 'intro theme groove build drop break build2 drop2 outro',
   },
+
+  /* ---------- Afterlife : cinq morceaux dans l'esprit de Tale of Us (titres, grilles, ostinatos et mélodies originaux) ----------
+   * Ce qui fait leur son : un tempo retenu (118-123), le mineur sombre et cinématique (harmonique, phrygien, dorien),
+   * un ostinato écrit qui tourne sans fin (piano, séquence Moog, violoncelles) pendant que le filtre l'ouvre lentement,
+   * basse ronde sous les accords, cordes et chœurs de film, longues respirations ; des drops plus hypnotiques que
+   * massifs, où la mélodie arrive tard. Les ostinatos suivent les accords (une voix par degré) : ost(mesures, grille,
+   * voix, rythme), rythme = [[pas, durée, indice de la note, force]] sur une mesure, rejoué mesure après mesure.
+   */
+  ...(() => {
+    const ost = (bars, chords, V, rhy) => {
+      const deg = chords.split('|').map((c) => c.trim());
+      return Array.from({ length: bars }, (_, b) => rhy.map(([st, len, i, v]) => ({ step: b * 16 + st, len, notes: [V[deg[b % deg.length]][i]], vel: v }))).flat();
+    };
+    // piano en croches qui roule (Monolithe) ; séquence 3 contre 4 en doubles (Orbite) ; violoncelles en croches (Requiem)
+    const ROLL8 = [[0, 2, 0, 0.82], [2, 2, 2, 0.6], [4, 2, 3, 0.7], [6, 2, 2, 0.56], [8, 2, 1, 0.72], [10, 2, 2, 0.56], [12, 2, 3, 0.68], [14, 2, 2, 0.54]];
+    const THREE16 = Array.from({ length: 16 }, (_, s) => [s, 1, s % 3, s === 0 ? 0.86 : s % 3 === 0 ? 0.72 : 0.55]);
+    const CELLO8 = [[0, 2, 0, 0.85], [2, 2, 0, 0.6], [4, 2, 1, 0.7], [6, 2, 0, 0.6], [8, 2, 2, 0.75], [10, 2, 1, 0.6], [12, 2, 0, 0.7], [14, 2, 1, 0.58]];
+    const PHRY16 = [[0, 1, 0, 0.86], [2, 1, 1, 0.6], [3, 1, 2, 0.66], [6, 1, 0, 0.7], [8, 1, 3, 0.62], [10, 1, 1, 0.6], [11, 1, 2, 0.66], [14, 1, 0, 0.64]];
+    const BROKEN8 = [[0, 2, 0, 0.78], [2, 2, 1, 0.56], [4, 2, 2, 0.64], [6, 2, 3, 0.58], [8, 2, 4, 0.7], [10, 2, 3, 0.56], [12, 2, 2, 0.62], [14, 2, 1, 0.54]];
+
+    // « Monolithe » (La mineur) : un piano en croches qui roule sur i–VI–III–VII avec la neuvième en haut ; le V majeur
+    // (mineur harmonique) n'arrive qu'aux montées ; cordes graves, drop retenu où le piano reste au centre
+    const MONO = { i: [57, 60, 64, 71], VI: [53, 57, 60, 67], III: [55, 60, 64, 72], VII: [55, 59, 62, 69], iv: [57, 62, 65, 69], V: [56, 59, 64, 71] };
+    const M1 = 'i | VI | III | VII';
+    const M2 = 'VI | VII | iv | V';
+    // « Orbite basse » (Fa mineur) : séquence Moog en doubles, trois notes contre quatre temps, sur une pédale de Fa
+    const ORB = { i: [53, 60, 68], VI: [53, 61, 68], VII: [51, 58, 67], bII: [54, 61, 70], iv: [53, 58, 61] };
+    const O1 = 'i | i | VI | i | i | i | VII | i';
+    const O2 = 'i | bII | i | VII';
+    // « Requiem des astres » (Ré mineur harmonique) : violoncelles en croches à la Morricone, i–VI–III–V
+    const REQ = { i: [50, 57, 53], VI: [46, 53, 50], III: [53, 60, 57], V: [45, 52, 49], iv: [55, 62, 58] };
+    const R1 = 'i | VI | III | V';
+    const R2 = 'iv | i | VI | V';
+    // « Les heures pâles » (Sol phrygien) : riff en doubles syncopées autour de la seconde mineure (La♭)
+    const PAL = { i: [55, 56, 58, 62], bII: [56, 60, 63, 65], VII: [53, 57, 60, 62], iv: [55, 60, 63, 65] };
+    const P1 = 'i | i | bII | i';
+    const P2 = 'i | bII | VII | i';
+    // « Rive sans fin » (Mi mineur) : piano néo-classique en accords brisés sur deux octaves
+    const RIV = { i: [40, 47, 55, 59, 66], VI: [36, 43, 52, 55, 62], III: [43, 50, 55, 59, 66], VII: [38, 45, 54, 57, 62], iv: [45, 52, 55, 60, 64], V: [47, 54, 59, 63, 66] };
+    const V1 = 'i | VI | III | VII';
+    const V2 = 'iv | VI | i | V';
+
+    return {
+      monolithe: {
+        key: 'A minor', groove: 'rolling', emotion: 'melancolie', sc: true, tech: true,
+        fx: { keys: { sendEcho: 0.16 }, lead: { sendEcho: 0.22 } },
+        sections: {
+          intro: { bars: 16, chords: M1, drums: 'off', pad: 'float', keys: 'ballad', strings: 'swell', fx: 'swell', float: true, fill: false, notes: { keys: ost(16, M1, MONO, ROLL8) } },
+          groove: { bars: 32, chords: M1, drums: 'main', perc: 'main', bass: 'off16', pad: 'sustain', keys: 'ballad', notes: { keys: ost(32, M1, MONO, ROLL8) } },
+          build: { bars: 8, chords: M2, drums: 'build', pad: 'sustain', keys: 'ballad', strings: 'sustain', fx: 'riser', gap: true, notes: { keys: ost(8, M2, MONO, ROLL8) } },
+          drop: { bars: 32, chords: M1, drums: 'drop', perc: 'main', bass: 'off16', pad: 'stabs', keys: 'ballad', strings: 'sustain', lead: 'long', fx: 'down', notes: { keys: ost(32, M1, MONO, ROLL8) } },
+          break: { bars: 16, chords: 'VI | III | iv | V', drums: 'off', pad: 'float', keys: 'ballad', strings: 'swell', fx: 'swell', float: true, fill: false, notes: { keys: ost(16, 'VI | III | iv | V', MONO, ROLL8) } },
+          build2: { bars: 16, chords: `${M2} | ${M2} | iv | iv | V | V`, drums: 'build', pad: 'sustain', keys: 'ballad', strings: 'sustain', lead: 'rise', fx: 'riser', gap: true },
+          drop2: { bars: 32, chords: `${M1} | ${M1} | ${M2} | ${M1}`, drums: 'drop', perc: 'full', bass: 'off16', pad: 'stabs', keys: 'ballad', strings: 'sustain', lead: 'drop', fx: 'down', notes: { keys: ost(32, `${M1} | ${M1} | ${M2} | ${M1}`, MONO, ROLL8) } },
+          outro: { bars: 16, chords: M1, drums: 'light', perc: 'main', bass: 'off16', pad: 'swell', keys: 'ballad', fill: false, notes: { keys: ost(16, M1, MONO, ROLL8) } },
+        },
+        form: 'intro groove build drop break build2 drop2 outro',
+      },
+
+      orbite: {
+        key: 'F minor', groove: 'rolling', emotion: 'mystere', sc: true, tech: true,
+        fx: { arp: { sendEcho: 0.2 }, vox: { sendEcho: 0.18 } },
+        sections: {
+          intro: { bars: 32, chords: O1, drums: 'light', pad: 'float', arp: 'ost16', vox: 'long', fx: 'swell', float: true, fill: false, notes: { arp: ost(32, O1, ORB, THREE16) } },
+          groove: { bars: 32, chords: O1, drums: 'main', perc: 'main', bass: 'roll', pad: 'sustain', arp: 'ost16', notes: { arp: ost(32, O1, ORB, THREE16) } },
+          build: { bars: 16, chords: 'i | i | bII | bII | iv | iv | VII | VII', drums: 'build', pad: 'sustain', arp: 'ost16', vox: 'rise', fx: 'riser', gap: true, notes: { arp: ost(16, 'i | i | bII | bII | iv | iv | VII | VII', ORB, THREE16) } },
+          drop: { bars: 32, chords: O2, drums: 'drop', perc: 'main', bass: 'roll', pad: 'stabs', arp: 'ost16', vox: 'long', fx: 'down', notes: { arp: ost(32, O2, ORB, THREE16) } },
+          break: { bars: 16, chords: 'VI | VI | bII | bII | i | i | VII | VII', drums: 'off', pad: 'float', vox: 'verse', fx: 'swell', float: true, fill: false },
+          build2: { bars: 16, chords: 'iv | iv | bII | bII | VI | VI | VII | VII', drums: 'build', pad: 'sustain', arp: 'ost16', lead: 'rise', fx: 'riser', gap: true, notes: { arp: ost(16, 'iv | iv | bII | bII | VI | VI | VII | VII', ORB, THREE16) } },
+          drop2: { bars: 32, chords: `${O2} | ${O2} | VI | bII | VII | i`, drums: 'drop', perc: 'full', bass: 'roll', pad: 'stabs', arp: 'ost16', lead: 'drop', vox: 'hook', fx: 'down', notes: { arp: ost(32, `${O2} | ${O2} | VI | bII | VII | i`, ORB, THREE16) } },
+          outro: { bars: 24, chords: O1, drums: 'light', perc: 'main', bass: 'off16', arp: 'ost16', fill: false, notes: { arp: ost(24, O1, ORB, THREE16) } },
+        },
+        form: 'intro groove build drop break build2 drop2 outro',
+      },
+
+      requiem: {
+        key: 'D harmonic', groove: 'techno', emotion: 'triomphe', sc: true, tech: true,
+        sections: {
+          intro: { bars: 16, chords: R1, drums: 'off', pad: 'float', strings: 'sustain', vox: 'long', fx: 'swell', float: true, fill: false, notes: { strings: ost(16, R1, REQ, CELLO8) } },
+          theme: { bars: 16, chords: R1, drums: 'hats', bass: 'drone', pad: 'sustain', strings: 'sustain', lead: 'long', notes: { strings: ost(16, R1, REQ, CELLO8) } },
+          groove: { bars: 16, chords: R1, drums: 'main', perc: 'main', bass: 'off16', pad: 'sustain', strings: 'sustain', arp: 'dotted', notes: { strings: ost(16, R1, REQ, CELLO8) } },
+          build: { bars: 8, chords: R2, drums: 'build', pad: 'sustain', strings: 'sustain', vox: 'rise', fx: 'riser', gap: true, notes: { strings: ost(8, R2, REQ, CELLO8) } },
+          drop: { bars: 16, chords: R1, drums: 'drop', perc: 'main', bass: 'off16', pad: 'stabs', strings: 'sustain', arp: 'ost16', vox: 'long', fx: 'down', notes: { strings: ost(16, R1, REQ, CELLO8) } },
+          break: { bars: 16, chords: 'VI | III | VII | V | VI | III | iv | V', drums: 'off', pad: 'float', strings: 'swell', vox: 'verse', fx: 'swell', float: true, fill: false },
+          build2: { bars: 16, chords: `${R2} | ${R2} | iv | iv | V | V`, drums: 'build', pad: 'sustain', strings: 'sustain', lead: 'rise', vox: 'rise', fx: 'riser', gap: true, notes: { strings: ost(16, `${R2} | ${R2} | iv | iv | V | V`, REQ, CELLO8) } },
+          drop2: { bars: 32, chords: `${R1} | ${R1} | ${R2} | ${R1}`, drums: 'drop', perc: 'full', bass: 'off16', pad: 'stabs', strings: 'sustain', arp: 'ost16', lead: 'drop', vox: 'hook', fx: 'down', notes: { strings: ost(32, `${R1} | ${R1} | ${R2} | ${R1}`, REQ, CELLO8) } },
+          outro: { bars: 8, chords: R1, drums: 'light', pad: 'swell', strings: 'sustain', fill: false, notes: { strings: ost(8, R1, REQ, CELLO8) } },
+        },
+        form: 'intro theme groove build drop break build2 drop2 outro',
+      },
+
+      heurespales: {
+        key: 'G phrygian', groove: 'rolling', emotion: 'suspense', sc: true, tech: true,
+        fx: { arp: { sendEcho: 0.22 }, vox: { sendEcho: 0.26 } },
+        sections: {
+          intro: { bars: 32, chords: P1, drums: 'light', pad: 'float', vox: 'long', fx: 'swell', float: true, fill: false },
+          groove: { bars: 32, chords: P1, drums: 'main', perc: 'main', bass: 'off16', pad: 'stabs', arp: 'ost16', vox: 'answer', notes: { arp: ost(32, P1, PAL, PHRY16) } },
+          build: { bars: 8, chords: 'iv | iv | bII | VII', drums: 'build', pad: 'sustain', arp: 'ost16', vox: 'rise', fx: 'riser', gap: true, notes: { arp: ost(8, 'iv | iv | bII | VII', PAL, PHRY16) } },
+          drop: { bars: 32, chords: P2, drums: 'drop', perc: 'main', bass: 'off16', pad: 'stabs', arp: 'ost16', lead: 'riff', fx: 'down', notes: { arp: ost(32, P2, PAL, PHRY16) } },
+          break: { bars: 16, chords: 'bII | bII | i | i | iv | iv | bII | bII', drums: 'off', pad: 'float', vox: 'verse', fx: 'swell', float: true, fill: false },
+          build2: { bars: 16, chords: 'iv | iv | bII | bII | iv | bII | VII | VII', drums: 'build', pad: 'sustain', arp: 'ost16', lead: 'rise', vox: 'rise', fx: 'riser', gap: true, notes: { arp: ost(16, 'iv | iv | bII | bII | iv | bII | VII | VII', PAL, PHRY16) } },
+          drop2: { bars: 32, chords: `${P2} | ${P2} | iv | bII | VII | i`, drums: 'drop', perc: 'full', bass: 'off16', pad: 'stabs', arp: 'ost16', lead: 'drop', vox: 'hook', fx: 'down', notes: { arp: ost(32, `${P2} | ${P2} | iv | bII | VII | i`, PAL, PHRY16) } },
+          outro: { bars: 16, chords: P1, drums: 'light', perc: 'main', bass: 'off16', arp: 'ost16', vox: 'answer', fill: false, notes: { arp: ost(16, P1, PAL, PHRY16) } },
+        },
+        form: 'intro groove build drop break build2 drop2 outro',
+      },
+
+      rivesansfin: {
+        key: 'E minor', groove: 'minimal', emotion: 'nostalgie', sc: true, tech: true,
+        fx: { keys: { sendEcho: 0.12 } },
+        sections: {
+          intro: { bars: 16, chords: V1, drums: 'off', pad: 'float', keys: 'ballad', strings: 'swell', fx: 'swell', float: true, fill: false, notes: { keys: ost(16, V1, RIV, BROKEN8) } },
+          theme: { bars: 16, chords: V1, drums: 'hats', bass: 'drone', pad: 'sustain', keys: 'ballad', strings: 'swell', lead: 'long', notes: { keys: ost(16, V1, RIV, BROKEN8) } },
+          groove: { bars: 16, chords: `${V1} | ${V2}`, drums: 'main', bass: 'off16', pad: 'sustain', keys: 'ballad', arp: 'up8', notes: { keys: ost(16, `${V1} | ${V2}`, RIV, BROKEN8) } },
+          build: { bars: 8, chords: V2, drums: 'build', keys: 'ballad', strings: 'sustain', arp: 'rise', fx: 'riser', gap: true, notes: { keys: ost(8, V2, RIV, BROKEN8) } },
+          drop: { bars: 16, chords: V1, drums: 'drop', bass: 'off16', pad: 'stabs', keys: 'ballad', strings: 'sustain', arp: 'up16', fx: 'down', notes: { keys: ost(16, V1, RIV, BROKEN8) } },
+          break: { bars: 16, chords: 'VI | III | iv | V | VI | III | VII | VII', drums: 'off', pad: 'float', keys: 'ballad', strings: 'swell', lead: 'long', fx: 'swell', float: true, fill: false, notes: { keys: ost(16, 'VI | III | iv | V | VI | III | VII | VII', RIV, BROKEN8) } },
+          build2: { bars: 16, chords: `${V2} | ${V2} | iv | iv | V | V`, drums: 'build', keys: 'ballad', strings: 'sustain', arp: 'rise', lead: 'rise', fx: 'riser', gap: true, notes: { keys: ost(16, `${V2} | ${V2} | iv | iv | V | V`, RIV, BROKEN8) } },
+          drop2: { bars: 24, chords: `${V1} | ${V1} | ${V2}`, drums: 'drop', perc: 'full', bass: 'off16', pad: 'stabs', keys: 'ballad', strings: 'sustain', arp: 'up16', lead: 'drop', fx: 'down', notes: { keys: ost(24, `${V1} | ${V1} | ${V2}`, RIV, BROKEN8) } },
+          outro: { bars: 16, chords: V1, drums: 'light', pad: 'swell', keys: 'ballad', strings: 'swell', fill: false, notes: { keys: ost(16, V1, RIV, BROKEN8) } },
+        },
+        form: 'intro theme groove build drop break build2 drop2 outro',
+      },
+    };
+  })(),
 
   /* ================= Styles de nov. 2026 : une chanson de démo chacun ================= */
 
