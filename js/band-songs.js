@@ -296,7 +296,7 @@ SS.BandSongs = {
           break: { bars: 8, chords: CO_CYCLE, drums: 'break', keys: 'ballad', vox: 'long', fx: 'riser', fill: false, name: 'Coupure',
             notes: { keys: organ(8, CO_CYCLE), vox: seq(8, CO_CYCLE, CO_VOX, WHOLE) } },
           riff2: { bars: 8, chords: CO_R, drums: 'main', bass: 'jt_hache', brass: 'brass', keys: 'ballad', gap: true, name: 'Riff 2',
-            notes: { bass: seq(8, CO_R, CO_BASS, JT8), brass: seq(8, CO_R, CO_STAB, STABS), keys: organ(8, CO_R) } },
+            notes: { bass: seq(8, CO_R, CO_BASS, JT8), brass: seq(8, CO_R, CO_STAB, STABS), keys: seq(8, CO_R, up12(CO_ORG), TOCCATA) } },
           drop2: { bars: 16, chords: CO_R, drums: 'full', perc: 'full', bass: 'jt_hache', brass: 'brass', lead: 'hook', vox: 'long', name: 'Thème 2',
             notes: { bass: seq(16, CO_R, CO_BASS, JT8), brass: seq(16, CO_R, CO_STAB, STABS), lead: mel(16, CO_LEAD, 128), vox: seq(16, CO_R, { ...CO_VOX, V: CO_VOX.V7, iv6: CO_VOX.iv }, WHOLE) } },
           outro: { bars: 8, chords: CO_R, drums: 'main', bass: 'jt_hache', brass: 'brass', fill: false, name: 'Fin',

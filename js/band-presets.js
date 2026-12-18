@@ -443,7 +443,7 @@ window.SS = window.SS || {};
           artist: 'Justice, électro baroque (esprit)',
           year: '',
           tempo: 112,
-          mix: 'electrosat',
+          mix: 'electrobaroque',
           desc: 'Électro baroque saturée : orgue en toccata sur le cycle des quintes, puis riff de stabs distordus, basse à la fuzz en octaves, thème héroïque de guitare synthé ; chœur à la coupure. Titre, riff et mélodie originaux.',
           musicians: [
             kit('drums', 'bd sd cp hh oh cr lt ht', 'ElectroPunch HouseComp RolandTR909 TechFat RolandTR808 AkaiMPC60', { note: 'Kick saturé, caisse claire et clap ensemble' }),

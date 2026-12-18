@@ -241,6 +241,8 @@ SS.bandMix = (() => {
   // plus en avant, riff de stabs et lead posés derrière (mesuré au drop, 2026-12-04) ; montée saturée (fx) −12 dB
   // (seule, elle sonnait aussi fort que tout le morceau)
   STYLE.electrosat = { ...STYLE.frenchtouch, lu: { ...STYLE.frenchtouch.lu, 'drums:bd': 8, 'drums:sd': 0, 'drums:cp': 0, keys: -2, lead: -5 } };
+  // électro baroque (« Couronne d'acier ») : la même, mais l'orgue qui ouvre le morceau seul doit porter (+11 dB)
+  STYLE.electrobaroque = { ...STYLE.electrosat, lu: { ...STYLE.electrosat.lu, keys: 9 } };
   // clichés (pop de Noël) : le « mur de son » des années 60 revu en 90, grande salle claire, pas de sidechain
   STYLE.cliches = {
     returns: { plate: { size: 1.8, predelay: 0.02, hp: 250, lp: 9000 }, hall: { size: 3.6, predelay: 0.035, hp: 280, lp: 7500 }, echo: { time: '1/8', feedback: 0.2, hp: 300, lp: 4500 } },
