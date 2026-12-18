@@ -239,7 +239,16 @@ voir « Nouvelle chanson » plus bas), sur le projet en cours. Ses deux premièr
    « Les phares s'allument » (`phares`, ballade qui monte, Mi♭ 72 BPM, orgue VCSL, guitare arpégée puis refrain final
    tout ouvert) et « Pluie sur la rocade » (`pluie`, mid-tempo mélancolique en mi dorien, 88 BPM, guitare acoustique
    grattée, violoncelles, harmonica) ; la tuile **✦ D'après une émotion** part de l'un d'eux pour une émotion calme ;
-   le style **Synthwave** a aussi « Néons en fuite » (`neons`, électro-disco dans l'esprit des séquences de Giorgio
+   le style **Synthwave** a aussi cinq morceaux originaux dans l'esprit de Kavinsky et de Justice (titres, grilles,
+   basses et thèmes originaux, parties écrites dans `sections[…].notes`) : « Autoroute de minuit » (`autoroute`, Mi
+   mineur 118 BPM, couplet sur une pédale de Mi, refrain qui passe en Mi majeur, basse roulante en doubles croches,
+   arpège Outrun), « Lame de nuit » (`lamedenuit`, darksynth lent 92 BPM, Do mineur → Mi majeur, basse Moog, chœur
+   robot), « Couronne d'acier » (`couronne`, électro baroque 112 BPM : orgue en toccata sur le cycle des quintes, stabs
+   saturés, basse à la fuzz), « Vitesse lumière » (`vitesse`, dreamwave en Ré majeur avec le Sol mineur emprunté) et
+   « Danse des cendres » (`cendres`, électro disco en Si dorien, basse synthé en doubles croches) ; deux nouveaux
+   leads (« Lead nocturne », « Lead saturé qui mord ») et deux grooves (`outrun` : caisse claire gated et tambourin,
+   `electro` : 909 saturée, rebond de grosse caisse, cloche par touches) ;
+   il a aussi « Néons en fuite » (`neons`, électro-disco dans l'esprit des séquences de Giorgio
    Moroder, titre, basse et thème originaux) : Ré mineur 124 BPM, Dm | Am, basse en croches piquées (motif « Séquence
    électro-disco », `sequence8`), drone La2 + La3 avec un phaser lent au tempo, thème en appel (lead « Solo Minimoog »)
    et réponse (« Lead doux et chantant »), pont
