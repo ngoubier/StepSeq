@@ -1156,7 +1156,7 @@ Le bouton à curseurs de l'en-tête ouvre la fenêtre de **sound design** (oscil
   (Testarossa Autodrive), **Basse Moog martelée** (Future Club, Perturbator), **Basse granuleuse FM** (Odd Look),
   **Basse résonante darksynth** et **Basse écrêtée qui pompe** (Turbo Killer, Carpenter Brut), **Basse darksynth FM**
   (Tech Noir, GUNSHIP), **Basse grain + grave sinus** (Roller Mobster), et **Pulsation disco stéréo** (son à gauche,
-  écho à droite, à la Moroder) ;
+  écho à droite, à la Moroder), et **Basse séquencée Vangelis** (Blade Runner, End Titles : deux saws à l'octave, salle et écho) ;
 - **basses d'arpège lourdes qui claquent et roulent** (même famille, sans glide) : **Arpège massue**, **Arpège octaves
   épaisses**, **Arpège FM qui claque**, **Arpège pulse grasse**, **Arpège Sync qui roule** et **Arpège darksynth
   écrêté** : sub sinus pour le poids, enveloppe de filtre très courte (et FM ou Sync à l'attaque) pour le claquement ;
