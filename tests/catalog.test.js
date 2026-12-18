@@ -111,6 +111,11 @@ test('presets du synthé intégré : sous-groupes, sons célèbres et réglages 
   assert.ok(gs.fm > 0 && gs.sync > 0);
   const plain = SS.soundDefaults({ type: 'instrument', family: 'bass', instrument: 'syn_crockett' });
   assert.deepEqual([plain.osc2, plain.subWave, plain.fm, plain.sync], [0, 'square', 0, 0]);
+  // basses d'arpège : sans glide, filtre qui claque (decay court), sub sinus
+  ['arpmassue', 'arpsync', 'arpfm', 'arppulse', 'arpoctaves', 'arpdark'].forEach((id) => {
+    const a = SS.soundDefaults({ type: 'instrument', family: 'bass', instrument: 'syn_' + id });
+    assert.ok(!a.glide && a.fdecay <= 0.11 && a.sub > 0, id);
+  });
   const fx = SS.presetFx('bass', 'syn_discostereo');
   assert.deepEqual([fx.delayTime, fx.delayFeedback, fx.delayPan], ['1/16', 0, 0.8]);
 });

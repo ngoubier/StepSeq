@@ -1157,6 +1157,9 @@ Le bouton à curseurs de l'en-tête ouvre la fenêtre de **sound design** (oscil
   **Basse résonante darksynth** et **Basse écrêtée qui pompe** (Turbo Killer, Carpenter Brut), **Basse darksynth FM**
   (Tech Noir, GUNSHIP), **Basse grain + grave sinus** (Roller Mobster), et **Pulsation disco stéréo** (son à gauche,
   écho à droite, à la Moroder) ;
+- **basses d'arpège lourdes qui claquent et roulent** (même famille, sans glide) : **Arpège massue**, **Arpège octaves
+  épaisses**, **Arpège FM qui claque**, **Arpège pulse grasse**, **Arpège Sync qui roule** et **Arpège darksynth
+  écrêté** : sub sinus pour le poids, enveloppe de filtre très courte (et FM ou Sync à l'attaque) pour le claquement ;
 - **basses Moog grasses** (famille Basse, aussi dans la feuille « Son de … » du téléphone) : **Minimoog grasse** (trois scies
   légèrement désaccordées + sous-oscillateur dans le filtre ladder saturé, glissés entre notes liées), **Moog ronde et
   chaude** (filtre plus fermé qui s'ouvre doucement, pour les notes tenues) et **Moog saturée qui mord** (ladder et
