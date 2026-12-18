@@ -17,7 +17,7 @@ SS.BAND_DRIVE = {
   neons: 10.8,
   autoroute: 7.8,
   lamedenuit: 6.7,
-  couronne: 0,
+  couronne: 0.3,
   vitesse: 7.6,
   cendres: 7.9,
   levels: 11.5,
