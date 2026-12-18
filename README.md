@@ -281,9 +281,9 @@ l'esprit de Tale of Us : « Monolithe », « Orbite basse », « Requiem des ast
 fin », chacun bâti sur un ostinato écrit qui suit les accords : piano, séquence Moog, violoncelles, riff phrygien,
 piano néo-classique ; accords colorés plutôt que la grille mineure habituelle : basse qui descend sous l'accord,
 ♭vi mineur, napolitain, maj7/maj9 ; lead écrit, clairsemé, joué par quatre nouveaux sons doux (« Lead Afterlife
-doux », « Lead PWM qui chante », « Lead de verre », « Lead soufflé ») ; caisse claire grasse ou gated synthwave
-(kits « Techno, caisse claire grasse » et « Techno, caisse claire synthwave », groove « afterlife » où le clap ne
-vient que par touches) et arpèges synthwave) : les chansons se servent de tous
+doux », « Lead PWM qui chante », « Lead de verre », « Lead soufflé ») ; caisse claire sèche qui claque
+(kits « Techno, caisse claire sèche » 909 ou R-8, sans reverb ; groove « afterlife » où le clap ne vient que par
+touches) et arpèges synthwave) : les chansons se servent de tous
 les outils du séquenceur, comme un producteur dans son DAW (`spec.tech` dans `js/band-songs.js`) :
 
 - **intro planante** de 16 mesures sans batterie : nappe ouverte (fondamentale grave + accord + octave), arpège en

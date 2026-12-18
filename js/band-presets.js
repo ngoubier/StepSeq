@@ -164,30 +164,30 @@ window.SS = window.SS || {};
         cp: { room: 0.25, roomSize: 0.6, roomLp: 7000 },
       },
     },
-    // techno mélodique : 909 avec une caisse claire plus grasse (SP-12 un peu saturée dans une petite pièce) ou une caisse
-    // claire synthwave (LinnDrum gated) ; le clap reste en touches (groove « afterlife »)
+    // techno mélodique : caisse claire sèche qui claque comme un coup de feu (attaque nette, pas de reverb) : 909 claquante
+    // un peu saturée, ou R-8 très mordante ; le clap reste en touches (groove « afterlife »)
     TechFat: {
-      label: 'Techno, caisse claire grasse (909 + SP-12)',
+      label: 'Techno, caisse claire sèche (909 qui claque)',
       year: 2016,
       source: 'tdm',
       map: {
-        bd: 'RolandTR909', sd: 'EmuSP12', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
+        bd: 'RolandTR909', sd: 'RolandTR909#2', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
         lt: 'RolandTR909', mt: 'RolandTR909', ht: 'RolandTR909', cr: 'RolandTR909', rd: 'RolandTR909', cb: 'RolandTR808', tb: 'RolandTR707', sh: 'RolandTR808', perc: 'RolandTR808',
       },
       fx: {
-        sd: { dist: 0.35, distMode: 'soft', distDrive: 0.3, distTone: 9000, room: 0.25, roomSize: 0.55, roomLp: 8000 },
-        cp: { room: 0.3, roomSize: 0.7, roomLp: 7000 },
+        sd: { dist: 0.3, distMode: 'hard', distDrive: 0.3, distTone: 11000 },
+        cp: { room: 0.12, roomSize: 0.4, roomLp: 7000 },
       },
     },
     TechGated: {
-      label: 'Techno, caisse claire synthwave (909 + Linn gated)',
+      label: 'Techno, caisse claire sèche (R-8 mordante)',
       year: 2016,
       source: 'tdm',
       map: {
-        bd: 'RolandTR909', sd: 'LinnDrum#1', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
-        lt: 'LinnDrum', mt: 'LinnDrum', ht: 'LinnDrum', cr: 'RolandTR909', rd: 'RolandTR909', cb: 'RolandTR808', tb: 'RolandTR707', sh: 'RolandTR808', perc: 'RolandTR808',
+        bd: 'RolandTR909', sd: 'RolandR8#10', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
+        lt: 'RolandTR909', mt: 'RolandTR909', ht: 'RolandTR909', cr: 'RolandTR909', rd: 'RolandTR909', cb: 'RolandTR808', tb: 'RolandTR707', sh: 'RolandTR808', perc: 'RolandTR808',
       },
-      fx: { sd: { gated: 0.6 }, cp: { gated: 0.4 }, lt: { gated: 0.5 }, mt: { gated: 0.5 }, ht: { gated: 0.5 } },
+      fx: { sd: { dist: 0.2, distMode: 'hard', distDrive: 0.25, distTone: 12000 } },
     },
     // batterie General MIDI (bibliothèque « gm ») : seul kit proposé en mode General MIDI
     gm: {
@@ -218,7 +218,7 @@ window.SS = window.SS || {};
   const KAMB = 'vcsl RolandCompurhythm78 RolandTR606 KorgMinipops LinnDrum dirt808';
   const KTECH = 'RolandTR909 dirtclub RolandTR808 KorgM1 AkaiMPC60 EmuSP12';
   const KFAT = 'TechFat TechGated RolandTR909 dirtclub EmuSP12 AkaiMPC60';
-  const KGATED = 'TechGated TechFat RolandTR909 LinnGated dirtclub EmuSP12';
+  const KGATED = 'TechGated TechFat RolandTR909 dirtclub EmuSP12 AkaiMPC60';
   /* Effets : bruit blanc filtré (montées), vent, cymbale inversée, ambiances */
   const FX = 'syn_noiseriser syn_wind gm_reverse_cymbal gm_fx_atmosphere gm_fx_sci_fi gm_fx_echoes';
 
