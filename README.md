@@ -1144,7 +1144,19 @@ Le bouton à curseurs de l'en-tête ouvre la fenêtre de **sound design** (oscil
   quantité (négative = forme inversée) et fondu d'entrée. Les LFO s'appliquent aussi aux instruments échantillonnés
   (sauf PWM) ;
 - enveloppes longues pour les nappes et drones : attaque et decay jusqu'à 10 s, release jusqu'à 20 s ;
-- **sous-oscillateur** : un carré une ou deux octaves sous la note (niveau et octave), qui suit le glide ;
+- **sous-oscillateur** : un carré, un sinus (grave propre) ou une dent de scie, une ou deux octaves sous la note (niveau
+  et octave), qui suit le glide ;
+- **oscillateur 2** (onglet **Osc 2**) : sa propre onde (saw, carré, pulse, triangle, sinus), son niveau, son octave (−2 à
+  +2), son accord fin et sa largeur d'impulsion, mélangé au premier (saw + pulse d'une SH-101, deux saws à l'octave d'un
+  Prophet, 16′ + 8′ d'un Minimoog) ; bloc **FM et Sync** : l'oscillateur 2 module la fréquence du premier (**FM**, et
+  **FM à l'attaque** qui retombe avec le decay du filtre), ou l'oscillateur 1 repart à zéro à chaque période de la note
+  (**Sync**, rapport ×1 à ×8, et **Sync à l'attaque**) : le grain métallique des basses darksynth ;
+- **basses synthwave et darksynth** (★ Sons célèbres, d'après le document « Basses synthwave : morceaux et patches ») :
+  **Basse balayage nocturne** (Nightcall), **Basse SH qui roule** (Overdrive, Lazerhawk), **Basse Prophet mordante**
+  (Testarossa Autodrive), **Basse Moog martelée** (Future Club, Perturbator), **Basse granuleuse FM** (Odd Look),
+  **Basse résonante darksynth** et **Basse écrêtée qui pompe** (Turbo Killer, Carpenter Brut), **Basse darksynth FM**
+  (Tech Noir, GUNSHIP), **Basse grain + grave sinus** (Roller Mobster), et **Pulsation disco stéréo** (son à gauche,
+  écho à droite, à la Moroder) ;
 - **basses Moog grasses** (famille Basse, aussi dans la feuille « Son de … » du téléphone) : **Minimoog grasse** (trois scies
   légèrement désaccordées + sous-oscillateur dans le filtre ladder saturé, glissés entre notes liées), **Moog ronde et
   chaude** (filtre plus fermé qui s'ouvre doucement, pour les notes tenues) et **Moog saturée qui mord** (ladder et
@@ -1227,8 +1239,8 @@ La fenêtre **FX** d'une piste a une taille fixe et des **onglets verticaux** (u
 téléphone), avec l'état de chaque section (off, actif, nombre d'envois, « gelé ») ; elle se rouvre sur le dernier
 onglet utilisé (flèches et Début / Fin pour passer d'un onglet à l'autre) :
 
-- **Cette piste** : Chorus, Delay, Reverb, Sidechain et **Envois** vers les bus partagés du morceau (plate, hall,
-  écho, Cosmos) ;
+- **Cette piste** : Chorus, Delay (avec la **place de l'écho** dans le champ stéréo : le son d'un côté, l'écho de
+  l'autre), Reverb, Sidechain et **Envois** vers les bus partagés du morceau (plate, hall, écho, Cosmos) ;
 - **Bus du morceau**, réglages communs à toutes les pistes :
   - **Plate et hall** : durées, pré-délai du hall ;
   - **Écho · délai à bande** : temps calé sur le tempo, répétitions jusqu'à 100 % (la saturation de la bande dans

@@ -3864,6 +3864,7 @@ dialog.arp-dialog { width: min(940px, calc(100vw - 32px)); }
 
 .sd-segrow { display: flex; align-items: center; gap: 4px; }
 .sd-segrow > .segmented { flex: 0 1 auto; min-width: 0; }
+.sd-subwave { justify-content: space-between; margin: 2px 0 10px; font-size: var(--fs-sm); }
 .bottombar .hint { overflow: visible; }
 
 /* ------------------------------------------------------------------ */

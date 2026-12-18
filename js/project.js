@@ -25,7 +25,8 @@
  *       arpOn?: true (les notes passent par l'arpégiateur), follow?: { play, notes, oct, voicing, near, tie }
  *       (la piste joue la piste Accords de la scène, voir js/chords.js) — remplacent l'ancienne catégorie mono/arp/chord,
  *       chord: "min", arp: { mode, rate, octaves, gate, motion, evolve, seed, rhythm, lanes, … } (ARP ONE, voir js/arp.js), octave,
- *       sd: { wave, voices, detune, pw, sub, subOct, osc, noise, noiseColor, filter, ftype, fdrive, cutoff, q, env,  // sound design (optionnel,
+ *       sd: { wave, voices, detune, pw, sub, subOct, subWave, osc, osc2, osc2Wave, osc2Oct, osc2Tune, osc2Pw, fm, fmEnv,
+ *             sync, syncEnv, noise, noiseColor, filter, ftype, fdrive, cutoff, q, env,  // sound design (optionnel,
  *             attack, decay, sustain, release, glide, glideMode,       //  sinon preset de l'instrument)
  *             pan, drive, gain, lfo1Dest, lfo1Shape, lfo1Rate, lfo1Hz, lfo1Mode, lfo1Amt, lfo1Fade, lfo2… }
  *       events: [{ step, len, notes: [midi...], vel, shift?, rat?, cond?, acc?, lyric? }] }  // acc : note accentuée   // shift : micro-décalage, en fraction de pas (−0,5..0,5)
