@@ -97,12 +97,27 @@ test('presets du synthé intégré : sous-groupes, sons célèbres et réglages 
   const syn = C.soundsOf('synth').filter((e) => e.src === 'syn');
   ['lead', 'arp', 'pluck'].forEach((g) => assert.ok(syn.filter((e) => e.sub === g).length >= 5, g));
   const famous = C.ROLES.flatMap((r) => C.soundsOf(r.id)).filter((e) => e.song);
-  assert.equal(famous.length, 52);
+  assert.equal(famous.length, 61);
   famous.forEach((e) => assert.ok(e.artist && e.desc, e.v));
   assert.ok(C.search('van halen').some((g) => g.entries.some((e) => e.song === 'Jump')));
   const d = SS.soundDefaults({ type: 'instrument', family: 'pads', instrument: 'syn_synchoir' });
   assert.equal(d.filter, 'bandpass');
   assert.ok(SS.soundDefaults({ type: 'instrument', family: 'keys', instrument: 'syn_synorgan' }).gain < 1);
+  // basses synthwave : 2e oscillateur, sub sinus, FM / Sync, écho placé à droite
+  const nc = SS.soundDefaults({ type: 'instrument', family: 'bass', instrument: 'syn_nightsweep' });
+  assert.deepEqual([nc.osc2, nc.osc2Wave, nc.osc2Oct], [0.9, 'sawtooth', -1]);
+  const gs = SS.soundDefaults({ type: 'instrument', family: 'bass', instrument: 'syn_grainsub' });
+  assert.equal(gs.subWave, 'sine');
+  assert.ok(gs.fm > 0 && gs.sync > 0);
+  const plain = SS.soundDefaults({ type: 'instrument', family: 'bass', instrument: 'syn_crockett' });
+  assert.deepEqual([plain.osc2, plain.subWave, plain.fm, plain.sync], [0, 'square', 0, 0]);
+  // basses d'arpège : sans glide, filtre qui claque (decay court), sub sinus
+  ['arpmassue', 'arpsync', 'arpfm', 'arppulse', 'arpoctaves', 'arpdark'].forEach((id) => {
+    const a = SS.soundDefaults({ type: 'instrument', family: 'bass', instrument: 'syn_' + id });
+    assert.ok(!a.glide && a.fdecay <= 0.11 && a.sub > 0, id);
+  });
+  const fx = SS.presetFx('bass', 'syn_discostereo');
+  assert.deepEqual([fx.delayTime, fx.delayFeedback, fx.delayPan], ['1/16', 0, 0.8]);
 });
 
 test('batterie : une caisse claire acoustique se trouve dans chaque bibliothèque acoustique', () => {

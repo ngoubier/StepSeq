@@ -37,6 +37,7 @@ SS.fx = (() => {
     flangerFb: { label: 'Résonance', scale: lin(-0.9, 0.9), fmt: (v) => `${v > 0.005 ? '+' : v < -0.005 ? '−' : ''}${Math.round(Math.abs(v) * 100)} %`, box: '#fxFlangerSliders' },
     delay: { label: 'Mix', scale: lin(0, 1), fmt: pct, box: '#fxDelaySliders' },
     delayFeedback: { label: 'Feedback (répétitions)', scale: lin(0, 0.9), fmt: (v) => `${Math.round(v * 100)} %`, box: '#fxDelaySliders' },
+    delayPan: { label: 'Place de l’écho', scale: lin(-1, 1), fmt: (v) => (Math.abs(v) < 0.02 ? 'centre' : v < 0 ? `G ${Math.round(-v * 100)}` : `D ${Math.round(v * 100)}`), box: '#fxDelaySliders' },
     room: { label: 'Mix', scale: lin(0, 1), fmt: pct, box: '#fxRoomSliders' },
     roomSize: { label: 'Taille (durée)', scale: logf(0.2, 10), fmt: (v) => `${v.toFixed(1)} s`, box: '#fxRoomSliders' },
     scDepth: { label: 'Profondeur (baisse du volume)', scale: lin(0, 1), fmt: (v) => `${Math.round(v * 100)} %`, box: '#fxScSliders' },
@@ -174,7 +175,11 @@ SS.fx = (() => {
       input.id = id;
       input.min = 0;
       input.max = 1000;
-      input.addEventListener('input', () => set({ [key]: +spec.scale.to(+input.value / 1000).toPrecision(3) }));
+      input.addEventListener('input', () => {
+        let v = +spec.scale.to(+input.value / 1000).toPrecision(3);
+        if (key === 'delayPan' && Math.abs(v) < 0.04) v = 0; // le centre « accroche »
+        set({ [key]: v });
+      });
       input.addEventListener('change', () => preview());
       row.append(label, out, input);
       $(spec.box).append(row);
@@ -455,7 +460,7 @@ SS.fx = (() => {
     $('#fxScCurve').classList.toggle('dim', !f.scSource);
     drawDuck(f);
     ['chorusRate', 'chorusDepth'].forEach((k) => inputs.get(k).input.closest('.sd-row').classList.toggle('dim', !f.chorus));
-    inputs.get('delayFeedback').input.closest('.sd-row').classList.toggle('dim', !f.delay);
+    ['delayFeedback', 'delayPan'].forEach((k) => inputs.get(k).input.closest('.sd-row').classList.toggle('dim', !f.delay));
     $('#fxDelayTime').closest('.sd-row').classList.toggle('dim', !f.delay);
     ['roomSize', 'roomLp'].forEach((k) => inputs.get(k).input.closest('.sd-row').classList.toggle('dim', !f.room));
     $('#fxGatedBox').hidden = track.type !== 'drum'; // calculée dans l'échantillon : pistes Drum seulement

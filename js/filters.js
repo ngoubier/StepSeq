@@ -8,6 +8,8 @@
  *  - 'ss-svf'    : filtre à variable d'état 2 pôles (topologie trapézoïdale) façon Oberheim SEM,
  *    résonance ronde, entrée saturée.
  *
+ * Le même module porte 'ss-sync', l'oscillateur synchronisé (hard sync) du synthé intégré.
+ *
  * Paramètres : frequency (a-rate, automatisable par l'enveloppe), q (0..30, même échelle que le curseur),
  * drive (0..1). Le mode (0 passe-bas, 1 passe-haut, 2 passe-bande, 3 coupe-bande) est fixé à la création.
  */
@@ -161,6 +163,86 @@ function ssFiltersModule(scope) {
     }
   }
 
+  /*
+   * Oscillateur dent de scie synchronisé (hard sync) : l'oscillateur esclave tourne `ratio` fois plus vite que la
+   * note et repart à zéro à chaque période de la note. Balayer le rapport donne l'attaque « métallique » des basses
+   * darksynth. Les sauts (retour naturel et remise à zéro) sont adoucis par polyBLEP : la sortie a un échantillon
+   * de retard pour corriger aussi l'échantillon qui précède le saut. Début et fin fixés à la création (start, end).
+   */
+  class SyncSaw extends scope.AudioWorkletProcessor {
+    static get parameterDescriptors() {
+      return [
+        { name: 'frequency', defaultValue: 110, minValue: 0, maxValue: 20000, automationRate: 'a-rate' },
+        { name: 'detune', defaultValue: 0, minValue: -9600, maxValue: 9600, automationRate: 'a-rate' },
+        { name: 'ratio', defaultValue: 2, minValue: 1, maxValue: 24, automationRate: 'a-rate' },
+      ];
+    }
+    constructor(options) {
+      super();
+      const o = (options && options.processorOptions) || {};
+      this.start = o.start || 0;
+      this.end = o.end || Infinity;
+      this.pm = 0; // phase de la note (maître)
+      this.ps = 0; // phase de l'esclave
+      this.prev = 0; // échantillon précédent (sortie retardée d'un échantillon)
+      this.port.onmessage = (e) => {
+        if (e.data && e.data.end != null) this.end = e.data.end + 0.05;
+      };
+    }
+    process(inputs, outputs, parameters) {
+      const y = outputs[0][0];
+      const t0 = scope.currentTime;
+      if (t0 > this.end) return false;
+      const fr = parameters.frequency;
+      const dt = parameters.detune;
+      const ra = parameters.ratio;
+      const sr = scope.sampleRate;
+      let pm = this.pm;
+      let ps = this.ps;
+      let prev = this.prev;
+      for (let n = 0; n < y.length; n++) {
+        if (t0 + n / sr < this.start) {
+          y[n] = 0;
+          continue;
+        }
+        const f = (fr.length > 1 ? fr[n] : fr[0]) * (dt.length > 1 ? Math.pow(2, dt[n] / 1200) : dt[0] ? Math.pow(2, dt[0] / 1200) : 1);
+        const dM = clamp(f / sr, 0, 0.45);
+        const dS = clamp(dM * (ra.length > 1 ? ra[n] : ra[0]), 1e-9, 0.45);
+        pm += dM;
+        ps += dS;
+        let before = 0; // correction de l'échantillon précédent
+        let after = 0; // et de celui-ci
+        const step = (h, d) => {
+          // saut de hauteur h, survenu d échantillon(s) avant celui-ci (0..1)
+          before += (h / 2) * d * d;
+          after += (h / 2) * (2 * d - d * d - 1);
+        };
+        if (pm >= 1) {
+          pm -= 1;
+          const d = Math.min(1, pm / dM);
+          let at = ps - d * dS; // phase de l'esclave au moment de la remise à zéro
+          if (at >= 1) {
+            step(-2, Math.min(1, (ps - 1) / dS));
+            at -= 1;
+          }
+          step(-2 * at, d);
+          ps = d * dS;
+        } else if (ps >= 1) {
+          ps -= 1;
+          step(-2, Math.min(1, ps / dS));
+        }
+        const cur = 2 * ps - 1 + after;
+        y[n] = prev + before;
+        prev = cur;
+      }
+      this.pm = pm;
+      this.ps = ps;
+      this.prev = prev;
+      return true;
+    }
+  }
+
+  scope.registerProcessor('ss-sync', SyncSaw);
   scope.registerProcessor('ss-ladder', Ladder);
   scope.registerProcessor('ss-svf', Svf);
 }
@@ -251,5 +333,17 @@ SS.filters = (() => {
     return { input: f1, output: f2, freqs: [f1.frequency, f2.frequency], detunes: [f1.detune, f2.detune], qs };
   }
 
-  return { load, ready, create, aliveCount };
+  /**
+   * Oscillateur synchronisé d'une voix (dent de scie, js/audio.js synthVoice) entre `start` et `end` (temps audio) ;
+   * null si le module n'est pas encore chargé (la voix garde alors un oscillateur ordinaire).
+   */
+  function syncOsc(ctx, start, end) {
+    if (!ready(ctx)) {
+      load(ctx);
+      return null;
+    }
+    return new AudioWorkletNode(ctx, 'ss-sync', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1], processorOptions: { start, end } });
+  }
+
+  return { load, ready, create, syncOsc, aliveCount };
 })();

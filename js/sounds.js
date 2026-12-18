@@ -211,6 +211,26 @@ const SYNTHS = {
     synth('onenation', 'Basse Moog carrée funk (synthé)', { wave: 'square', ftype: 'ladder', fdrive: 0.5, cutoff: 200, q: 3, env: 2, fattack: 0.003, fdecay: 0.165, fsustain: 0.3, frelease: 0.045, attack: 0.003, decay: 0.17, sustain: 0.55, release: 0.055, gain: 1.1 }, { sub: 'bass', song: 'One Nation Under a Groove', artist: 'Funkadelic, 1978', desc: 'Carré et un peu de scie, filtre qui s’ouvre moins : le relief vient de la longueur des notes.', styles: 'funk, p-funk' }),
     synth('cars', 'Basse Moog de doublure (synthé)', { wave: 'sawtooth', ftype: 'ladder', fdrive: 0.5, cutoff: 180, q: 2, env: 1.3, fattack: 0.005, fdecay: 0.13, fsustain: 0.4, frelease: 0.04, attack: 0.005, decay: 0.15, sustain: 0.65, release: 0.04, gain: 1.5 }, { sub: 'bass', song: 'Cars', artist: 'Gary Numan, 1979', desc: 'Scie sombre et peu d’enveloppe : du corps sous une basse électrique, qui garde l’attaque.', styles: 'new wave, synth rock' }),
     synth('babybemine', 'Basse Moog sombre et précise (synthé)', { wave: 'sawtooth', sub: 0.2, ftype: 'ladder', fdrive: 0.5, cutoff: 170, q: 2, env: 2.2, fattack: 0.002, fdecay: 0.12, fsustain: 0.25, frelease: 0.045, attack: 0.004, decay: 0.17, sustain: 0.5, release: 0.04, gain: 1.6 }, { sub: 'bass', song: 'Baby Be Mine', artist: 'Michael Jackson, 1982', desc: 'Scie adoucie, filtre sombre avec une petite enveloppe : la basse synthé ronde et nette de la pop-funk des années 80.', styles: 'pop funk, boogie' }),
+    // basses synthwave et darksynth d'après le document de Nicolas (« Basses synthwave : morceaux et patches », 2026-12) :
+    // 2e oscillateur, sous-oscillateur sinus ou saw, FM et Sync (le son seulement, jamais la mélodie)
+    synth('nightsweep', 'Basse balayage nocturne (synthé, 2 saws)', { wave: 'sawtooth', osc2: 0.9, osc2Wave: 'sawtooth', osc2Oct: -1, ftype: '24db', cutoff: 727, q: 6, env: 1.7, fattack: 0.003, fdecay: 2.5, fsustain: 0.1, frelease: 0.3, attack: 0.004, decay: 0.35, sustain: 0.8, release: 0.12, lfo1Dest: 'pitch', lfo1Rate: 'hz', lfo1Hz: 5.29, lfo1Amt: 0.008, lfo1Fade: 1.2, lfo1Mode: 'retrig', lfo2Dest: 'cutoff', lfo2Rate: 'hz', lfo2Hz: 5.29, lfo2Amt: 0.05, lfo2Fade: 1.2, lfo2Mode: 'retrig' }, { sub: 'bass', song: 'Nightcall', artist: 'Kavinsky, 2010', desc: 'Deux saws à l’octave dans un 24 dB qui se referme en 2,5 s, vibrato qui monte pendant la note : le balayage lent du couplet.', styles: 'synthwave, outrun' }),
+    synth('rollsh', 'Basse SH qui roule (synthé, saw + pulse)', { wave: 'sawtooth', osc: 0.85, osc2: 0.3, osc2Wave: 'pulse', osc2Pw: 0.5, sub: 0.35, ftype: '24db', cutoff: 480, q: 2, env: 2.2, fattack: 0.003, fdecay: 0.13, fsustain: 0.3, frelease: 0.05, attack: 0.003, decay: 0.13, sustain: 0.3, release: 0.05, drive: 0.15, gain: 1.4, lfo1Dest: 'pw', lfo1Rate: 'hz', lfo1Hz: 0.3, lfo1Amt: 0.25 }, { sub: 'bass', song: 'Overdrive', artist: 'Lazerhawk, 2010', desc: 'Saw et pulse d’une SH-101 avec le sub carré, PWM lente : les doubles croches régulières qui propulsent l’outrun.', styles: 'synthwave, outrun' }),
+    synth('prophetbite', 'Basse Prophet mordante (synthé, 2 VCO)', { wave: 'sawtooth', osc: 0.9, osc2: 0.5, osc2Wave: 'pulse', osc2Oct: -1, osc2Pw: 0.35, ftype: '24db', cutoff: 800, q: 3, env: 1.8, fattack: 0.002, fdecay: 0.14, fsustain: 0.2, frelease: 0.06, attack: 0.004, decay: 0.18, sustain: 0.6, release: 0.06, drive: 0.35, gain: 1.3 }, { sub: 'bass', song: 'Testarossa Autodrive', artist: 'Kavinsky, 2007', desc: 'Saw et pulse creuse à l’octave du dessous, filtre 4 pôles assez ouvert, overdrive : la séquence courte et râpeuse.', styles: 'synthwave, french touch' }),
+    synth('moogpound', 'Basse Moog martelée (synthé, 16′ + 8′)', { wave: 'sawtooth', osc2: 0.5, osc2Wave: 'sawtooth', osc2Oct: 1, sub: 0.3, subWave: 'sine', ftype: 'ladder', fdrive: 0.6, cutoff: 450, q: 2, env: 2, fattack: 0.002, fdecay: 0.18, fsustain: 0.2, frelease: 0.08, attack: 0.002, decay: 0.18, sustain: 0.65, release: 0.08, drive: 0.4, gain: 1.3 }, { sub: 'bass', song: 'Future Club', artist: 'Perturbator, 2012', desc: 'Saw 16′ et saw 8′ du Minimoog, sub sinus, ladder saturé : le bas-médium martelé sur le kick.', styles: 'darksynth, synthwave' }),
+    synth('grainfm', 'Basse granuleuse FM (synthé)', { wave: 'sawtooth', osc2Wave: 'sine', fm: 0.12, fmEnv: 0.5, sync: 0.08, syncEnv: 0.5, ftype: '24db', cutoff: 420, q: 10, env: 2.5, fattack: 0.002, fdecay: 0.25, fsustain: 0.15, frelease: 0.085, attack: 0.004, decay: 0.2, sustain: 0.65, release: 0.075, drive: 0.2, gain: 1.3 }, { sub: 'bass', song: 'Odd Look', artist: 'Kavinsky, 2013', desc: 'Saw avec une FM légère et une Sync qui retombent à chaque note, filtre résonant : le grave granuleux et son balayage.', styles: 'synthwave, french touch', fx: { dist: { mode: 'soft', drive: 0.35, mix: 0.5, tone: 6000 } } }),
+    synth('darkres', 'Basse résonante darksynth (synthé, Sync)', { wave: 'sawtooth', voices: 3, detune: 12, sync: 0.2, osc2Wave: 'sawtooth', fm: 0.08, sub: 0.5, subWave: 'sawtooth', ftype: 'ladder', fdrive: 0.7, cutoff: 300, q: 14, env: 3, fattack: 0.003, fdecay: 3.75, fsustain: 0.25, frelease: 0.8, attack: 0.003, decay: 0.5, sustain: 0.9, release: 0.3, glide: 0.06, glideMode: 'legato', gain: 1.2 }, { sub: 'bass', song: 'Turbo Killer', artist: 'Carpenter Brut, 2015', desc: 'Saws synchronisées, sub saw, ladder très résonant qui descend en 3,75 s, jeu legato : le couplet qui balaie.', styles: 'darksynth', fx: { cho: 0.3 } }),
+    synth('darkclip', 'Basse écrêtée qui pompe (synthé, Sync + FM)', { wave: 'sawtooth', voices: 5, detune: 15, sync: 0.5, syncEnv: 0.3, osc2: 0.5, osc2Wave: 'sawtooth', fm: 0.15, cutoff: 20000, q: 0.7, env: 0, attack: 0.002, decay: 0.466, sustain: 1, release: 0.05, gain: 0.9, lfo1Dest: 'amp', lfo1Shape: 'rampup', lfo1Rate: 'n4', lfo1Amt: 0.8 }, { sub: 'bass', song: 'Turbo Killer (riff)', artist: 'Carpenter Brut, 2015', desc: 'Filtre ouvert, Sync balayée et FM sur cinq voix, écrêtage dur préfiltré, volume qui pompe à la noire : le riff saturé.', styles: 'darksynth, synthwave', fx: { dist: { mode: 'hard', drive: 0.7, mix: 1, tone: 7000 } } }),
+    synth('noirfm', 'Basse darksynth FM (synthé)', { wave: 'sawtooth', voices: 4, detune: 12, osc2: 0.5, osc2Wave: 'sawtooth', osc2Oct: 1, fm: 0.25, sync: 0.15, sub: 0.6, subWave: 'sawtooth', ftype: 'ladder', fdrive: 0.6, cutoff: 350, q: 6, env: 2, fattack: 0.002, fdecay: 0.49, fsustain: 0.35, frelease: 0.17, attack: 0.002, decay: 0.49, sustain: 0.34, release: 0.17, gain: 1.3, lfo1Dest: 'amp', lfo1Shape: 'rampup', lfo1Rate: 'n4', lfo1Amt: 0.8 }, { sub: 'bass', song: 'Tech Noir', artist: 'GUNSHIP, 2015', desc: 'Quatre voix en FM et Sync, sub saw, ladder, volume qui pompe à la noire : la texture grave du couplet.', styles: 'synthwave, darksynth' }),
+    synth('grainsub', 'Basse grain + grave sinus (synthé)', { wave: 'sawtooth', sub: 1, subWave: 'sine', osc2Wave: 'sine', fm: 0.3, fmEnv: 0.3, sync: 0.2, cutoff: 2500, q: 1, env: 1, fattack: 0.002, fdecay: 0.18, fsustain: 0.6, frelease: 0.055, attack: 0.002, decay: 0.18, sustain: 0.6, release: 0.055, gain: 1.1 }, { sub: 'bass', song: 'Roller Mobster', artist: 'Carpenter Brut, 2013', desc: 'Grain en FM et Sync une octave au-dessus d’un grave sinus, écrêtage : le mordant des attaques courtes (jouer une octave plus haut).', styles: 'darksynth', fx: { dist: { mode: 'hard', drive: 0.55, mix: 1, tone: 6000 }, cho: 0.12 } }),
+    synth('discostereo', 'Pulsation disco stéréo (synthé, écho à droite)', { wave: 'sawtooth', osc2: 0.8, osc2Wave: 'square', pan: -0.6, ftype: 'ladder', fdrive: 0.6, cutoff: 600, q: 3, env: 1.6, fattack: 0.002, fdecay: 0.22, fsustain: 0, frelease: 0.05, attack: 0.002, decay: 0.22, sustain: 0, release: 0.05, gain: 1.4 }, { sub: 'bass', desc: 'Saw et carré dans le ladder, une seule répétition à la double croche : le son à gauche, l’écho à droite, comme la pulsation de Moroder.', styles: 'disco, italo', fx: { dly: { mix: 0.6, time: '1/16', fb: 0, pan: 0.8 } } }),
+    // basses d'arpège lourdes qui claquent et roulent (2026-12) : sub sinus pour le poids, enveloppe de filtre très courte
+    // (et FM ou Sync à l'attaque) pour le claquement, sans glide pour que chaque double croche reparte
+    synth('arpmassue', 'Arpège massue (synthé, basse lourde)', { wave: 'sawtooth', osc2: 0.7, osc2Wave: 'sawtooth', osc2Oct: -1, sub: 0.6, subWave: 'sine', ftype: 'ladder', fdrive: 0.9, cutoff: 260, q: 12, env: 3.8, fattack: 0.002, fdecay: 0.09, fsustain: 0.05, frelease: 0.04, attack: 0.002, decay: 0.16, sustain: 0.4, release: 0.04, drive: 0.35, gain: 1.2 }, { sub: 'bass', desc: 'Deux saws à l’octave et un sub sinus dans un ladder poussé qui claque puis se referme : un arpège très lourd.', styles: 'synthwave, darksynth, techno' }),
+    synth('arpsync', 'Arpège Sync qui roule (synthé, basse)', { wave: 'sawtooth', sync: 0.25, syncEnv: 0.6, sub: 0.7, subWave: 'sine', ftype: '24db', cutoff: 600, q: 4, env: 2.5, fattack: 0.002, fdecay: 0.1, fsustain: 0.1, frelease: 0.04, attack: 0.002, decay: 0.15, sustain: 0.45, release: 0.04, drive: 0.2, gain: 1.2 }, { sub: 'bass', desc: 'Saw synchronisée qui mord à chaque note sur un sub sinus : l’arpège reste net dans les doubles croches.', styles: 'synthwave, darksynth, techno' }),
+    synth('arpfm', 'Arpège FM qui claque (synthé, basse)', { wave: 'sawtooth', osc2Wave: 'sine', osc2Oct: 1, fm: 0.05, fmEnv: 0.8, sub: 0.6, subWave: 'sine', ftype: 'ladder', fdrive: 0.7, cutoff: 300, q: 8, env: 3, fattack: 0.002, fdecay: 0.07, fsustain: 0.05, frelease: 0.04, attack: 0.002, decay: 0.14, sustain: 0.4, release: 0.04, gain: 1.3 }, { sub: 'bass', desc: 'Coup de FM à l’attaque, sub sinus, ladder fermé : un clic sec puis un grave rond.', styles: 'synthwave, darksynth, techno' }),
+    synth('arppulse', 'Arpège pulse grasse (synthé, basse)', { wave: 'pulse', pw: 0.3, osc2: 0.6, osc2Wave: 'sawtooth', osc2Oct: -1, sub: 0.5, ftype: '24db', cutoff: 350, q: 12, env: 3.2, fattack: 0.002, fdecay: 0.08, fsustain: 0.05, frelease: 0.04, attack: 0.002, decay: 0.14, sustain: 0.4, release: 0.04, drive: 0.3, gain: 1.3 }, { sub: 'bass', desc: 'Pulse étroite, saw à l’octave du dessous et sub carré dans un 24 dB résonant : gras et sautillant.', styles: 'synthwave, darksynth, techno' }),
+    synth('arpoctaves', 'Arpège octaves épaisses (synthé, basse)', { wave: 'sawtooth', voices: 3, detune: 10, osc2: 0.8, osc2Wave: 'sawtooth', osc2Oct: -1, sub: 0.5, subWave: 'sine', ftype: 'ladder', fdrive: 0.8, cutoff: 280, q: 10, env: 3.8, fattack: 0.002, fdecay: 0.09, fsustain: 0.08, frelease: 0.05, attack: 0.002, decay: 0.17, sustain: 0.45, release: 0.05, gain: 1.1 }, { sub: 'bass', desc: 'Trois saws désaccordées, une saw à l’octave du dessous et un sub sinus : un mur grave qui roule.', styles: 'synthwave, darksynth, techno' }),
+    synth('arpdark', 'Arpège darksynth écrêté (synthé, basse)', { wave: 'sawtooth', voices: 3, detune: 12, sync: 0.3, syncEnv: 0.4, fm: 0.1, osc2Wave: 'sawtooth', sub: 0.8, subWave: 'sine', ftype: '24db', cutoff: 900, q: 3, env: 2, fattack: 0.002, fdecay: 0.08, fsustain: 0.1, frelease: 0.04, attack: 0.002, decay: 0.15, sustain: 0.5, release: 0.04, gain: 1.0 }, { sub: 'bass', desc: 'Sync et FM sur trois voix, sub sinus, écrêtage dur : l’arpège qui tranche dans un mix chargé.', styles: 'synthwave, darksynth, techno', fx: { dist: { mode: 'hard', drive: 0.6, mix: 1, tone: 5000 } } }),
   ],
   synth: [
     synth('saw', 'Sawtooth (synthé)', { wave: 'sawtooth', cutoff: 1800, env: 1.4, q: 2, decay: 0.3, sustain: 0.6, release: 0.12 }),
@@ -657,6 +677,12 @@ SS.WAVES = [
   { id: 'sine', label: 'Sine' },
   { id: 'supersaw', label: 'Supersaw' },
 ];
+/* Ondes du sous-oscillateur : carré (SH-101, Juno), sinus (grave propre), dent de scie (darksynth) */
+SS.SUB_WAVES = [
+  { id: 'square', label: 'Carré' },
+  { id: 'sine', label: 'Sinus' },
+  { id: 'sawtooth', label: 'Saw' },
+];
 /* Générateur de bruit : une source à part, mélangée à l'oscillateur (comme le mixeur d'un Minimoog ou d'un Juno) */
 SS.NOISE_COLORS = [
   { id: 'white', label: 'Blanc', hint: 'Toutes les fréquences à égalité : souffle brillant, charleston, caisse claire' },
@@ -727,6 +753,20 @@ SS.soundDefaults = (track) => {
       // enveloppe de hauteur : départ en cents, durée en secondes (0 = sans)
       pitchFrom: p.pitchFrom ?? 0,
       pitchTime: p.pitchTime ?? 0,
+      // oscillateur 2 : sa propre onde, son octave (−2..+2), son accord fin (cents), sa largeur d'impulsion, son niveau
+      osc2: p.osc2 ?? 0,
+      osc2Wave: p.osc2Wave || 'sawtooth',
+      osc2Oct: p.osc2Oct ?? 0,
+      osc2Tune: p.osc2Tune ?? 0,
+      osc2Pw: p.osc2Pw ?? 0.5,
+      subWave: p.subWave || 'square', // onde du sous-oscillateur : carré (SH-101), sinus (grave propre), dent de scie
+      // FM : l'oscillateur 2 module la fréquence de l'oscillateur 1 (0..1 ; fmEnv : surplus à l'attaque, qui retombe
+      // avec le decay du filtre) ; Sync : l'oscillateur 1 repart à zéro à chaque période de la note (sync : rapport
+      // 1..8, syncEnv : balayage du rapport à l'attaque)
+      fm: p.fm ?? 0,
+      fmEnv: p.fmEnv ?? 0,
+      sync: p.sync ?? 0,
+      syncEnv: p.syncEnv ?? 0,
       ...(SS.modDefaults ? SS.modDefaults(p) : {}),
     };
   }
@@ -786,7 +826,7 @@ SS.DELAY_TIMES = [
 ];
 SS.FX_DEFAULTS = {
   chorus: 0, chorusRate: 0.8, chorusDepth: 0.5, // mix 0..1, vitesse Hz, profondeur 0..1
-  delay: 0, delayTime: '3/16', delayFeedback: 0.4, // strudel : delay, delaytime, delayfeedback
+  delay: 0, delayTime: '3/16', delayFeedback: 0.4, delayPan: 0, // strudel : delay, delaytime, delayfeedback ; place de l'écho −1..1
   room: 0, roomSize: 2.5, roomLp: 8000, // strudel : room, roomsize (s), roomlp (Hz)
   scSource: '', scDepth: 0.6, scRelease: 0.22, // sidechain : piste qui déclenche, profondeur 0..1, relâchement (s)
   sendPlate: 0, sendHall: 0, sendEcho: 0, sendSpace: 0, // envois vers les bus partagés (SS.RETURN_DEFAULTS), 0..1
@@ -827,7 +867,7 @@ SS.PHASER_STAGES = [4, 6, 8, 12];
 /** Vitesse du balayage (Hz) : libre, ou une période de `sync` mesures au tempo. */
 SS.modRate = (rate, sync, tempo, beatsPerBar = 4) => (sync > 0 ? tempo / (60 * beatsPerBar * sync) : rate);
 /**
- * Effets suggérés par un preset du synthé intégré (meta fx : cho / dly / rev / space / pha (phaser) / dist { mode, drive, mix, tone }), en réglages de piste (track.fx) :
+ * Effets suggérés par un preset du synthé intégré (meta fx : cho / dly (nombre, ou { mix, time, fb, pan }) / rev / space / pha (phaser) / dist { mode, drive, mix, tone }), en réglages de piste (track.fx) :
  * chorus, écho à la croche pointée, envoi vers la reverb Hall partagée. null si le preset n'en suggère pas.
  */
 SS.presetFx = (family, instrument) => {
@@ -835,7 +875,8 @@ SS.presetFx = (family, instrument) => {
   if (!f) return null;
   const o = {};
   if (f.cho) Object.assign(o, { chorus: f.cho, chorusRate: 0.6, chorusDepth: 0.5 });
-  if (f.dly) Object.assign(o, { delay: f.dly, delayTime: '3/16', delayFeedback: 0.38 });
+  if (f.dly && typeof f.dly === 'object') Object.assign(o, { delay: f.dly.mix ?? 0.3, delayTime: f.dly.time || '3/16', delayFeedback: f.dly.fb ?? 0.38, delayPan: f.dly.pan ?? 0 });
+  else if (f.dly) Object.assign(o, { delay: f.dly, delayTime: '3/16', delayFeedback: 0.38 });
   if (f.rev) o.sendHall = f.rev;
   if (f.space) o.sendSpace = f.space;
   if (f.dist) Object.assign(o, { dist: f.dist.mix ?? 1, distMode: f.dist.mode || 'hard', distDrive: f.dist.drive ?? 0.5, distTone: f.dist.tone ?? 7000 });

@@ -56,7 +56,7 @@ const state = (p, id) => p.textContent(`#sdState_${id}`);
   const name = await openSd(p);
   ok(!!name, `fenêtre ouverte sur « ${name} »`);
   const tabs = await p.$$eval('#sdTabs .fx-tab', (bs) => bs.map((x) => x.querySelector('.sd-tab-txt > span').textContent));
-  ok(tabs.join() === 'Simple,VCO,Filtre,Enveloppes,LFOs,Glide,Jeu,Sortie', `onglets : ${tabs.join(', ')}`);
+  ok(tabs.join() === 'Simple,VCO,Osc 2,Filtre,Enveloppes,LFOs,Glide,Jeu,Sortie', `onglets : ${tabs.join(', ')}`);
   ok((await visible(p)).join() === 'easy', 'à la première ouverture : Simple seul visible');
   const size = await p.$eval('#soundDialog', (d) => [d.offsetWidth, d.offsetHeight]);
   ok(size[0] === 880 && size[1] === 640, `taille fixe ${size.join(' × ')}`);

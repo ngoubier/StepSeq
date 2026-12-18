@@ -1511,7 +1511,10 @@ SS.audio = (() => {
     d.fb.gain.value = 0;
     b.duck.connect(d.send).connect(d.node);
     d.node.connect(d.tone).connect(d.fb).connect(d.node);
-    d.tone.connect(master);
+    // place des répétitions dans le champ stéréo (fx.delayPan) : le son à gauche, l'écho à droite (I Feel Love)
+    d.pan = ctx.createStereoPanner();
+    d.tone.connect(d.pan);
+    d.pan.connect(master);
     d.tone.connect(d.meter.node);
     b.delay = d;
   }
@@ -1644,6 +1647,7 @@ SS.audio = (() => {
       ramp(b.delay.send.gain, f.delay);
       ramp(b.delay.fb.gain, Math.min(0.92, f.delayFeedback));
       ramp(b.delay.node.delayTime, SS.delaySeconds(f, currentTempo));
+      ramp(b.delay.pan.pan, Math.max(-1, Math.min(1, f.delayPan || 0)));
     }
     // envois vers les bus partagés (post-fader, après le sidechain)
     for (const [key, name] of [['sendPlate', 'plate'], ['sendHall', 'hall'], ['sendEcho', 'echo'], ['sendSpace', 'space']]) {
@@ -2491,24 +2495,27 @@ SS.audio = (() => {
     const type = p.wave === 'supersaw' ? 'sawtooth' : p.wave || 'sawtooth';
     const n = Math.max(1, Math.round(p.wave === 'supersaw' ? Math.max(3, p.voices || 5) : p.voices || 1));
     const detune = p.wave === 'supersaw' ? Math.max(8, p.detune || 0) : p.detune || 0;
-    const oscs = [];
+    const oscs = []; // { frequency, detune } : oscillateurs natifs et oscillateurs synchronisés
+    const stops = []; // nœuds à arrêter / libérer avec la voix
     const detunes = [];
     const pws = []; // retards du PWM : { param, base, period }
-    const pulse = p.wave === 'pulse';
-    const width = Math.max(0.02, Math.min(0.98, p.pw ?? 0.5));
-    // oscillateur coupé dans le mixeur : pas d'oscillateurs (sauf s'il ne reste aucune source, pour garder une voix valide)
-    const nOsc = oscLevel > 0 || (!sources.length && !(p.sub > 0)) ? n : 0;
-    for (let i = 0; i < nOsc; i++) {
+    const fmTargets = []; // fréquences modulées par l'oscillateur 2 (FM)
+    // enveloppe « rapide » de la FM et du Sync : part de `top` et retombe vers `base` avec le decay du filtre
+    const fd = Math.max(0.01, p.fdecay ?? p.decay ?? 0.2);
+    const envParam = (param, base, top) => {
+      param.setValueAtTime(top, t);
+      if (top !== base) param.setTargetAtTime(base, t + 0.001, fd / 3);
+    };
+    /** Un oscillateur (onde Pulse : deux dents de scie décalées, voir plus bas) branché sur `out`. */
+    const addOsc = (wave, offset, width, out) => {
       const o = ctx.createOscillator();
-      o.type = pulse ? 'sawtooth' : type;
+      const isPulse = wave === 'pulse';
+      o.type = isPulse || !['sine', 'square', 'triangle'].includes(wave) ? 'sawtooth' : wave;
       o.frequency.value = freq;
-      const offset = n > 1 ? ((i / (n - 1)) * 2 - 1) * detune : 0;
       o.detune.value = offset;
       detunes.push({ param: o.detune, offset });
-      const og = ctx.createGain();
-      og.gain.value = oscLevel / Math.sqrt(n);
-      o.connect(og);
-      if (pulse) {
+      o.connect(out);
+      if (isPulse) {
         /*
          * Onde Pulse : différence de deux dents de scie décalées de `width` période (saw(t) − saw(t − w·T)).
          * Les dents de scie natives sont à bande limitée : l'impulsion l'est aussi (pas de repliement), sa
@@ -2520,25 +2527,86 @@ SS.audio = (() => {
         dl.delayTime.value = base;
         const inv = ctx.createGain();
         inv.gain.value = -1;
-        o.connect(dl).connect(inv).connect(og);
+        o.connect(dl).connect(inv).connect(out);
         pws.push({ param: dl.delayTime, base, period });
       }
-      og.connect(chain.input);
       o.start(t);
       o.stop(chain.end);
       oscs.push(o);
+      stops.push(o);
+      return o;
+    };
+    const width = Math.max(0.02, Math.min(0.98, p.pw ?? 0.5));
+    const syncOn = (p.sync > 0 || p.syncEnv > 0) && SS.filters && SS.filters.syncOsc;
+    // oscillateur coupé dans le mixeur : pas d'oscillateurs (sauf s'il ne reste aucune source, pour garder une voix valide)
+    const nOsc = oscLevel > 0 || p.fm > 0 || (!sources.length && !(p.sub > 0) && !(p.osc2 > 0)) ? n : 0;
+    // FM et Sync déplacent la moyenne de l'onde (composante continue) : un passe-haut à 12 Hz la retire, comme le
+    // condensateur de liaison d'un synthé analogique
+    let into = chain.input;
+    if (nOsc && (syncOn || p.fm > 0 || p.fmEnv > 0)) {
+      const dc = ctx.createBiquadFilter();
+      dc.type = 'highpass';
+      dc.frequency.value = 12;
+      dc.Q.value = 0.5;
+      dc.connect(chain.input);
+      into = dc;
     }
-    // sous-oscillateur : carré une ou deux octaves plus bas (suit le glide et le LFO de hauteur)
+    for (let i = 0; i < nOsc; i++) {
+      const offset = n > 1 ? ((i / (n - 1)) * 2 - 1) * detune : 0;
+      const og = ctx.createGain();
+      og.gain.value = oscLevel / Math.sqrt(n);
+      og.connect(into);
+      // Sync : l'oscillateur 1 devient une dent de scie qui repart à zéro à chaque période de la note
+      const so = syncOn ? SS.filters.syncOsc(ctx, t, chain.end + 0.05) : null;
+      if (so) {
+        const fq = so.parameters.get('frequency');
+        const dt = so.parameters.get('detune');
+        fq.value = freq;
+        dt.value = offset;
+        const base = 1 + 7 * Math.max(0, Math.min(1, p.sync || 0));
+        envParam(so.parameters.get('ratio'), base, Math.min(24, base + 8 * Math.max(0, p.syncEnv || 0)));
+        so.connect(og);
+        detunes.push({ param: dt, offset });
+        oscs.push({ frequency: fq, detune: dt });
+        // la voix l'arrête comme un oscillateur (note prolongée en legato, Stop) : on lui envoie sa nouvelle fin
+        stops.push({ stop: (at) => so.port.postMessage({ end: at }), node: so });
+        fmTargets.push(fq);
+      } else fmTargets.push(addOsc(p.wave === 'pulse' ? 'pulse' : type, offset, width, og).frequency);
+    }
+    // oscillateur 2 : sa propre onde, son octave et son accord fin ; à l'oreille (niveau osc2) et/ou en modulateur (FM)
+    if (p.osc2 > 0 || p.fm > 0 || p.fmEnv > 0) {
+      const off2 = Math.round(p.osc2Oct || 0) * 1200 + (p.osc2Tune || 0);
+      const w2 = Math.max(0.02, Math.min(0.98, p.osc2Pw ?? 0.5));
+      const g2 = ctx.createGain();
+      g2.gain.value = Math.max(0, Math.min(1, p.osc2 || 0)) / Math.sqrt(n);
+      g2.connect(chain.input);
+      const m2 = [];
+      // à l'oreille : autant de voix que l'oscillateur 1, désaccordées pareil (unisson façon Serum)
+      for (let i = 0; i < (p.osc2 > 0 ? n : 0); i++) m2.push(addOsc(p.osc2Wave || 'sawtooth', off2 + (n > 1 ? ((i / (n - 1)) * 2 - 1) * detune : 0), w2, g2));
+      if ((p.fm > 0 || p.fmEnv > 0) && fmTargets.length) {
+        // FM : un modulateur à la hauteur de l'oscillateur 2 ; écart de fréquence = indice × fréquence du modulateur
+        const mod = m2[0] || addOsc(p.osc2Wave === 'pulse' ? 'square' : p.osc2Wave || 'sine', off2, w2, ctx.createGain());
+        const f2 = freq * Math.pow(2, off2 / 1200);
+        const dev = ctx.createGain();
+        const idx = 5 * Math.max(0, Math.min(1, p.fm || 0));
+        envParam(dev.gain, idx * f2, (idx + 6 * Math.max(0, p.fmEnv || 0)) * f2);
+        mod.connect(dev);
+        fmTargets.forEach((fq) => dev.connect(fq));
+      }
+    }
+    // sous-oscillateur : une ou deux octaves plus bas, en carré, sinus ou dent de scie (suit le glide et le LFO de hauteur)
     if (p.sub > 0) {
       const so = ctx.createOscillator();
-      so.type = 'square';
+      so.type = ['sine', 'sawtooth', 'triangle'].includes(p.subWave) ? p.subWave : 'square';
       so.frequency.value = freq / ((p.subOct || 1) >= 2 ? 4 : 2);
       const sg = ctx.createGain();
-      sg.gain.value = Math.min(1, p.sub) * 0.75;
+      // à niveau égal, un sinus paraît plus faible qu'un carré : on le remonte un peu
+      sg.gain.value = Math.min(1, p.sub) * (so.type === 'sine' ? 1 : 0.75);
       so.connect(sg).connect(chain.input);
       so.start(t);
       so.stop(chain.end);
       oscs.push(so);
+      stops.push(so);
       detunes.push({ param: so.detune, offset: 0 });
     }
     // enveloppe de hauteur : la note part de `pitchFrom` cents et rejoint sa hauteur en `pitchTime` s (chute d'un
@@ -2549,9 +2617,16 @@ SS.audio = (() => {
         o.frequency.setValueAtTime(f * Math.pow(2, p.pitchFrom / 1200), t);
         o.frequency.exponentialRampToValueAtTime(f, t + p.pitchTime);
       });
+    // la fin de la voix se lit sur un nœud natif (onended) : un oscillateur synchronisé n'en a pas
+    if (stops.length && !stops[0].addEventListener) {
+      const keep = ctx.createConstantSource();
+      keep.start(t);
+      keep.stop(chain.end);
+      stops.unshift(keep);
+    }
     const mods = applyLfos(p, chain, { pitch: oscs.map((o) => o.detune), pw: pws });
-    register([...oscs, ...sources, ...mods], chain.amp, chain.flt.dispose);
-    const v = trackVoice([...oscs, ...sources], chain, midi, detunes);
+    register([...stops, ...sources, ...mods], chain.amp, chain.flt.dispose);
+    const v = trackVoice([...stops, ...sources], chain, midi, detunes);
     v.follow = pws.map(({ param, base }) => ({ param, base }));
     return v;
   }
@@ -3664,7 +3739,7 @@ SS.audio = (() => {
       if (b.delay) {
         const d = b.delay;
         link(b.duck, d.send, false);
-        [d.send, d.node, d.tone, d.fb].forEach((x) => x.disconnect());
+        [d.send, d.node, d.tone, d.fb, d.pan].forEach((x) => x.disconnect());
         b.delay = null;
         buildDelay(b);
         n++;
@@ -3745,7 +3820,7 @@ SS.audio = (() => {
     if (b.delay) {
       const d = on && !cut.delay;
       link(b.duck, b.delay.send, d);
-      link(b.delay.tone, master, d);
+      link(b.delay.pan, master, d);
       link(b.delay.tone, b.delay.meter.node, d);
     }
     if (b.reverb) {

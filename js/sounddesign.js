@@ -31,8 +31,16 @@ SS.soundDesign = (() => {
     voices: { label: 'Voix (unison)', scale: lin(1, 7), int: true, fmt: (v) => String(v), group: 'vco' },
     detune: { label: 'Désaccord', scale: lin(0, 50), fmt: (v) => `${Math.round(v)} cents`, group: 'vco' },
     pw: { label: 'Largeur d’impulsion (Pulse)', scale: lin(0.05, 0.95), fmt: fmtPct, group: 'vco' },
-    sub: { label: 'Sous-oscillateur (carré)', scale: lin(0, 1), fmt: (v) => (v ? fmtPct(v) : 'off'), group: 'vco' },
+    sub: { label: 'Sous-oscillateur', scale: lin(0, 1), fmt: (v) => (v ? fmtPct(v) : 'off'), group: 'vco' },
     subOct: { label: 'Octave du sous-oscillateur', scale: lin(1, 2), int: true, fmt: (v) => (v >= 2 ? '−2 octaves' : '−1 octave'), group: 'vco' },
+    osc2: { label: 'Niveau', scale: lin(0, 1), fmt: (v) => (v ? fmtPct(v) : 'off'), group: 'osc2' },
+    osc2Oct: { label: 'Octave', scale: lin(-2, 2), int: true, fmt: (v) => (v ? `${v > 0 ? '+' : '−'}${Math.abs(v)}` : '0'), group: 'osc2' },
+    osc2Tune: { label: 'Accord fin', scale: lin(-50, 50), fmt: (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v))} cents`, group: 'osc2' },
+    osc2Pw: { label: 'Largeur d’impulsion (Pulse)', scale: lin(0.05, 0.95), fmt: fmtPct, group: 'osc2' },
+    fm: { label: 'FM (osc 2 → osc 1)', scale: sq(1), fmt: (v) => (v ? fmtPct(v) : 'off'), group: 'mod' },
+    fmEnv: { label: 'FM à l’attaque', scale: lin(0, 1), fmt: (v) => (v ? fmtPct(v) : 'off'), group: 'mod' },
+    sync: { label: 'Sync (osc 1)', scale: lin(0, 1), fmt: (v) => (v ? `× ${(1 + 7 * v).toFixed(1).replace('.', ',')}` : 'off'), group: 'mod' },
+    syncEnv: { label: 'Sync à l’attaque', scale: lin(0, 1), fmt: (v) => (v ? `+ ${(8 * v).toFixed(1).replace('.', ',')}` : 'off'), group: 'mod' },
     noise: { label: 'Niveau du bruit', scale: sq(1), fmt: (v) => (v ? fmtPct(v) : 'off'), group: 'noise' },
     osc: { label: 'Niveau de l’oscillateur', scale: lin(0, 1), fmt: (v) => (v ? fmtPct(v) : 'coupé'), group: 'noise' },
     cutoff: { label: 'Cutoff', scale: logf(20, 20000), fmt: fmtHz, group: 'vcf' },
@@ -71,7 +79,7 @@ SS.soundDesign = (() => {
     if (dest === 'amp') return `${Math.round(a * 100)} %${v < 0 ? ' (inversé)' : ''}`;
     return `${v < 0 ? '−' : ''}${Math.round(a * 100)} %`;
   }
-  const GROUP_EL = { vco: '#sdVcoSliders', noise: '#sdNoiseSliders', vcf: '#sdVcfSliders', glide: '#sdGlideSliders', fenv: '#sdFenvSliders', vca: '#sdVcaSliders', out: '#sdOutSliders' };
+  const GROUP_EL = { osc2: '#sdOsc2Sliders', mod: '#sdModSliders', vco: '#sdVcoSliders', noise: '#sdNoiseSliders', vcf: '#sdVcfSliders', glide: '#sdGlideSliders', fenv: '#sdFenvSliders', vca: '#sdVcaSliders', out: '#sdOutSliders' };
   for (let i = 1; i <= SS.LFO_COUNT; i++) GROUP_EL[`lfo${i}`] = `#sdLfo${i}Sliders`;
 
   /*
@@ -269,9 +277,17 @@ SS.soundDesign = (() => {
       const w = SS.WAVES.find((x) => x.id === p.wave);
       const color = noiseColor(p).label.toLowerCase();
       const parts = p.osc > 0 ? [w ? w.label : p.wave, p.voices > 1 ? `${p.voices} voix` : ''] : [];
-      if (p.sub > 0) parts.push('sub');
+      if (p.sub > 0) parts.push(p.subWave === 'sine' ? 'sub sinus' : p.subWave === 'sawtooth' ? 'sub saw' : 'sub');
       if (p.noise > 0) parts.push(p.osc > 0 ? `bruit ${color} ${fmtPct(p.noise)}` : `Bruit ${color}`);
       st('vco', parts.filter(Boolean).join(' · ') || 'silence');
+    }
+    if (p.wave === null) st('osc2', '—');
+    else {
+      const w2 = SS.WAVES.find((x) => x.id === p.osc2Wave);
+      const parts = p.osc2 > 0 ? [w2 ? w2.label : p.osc2Wave, p.osc2Oct ? `${p.osc2Oct > 0 ? '+' : '−'}${Math.abs(p.osc2Oct)} oct` : ''] : [];
+      if (p.fm > 0 || p.fmEnv > 0) parts.push('FM');
+      if (p.sync > 0 || p.syncEnv > 0) parts.push('Sync');
+      st('osc2', parts.filter(Boolean).join(' · ') || 'off', parts.length > 0);
     }
     const f = SS.FILTER_TYPES.find((x) => x.id === p.filter) || SS.FILTER_TYPES[0];
     st('vcf', p.filter === 'lowpass' && p.cutoff >= 19999 ? 'ouvert' : `${f.label} · ${fmtHz(p.cutoff)}`);
@@ -478,6 +494,37 @@ SS.soundDesign = (() => {
       $('#sdWaves').append(b);
     });
 
+    // oscillateur 2 : mêmes ondes, sans la supersaw (l'unisson suit celui de l'oscillateur 1)
+    SS.WAVES.filter((w) => w.id !== 'supersaw').forEach((w) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.v = w.id;
+      b.setAttribute('role', 'radio');
+      b.innerHTML = `<svg viewBox="0 0 24 20"><path d="${WAVE_ICONS[w.id]}"/></svg><span>${w.label}</span>`;
+      b.addEventListener('click', () => {
+        set('osc2Wave', w.id);
+        // choisir une onde sans niveau ni FM ne ferait rien : on donne un niveau de départ
+        if (!params().osc2 && !params().fm) set('osc2', 0.5);
+        refresh();
+        preview();
+      });
+      $('#sdWaves2').append(b);
+    });
+    SS.SUB_WAVES.forEach((w) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.v = w.id;
+      b.setAttribute('role', 'radio');
+      b.textContent = w.label;
+      b.addEventListener('click', () => {
+        set('subWave', w.id);
+        if (!params().sub) set('sub', 0.5);
+        refresh();
+        preview();
+      });
+      $('#sdSubWave').append(b);
+    });
+
     SS.NOISE_COLORS.forEach((c) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -640,6 +687,11 @@ SS.soundDesign = (() => {
     radio('#sdFilterModel', p.ftype);
     radio('#sdGlideMode', p.glideMode);
     radio('#sdNoiseColor', p.noiseColor);
+    radio('#sdWaves2', p.osc2Wave);
+    radio('#sdSubWave', p.subWave);
+    $('#sdOsc2').hidden = !hasVco;
+    $('#sdNoOsc2').hidden = hasVco;
+    SS.setHelp($('#sdModHint'), 'FM : l’oscillateur 2 fait vibrer très vite la hauteur de l’oscillateur 1, ce qui ajoute des harmoniques métalliques ou granuleuses (le niveau de l’oscillateur 2 peut rester à zéro). Sync : l’oscillateur 1 repart à zéro à chaque période de la note ; plus le rapport monte, plus le son mord. « À l’attaque » : un surplus au début de chaque note, qui retombe avec le decay du filtre.');
     for (let i = 1; i <= SS.LFO_COUNT; i++) {
       radio(`#sdLfo${i}Dest`, p[`lfo${i}Dest`]);
       radio(`#sdLfo${i}Shapes`, p[`lfo${i}Shape`]);
@@ -680,6 +732,10 @@ SS.soundDesign = (() => {
     $('#sdGlideMode').classList.toggle('dim', !p.glide);
     inputs.get('pw').row.hidden = p.wave !== 'pulse';
     inputs.get('subOct').row.classList.toggle('dim', !p.sub);
+    $('#sdSubWave').classList.toggle('dim', !p.sub);
+    inputs.get('osc2Pw').row.hidden = p.osc2Wave !== 'pulse';
+    ['osc2Oct', 'osc2Tune'].forEach((k) => inputs.get(k).row.classList.toggle('dim', !p.osc2 && !p.fm && !p.fmEnv));
+    $('#sdWaves2').classList.toggle('dim', !p.osc2 && !p.fm && !p.fmEnv);
     // oscillateur coupé dans le mixeur : ses réglages n'ont plus d'effet
     $('#sdWaves').classList.toggle('dim', !p.osc);
     ['voices', 'pw'].forEach((k) => inputs.get(k).row.classList.toggle('dim', !p.osc));
@@ -764,7 +820,10 @@ SS.soundDesign = (() => {
     if (p.wave && p.osc > 0 && p.osc < 1) extra.push(`oscillateur ${Math.round(p.osc * 100)} %`);
     if (p.wave && p.osc > 0 && p.noise > 0 && p.noiseColor !== 'white') extra.push(`bruit ${noiseColor(p).label.toLowerCase()} ${Math.round(p.noise * 100)} %`);
     if (p.wave && !p.osc && p.noise > 0 && p.noise < 1) extra.push(`bruit ${Math.round(p.noise * 100)} %`);
-    if (p.sub > 0 && p.wave) extra.push(`sous-oscillateur ${Math.round(p.sub * 100)} % −${p.subOct >= 2 ? 2 : 1} oct`);
+    if (p.sub > 0 && p.wave) extra.push(`sous-oscillateur${p.subWave && p.subWave !== 'square' ? ' ' + p.subWave : ''} ${Math.round(p.sub * 100)} % −${p.subOct >= 2 ? 2 : 1} oct`);
+    if (p.osc2 > 0 && p.wave) extra.push(`oscillateur 2 ${p.osc2Wave} ${Math.round(p.osc2 * 100)} %${p.osc2Oct ? ` ${p.osc2Oct > 0 ? '+' : ''}${p.osc2Oct} oct` : ''}`);
+    if ((p.fm > 0 || p.fmEnv > 0) && p.wave) extra.push(`FM ${Math.round(p.fm * 100)} %${p.fmEnv ? ` (+${Math.round(p.fmEnv * 100)} % à l'attaque)` : ''}`);
+    if ((p.sync > 0 || p.syncEnv > 0) && p.wave) extra.push(`sync ×${(1 + 7 * p.sync).toFixed(1)}${p.syncEnv ? ` (+${(8 * p.syncEnv).toFixed(1)} à l'attaque)` : ''}`);
     SS.activeLfos(p).forEach((l) => {
       const d = SS.LFO_DESTS.find((x) => x.id === l.dest);
       const sh = SS.LFO_SHAPES.find((x) => x.id === l.shape);
