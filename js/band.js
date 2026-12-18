@@ -1002,7 +1002,7 @@ SS.band = (() => {
     $('#bandSong').replaceChildren(
       h('div', { class: 'bs-kind' }, 'Inspiration'),
       h('div', { class: 'bs-title' }, h('b', {}, p.song)),
-      h('div', { class: 'bs-artist' }, `${p.artist} · ${p.year} · ${p.tempo} BPM`),
+      h('div', { class: 'bs-artist' }, [p.artist, p.year, `${p.tempo} BPM`].filter(Boolean).join(' · ')), // modèle « esprit » : sans année
       h('div', { class: 'bs-desc' }, p.desc),
       h(
         'ul',
@@ -1011,7 +1011,7 @@ SS.band = (() => {
           h('li', { style: `--c:${colorOf(mu)}`, title: mu.note || '' }, h('i', { 'aria-hidden': 'true' }), h('span', {}, labelOf(mu)), mu.optional ? h('small', {}, 'facultatif') : null)
         )
       ),
-      p.loop ? loopChoice(p) : null
+      ...(p.loop ? [loopChoice(p)] : []) // replaceChildren écrirait « null »
     );
   }
   /* « La boucle du disque » d'un modèle (preset.loop : les rôles qui jouent sa boucle, « Disque rayé ») : jouée par ces

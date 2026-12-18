@@ -22,7 +22,7 @@ const tracksOf = (p) =>
 const plays = (d) => (d.steps ? d.steps.some((v) => v > 0) : d.events.length > 0);
 
 test('chaque inspiration a un plan de chanson, et toutes les chansons se construisent', () => {
-  assert.equal(PRESETS.length, 58);
+  assert.equal(PRESETS.length, 63);
   for (const p of PRESETS) {
     assert.ok(SS.BandSongs[p.id], `plan manquant : ${p.id}`);
     const s = SS.bandSong.build(SS.BandSongs[p.id], p.id, tracksOf(p));
@@ -91,16 +91,22 @@ test('EDM : la montée se coupe au dernier temps, le drop part sur une cymbale',
 test('mélodies : dans la tessiture et presque toutes dans la gamme', () => {
   for (const p of PRESETS) {
     const tr = [{ id: 'lead', type: 'instrument', category: 'mono', band: { key: 'lead' } }, { id: 'vox', type: 'instrument', category: 'mono', band: { key: 'vox' } }, { id: 'sax', type: 'instrument', category: 'mono', band: { key: 'sax' } }];
-    const s = SS.bandSong.build(SS.BandSongs[p.id], p.id, tr);
+    const spec = SS.BandSongs[p.id];
+    const s = SS.bandSong.build(spec, p.id, tr);
+    const order = [...new Set(spec.form.split(/\s+/).map((x) => x.split('*')[0]))];
     let n = 0;
     let inScale = 0;
-    s.scenes.forEach((sc) => {
+    s.scenes.forEach((sc, i) => {
       const pcs = new Set(H.scale(sc.key).map((d) => d.pc));
+      const spans = SS.bandSong.spansOf(spec.sections[order[i]], sc.key, sc.bars);
       tr.forEach((t) =>
         sc.data[t.id].events.forEach((e) => {
           n++;
           assert.ok(e.notes[0] >= 50 && e.notes[0] <= 90, `${p.id} : note hors tessiture ${e.notes[0]}`);
-          if (pcs.has(((e.notes[0] % 12) + 12) % 12)) inScale++;
+          // dans la gamme, ou note de l'accord du moment (emprunt : IV dorien, ♭vi mineur, napolitain…)
+          const sp = spans.find((x) => e.step >= x.step && e.step < x.step + x.len);
+          const pc = ((e.notes[0] % 12) + 12) % 12;
+          if (pcs.has(pc) || SS.chordNotes(60 + sp.chord.rootPc, sp.chord.type).some((c) => c % 12 === pc)) inScale++;
         })
       );
     });
@@ -116,7 +122,7 @@ test('même inspiration, même chanson (déterministe) ; deux chansons différen
   assert.equal(strip(a), strip(b));
   // grilles : pas toutes identiques d'une chanson à l'autre
   const grids = new Set(PRESETS.map((x) => Object.values(SS.BandSongs[x.id].sections).map((sec) => sec.chords).join(';')));
-  assert.equal(grids.size, 58);
+  assert.equal(grids.size, 63);
 });
 
 /* ---------- Tonalité : toutes les pistes instrumentales sont dans la bonne tonalité ---------- */
@@ -138,7 +144,9 @@ function eachNote(p, fn) {
         const nx = spans.find((x) => x.step > e.step && x.step <= e.step + 2) || sp;
         const ct = SS.chordNotes(60 + sp.chord.rootPc, sp.chord.type).map(pcOf);
         const ctn = SS.chordNotes(60 + nx.chord.rootPc, nx.chord.type).map(pcOf);
-        e.notes.forEach((n) => fn({ role: t.id, note: n, e, ct, ctn, keyPcs, sc }));
+        // couleurs admises : la basse imposée (« i>11 » = La m/Sol♯) et la neuvième de l'accord
+        const color = [pcOf(sp.chord.rootPc + 2), ...(sp.chord.bassPc != null ? [sp.chord.bassPc] : [])];
+        e.notes.forEach((n) => fn({ role: t.id, note: n, e, ct, ctn, keyPcs, sc, color }));
       })
     );
   });
@@ -146,15 +154,16 @@ function eachNote(p, fn) {
 
 test('tonalité : chaque note est dans la tonalité ou dans l\'accord du moment (emprunts compris), aucune note étrangère', () => {
   for (const p of PRESETS)
-    eachNote(p, ({ role, note, ct, ctn, keyPcs, sc }) =>
-      assert.ok(keyPcs.includes(pcOf(note)) || ct.includes(pcOf(note)) || ctn.includes(pcOf(note)), `${p.id} / ${sc.name} / ${role} : ${note} hors tonalité et hors accord`)
+    eachNote(p, ({ role, note, ct, ctn, keyPcs, sc, color }) =>
+      assert.ok(keyPcs.includes(pcOf(note)) || ct.includes(pcOf(note)) || ctn.includes(pcOf(note)) || color.includes(pcOf(note)), `${p.id} / ${sc.name} / ${role} : ${note} hors tonalité et hors accord`)
     );
 });
 
 test('tonalité : les mélodies ne frottent jamais (demi-ton) contre une note de l\'accord', () => {
   for (const p of PRESETS)
-    eachNote(p, ({ role, note, ct, sc, e }) => {
-      if (!['lead', 'vox', 'sax'].includes(role) || ct.includes(pcOf(note))) return;
+    eachNote(p, ({ role, note, ct, sc, e, color }) => {
+      // la neuvième (Si sur La m) est une couleur voulue, pas un frottement
+      if (!['lead', 'vox', 'sax'].includes(role) || ct.includes(pcOf(note)) || pcOf(note) === color[0]) return;
       const clash = ct.some((c) => pcOf(note - c) === 1 || pcOf(c - note) === 1);
       assert.ok(!clash, `${p.id} / ${sc.name} / ${role} : ${note} à un demi-ton de l'accord (pas ${e.step})`);
     });
@@ -200,7 +209,7 @@ test('nuances : refrain / drop plus forts que l\'intro, accents et ghost notes',
 /* ---------- Techno mélodique : intro planante, montées, drops ---------- */
 test('techno mélodique : intro planante (filtre qui s\'ouvre, pas de batterie, une mélodie), montée au passe-haut et drop puissant', () => {
   const list = PRESETS.filter((x) => x.style === 'techno');
-  assert.equal(list.length, 10);
+  assert.equal(list.length, 15);
   for (const p of list) {
     const spec = SS.BandSongs[p.id];
     assert.ok(spec.tech, `${p.id} : plan techno`);
@@ -564,4 +573,27 @@ test('salsa écrite en croches (eighths) : la section de cuivres joue ses jeux �
   const mambo = s.scenes.find((sc) => sc.sec === 'instr').data['horns:salsa-t1'].events;
   // Mambo 2-3 : 7 attaques sur deux mesures jouées, soit une mesure de la grille (16 croches)
   assert.equal(mambo.filter((e) => e.step < 16).length, 7);
+});
+
+/* ---------- Afterlife (esprit Tale of Us) : ostinatos écrits qui suivent les accords et la tonalité ---------- */
+test('esprit Tale of Us : chaque morceau joue son ostinato écrit, dans la gamme, et le transpose avec la tonalité', () => {
+  const ROLE = { monolithe: 'keys', orbite: 'arp', requiem: 'strings', heurespales: 'arp', rivesansfin: 'keys' };
+  for (const [id, role] of Object.entries(ROLE)) {
+    const p = PRESETS.find((x) => x.id === id);
+    assert.ok(p && p.style === 'techno' && /Tale of Us/.test(p.artist), `${id} : modèle techno`);
+    const spec = SS.BandSongs[id];
+    const tr = tracksOf(p);
+    const t = tr.find((x) => x.band.key === role);
+    const a = SS.bandSong.build(spec, id, tr);
+    const sc = a.scenes.find((s) => s.sec === 'drop');
+    const ev = sc.data[t.id].events;
+    assert.ok(ev.length >= sc.bars * 8, `${id} : ostinato trop clairsemé au drop`);
+    // la partie écrite est celle du plan (rejouée), dans la gamme de la chanson ou de l'accord (V majeur, VII)
+    const want = spec.sections.drop.notes[role];
+    assert.deepEqual(ev.slice(0, 8).map((e) => e.notes[0]), want.slice(0, 8).map((e) => e.notes[0]), `${id} : ostinato du plan`);
+    // tonalité changée dans l'assistant (un ton plus haut) : l'ostinato suit
+    const up = SS.bandSong.build({ ...spec, key: spec.key.replace(/^\S+/, (k) => ({ A: 'B', F: 'G', D: 'E', G: 'A', E: 'F♯' })[k]) }, id, tr);
+    const ev2 = up.scenes.find((s) => s.sec === 'drop').data[t.id].events;
+    assert.deepEqual(ev2.slice(0, 8).map((e) => e.notes[0]), ev.slice(0, 8).map((e) => e.notes[0] + 2), `${id} : l'ostinato ne suit pas la tonalité`);
+  }
 });

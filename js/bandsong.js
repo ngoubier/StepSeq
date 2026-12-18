@@ -536,6 +536,10 @@ SS.bandSong = (() => {
     techno: { bd: 'x---x---x---x---', bk: '----x-------x---', hh: '..o...o...o...o.', oh: '--x---x---x---x-', sh: '.o.o.o.o.o.o.o.o', tb: '----o-------o---', rim: '---o--o----o--o-', tom: '-------------o-o' },
     // « rolling » (Afterlife, Drumcode) : charleston à contretemps, rimshot syncopé, percussions qui roulent
     rolling: { bd: 'x---x---x---x---', bk: '----x-------x---', hh: '..o...o...o...o.', oh: '--o-------o-----', sh: '-o-oo-o--o-oo-o-', tb: '------o-------o-', rim: '-o----o--o----o-', tom: '-----------o-o-o' },
+    // « afterlife » : comme rolling, mais caisse claire grasse sur 2 et 4 et clap seulement par touches (motif de 4 mesures)
+    // pour qu'il ne tourne pas en boucle ; byAny : chaque son prend son motif de `by` quand il en a un
+    afterlife: { bd: 'x---x---x---x---', bk: '----x-------x---', hh: '..o...o...o...o.', oh: '--o-------o-----', sh: '-o-oo-o--o-oo-o-', tb: '------o-------o-', rim: '-o----o--o----o-', tom: '-----------o-o-o', byAny: true,
+      by: { sd: '----x-------x---', cp: '-'.repeat(16) + '------------x---' + '-'.repeat(16) + '----------o-x---' } },
     // minimal / high-tech : kick sec, clap retenu, charleston serré
     minimal: { bd: 'x---x---x---x---', bk: '----o-------x---', hh: 'o.o.o.o.o.o.o.o.', oh: '------o-------o-', sh: '..o...o...o...o.', tb: '---o-------o----', rim: '--o--o----o--o--', tom: '--------------oo' },
     // styles de nov. 2026 : rock, disco, boom bap, drum & bass, dembow, soul
@@ -1609,8 +1613,9 @@ SS.bandSong = (() => {
   /**
    * Partie écrite dans un plan (sec.notes[rôle]) : [{ step, len, notes, vel }] sur une phrase, rejouée jusqu'à la fin de la
    * section (période : `loop` pas, sinon la phrase arrondie à la mesure) ; notes coupées à la fin de la section.
+   * shift : demi-tons (tonalité de la chanson changée dans l'assistant : la partie écrite la suit).
    */
-  function fixedNotes(src, bars) {
+  function fixedNotes(src, bars, shift = 0) {
     const list = Array.isArray(src) ? src : src.events || [];
     const n = bars * SPB;
     const end = list.reduce((a, e) => Math.max(a, e.step + e.len), 0);
@@ -1619,9 +1624,20 @@ SS.bandSong = (() => {
     for (let at = 0; at < n; at += per)
       list.forEach((e) => {
         const st = at + e.step;
-        if (st < n && e.notes && e.notes.length) out.push({ step: st, len: Math.max(1, Math.min(e.len, n - st)), notes: [...e.notes], vel: e.vel ?? 0.8 });
+        if (st < n && e.notes && e.notes.length) out.push({ step: st, len: Math.max(1, Math.min(e.len, n - st)), notes: e.notes.map((x) => x + shift), vel: e.vel ?? 0.8 });
       });
     return out;
+  }
+  /**
+   * Décalage (demi-tons, −5…+6) des parties écrites d'une section quand sa tonalité k n'est plus celle du plan d'origine
+   * (SS.BandSongs[presetId] : tonalité de la chanson ou de la section retouchée dans l'assistant) ; 0 sinon.
+   */
+  function writtenShift(presetId, id, k) {
+    const plan = SS.BandSongs && SS.BandSongs[presetId];
+    const ps = plan && plan.sections && plan.sections[id];
+    if (!ps || !k) return 0;
+    const d = pcOf(H().scale(k)[0].pc - H().scale(parseKey(ps.key || plan.key))[0].pc);
+    return d > 6 ? d - 12 : d;
   }
   /** Courbes écrites dans un plan (sec.auto[rôle]) : { réglage: [[position 0–1, valeur], …] } → { réglage: { pas: valeur } }. */
   function planAuto(spec, bars) {
@@ -2593,7 +2609,7 @@ SS.bandSong = (() => {
         if (kk) events = SS.keyboardist ? SS.keyboardist.shape(events, spans, o && o.keys, r, tones) : events; // réglages du Clavier (voicing, main gauche, pédale…)
         // partie écrite dans le plan (sec.notes[rôle] : pédale tenue, réponse du thème…), sauf si la scène règle un autre jeu
         // (mélodie écrite : seulement tant que l'assistant garde la mélodie de l'inspiration, sans autre graine ni réglage)
-        const planNotes = !changed && !off && sec.notes && sec.notes[role] && !(o && (o.mode || o.one)) && !ownL && (!singer || writtenSing) ? fixedNotes(sec.notes[role], bars) : null;
+        const planNotes = !changed && !off && sec.notes && sec.notes[role] && !(o && (o.mode || o.one)) && !ownL && (!singer || writtenSing) ? fixedNotes(sec.notes[role], bars, writtenShift(presetId, id, k)) : null;
         if (planNotes) events = planNotes;
         // piste Effets d'une scène dont une jonction est réglée : montée, cymbale inversée, impact, descente (voir fxSceneTrack)
         let fxScene = null;
