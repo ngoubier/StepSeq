@@ -426,7 +426,9 @@ SS.bandSong = (() => {
     };
     if (!(s in T)) throw new Error('suffixe inconnu : ' + tok);
     if (bassIv != null && !/^\d+$/.test(bassIv)) throw new Error('basse inconnue : ' + tok0);
-    return { rootPc, type: T[s], tok: tok0, ...(bassIv ? { bassPc: pcOf(rootPc + +bassIv) } : {}) };
+    // degré haussé (« #III » en Do mineur) : la lettre du degré garde l'orthographe (Mi, et non Fa♭) dans la grille
+    const letter = acc > 0 ? refScale(key)[deg].name[0] : null;
+    return { rootPc, type: T[s], tok: tok0, ...(bassIv ? { bassPc: pcOf(rootPc + +bassIv) } : {}), ...(letter ? { letter } : {}) };
   }
   /** Accords d'une section, mesure par mesure (« i/VII » = deux accords dans la mesure), répétés jusqu'à la fin. */
   function spansOf(sec, key, bars) {
@@ -540,6 +542,12 @@ SS.bandSong = (() => {
     // pour qu'il ne tourne pas en boucle ; byAny : chaque son prend son motif de `by` quand il en a un
     afterlife: { bd: 'x---x---x---x---', bk: '----x-------x---', hh: '..o...o...o...o.', oh: '--o-------o-----', sh: '-o-oo-o--o-oo-o-', tb: '------o-------o-', rim: '-o----o--o----o-', tom: '-----------o-o-o', byAny: true,
       by: { sd: '----x-------x---', cp: '-'.repeat(16) + '------------x---' + '-'.repeat(16) + '----------o-x---' } },
+    // « outrun » (synthwave de route, esprit Kavinsky) : kick en noires, caisse claire gated sur 2 et 4 doublée du tambourin,
+    // charleston en doubles accentué sur les croches, ouvert au « et » du 2 et du 4, toms qui descendent en fin de phrase
+    outrun: { bd: 'x---x---x---x---', bk: '----x-------x---', hh: 'o.o.o.o.o.o.o.o.', oh: '------o-------o-', sh: '.o.o.o.o.o.o.o.o', tb: '----o-------o---', rim: '----------------', tom: '----------o-o-oo' },
+    // « electro » (électro saturée française, esprit Justice) : kick lourd en noires avec un rebond avant le 4, caisse claire et
+    // clap ensemble sur 2 et 4, charleston fermé à contretemps, cloche par touches (motif de 2 mesures)
+    electro: { bd: 'x---x---x---x-o-', bk: '----x-------x---', hh: '--x---x---x---x-', oh: '--------------o-', sh: '.o.o.o.o.o.o.o.o', tb: '----o-------o---', rim: '---o------o-----', tom: '----------oo-ooo', by: { cb: '-'.repeat(16) + '------o-----o---' } },
     // minimal / high-tech : kick sec, clap retenu, charleston serré
     minimal: { bd: 'x---x---x---x---', bk: '----o-------x---', hh: 'o.o.o.o.o.o.o.o.', oh: '------o-------o-', sh: '..o...o...o...o.', tb: '---o-------o----', rim: '--o--o----o--o--', tom: '--------------oo' },
     // styles de nov. 2026 : rock, disco, boom bap, drum & bass, dembow, soul

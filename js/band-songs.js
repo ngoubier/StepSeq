@@ -113,6 +113,242 @@ SS.BandSongs = {
     };
   })(),
 
+  /* ---------- Synthwave de nuit : cinq morceaux dans l'esprit de Kavinsky et de Justice (titres, grilles, basses, arpèges et
+   * thèmes originaux) ----------
+   * Ce qui fait leur son : une basse écrite qui roule ou qui pompe (doubles croches en octaves, croches saturées, longues notes
+   * Moog), un arpège écrit qui suit les accords, un thème de lead qui se chante (notes de couleur sur les temps forts, glissé),
+   * des accords peu nombreux mais choisis : pédale de tonique sous des accords qui bougent, tonique majeure au refrain (I après
+   * i), médiante chromatique (Do m → Mi majeur), cycle des quintes baroque, iv mineur emprunté dans le majeur, IV dorien.
+   * Batterie : caisse claire gated et tambourin (grooves « outrun », « slow »), ou 909 saturée qui tape (« electro »).
+   * seq(mesures, grille, voix, rythme) : rythme = [[pas, durée, indice de la note (ou '*' : tout l'accord), force]] sur une
+   * mesure ; une mesure « a/b » partage la mesure en deux ; mel(mesures, phrase, période) : phrase = [[mesure, pas, durée,
+   * note, force]], rejouée toutes les `période` pas.
+   */
+  ...(() => {
+    const seq = (bars, chords, V, rhy) => {
+      const toks = chords.split('|').map((c) => c.trim());
+      const out = [];
+      for (let b = 0; b < bars; b++) {
+        const parts = toks[b % toks.length].split('/');
+        const half = 16 / parts.length;
+        rhy.forEach(([st, len, i, v]) => {
+          const k = Math.min(parts.length - 1, Math.floor(st / half));
+          const voice = V[parts[k]];
+          out.push({ step: b * 16 + st, len: Math.min(len, (k + 1) * half - st), notes: i === '*' ? [...voice] : [voice[i]], vel: v });
+        });
+      }
+      return out;
+    };
+    const mel = (bars, phrase, per) => {
+      const out = [];
+      for (let at = 0; at < bars * 16; at += per)
+        phrase.forEach(([b, st, len, n, v]) => at + b * 16 + st < bars * 16 && out.push({ step: at + b * 16 + st, len, notes: Array.isArray(n) ? n : [n], vel: v || 0.8 }));
+      return out;
+    };
+    const open = (a, b, q = 0.3) => ({ filter: [[0, a], [1, b]], res: [[0, q]] });
+    const fadeOut = { volume: [[0, 1], [0.6, 1], [1, 0]] };
+    // basses : [fondamentale, octave, quinte] ; rythmes sur une mesure
+    // roulement « Miami » : fondamentale, fondamentale, octave, fondamentale… quinte en fin de mesure
+    const ROLL16 = Array.from({ length: 16 }, (_, s) => [s, 1, s === 13 ? 2 : s % 4 === 2 ? 1 : 0, s % 4 === 0 ? 0.95 : s % 4 === 2 ? 0.76 : 0.5]);
+    const PULSE8 = [[0, 2, 0, 0.92], [2, 2, 0, 0.6], [4, 2, 0, 0.8], [6, 2, 0, 0.6], [8, 2, 0, 0.88], [10, 2, 0, 0.6], [12, 2, 1, 0.76], [14, 2, 0, 0.62]];
+    const HOLD = [[0, 16, 0, 0.72]];
+    const HOLD_P = [[0, 16, 0, 0.45]]; // intro : la basse arrive à peine
+    // Moog lente qui respire : longue note, rebond, octave en appel
+    const SLOW = [[0, 6, 0, 0.95], [6, 2, 0, 0.55], [8, 4, 0, 0.8], [12, 2, 1, 0.68], [14, 2, 0, 0.62]];
+    // électro : croches qui sautent d'octave, doubles fantômes
+    const JT8 = [[0, 2, 0, 0.95], [2, 1, 1, 0.7], [3, 1, 0, 0.48], [4, 2, 0, 0.85], [6, 2, 1, 0.75], [8, 2, 0, 0.9], [10, 1, 1, 0.66], [11, 1, 0, 0.48], [12, 2, 1, 0.85], [14, 2, 0, 0.7]];
+    // rebond des années 80 : noire pointée, octave, quinte en passant
+    const BOUNCE = [[0, 3, 0, 0.95], [3, 1, 0, 0.5], [4, 2, 1, 0.76], [6, 2, 0, 0.6], [8, 3, 0, 0.9], [11, 1, 2, 0.52], [12, 2, 1, 0.76], [14, 2, 0, 0.6]];
+    // disco en doubles : octaves, notes fantômes, quinte qui relance
+    const DISCO16 = [[0, 1, 0, 0.95], [2, 1, 1, 0.8], [3, 1, 1, 0.4], [4, 1, 0, 0.7], [6, 1, 1, 0.85], [7, 1, 0, 0.4], [8, 1, 0, 0.9], [10, 1, 1, 0.8], [11, 1, 0, 0.42], [12, 1, 0, 0.7], [13, 1, 2, 0.55], [14, 1, 1, 0.85], [15, 1, 1, 0.4]];
+    // arpèges : doubles croches sur cinq notes de l'accord
+    const OUT16 = [0, 2, 1, 3, 2, 4, 3, 1, 0, 2, 1, 3, 2, 4, 3, 2].map((i, s) => [s, 1, i, s % 4 === 0 ? 0.8 : s % 2 === 0 ? 0.64 : 0.5]);
+    const SPARK16 = [0, 2, 4, 2, 1, 3, 4, 3, 0, 2, 4, 2, 1, 3, 4, 3].map((i, s) => [s, 1, i, s % 4 === 0 ? 0.74 : s % 2 === 0 ? 0.58 : 0.46]);
+    const UP8 = [0, 1, 2, 3, 4, 3, 2, 1].map((i, k) => [k * 2, 2, i, k % 2 ? 0.55 : 0.72]);
+    // orgue baroque en doubles (accords brisés de toccata)
+    const TOCCATA = [3, 2, 1, 2, 3, 2, 1, 2, 0, 1, 2, 3, 2, 1, 2, 3].map((i, s) => [s, 1, i, s % 4 === 0 ? 0.9 : 0.7]);
+    // stabs syncopés (électro) et stabs disco à contretemps
+    const STABS = [[0, 2, '*', 0.95], [3, 1, '*', 0.7], [6, 2, '*', 0.9], [8, 1, '*', 0.6], [10, 2, '*', 0.88], [13, 1, '*', 0.65], [14, 2, '*', 0.8]];
+    const OFFSTAB = [[2, 1, '*', 0.8], [3, 1, '*', 0.55], [6, 2, '*', 0.9], [10, 1, '*', 0.8], [11, 1, '*', 0.5], [14, 2, '*', 0.85]];
+    const WHOLE = [[0, 16, '*', 0.68]];
+    const LEADFX = { sendHall: 0.32, sendEcho: 0.3 };
+
+    // « Autoroute de minuit » (Mi mineur, 118) : couplet sur une pédale de Mi (Do/Mi, Ré/Mi, La m/Mi bougent au-dessus),
+    // refrain en Mi MAJEUR (la tonique s'éclaire) qui passe par Do et Ré ; arpège en doubles, basse roulante
+    const AU_ARP = { i: [59, 64, 67, 71, 76], 'VI>4': [60, 64, 67, 72, 76], 'VII>2': [62, 66, 69, 74, 78], 'iv>7': [60, 64, 69, 72, 76], V7sus4: [59, 64, 66, 69, 71], V: [59, 63, 66, 71, 75], VImaj7: [60, 64, 67, 71, 76], VII: [62, 66, 69, 74, 78], v7: [59, 62, 66, 69, 74], VI: [60, 64, 67, 72, 76], I: [59, 64, 68, 71, 76], iv: [57, 60, 64, 69, 72] };
+    const AU_BASS = { i: [40, 52, 47], 'VI>4': [40, 52, 47], 'VII>2': [40, 52, 47], 'iv>7': [40, 52, 47], V7sus4: [35, 47, 42], V: [35, 47, 42], VImaj7: [36, 48, 43], VI: [36, 48, 43], VII: [38, 50, 45], v7: [35, 47, 42], I: [40, 52, 47], iv: [33, 45, 40] };
+    const AU_V = 'i | VI>4 | VII>2 | i | i | VI>4 | iv>7 | V7sus4/V';
+    const AU_P = 'VImaj7 | VImaj7 | VII | VII | v7 | v7 | VI | VII';
+    const AU_C = 'I | VI | VII | I | I | VI | iv | V7sus4/V';
+    const AU_B = 'VImaj7 | VImaj7 | VII | VII | iv | iv | V7sus4 | V';
+    const AU_O = 'i | VI>4 | VII>2 | I';
+    const AU_LEAD = [[0, 0, 6, 71], [0, 6, 2, 68, 0.7], [0, 8, 8, 71], [1, 0, 6, 72], [1, 6, 10, 76], [2, 0, 8, 78], [2, 8, 4, 76, 0.75], [2, 12, 4, 74, 0.75], [3, 0, 12, 76], [3, 12, 4, 71, 0.7],
+      [4, 0, 6, 71], [4, 6, 2, 68, 0.7], [4, 8, 4, 71], [4, 12, 4, 76], [5, 0, 8, 79], [5, 8, 8, 76], [6, 0, 8, 84], [6, 8, 4, 83, 0.75], [6, 12, 4, 81, 0.75], [7, 0, 8, 76], [7, 8, 8, 75]];
+    const AU_ECHO = [[0, 0, 12, 71], [2, 0, 8, 78], [2, 8, 8, 76, 0.7], [4, 0, 16, 72], [6, 0, 8, 76], [7, 0, 16, 75]];
+
+    // « Lame de nuit » (Do mineur, 92) : Do m → MI MAJEUR (médiante chromatique : Sol monte à Sol♯, qui devient le La♭ de
+    // Fa m) ; basse Moog lente, chœur robot au refrain, thème long en glissé
+    const LA_BASS = { i: [36, 48, 43], i9: [36, 48, 43], '#III': [40, 52, 47], iv: [41, 53, 48], iv9: [41, 53, 48], VImaj7: [32, 44, 39], VII: [34, 46, 41], V7sus4: [31, 43, 38], V: [31, 43, 38] };
+    const LA_VOX = { iv9: [60, 63, 68], VImaj7: [60, 63, 67], VII: [62, 65, 70], i9: [63, 67, 74], '#III': [64, 68, 71], V7sus4: [62, 65, 72], V: [62, 67, 71] };
+    const LA_V = 'i | #III | iv | iv | i | #III | VImaj7 | V7sus4/V';
+    const LA_C = 'VImaj7 | VII | i9 | i9 | VImaj7 | VII | #III | V7sus4/V';
+    const LA_B = 'iv9 | iv9 | VImaj7 | VImaj7 | #III | #III | V7sus4 | V';
+    const LA_THEME = [[0, 0, 4, 72], [0, 4, 4, 75], [0, 8, 8, 79], [1, 0, 12, 80], [1, 12, 4, 71, 0.7], [2, 0, 16, 80], [3, 0, 4, 79, 0.75], [3, 4, 4, 77, 0.75], [3, 8, 8, 72],
+      [4, 0, 8, 79], [4, 8, 8, 75], [5, 0, 8, 76], [5, 8, 8, 80], [6, 0, 12, 79], [6, 12, 4, 75, 0.7], [7, 0, 8, 72], [7, 8, 8, 71]];
+    const LA_ANSWER = [[0, 0, 8, 79], [1, 0, 12, 77], [2, 0, 16, 74], [4, 0, 8, 84], [4, 8, 8, 79, 0.7], [5, 0, 12, 82], [6, 0, 16, 80], [7, 0, 8, 77], [7, 8, 8, 74, 0.7]];
+
+    // « Couronne d'acier » (Sol mineur, 112) : orgue baroque sur le cycle des quintes (Sol m, Do m, Fa, Si♭, Mi♭, La ø, Ré 7),
+    // puis riff de stabs saturés Sol m – Mi♭ – Ré, basse à la fuzz en octaves, thème héroïque de guitare synthé
+    const CO_ORG = { i: [55, 58, 62, 67], iv: [55, 60, 63, 67], VII: [53, 57, 60, 65], III: [53, 58, 62, 65], VI: [55, 58, 63, 67], 'iiø': [57, 60, 63, 67], V7: [54, 57, 60, 62], V: [54, 57, 62, 66], iv6: [57, 60, 63, 67] };
+    // l'orgue joue l'accord tenu, la toccata une octave au-dessus et la pédale à l'octave grave
+    const CO_PED = { i: [43], iv: [36], iv6: [36], VII: [41], III: [46], VI: [39], 'iiø': [45], V7: [38], V: [38] };
+    const up12 = (M) => Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v.map((n) => n + 12)]));
+    const organ = (bars, chords) => [...seq(bars, chords, CO_ORG, [[0, 16, '*', 0.62]]), ...seq(bars, chords, up12(CO_ORG), TOCCATA), ...seq(bars, chords, CO_PED, [[0, 16, 0, 0.8]])];
+    const CO_STAB = { i: [62, 67, 70], VI: [63, 67, 70], V: [62, 66, 69], iv6: [60, 63, 69] };
+    const CO_BASS = { i: [31, 43, 38], VI: [39, 51, 46], V: [38, 50, 45], iv6: [36, 48, 43] };
+    const CO_VOX = { i: [67, 70, 74], iv: [67, 72, 75], VII: [65, 69, 72], III: [65, 70, 74], VI: [67, 70, 75], 'iiø': [67, 72, 75], V7: [66, 69, 72] };
+    const CO_CYCLE = 'i | iv | VII | III | VI | iiø | V7 | i';
+    const CO_R = 'i | i | VI | V | i | i | iv6 | V';
+    const CO_LEAD = [[0, 0, 4, 79], [0, 4, 4, 74], [0, 8, 4, 70], [0, 12, 4, 74], [1, 0, 8, 79], [1, 8, 4, 81, 0.75], [1, 12, 4, 82], [2, 0, 12, 79], [2, 12, 4, 75, 0.7], [3, 0, 8, 78], [3, 8, 8, 81],
+      [4, 0, 4, 82], [4, 4, 4, 79], [4, 8, 4, 74], [4, 12, 4, 79], [5, 0, 12, 86], [5, 12, 4, 84, 0.7], [6, 0, 8, 84], [6, 8, 8, 81], [7, 0, 16, 78]];
+
+    // « Vitesse lumière » (Ré majeur, 104) : Ré maj7 – Fa♯ m7 – Sol maj9 – SOL MINEUR 6 (le iv mineur emprunté, Si → Si♭),
+    // refrain qui passe par La/Sol et Si♭ maj7 (le La du thème reste, l'accord change dessous) ; basse qui rebondit
+    const VI_ARP = { Imaj7: [62, 66, 69, 73, 78], iii7: [61, 64, 66, 69, 73], IVmaj9: [62, 66, 67, 71, 74], iv6: [62, 64, 67, 70, 74], vi9: [61, 62, 66, 69, 73], ii7: [62, 64, 67, 71, 74], V7sus4: [62, 64, 67, 69, 74], V: [61, 64, 69, 73, 76], IVmaj7: [62, 66, 67, 71, 74], 'V>10': [61, 64, 69, 73, 76], bVImaj7: [62, 65, 69, 70, 74] };
+    const VI_BASS = { Imaj7: [38, 50, 45], iii7: [42, 54, 49], IVmaj9: [43, 55, 50], iv6: [43, 55, 50], vi9: [35, 47, 42], ii7: [40, 52, 47], V7sus4: [33, 45, 40], V: [33, 45, 40], IVmaj7: [43, 55, 50], 'V>10': [43, 55, 45], bVImaj7: [34, 46, 41] };
+    const VI_V = 'Imaj7 | iii7 | IVmaj9 | iv6 | Imaj7 | vi9 | ii7 | V7sus4/V';
+    const VI_C = 'IVmaj7 | V>10 | iii7 | vi9 | IVmaj7 | V>10 | bVImaj7 | V7sus4/V';
+    const VI_B = 'IVmaj7 | IVmaj7 | iv6 | iv6 | bVImaj7 | bVImaj7 | V7sus4 | V';
+    const VI_LEAD = [[0, 0, 8, 78], [0, 8, 4, 76, 0.7], [0, 12, 4, 74], [1, 0, 12, 76], [1, 12, 4, 73, 0.7], [2, 0, 8, 73], [2, 8, 8, 76], [3, 0, 16, 73],
+      [4, 0, 8, 78], [4, 8, 4, 79, 0.75], [4, 12, 4, 81], [5, 0, 12, 81], [5, 12, 4, 76, 0.7], [6, 0, 12, 81], [6, 12, 4, 77, 0.7], [7, 0, 8, 74], [7, 8, 8, 73]];
+    // voix « ooh » du couplet : une note par mesure, le La qui monte au Si♭ sur le iv mineur
+    const VI_OOH = [[0, 0, 16, 69], [1, 0, 16, 69], [2, 0, 16, 69], [3, 0, 16, 70], [4, 0, 16, 69], [5, 0, 16, 73], [6, 0, 16, 71], [7, 0, 8, 74], [7, 8, 8, 73]];
+    // au dernier refrain, la voix tient la note commune pendant que l'accord change dessous
+    const VI_OOH2 = [[0, 0, 16, 71], [1, 0, 16, 69], [2, 0, 16, 69], [3, 0, 16, 69], [4, 0, 16, 71], [5, 0, 16, 73], [6, 0, 16, 74], [7, 0, 8, 74], [7, 8, 8, 73]];
+    const VI_ECHO = [[0, 0, 16, 78], [2, 0, 16, 74], [4, 0, 12, 81], [4, 12, 4, 77, 0.7], [6, 0, 8, 74], [7, 0, 16, 73]];
+
+    // « Danse des cendres » (Si dorien, 118) : Si m9 – MI 9 (le IV majeur du dorien) – Sol maj7 – Fa♯ 7, refrain qui monte
+    // Sol maj7 – La – Ré maj7 – Mi 9 ; basse disco en doubles, stabs à contretemps, lead robot qui descend en séquence
+    const DA_BASS = { i9: [35, 47, 42], IV9: [40, 52, 47], VImaj7: [43, 55, 50], V7: [42, 54, 49], VII: [45, 57, 52], IIImaj7: [38, 50, 45], iv7: [40, 52, 47], V7sus4: [42, 54, 49] };
+    const DA_STAB = { i9: [62, 66, 69, 73], IV9: [62, 66, 68, 71], VImaj7: [62, 66, 67, 71], V7: [61, 64, 66, 70], VII: [61, 64, 69, 73], IIImaj7: [61, 62, 66, 69], iv7: [62, 64, 67, 71], V7sus4: [61, 64, 66, 71] };
+    const DA_VOX = Object.fromEntries(Object.entries(DA_STAB).map(([k, v]) => [k, v.map((n) => n + 12).slice(1)]));
+    const DA_R = 'i9 | IV9 | VImaj7 | V7';
+    const DA_H = 'VImaj7 | VII | IIImaj7 | IV9';
+    const DA_B = 'iv7 | iv7 | VII | VII | VImaj7 | VImaj7 | V7sus4 | V7';
+    const DA_HOOK = [[0, 0, 2, 78], [0, 2, 2, 78, 0.6], [0, 4, 2, 79], [0, 6, 4, 78], [0, 12, 4, 74], [1, 0, 2, 76], [1, 2, 2, 76, 0.6], [1, 4, 2, 78], [1, 6, 4, 76], [1, 12, 4, 73],
+      [2, 0, 2, 73], [2, 2, 2, 73, 0.6], [2, 4, 2, 74], [2, 6, 4, 73], [2, 12, 4, 69], [3, 0, 4, 71], [3, 4, 4, 74], [3, 8, 8, 78]];
+
+    return {
+      autoroute: {
+        key: 'E minor', groove: 'outrun', emotion: 'nostalgie', sc: true,
+        fx: { arp: { sendEcho: 0.26 }, lead: LEADFX, bass: { sendEcho: 0.06 } },
+        sections: {
+          intro: { bars: 8, chords: AU_V, drums: 'off', pad: 'swell', arp: 'ost16', fx: 'swell', fill: false, name: 'Intro',
+            notes: { arp: seq(8, AU_V, AU_ARP, OUT16) }, auto: { arp: open(-0.75, -0.1, 0.35) } },
+          verse: { bars: 16, chords: AU_V, drums: 'main', perc: 'main', bass: 'roll', pad: 'sustain', arp: 'ost16', name: 'Couplet',
+            notes: { arp: seq(16, AU_V, AU_ARP, OUT16), bass: seq(16, AU_V, AU_BASS, ROLL16) } },
+          pre: { bars: 8, chords: AU_P, drums: 'main', perc: 'main', bass: '8', pad: 'sustain', arp: 'ost16', fx: 'riser', gap: true, name: 'Pré-refrain',
+            notes: { arp: seq(8, AU_P, AU_ARP, OUT16), bass: seq(8, AU_P, AU_BASS, PULSE8) }, auto: { arp: open(-0.3, 0.1, 0.3) } },
+          chorus: { bars: 16, chords: AU_C, drums: 'full', perc: 'full', bass: 'roll', pad: 'sustain', arp: 'ost16', lead: 'hook', name: 'Refrain',
+            notes: { arp: seq(16, AU_C, AU_ARP, OUT16), bass: seq(16, AU_C, AU_BASS, ROLL16), lead: mel(16, AU_LEAD, 128) } },
+          break: { bars: 8, chords: AU_B, drums: 'break', bass: 'drone', pad: 'float', lead: 'long', fx: 'swell', fill: false, name: 'Pont',
+            notes: { bass: seq(8, AU_B, AU_BASS, HOLD), lead: mel(8, AU_ECHO, 128) } },
+          chorus2: { bars: 16, chords: AU_C, drums: 'full', perc: 'full', bass: 'roll', pad: 'sustain', arp: 'ost16', lead: 'hook', name: 'Dernier refrain',
+            notes: { arp: seq(16, AU_C, AU_ARP, OUT16), bass: seq(16, AU_C, AU_BASS, ROLL16), lead: mel(16, AU_LEAD, 128) } },
+          outro: { bars: 8, chords: AU_O, drums: 'light', pad: 'swell', arp: 'ost16', fill: false, name: 'Fin',
+            notes: { arp: seq(8, AU_O, AU_ARP, OUT16) }, auto: { arp: { ...open(0, -0.8, 0.35), ...fadeOut } } },
+        },
+        form: 'intro verse pre chorus break verse pre chorus2 outro',
+      },
+
+      lamedenuit: {
+        key: 'C minor', groove: 'slow', emotion: 'mystere', sc: true,
+        fx: { lead: { sendHall: 0.3, sendEcho: 0.34 }, vox: { sendEcho: 0.16 }, arp: { sendEcho: 0.24 } },
+        sections: {
+          intro: { bars: 8, chords: LA_V, drums: 'off', bass: 'whole', pad: 'swell', fx: 'swell', fill: false, name: 'Intro',
+            notes: { bass: seq(8, LA_V, LA_BASS, HOLD_P) }, auto: { bass: { ...open(-0.8, -0.35, 0.3), volume: [[0, 0.4], [1, 0.85]] } } },
+          verse: { bars: 16, chords: LA_V, drums: 'main', perc: 'main', bass: 'whole', pad: 'sustain', name: 'Couplet',
+            notes: { bass: seq(16, LA_V, LA_BASS, SLOW) } },
+          theme: { bars: 8, chords: LA_V, drums: 'main', perc: 'main', bass: 'whole', pad: 'sustain', lead: 'long', name: 'Thème',
+            notes: { bass: seq(8, LA_V, LA_BASS, SLOW), lead: mel(8, LA_THEME, 128) } },
+          chorus: { bars: 16, chords: LA_C, drums: 'full', perc: 'full', bass: '8', pad: 'sustain', vox: 'long', arp: 'up8', lead: 'answer', name: 'Refrain',
+            notes: { bass: seq(16, LA_C, LA_BASS, PULSE8), vox: seq(16, LA_C, LA_VOX, WHOLE), lead: mel(16, LA_ANSWER, 128) } },
+          bridge: { bars: 8, chords: LA_B, drums: 'break', bass: 'whole', pad: 'float', vox: 'long', fx: 'riser', fill: false, name: 'Pont',
+            notes: { bass: seq(8, LA_B, LA_BASS, HOLD), vox: seq(8, LA_B, LA_VOX, WHOLE) } },
+          theme2: { bars: 8, chords: LA_V, drums: 'full', perc: 'main', bass: 'whole', pad: 'sustain', lead: 'long', name: 'Thème 2',
+            notes: { bass: seq(8, LA_V, LA_BASS, SLOW), lead: mel(8, LA_THEME, 128) } },
+          outro: { bars: 8, chords: LA_V, drums: 'light', bass: 'whole', pad: 'swell', fill: false, name: 'Fin',
+            notes: { bass: seq(8, LA_V, LA_BASS, HOLD), lead: mel(8, [...LA_THEME.slice(0, 6), [3, 0, 16, 72], [6, 0, 16, 79, 0.6], [7, 0, 16, 74, 0.5]], 128) }, auto: { bass: { filter: [[0, 0], [1, -0.7]], ...fadeOut }, lead: fadeOut } },
+        },
+        form: 'intro verse theme chorus bridge theme2 chorus outro',
+      },
+
+      couronne: {
+        key: 'G minor', groove: 'electro', emotion: 'triomphe', sc: true,
+        fx: { lead: { sendHall: 0.18, sendEcho: 0.2 }, keys: { sendHall: 0.4 }, vox: { sendHall: 0.3 } },
+        sections: {
+          intro: { bars: 8, chords: CO_CYCLE, drums: 'off', keys: 'ballad', fill: false, name: 'Intro',
+            notes: { keys: organ(8, CO_CYCLE) } },
+          riff: { bars: 16, chords: CO_R, drums: 'main', bass: 'jt_hache', brass: 'brass', fx: 'riser', name: 'Riff',
+            notes: { bass: seq(16, CO_R, CO_BASS, JT8), brass: seq(16, CO_R, CO_STAB, STABS) }, auto: { brass: open(-0.6, 0, 0.4), bass: open(-0.4, 0, 0.3) } },
+          drop: { bars: 16, chords: CO_R, drums: 'full', perc: 'full', bass: 'jt_hache', brass: 'brass', lead: 'hook', name: 'Thème',
+            notes: { bass: seq(16, CO_R, CO_BASS, JT8), brass: seq(16, CO_R, CO_STAB, STABS), lead: mel(16, CO_LEAD, 128) } },
+          break: { bars: 8, chords: CO_CYCLE, drums: 'break', keys: 'ballad', vox: 'long', fx: 'riser', fill: false, name: 'Coupure',
+            notes: { keys: organ(8, CO_CYCLE), vox: seq(8, CO_CYCLE, CO_VOX, WHOLE) } },
+          riff2: { bars: 8, chords: CO_R, drums: 'main', bass: 'jt_hache', brass: 'brass', keys: 'ballad', gap: true, name: 'Riff 2',
+            notes: { bass: seq(8, CO_R, CO_BASS, JT8), brass: seq(8, CO_R, CO_STAB, STABS), keys: seq(8, CO_R, up12(CO_ORG), TOCCATA) } },
+          drop2: { bars: 16, chords: CO_R, drums: 'full', perc: 'full', bass: 'jt_hache', brass: 'brass', lead: 'hook', vox: 'long', name: 'Thème 2',
+            notes: { bass: seq(16, CO_R, CO_BASS, JT8), brass: seq(16, CO_R, CO_STAB, STABS), lead: mel(16, CO_LEAD, 128), vox: seq(16, CO_R, { ...CO_VOX, V: CO_VOX.V7, iv6: CO_VOX.iv }, WHOLE) } },
+          outro: { bars: 8, chords: CO_R, drums: 'main', bass: 'jt_hache', brass: 'brass', fill: false, name: 'Fin',
+            notes: { bass: seq(8, CO_R, CO_BASS, JT8), brass: seq(8, CO_R, CO_STAB, STABS) }, auto: { brass: open(0, -0.85, 0.5), bass: { filter: [[0, 0], [1, -0.7]], ...fadeOut } } },
+        },
+        form: 'intro riff drop break riff2 drop2 outro',
+      },
+
+      vitesse: {
+        key: 'D major', groove: 'outrun', emotion: 'espoir', sc: true,
+        fx: { arp: { sendEcho: 0.28 }, lead: LEADFX, vox: { sendHall: 0.35, sendEcho: 0.15 } },
+        sections: {
+          intro: { bars: 8, chords: VI_V, drums: 'off', pad: 'swell', arp: 'ost16', fx: 'swell', fill: false, name: 'Intro',
+            notes: { arp: seq(8, VI_V, VI_ARP, SPARK16) }, auto: { arp: open(-0.45, 0.05, 0.3) } },
+          verse: { bars: 16, chords: VI_V, drums: 'main', perc: 'main', bass: 'oct', pad: 'sustain', arp: 'ost16', vox: 'long', name: 'Couplet',
+            notes: { arp: seq(16, VI_V, VI_ARP, SPARK16), bass: seq(16, VI_V, VI_BASS, BOUNCE), vox: mel(16, VI_OOH, 128) } },
+          chorus: { bars: 16, chords: VI_C, drums: 'full', perc: 'full', bass: 'oct', pad: 'sustain', arp: 'ost16', lead: 'hook', name: 'Refrain',
+            notes: { arp: seq(16, VI_C, VI_ARP, SPARK16), bass: seq(16, VI_C, VI_BASS, BOUNCE), lead: mel(16, VI_LEAD, 128) } },
+          break: { bars: 8, chords: VI_B, drums: 'break', bass: 'drone', pad: 'float', arp: 'up8', lead: 'long', fx: 'riser', fill: false, name: 'Pont',
+            notes: { bass: seq(8, VI_B, VI_BASS, HOLD), arp: seq(8, VI_B, VI_ARP, UP8), lead: mel(8, VI_ECHO, 128) } },
+          chorus2: { bars: 16, chords: VI_C, drums: 'full', perc: 'full', bass: 'oct', pad: 'sustain', arp: 'ost16', lead: 'hook', vox: 'long', name: 'Dernier refrain',
+            notes: { arp: seq(16, VI_C, VI_ARP, SPARK16), bass: seq(16, VI_C, VI_BASS, BOUNCE), lead: mel(16, VI_LEAD, 128), vox: mel(16, VI_OOH2, 128) } },
+          outro: { bars: 8, chords: 'Imaj7 | iii7 | IVmaj9 | iv6 | Imaj7 | iii7 | IVmaj9 | Imaj7', drums: 'light', pad: 'swell', arp: 'ost16', fill: false, name: 'Fin',
+            notes: { arp: seq(8, 'Imaj7 | iii7 | IVmaj9 | iv6 | Imaj7 | iii7 | IVmaj9 | Imaj7', VI_ARP, SPARK16) }, auto: { arp: { ...open(0, -0.75, 0.3), ...fadeOut } } },
+        },
+        form: 'intro verse chorus break verse chorus2 outro',
+      },
+
+      cendres: {
+        key: 'B dorian', groove: 'electro', emotion: 'euphorie', sc: true,
+        fx: { lead: { sendEcho: 0.2 }, vox: { sendEcho: 0.18 }, keys: { sendEcho: 0.12 } },
+        sections: {
+          intro: { bars: 8, chords: DA_R, drums: 'hats', bass: 'disco16', keys: 'stabs', fill: false, name: 'Intro',
+            notes: { bass: seq(8, DA_R, DA_BASS, DISCO16), keys: seq(8, DA_R, DA_STAB, OFFSTAB) }, auto: { bass: open(-0.8, -0.3, 0.5), keys: open(-0.85, -0.4, 0.45) } },
+          riff: { bars: 16, chords: DA_R, drums: 'main', perc: 'main', bass: 'disco16', keys: 'stabs', fx: 'riser', name: 'Riff',
+            notes: { bass: seq(16, DA_R, DA_BASS, DISCO16), keys: seq(16, DA_R, DA_STAB, OFFSTAB) }, auto: { bass: open(-0.3, 0, 0.35), keys: open(-0.4, 0, 0.35) } },
+          hook: { bars: 16, chords: DA_H, drums: 'full', perc: 'full', bass: 'disco16', keys: 'stabs', strings: 'sustain', lead: 'hook', name: 'Refrain',
+            notes: { bass: seq(16, DA_H, DA_BASS, DISCO16), keys: seq(16, DA_H, DA_STAB, OFFSTAB), lead: mel(16, DA_HOOK, 64) } },
+          break: { bars: 8, chords: DA_B, drums: 'break', strings: 'sustain', vox: 'long', fx: 'riser', fill: false, name: 'Coupure',
+            notes: { vox: seq(8, DA_B, DA_VOX, WHOLE) }, auto: { strings: open(-0.5, 0, 0.2) } },
+          riff2: { bars: 16, chords: DA_R, drums: 'full', perc: 'main', bass: 'disco16', keys: 'stabs', vox: 'long', name: 'Riff 2',
+            notes: { bass: seq(16, DA_R, DA_BASS, DISCO16), keys: seq(16, DA_R, DA_STAB, OFFSTAB), vox: seq(16, DA_R, DA_VOX, [[0, 8, '*', 0.66], [8, 8, '*', 0.56]]) } },
+          hook2: { bars: 16, chords: DA_H, drums: 'full', perc: 'full', bass: 'disco16', keys: 'stabs', strings: 'sustain', lead: 'hook', vox: 'long', name: 'Dernier refrain',
+            notes: { bass: seq(16, DA_H, DA_BASS, DISCO16), keys: seq(16, DA_H, DA_STAB, OFFSTAB), lead: mel(16, DA_HOOK, 64), vox: seq(16, DA_H, DA_VOX, WHOLE) } },
+          outro: { bars: 8, chords: DA_R, drums: 'main', bass: 'disco16', keys: 'stabs', fill: false, name: 'Fin',
+            notes: { bass: seq(8, DA_R, DA_BASS, DISCO16), keys: seq(8, DA_R, DA_STAB, OFFSTAB) }, auto: { keys: open(0, -0.85, 0.5), bass: { filter: [[0, 0], [1, -0.7]], ...fadeOut } } },
+        },
+        form: 'intro riff hook break riff2 hook2 outro',
+      },
+    };
+  })(),
+
   // Course de nuit à 171 BPM : riff de synthé, refrain euphorique, élan permanent
   blinding: {
     key: 'C minor', groove: 'drive', emotion: 'euphorie',
