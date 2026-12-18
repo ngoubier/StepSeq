@@ -164,6 +164,31 @@ window.SS = window.SS || {};
         cp: { room: 0.25, roomSize: 0.6, roomLp: 7000 },
       },
     },
+    // techno mélodique : 909 avec une caisse claire plus grasse (SP-12 un peu saturée dans une petite pièce) ou une caisse
+    // claire synthwave (LinnDrum gated) ; le clap reste en touches (groove « afterlife »)
+    TechFat: {
+      label: 'Techno, caisse claire grasse (909 + SP-12)',
+      year: 2016,
+      source: 'tdm',
+      map: {
+        bd: 'RolandTR909', sd: 'EmuSP12', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
+        lt: 'RolandTR909', mt: 'RolandTR909', ht: 'RolandTR909', cr: 'RolandTR909', rd: 'RolandTR909', cb: 'RolandTR808', tb: 'RolandTR707', sh: 'RolandTR808', perc: 'RolandTR808',
+      },
+      fx: {
+        sd: { dist: 0.35, distMode: 'soft', distDrive: 0.3, distTone: 9000, room: 0.25, roomSize: 0.55, roomLp: 8000 },
+        cp: { room: 0.3, roomSize: 0.7, roomLp: 7000 },
+      },
+    },
+    TechGated: {
+      label: 'Techno, caisse claire synthwave (909 + Linn gated)',
+      year: 2016,
+      source: 'tdm',
+      map: {
+        bd: 'RolandTR909', sd: 'LinnDrum#1', cp: 'RolandTR909', rim: 'RolandTR909', hh: 'RolandTR909', oh: 'RolandTR909',
+        lt: 'LinnDrum', mt: 'LinnDrum', ht: 'LinnDrum', cr: 'RolandTR909', rd: 'RolandTR909', cb: 'RolandTR808', tb: 'RolandTR707', sh: 'RolandTR808', perc: 'RolandTR808',
+      },
+      fx: { sd: { gated: 0.6 }, cp: { gated: 0.4 }, lt: { gated: 0.5 }, mt: { gated: 0.5 }, ht: { gated: 0.5 } },
+    },
     // batterie General MIDI (bibliothèque « gm ») : seul kit proposé en mode General MIDI
     gm: {
       label: 'Batterie General MIDI',
@@ -192,6 +217,8 @@ window.SS = window.SS || {};
   const KSALSA = 'liveSalsa vcsl LinnDrum RolandR8 RolandTR707 dirtclub';
   const KAMB = 'vcsl RolandCompurhythm78 RolandTR606 KorgMinipops LinnDrum dirt808';
   const KTECH = 'RolandTR909 dirtclub RolandTR808 KorgM1 AkaiMPC60 EmuSP12';
+  const KFAT = 'TechFat TechGated RolandTR909 dirtclub EmuSP12 AkaiMPC60';
+  const KGATED = 'TechGated TechFat RolandTR909 LinnGated dirtclub EmuSP12';
   /* Effets : bruit blanc filtré (montées), vent, cymbale inversée, ambiances */
   const FX = 'syn_noiseriser syn_wind gm_reverse_cymbal gm_fx_atmosphere gm_fx_sci_fi gm_fx_echoes';
 
@@ -898,13 +925,14 @@ window.SS = window.SS || {};
           tempo: 121,
           desc: 'Techno mélodique cinématique : un piano en croches qui roule sans fin, cordes graves, basse ronde ; le drop reste retenu et la mélodie arrive tard. Titre, ostinato et mélodie originaux.',
           musicians: [
-            kit('drums', 'bd cp hh oh cr rim', KTECH),
+            kit('drums', 'bd sd cp hh oh cr rim', KFAT),
             kit('perc', 'sh perc', KPERC, opt),
             m('keys', 'piano vcsl_kawai vcsl_piano1 gm_piano gm_epiano1 j:A18', { label: 'Piano (ostinato)', note: 'Les croches qui roulent, neuvième en haut' }),
             m('bass', 'syn_moogbass syn_minimoog syn_sub dirt_moog syn_sawbass j:B68', { note: 'Ronde, sidechainée' }),
             m('strings', 'vsco_cellos gm_string_ensemble_1 vsco_violas gm_synth_strings_2 vsco_violins gm_string_ensemble_2', { label: 'Cordes graves' }),
             m('pad', 'syn_superpad gm_pad_bowed j:B43 syn_softpad gm_synth_strings_2 gm_pad_halo'),
-            m('lead', 'syn_saw syn_minimoog gm_lead_2_sawtooth j:A53 syn_supersaw gm_lead_8_bass_lead', { label: 'Clavier lead (drop)', note: 'Arrive tard, longues notes' }),
+            m('arp', 'syn_arp80 syn_blarp syn_swpluck syn_pluck dirt_arpy j:B24', { label: 'Arpège synthwave', note: 'Doubles croches dans l’écho' }),
+            m('lead', 'syn_afterlead syn_pwmafter syn_glasslead syn_breathlead syn_minimoog gm_lead_2_sawtooth', { label: 'Clavier lead (drop)', note: 'Arrive tard, longues notes' }),
             m('fx', FX),
           ],
         },
@@ -916,13 +944,13 @@ window.SS = window.SS || {};
           tempo: 122,
           desc: 'Techno mélodique hypnotique : séquence Moog en doubles, trois notes contre quatre temps sur une pédale de Fa, chœur lointain, couleur phrygienne au drop. Titre, séquence et mélodie originaux.',
           musicians: [
-            kit('drums', 'bd cp hh oh cr rd', KTECH),
+            kit('drums', 'bd sd hh oh cr rd', KGATED),
             kit('perc', 'sh perc', KPERC, opt),
             m('arp', 'syn_minimoog syn_saw j:A46 syn_pluck dirt_arpy gm_lead_2_sawtooth', { label: 'Séquence Moog', note: 'Trois contre quatre, le filtre s’ouvre' }),
             m('bass', 'syn_reese syn_moogbass syn_sub syn_sawbass gm_synth_bass_2 j:B68', { note: 'Roulante' }),
             m('pad', 'syn_superpad gm_pad_halo j:B56 syn_glasspad gm_pad_sweep gm_synth_strings_2'),
             m('vox', 'gm_synth_choir gm_choir_aahs gm_pad_choir gm_voice_oohs j:A17 syn_square', { label: 'Chœur lointain' }),
-            m('lead', 'syn_supersaw syn_saw gm_lead_2_sawtooth j:A53 gm_lead_8_bass_lead syn_square', { label: 'Clavier lead (drop 2)', optional: true }),
+            m('lead', 'syn_pwmafter syn_afterlead syn_glasslead syn_breathlead syn_minimoog gm_lead_2_sawtooth', { label: 'Clavier lead' }),
             m('fx', FX),
           ],
         },
@@ -934,14 +962,14 @@ window.SS = window.SS || {};
           tempo: 119,
           desc: 'Techno de film : violoncelles en croches à la manière d’un western spaghetti, mineur harmonique (V majeur), chœur, longue montée vers un drop épique. Titre, ostinato et mélodie originaux.',
           musicians: [
-            kit('drums', 'bd cp hh oh cr', KTECH),
+            kit('drums', 'bd sd cp hh oh cr', KGATED),
             kit('perc', 'sh tb', KPERC, opt),
             m('strings', 'vsco_cellos libre_cello gm_string_ensemble_1 vsco_violas gm_synth_strings_1 gm_cello', { label: 'Violoncelles (ostinato)', note: 'Croches graves qui avancent' }),
             m('bass', 'syn_sub syn_moogbass syn_reese syn_sawbass gm_synth_bass_1 j:A55'),
             m('pad', 'syn_superpad gm_synth_strings_1 gm_pad_bowed j:B23 gm_string_ensemble_2 syn_softpad'),
             m('vox', 'gm_choir_aahs gm_synth_choir gm_pad_choir gm_voice_oohs j:A17 syn_square', { label: 'Chœur' }),
-            m('arp', 'syn_pluck j:B24 syn_saw dirt_arpy gm_lead_1_square syn_triangle'),
-            m('lead', 'syn_supersaw gm_synth_brass_1 gm_lead_2_sawtooth j:A53 syn_saw gm_lead_7_fifths', { label: 'Clavier lead (thème)' }),
+            m('arp', 'syn_blarp syn_arp80 syn_swpluck syn_pluck j:B24 dirt_arpy', { label: 'Arpège synthwave' }),
+            m('lead', 'syn_breathlead syn_afterlead syn_pwmafter syn_glasslead gm_synth_brass_1 gm_lead_2_sawtooth', { label: 'Clavier lead (thème)' }),
             m('fx', FX),
           ],
         },
@@ -953,13 +981,13 @@ window.SS = window.SS || {};
           tempo: 123,
           desc: 'Techno mélodique sombre : riff en doubles syncopées autour de la seconde mineure (phrygien), voix en écho, percussions qui roulent, longue intro DJ. Titre, riff et mélodie originaux.',
           musicians: [
-            kit('drums', 'bd cp hh oh cr rim', KTECH),
+            kit('drums', 'bd sd cp hh oh cr rim', KFAT),
             kit('perc', 'sh perc', KPERC, opt),
             m('bass', 'syn_moogbass syn_sub dirt_moog syn_reese syn_sawbass j:B68'),
             m('arp', 'syn_pluck syn_saw j:A46 syn_minimoog dirt_arpy gm_lead_1_square', { label: 'Riff (doubles)', note: 'Autour du La♭' }),
             m('pad', 'syn_superpad gm_pad_sweep j:B43 syn_glasspad gm_synth_strings_2 gm_pad_halo'),
             m('vox', 'gm_voice_oohs gm_lead_6_voice gm_synth_choir gm_pad_choir j:A17 syn_square', { label: 'Voix (en écho)' }),
-            m('lead', 'syn_saw syn_supersaw gm_lead_2_sawtooth j:A53 gm_lead_8_bass_lead syn_square', { label: 'Clavier lead (drop)' }),
+            m('lead', 'syn_pwmafter syn_afterlead syn_breathlead syn_glasslead syn_minimoog gm_lead_2_sawtooth', { label: 'Clavier lead (drop)' }),
             m('fx', FX),
           ],
         },
@@ -977,8 +1005,8 @@ window.SS = window.SS || {};
             m('strings', 'vsco_violins gm_string_ensemble_1 vsco_cellos gm_synth_strings_2 gm_string_ensemble_2 vsco_violas'),
             m('pad', 'syn_glasspad syn_softpad gm_pad_halo gm_pad_warm j:B56 syn_superpad'),
             m('bass', 'syn_sub syn_moogbass syn_sawbass gm_synth_bass_1 j:A55 syn_reese'),
-            m('arp', 'syn_pluck gm_celesta dirt_arpy syn_triangle j:B24 gm_music_box'),
-            m('lead', 'syn_saw gm_lead_2_sawtooth syn_supersaw j:A53 syn_square gm_lead_8_bass_lead', { label: 'Clavier lead' }),
+            m('arp', 'syn_swpluck syn_arp80 syn_blarp syn_pluck gm_celesta gm_music_box', { label: 'Arpège synthwave' }),
+            m('lead', 'syn_glasslead syn_afterlead syn_pwmafter syn_breathlead gm_lead_2_sawtooth syn_square', { label: 'Clavier lead' }),
             m('fx', FX),
           ],
         },

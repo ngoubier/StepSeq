@@ -536,6 +536,10 @@ SS.bandSong = (() => {
     techno: { bd: 'x---x---x---x---', bk: '----x-------x---', hh: '..o...o...o...o.', oh: '--x---x---x---x-', sh: '.o.o.o.o.o.o.o.o', tb: '----o-------o---', rim: '---o--o----o--o-', tom: '-------------o-o' },
     // « rolling » (Afterlife, Drumcode) : charleston à contretemps, rimshot syncopé, percussions qui roulent
     rolling: { bd: 'x---x---x---x---', bk: '----x-------x---', hh: '..o...o...o...o.', oh: '--o-------o-----', sh: '-o-oo-o--o-oo-o-', tb: '------o-------o-', rim: '-o----o--o----o-', tom: '-----------o-o-o' },
+    // « afterlife » : comme rolling, mais caisse claire grasse sur 2 et 4 et clap seulement par touches (motif de 4 mesures)
+    // pour qu'il ne tourne pas en boucle ; byAny : chaque son prend son motif de `by` quand il en a un
+    afterlife: { bd: 'x---x---x---x---', bk: '----x-------x---', hh: '..o...o...o...o.', oh: '--o-------o-----', sh: '-o-oo-o--o-oo-o-', tb: '------o-------o-', rim: '-o----o--o----o-', tom: '-----------o-o-o', byAny: true,
+      by: { sd: '----x-------x---', cp: '-'.repeat(16) + '------------x---' + '-'.repeat(16) + '----------o-x---' } },
     // minimal / high-tech : kick sec, clap retenu, charleston serré
     minimal: { bd: 'x---x---x---x---', bk: '----o-------x---', hh: 'o.o.o.o.o.o.o.o.', oh: '------o-------o-', sh: '..o...o...o...o.', tb: '---o-------o----', rim: '--o--o----o--o--', tom: '--------------oo' },
     // styles de nov. 2026 : rock, disco, boom bap, drum & bass, dembow, soul

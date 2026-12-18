@@ -91,16 +91,22 @@ test('EDM : la montée se coupe au dernier temps, le drop part sur une cymbale',
 test('mélodies : dans la tessiture et presque toutes dans la gamme', () => {
   for (const p of PRESETS) {
     const tr = [{ id: 'lead', type: 'instrument', category: 'mono', band: { key: 'lead' } }, { id: 'vox', type: 'instrument', category: 'mono', band: { key: 'vox' } }, { id: 'sax', type: 'instrument', category: 'mono', band: { key: 'sax' } }];
-    const s = SS.bandSong.build(SS.BandSongs[p.id], p.id, tr);
+    const spec = SS.BandSongs[p.id];
+    const s = SS.bandSong.build(spec, p.id, tr);
+    const order = [...new Set(spec.form.split(/\s+/).map((x) => x.split('*')[0]))];
     let n = 0;
     let inScale = 0;
-    s.scenes.forEach((sc) => {
+    s.scenes.forEach((sc, i) => {
       const pcs = new Set(H.scale(sc.key).map((d) => d.pc));
+      const spans = SS.bandSong.spansOf(spec.sections[order[i]], sc.key, sc.bars);
       tr.forEach((t) =>
         sc.data[t.id].events.forEach((e) => {
           n++;
           assert.ok(e.notes[0] >= 50 && e.notes[0] <= 90, `${p.id} : note hors tessiture ${e.notes[0]}`);
-          if (pcs.has(((e.notes[0] % 12) + 12) % 12)) inScale++;
+          // dans la gamme, ou note de l'accord du moment (emprunt : IV dorien, ♭vi mineur, napolitain…)
+          const sp = spans.find((x) => e.step >= x.step && e.step < x.step + x.len);
+          const pc = ((e.notes[0] % 12) + 12) % 12;
+          if (pcs.has(pc) || SS.chordNotes(60 + sp.chord.rootPc, sp.chord.type).some((c) => c % 12 === pc)) inScale++;
         })
       );
     });
@@ -138,7 +144,9 @@ function eachNote(p, fn) {
         const nx = spans.find((x) => x.step > e.step && x.step <= e.step + 2) || sp;
         const ct = SS.chordNotes(60 + sp.chord.rootPc, sp.chord.type).map(pcOf);
         const ctn = SS.chordNotes(60 + nx.chord.rootPc, nx.chord.type).map(pcOf);
-        e.notes.forEach((n) => fn({ role: t.id, note: n, e, ct, ctn, keyPcs, sc }));
+        // couleurs admises : la basse imposée (« i>11 » = La m/Sol♯) et la neuvième de l'accord
+        const color = [pcOf(sp.chord.rootPc + 2), ...(sp.chord.bassPc != null ? [sp.chord.bassPc] : [])];
+        e.notes.forEach((n) => fn({ role: t.id, note: n, e, ct, ctn, keyPcs, sc, color }));
       })
     );
   });
@@ -146,15 +154,16 @@ function eachNote(p, fn) {
 
 test('tonalité : chaque note est dans la tonalité ou dans l\'accord du moment (emprunts compris), aucune note étrangère', () => {
   for (const p of PRESETS)
-    eachNote(p, ({ role, note, ct, ctn, keyPcs, sc }) =>
-      assert.ok(keyPcs.includes(pcOf(note)) || ct.includes(pcOf(note)) || ctn.includes(pcOf(note)), `${p.id} / ${sc.name} / ${role} : ${note} hors tonalité et hors accord`)
+    eachNote(p, ({ role, note, ct, ctn, keyPcs, sc, color }) =>
+      assert.ok(keyPcs.includes(pcOf(note)) || ct.includes(pcOf(note)) || ctn.includes(pcOf(note)) || color.includes(pcOf(note)), `${p.id} / ${sc.name} / ${role} : ${note} hors tonalité et hors accord`)
     );
 });
 
 test('tonalité : les mélodies ne frottent jamais (demi-ton) contre une note de l\'accord', () => {
   for (const p of PRESETS)
-    eachNote(p, ({ role, note, ct, sc, e }) => {
-      if (!['lead', 'vox', 'sax'].includes(role) || ct.includes(pcOf(note))) return;
+    eachNote(p, ({ role, note, ct, sc, e, color }) => {
+      // la neuvième (Si sur La m) est une couleur voulue, pas un frottement
+      if (!['lead', 'vox', 'sax'].includes(role) || ct.includes(pcOf(note)) || pcOf(note) === color[0]) return;
       const clash = ct.some((c) => pcOf(note - c) === 1 || pcOf(c - note) === 1);
       assert.ok(!clash, `${p.id} / ${sc.name} / ${role} : ${note} à un demi-ton de l'accord (pas ${e.step})`);
     });
