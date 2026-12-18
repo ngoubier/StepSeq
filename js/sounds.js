@@ -727,6 +727,20 @@ SS.soundDefaults = (track) => {
       // enveloppe de hauteur : départ en cents, durée en secondes (0 = sans)
       pitchFrom: p.pitchFrom ?? 0,
       pitchTime: p.pitchTime ?? 0,
+      // oscillateur 2 : sa propre onde, son octave (−2..+2), son accord fin (cents), sa largeur d'impulsion, son niveau
+      osc2: p.osc2 ?? 0,
+      osc2Wave: p.osc2Wave || 'sawtooth',
+      osc2Oct: p.osc2Oct ?? 0,
+      osc2Tune: p.osc2Tune ?? 0,
+      osc2Pw: p.osc2Pw ?? 0.5,
+      subWave: p.subWave || 'square', // onde du sous-oscillateur : carré (SH-101), sinus (grave propre), dent de scie
+      // FM : l'oscillateur 2 module la fréquence de l'oscillateur 1 (0..1 ; fmEnv : surplus à l'attaque, qui retombe
+      // avec le decay du filtre) ; Sync : l'oscillateur 1 repart à zéro à chaque période de la note (sync : rapport
+      // 1..8, syncEnv : balayage du rapport à l'attaque)
+      fm: p.fm ?? 0,
+      fmEnv: p.fmEnv ?? 0,
+      sync: p.sync ?? 0,
+      syncEnv: p.syncEnv ?? 0,
       ...(SS.modDefaults ? SS.modDefaults(p) : {}),
     };
   }
@@ -786,7 +800,7 @@ SS.DELAY_TIMES = [
 ];
 SS.FX_DEFAULTS = {
   chorus: 0, chorusRate: 0.8, chorusDepth: 0.5, // mix 0..1, vitesse Hz, profondeur 0..1
-  delay: 0, delayTime: '3/16', delayFeedback: 0.4, // strudel : delay, delaytime, delayfeedback
+  delay: 0, delayTime: '3/16', delayFeedback: 0.4, delayPan: 0, // strudel : delay, delaytime, delayfeedback ; place de l'écho −1..1
   room: 0, roomSize: 2.5, roomLp: 8000, // strudel : room, roomsize (s), roomlp (Hz)
   scSource: '', scDepth: 0.6, scRelease: 0.22, // sidechain : piste qui déclenche, profondeur 0..1, relâchement (s)
   sendPlate: 0, sendHall: 0, sendEcho: 0, sendSpace: 0, // envois vers les bus partagés (SS.RETURN_DEFAULTS), 0..1
