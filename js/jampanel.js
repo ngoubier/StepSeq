@@ -1,8 +1,11 @@
 /*
- * Fenêtre « Session jam » (menu principal → Session jam…) : on choisit la tonalité puis on touche un des 7 pavés
- * d'accords (touches 1 à 7), ou on joue au clavier MIDI ou au micro ; un groupe virtuel suit en direct. Les réglages
- * fins (changement, départ, énergie, un doigt, mon son, sons et jeux des musiciens) sont derrière ⚙. Logique pure
- * dans js/jam.js.
+ * Fenêtre « Session jam » (menu principal → Session jam…) : on touche un des 16 pavés d'accords de la tonalité,
+ * rangés comme ceux du Looper (SS.looper.chordPads : en bas les 7 accords et la tonique à l'octave, en haut les mêmes
+ * avec une couleur, 7e par défaut ; touches 1 2 3 4 / A Z E R / Q S D F / W X C V), ou on joue au clavier MIDI ou au
+ * micro ; un groupe virtuel suit en direct. À gauche de l'accord : l'énergie (Calme, Normal, Énergique) ; à droite :
+ * Roulement, Break, Finir ; ▶ et ● dans le cadre de l'accord. Style, tempo, tonalité, couleur, micro, clavier MIDI et
+ * réglages fins sont dans « ⚙ Paramètres ». Six musiciens : Batterie, Basse, Nappe, Clavier, Guitariste et Arpège
+ * (un second clavier qui ne joue que des arpèges). Logique pure dans js/jam.js.
  *
  * Le groupe est une petite chanson d'une mesure construite par la recette du téléphone (js/phonesong.js : style, sons,
  * motifs des musiciens de l'assistant), jouée en boucle par le moteur en mode Direct (SS.audio.start, opts.live) : avant
@@ -25,9 +28,10 @@ SS.jamPanel = (() => {
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const toast = (msg, ms) => (app && app.toast ? app.toast(msg, ms) : SS.ui.toast(msg, ms));
   const PREFS = 'stepseq.jam';
-  const MUS = ['drums', 'bass', 'pad', 'keys'];
-  const LABEL = { drums: 'Batterie', bass: 'Basse', pad: 'Nappe', keys: 'Clavier' };
-  const ENERGY = [['0', 'Douce'], ['1', 'Normale'], ['2', 'Forte'], ['auto', 'Suit ta force']];
+  const MUS = ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2']; // keys2 : l'Arpège (second clavier, arpèges seulement)
+  const LABEL = { drums: 'Batterie', bass: 'Basse', pad: 'Nappe', keys: 'Clavier', guitar: 'Guitariste', keys2: 'Arpège' };
+  const ENERGY = [['0', 'Calme'], ['1', 'Normal'], ['2', 'Énergique']];
+  const COLORS_LABEL = { 7: '7e', sus4: 'sus4', add9: 'add9', sus2: 'sus2' };
   const QUANT = [['now', 'Tout de suite'], ['beat', 'Au temps'], ['bar', 'À la mesure']];
   const MY_SOUNDS = ['vcsl_steinway', 'vcsl_piano1', 'syn_riders', 'gm_epiano1', 'vcsl_organ_full', 'gm_drawbar_organ', 'syn_synep', 'vcsl_vibraphone'];
   const SPB = 16;
@@ -40,12 +44,13 @@ SS.jamPanel = (() => {
     quant: 'beat',
     start: 'first', // 'first' : au premier accord ; 'count' : une mesure de décompte
     oneFinger: true,
-    energy: '1',
+    energy: '1', // '0' Calme, '1' Normal, '2' Énergique, 'auto' : suit la force du jeu (clavier MIDI)
     key: { tonic: 'C', mode: 'major' }, // tonalité choisie (pavés d'accords, un doigt, chanson créée)
-    on: { drums: true, bass: true, pad: true, keys: false },
-    db: { drums: 0, bass: 0, pad: 0, keys: 0 },
-    pick: { drums: 0, bass: 0, pad: 0, keys: 0 },
-    part: { drums: '', bass: '', pad: '', keys: '' }, // '' : selon l'énergie
+    color: '7', // couleur des deux rangées du haut des pavés (SS.looper.CHORD_COLORS)
+    on: { drums: true, bass: true, pad: true, keys: false, guitar: false, keys2: false },
+    db: { drums: 0, bass: 0, pad: 0, keys: 0, guitar: 0, keys2: 0 },
+    pick: { drums: 0, bass: 0, pad: 0, keys: 0, guitar: 0, keys2: 0 },
+    part: { drums: '', bass: '', pad: '', keys: '', guitar: '', keys2: '' }, // '' : selon l'énergie
     mine: MY_SOUNDS[0],
     // en jeu
     proj: null,
@@ -72,7 +77,7 @@ SS.jamPanel = (() => {
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
-    ['style', 'quant', 'start', 'oneFinger', 'energy', 'mine'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
+    ['style', 'quant', 'start', 'oneFinger', 'energy', 'color', 'mine'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
     if (p.key && SS.harmony.valid(p.key) && ['major', 'minor'].includes(p.key.mode)) st.key = p.key;
     ['on', 'db', 'pick', 'part'].forEach((k) => p[k] && Object.assign(st[k], p[k]));
   } catch (e) {
@@ -80,8 +85,8 @@ SS.jamPanel = (() => {
   }
   const savePrefs = () => {
     try {
-      const { style, quant, start, oneFinger, energy, key, mine, on, db, pick, part } = st;
-      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, key, mine, on, db, pick, part }));
+      const { style, quant, start, oneFinger, energy, color, key, mine, on, db, pick, part } = st;
+      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, on, db, pick, part }));
     } catch (e) {
       /* ignore */
     }
@@ -96,28 +101,40 @@ SS.jamPanel = (() => {
     r.tempo = st.tempo || sty.tempo || 100;
     r.tonic = 0;
     r.mode = 'major';
+    r.mus.keys2 = r.mus.keys2 || { on: true, pick: 0 };
     Object.keys(r.mus).forEach((k) => (r.mus[k].on = MUS.includes(k)));
     MUS.forEach((mu) => P().setPick(r, mu, st.pick[mu] || 0));
     r.scenes = ['verse'];
     P().setBars(r, 'verse', 1);
     return r;
   }
-  const chosen = () => {
+  /** Arpèges que l'Arpège sait jouer (motifs du Clavier en arpèges), du plus calme au plus vif. */
+  const arpList = (r) => {
+    const arps = SS.keyboardist ? SS.keyboardist.modesOf('arp') : [];
+    return P().motifs('keys2', r || base()).filter((m) => arps.includes(m));
+  };
+  const ARP_BY_E = [0, 1, 2]; // l'arpège pris selon l'énergie, dans la liste
+  /** Parties choisies dans Paramètres ; l'Arpège joue toujours un arpège (selon l'énergie s'il n'est pas choisi). */
+  const chosen = (e = 1) => {
     const out = {};
     MUS.forEach((mu) => st.part[mu] && (out[mu] = st.part[mu]));
+    if (!out.keys2) {
+      const l = arpList();
+      if (l.length) out.keys2 = l[Math.min(ARP_BY_E[e] ?? 1, l.length - 1)];
+    }
     return out;
   };
   /** La mesure du groupe pour un accord : pistes (événements, pas de batterie) dans l'ordre du projet joué. */
   function measure(chord, e, drums = {}) {
     const tok = J().roman(chord) || 'I';
-    const k = JSON.stringify([st.sig, tok, chord.bassPc, e, drums.fill || 0, drums.crash || 0, chosen()]);
+    const k = JSON.stringify([st.sig, tok, chord.bassPc, e, drums.fill || 0, drums.crash || 0, chosen(e)]);
     if (st.cache.has(k)) return st.cache.get(k);
     const r = base();
     const sc = J().ENERGY_SCENE[e] || 'verse'; // la batterie du plan suit le type de scène
     r.scenes = [sc];
     P().setBars(r, sc, 1);
     P().setChords(r, sc, [tok], [1]);
-    Object.entries(J().partsFor(r, e, MUS, chosen())).forEach(([mu, v]) => P().setPart(r, mu, sc, v));
+    Object.entries(J().partsFor(r, e, MUS, chosen(e))).forEach(([mu, v]) => P().setPart(r, mu, sc, v));
     // pas de roulement ni de crash à chaque mesure : seulement quand on les demande
     P().setBreak(r, sc, { t: drums.fill ? 'roll' : 'off', crash: !!drums.crash && P().canCrash(r) });
     const pj = P().build(P().clean(r));
@@ -135,12 +152,15 @@ SS.jamPanel = (() => {
     const pj = P().build(P().clean(r));
     pj.title = 'Session jam';
     pj.playMode = 'scene';
+    nameArp(pj);
     const mine = SS.newTrack({ ...SS.Band.choiceOpts(st.mine), name: 'Mon jeu', color: 'var(--c-amber)' }, pj);
     pj.tracks.push(mine);
     st.sig = JSON.stringify([r.style, MUS.map((mu) => r.mus[mu].tok)]);
     st.cache.clear();
     return pj;
   }
+  /** La piste du second clavier s'appelle « Arpège » (sinon « Piano 2 »…). */
+  const nameArp = (pj) => pj.tracks.forEach((t) => P().playerOfTrack(t) === 'keys2' && (t.name = 'Arpège'));
   const mineTrack = () => st.proj && st.proj.tracks[st.proj.tracks.length - 1];
   const muOf = (t) => P().playerOfTrack(t);
   /** Volume et coupure des musiciens (cartes). */
@@ -391,13 +411,20 @@ SS.jamPanel = (() => {
     renderChord(c);
   }
 
-  /** Pavé d'accord n° i (0 à 6) de la tonalité choisie → le groupe le suit. */
-  function pickDegree(i) {
-    const c = J().keyChords(st.key)[i];
+  /** Les 16 pavés d'accords, dans l'ordre de l'écran (comme le Looper) : { chord, name, num, deg, color }. */
+  function pads() {
+    return SS.looper.chordPads(st.key, 'pad', { color: st.color }).map((p) => {
+      const id = SS.harmony.identify(p.notes);
+      return { ...p, chord: id ? { rootPc: id.rootPc, type: id.type, bassPc: id.rootPc } : null };
+    });
+  }
+  /** Pavé n° i (0 à 15, de haut en bas) → le groupe suit son accord. */
+  function pickPad(i) {
+    const c = (pads()[i] || {}).chord;
     if (!c) return false;
     SS.audio.ensureCtx();
     if (!st.proj) st.proj = makeProject();
-    useChord({ rootPc: c.rootPc, type: c.type, bassPc: c.bassPc });
+    useChord(c);
     const pad = dlg && dlg.querySelector(`.jm-cpad[data-i="${i}"]`);
     if (pad) {
       pad.classList.add('hit');
@@ -464,15 +491,17 @@ SS.jamPanel = (() => {
   function createSong() {
     const res = st.result;
     if (!res) return;
+    const chosenSong = chosen(1);
     const r = base();
     MUS.forEach((mu) => {
       r.mus[mu].on = !!st.on[mu];
       if (st.db[mu]) P().setMixer(r, mu, { db: st.db[mu] });
     });
     const mus = MUS.filter((mu) => st.on[mu]);
-    const { recipe, plan } = J().recipe(r, res.take, { mus, chosen: chosen() });
+    const { recipe, plan } = J().recipe(r, res.take, { mus, chosen: chosenSong });
     const pj = P().build(P().clean(recipe));
     if (!pj) return;
+    nameArp(pj);
     const played = res.take.notes.length > 0; // notes jouées au clavier MIDI (les pavés ne font que les accords)
     if (played) {
       const mine = SS.newTrack({ ...SS.Band.choiceOpts(st.mine), name: 'Mon jeu', color: 'var(--c-amber)' }, pj);
@@ -499,45 +528,32 @@ SS.jamPanel = (() => {
     dlg.className = 'jm-dialog';
     dlg.setAttribute('aria-label', 'Session jam');
     const seg = (id, list, cur) => `<div class="jm-seg" id="${id}">${list.map(([v, l]) => `<button type="button" data-v="${v}"${v === cur ? ' class="on"' : ''}>${esc(l)}</button>`).join('')}</div>`;
+    const vcol = (id, list, cls) => `<div class="jm-vcol" id="${id}">${list.map(([v, l, i]) => `<button type="button" class="btn ${cls}" ${v ? `data-v="${v}"` : `id="${i}"`}>${esc(l)}</button>`).join('')}</div>`;
     dlg.innerHTML = `<div class="jm-top">
         <h2>Session jam</h2><span id="jmHelpTop"></span>
-        <button type="button" class="jm-play" id="jmPlay" aria-label="Arrêter le groupe">▶</button>
-        <button type="button" class="btn jm-rec" id="jmRec">● Enregistrer</button>
-        <select id="jmStyle" aria-label="Style"></select>
-        <span class="jm-tempo"><button type="button" class="btn" id="jmTm" aria-label="Moins vite">−</button><b id="jmBpm"></b><button type="button" class="btn" id="jmTp" aria-label="Plus vite">＋</button></span>
         <span class="spacer"></span>
-        <button type="button" class="btn jm-midi" id="jmMic" aria-pressed="false"><i class="jm-mled"></i><span>🎤 Micro</span></button>
-        <button type="button" class="btn jm-midi" id="jmMidi"><i class="jm-mled"></i><span id="jmMidiName">Clavier MIDI</span></button>
-        <button type="button" class="btn btn-icon" id="jmGear" aria-label="Réglages de la session jam" aria-expanded="false">⚙</button>
+        <button type="button" class="btn" id="jmGear" aria-expanded="false">⚙ Paramètres</button>
         <button type="button" class="btn btn-icon" id="jmClose" aria-label="Fermer la session jam">✕</button>
       </div>
-      <div class="jm-body">
-        <div class="jm-left">
+      <div class="jm-main">
+        <div class="jm-stage">
+          ${vcol('jmEnergy', ENERGY, 'jm-en')}
           <div class="jm-chord">
             <span class="jm-pend" id="jmPend"></span>
             <div class="jm-name wait" id="jmName">Touche un accord</div>
             <div class="jm-notes" id="jmNotes"></div>
             <div class="jm-beats" id="jmBeats"><i class="one"></i><i></i><i></i><i></i></div>
             <div class="jm-pos" id="jmPos">—</div>
+            <div class="jm-info-key" id="jmKeyInfo"></div>
+            <div class="jm-cardacts">
+              <button type="button" class="jm-play" id="jmPlay" aria-label="Arrêter le groupe">▶</button>
+              <button type="button" class="btn jm-rec" id="jmRec" aria-label="Enregistrer">●<span class="jm-rectxt"> Enregistrer</span></button>
+            </div>
           </div>
-          <div><div class="jm-lab">Joués</div><div class="jm-hist" id="jmHist"></div></div>
+          ${vcol('jmActs', [[0, 'Roulement', 'jmFill'], [0, 'Break', 'jmBreak'], [0, 'Finir', 'jmEnd']], 'jm-big')}
         </div>
-        <div class="jm-right">
-          <div class="jm-row">
-            <span class="jm-lab">Tonalité</span>
-            <select class="jm-keysel" id="jmTonic" aria-label="Note de la tonalité"></select>
-            ${seg('jmMode', [['major', 'Majeur'], ['minor', 'Mineur']], st.key.mode)}
-          </div>
-          <div class="jm-pads" id="jmPads"></div>
-          <div class="jm-row jm-band" id="jmBand"></div>
-          <div class="jm-acts">
-            <span class="jm-lab">Groupe</span>
-            <button type="button" class="btn jm-big" id="jmFill">Roulement</button>
-            <button type="button" class="btn jm-big" id="jmBreak">Break</button>
-            <button type="button" class="btn jm-big" id="jmEnd">Finir</button>
-            <span id="jmHelpActs"></span>
-          </div>
-        </div>
+        <div class="jm-pads" id="jmPads"></div>
+        <div class="jm-row jm-band" id="jmBand"></div>
       </div>
       <div class="jm-take">
         <div class="jm-row"><span class="jm-lab">Prise</span><span class="jm-info" id="jmTakeInfo"></span></div>
@@ -545,22 +561,35 @@ SS.jamPanel = (() => {
         <div class="jm-result" id="jmResult"></div>
       </div>
       <div class="jm-sheet" id="jmSheet" hidden>
-        <div class="jm-sheet-hd"><b>Réglages</b><button type="button" class="btn btn-icon" id="jmSheetX" aria-label="Fermer les réglages">✕</button></div>
+        <div class="jm-sheet-hd"><b>Paramètres</b><button type="button" class="btn btn-icon" id="jmSheetX" aria-label="Fermer les paramètres">✕</button></div>
+        <div class="jm-sec">Morceau</div>
+        <div class="jm-ctl">
+          <div class="jm-row"><span class="jm-lab">Style</span><select id="jmStyle" aria-label="Style"></select></div>
+          <div class="jm-row"><span class="jm-lab">Tempo</span><span class="jm-tempo"><button type="button" class="btn" id="jmTm" aria-label="Moins vite">−</button><b id="jmBpm"></b><button type="button" class="btn" id="jmTp" aria-label="Plus vite">＋</button></span></div>
+          <div class="jm-row"><span class="jm-lab">Tonalité</span><select class="jm-keysel" id="jmTonic" aria-label="Note de la tonalité"></select>${seg('jmMode', [['major', 'Majeur'], ['minor', 'Mineur']], st.key.mode)}</div>
+          <div class="jm-row"><span class="jm-lab">Couleur</span>${seg('jmColor', Object.entries(COLORS_LABEL), st.color)}<span id="jmHelpColor"></span></div>
+        </div>
+        <div class="jm-sec">Jouer aussi avec</div>
+        <div class="jm-ctl">
+          <div class="jm-row"><span class="jm-lab">Micro</span><button type="button" class="btn jm-midi" id="jmMic" aria-pressed="false"><i class="jm-mled"></i><span>🎤 Micro</span></button></div>
+          <div class="jm-row"><span class="jm-lab">Clavier MIDI</span><button type="button" class="btn jm-midi" id="jmMidi"><i class="jm-mled"></i><span id="jmMidiName">Clavier MIDI</span></button></div>
+          <div class="jm-row"><span class="jm-lab">Mon son</span><select id="jmMine" aria-label="Son de ton clavier MIDI"></select></div>
+          <div class="jm-row"><span class="jm-lab">Un doigt</span><button type="button" class="jm-tg" id="jmOne" aria-label="Un doigt"></button><span id="jmHelpOne"></span></div>
+          <div class="jm-row"><span class="jm-lab">Suit ta force</span><button type="button" class="jm-tg" id="jmAuto" aria-label="L'énergie suit ta force"></button><span id="jmHelpAuto"></span></div>
+        </div>
+        <div class="jm-sec">Groupe</div>
         <div class="jm-ctl">
           <div class="jm-row"><span class="jm-lab">Changement</span>${seg('jmQuant', QUANT, st.quant)}<span id="jmHelpQ"></span></div>
           <div class="jm-row"><span class="jm-lab">Départ</span>${seg('jmStart', [['first', '1er accord'], ['count', 'Décompte']], st.start)}</div>
-          <div class="jm-row"><span class="jm-lab">Énergie</span>${seg('jmEnergy', ENERGY, st.energy)}</div>
-          <div class="jm-row"><span class="jm-lab">Un doigt</span><button type="button" class="jm-tg" id="jmOne" aria-label="Un doigt"></button><span id="jmHelpOne"></span></div>
-          <div class="jm-row"><span class="jm-lab">Mon son</span><select id="jmMine" aria-label="Son de ton clavier MIDI"></select></div>
         </div>
-        <div class="jm-lab">Musiciens</div>
         <div class="jm-cards" id="jmCards"></div>
       </div>`;
     document.body.append(dlg);
-    $('#jmHelpTop').append(SS.helpTip('Choisis la tonalité, puis touche un accord (ou les touches 1 à 7) : batterie, basse et nappe te suivent en direct. Tu peux aussi jouer au clavier MIDI ou au micro. Le groupe démarre sur ton premier accord ; Espace l’arrête. ● Enregistrer garde la jam pour en faire une chanson. Les réglages fins sont derrière ⚙.', 'Session jam'));
+    $('#jmHelpTop').append(SS.helpTip('Touche un accord (ou les touches 1 2 3 4 / A Z E R / Q S D F / W X C V) : le groupe te suit en direct. En bas, les accords de la tonalité ; en haut, les mêmes avec une couleur (7e…). À gauche, l’énergie du groupe ; à droite, Roulement, Break et Finir. Style, tempo, tonalité, micro et clavier MIDI sont dans ⚙ Paramètres. Espace arrête le groupe ; ● Enregistrer garde la jam pour en faire une chanson.', 'Session jam'));
     $('#jmHelpQ').append(SS.helpTip('Quand le groupe passe au nouvel accord. « Au temps » rattrape un accord joué un peu tôt ou un peu tard. Un accord frappé juste après le temps part tout de suite.', 'Changement'));
     $('#jmHelpOne').append(SS.helpTip('Au clavier MIDI, une seule note jouée = l’accord de la tonalité sur cette note (La en Do majeur → Am). Une mélodie jouée pendant qu’un accord est tenu ne change pas l’accord.', 'Un doigt'));
-    $('#jmHelpActs').append(SS.helpTip('Roulement : à la fin de la mesure en cours (ou de la suivante). Break : une mesure sans batterie ni basse, le groupe repart avec une crash. Finir : un dernier coup sur le temps 1 et le groupe s’arrête.', 'Groupe'));
+    $('#jmHelpAuto').append(SS.helpTip('Au clavier MIDI : plus tu joues fort, plus le groupe joue fort. Toucher Calme, Normal ou Énergique reprend la main.', 'Suit ta force'));
+    $('#jmHelpColor').append(SS.helpTip('Les deux rangées du haut : les accords de la tonalité avec cette couleur (7e : Cmaj7, Dm7, G7…). Quand la couleur ne va pas sur un accord, il reste à trois sons.', 'Couleur'));
     // style
     $('#jmStyle').innerHTML = P().STYLES.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('');
     $('#jmStyle').addEventListener('change', (e) => {
@@ -592,7 +621,22 @@ SS.jamPanel = (() => {
       });
     segOn('#jmQuant', (v) => (st.quant = v));
     segOn('#jmStart', (v) => (st.start = v));
-    segOn('#jmEnergy', (v) => (st.energy = v));
+    $('#jmEnergy').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-v]');
+      if (!b) return;
+      st.energy = b.dataset.v;
+      savePrefs();
+      render();
+    });
+    $('#jmAuto').addEventListener('click', () => {
+      st.energy = st.energy === 'auto' ? '1' : 'auto';
+      savePrefs();
+      render();
+    });
+    segOn('#jmColor', (v) => {
+      st.color = v;
+      render();
+    });
     segOn('#jmMode', (v) => {
       // même note, autre mode (Do majeur → Do mineur) ; écrite comme le veut le mode (D♭ majeur, C♯ mineur)
       const pc = SS.LETTER_PC[st.key.tonic[0]] + (st.key.tonic.includes('♯') ? 1 : st.key.tonic.includes('♭') ? -1 : 0);
@@ -603,7 +647,7 @@ SS.jamPanel = (() => {
       const b = e.target.closest('[data-i]');
       if (!b || e.button !== 0) return;
       e.preventDefault();
-      pickDegree(+b.dataset.i);
+      pickPad(+b.dataset.i);
     });
     const sheet = (open) => {
       $('#jmSheet').hidden = !open;
@@ -711,11 +755,11 @@ SS.jamPanel = (() => {
       if (!e.repeat && st.playing) halt();
       return;
     }
-    // touches 1 à 7 (rangée du haut ou pavé numérique) : les pavés d'accords
-    const d = /^(?:Digit|Numpad)([1-7])$/.exec(e.code);
-    if (!d || e.target.tagName === 'SELECT') return;
+    // 1 2 3 4 / A Z E R / Q S D F / W X C V (touches du Looper) : les 16 pavés d'accords
+    const i = SS.looper.PAD_KEYS.indexOf(e.code);
+    if (i < 0 || e.target.tagName === 'SELECT') return;
     e.preventDefault();
-    if (!e.repeat) pickDegree(+d[1] - 1);
+    if (!e.repeat) pickPad(i);
   }
   function onKeyUp(e) {
     e.stopPropagation();
@@ -741,17 +785,18 @@ SS.jamPanel = (() => {
     nm.textContent = shown ? J().name(shown, st.key) : 'Touche un accord';
     $('#jmNotes').textContent = shown ? J().notesOf(shown).map((p) => SS.NOTE_NAMES_FR[p]).join(' · ') : '';
     $('#jmPend').textContent = st.pending ? '→ ' + J().name(st.pending.chord, st.key) : '';
-    const list = st.played.slice(-10).filter((x, i, a) => !i || !J().same(x, a[i - 1]));
-    $('#jmHist').innerHTML = list.map((x) => `<span>${esc(J().name(x, st.key))}</span>`).join('');
     renderPads();
   }
-  /** Les 7 pavés de la tonalité : l'accord entendu en bleu, celui qui attend le temps en ambre. */
+  /** Les 16 pavés (ordre du Looper) : l'accord entendu en bleu, celui qui attend le temps en ambre, couleur en violet. */
   function renderPads() {
     const cur = st.chord;
     const pend = st.pending && st.pending.chord;
-    $('#jmPads').innerHTML = J().keyChords(st.key).map((c, i) => {
-      const cls = (cur && J().same(c, cur) ? ' on' : '') + (pend && J().same(c, pend) ? ' next' : '') + (i === 0 ? ' home' : '');
-      return `<button type="button" class="jm-cpad${cls}" data-i="${i}" aria-label="Accord ${esc(J().name(c, st.key))}"><b>${esc(J().name(c, st.key))}</b><small>${c.roman}</small><kbd>${i + 1}</kbd></button>`;
+    const AZ = { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q', KeyZ: 'W' }; // lettres d'un clavier AZERTY (touches physiques du Looper)
+    const keys = SS.looper.PAD_KEYS.map((c) => AZ[c] || c.replace(/^(Key|Digit)/, ''));
+    $('#jmPads').innerHTML = pads().map((p, i) => {
+      const c = p.chord;
+      const cls = (c && cur && J().same(c, cur) ? ' on' : '') + (c && pend && J().same(c, pend) ? ' next' : '') + (p.color ? ' col' : '');
+      return `<button type="button" class="jm-cpad${cls}" data-i="${i}" aria-label="Accord ${esc(p.name)}"><b>${esc(p.name)}</b><small>${esc(p.num)}${p.deg === 7 ? ' ↑' : ''}</small><kbd>${esc(keys[i])}</kbd></button>`;
     }).join('');
   }
   function renderPos() {
@@ -767,6 +812,10 @@ SS.jamPanel = (() => {
     $('#jmPlay').classList.toggle('on', st.playing);
     $('#jmRec').classList.toggle('on', st.rec || !!st.take);
     $('#jmOne').classList.toggle('on', st.oneFinger);
+    $('#jmAuto').classList.toggle('on', st.energy === 'auto');
+    $('#jmEnergy').querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === st.energy));
+    $('#jmColor').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === st.color));
+    $('#jmKeyInfo').textContent = `${SS.harmony.label(st.key)} · ${(P().STYLES.find((x) => x.id === st.style) || {}).label || ''} · ${curTempo()}`;
     const ton = $('#jmTonic');
     if (ton.dataset.mode !== st.key.mode) {
       ton.dataset.mode = st.key.mode;
@@ -781,9 +830,9 @@ SS.jamPanel = (() => {
     $('#jmMine').value = st.mine;
     const midi = SS.midiIn && SS.midiIn.granted() ? SS.midiIn.inputs() : [];
     $('#jmMidi').classList.toggle('none', !midi.length);
-    $('#jmMidi').hidden = !(SS.midiIn && SS.midiIn.supported());
+    $('#jmMidi').closest('.jm-row').hidden = !(SS.midiIn && SS.midiIn.supported());
     $('#jmMidiName').textContent = midi[0] || 'Clavier MIDI';
-    $('#jmMic').hidden = !(SS.micIn && SS.micIn.supported() && SS.micPitch);
+    $('#jmMic').closest('.jm-row').hidden = !(SS.micIn && SS.micIn.supported() && SS.micPitch);
     const hearing = typeof mic.off === 'function';
     $('#jmMic').classList.toggle('none', !hearing);
     $('#jmMic').setAttribute('aria-pressed', String(hearing));
@@ -796,10 +845,10 @@ SS.jamPanel = (() => {
   }
   function renderBand() {
     const r = base();
-    $('#jmBand').innerHTML = '<span class="jm-lab">Musiciens</span>' + MUS.map((mu) => `<button type="button" class="jm-chip jm-${mu}${st.on[mu] ? ' on' : ''}" data-on="${mu}" data-mu="${mu}" aria-pressed="${st.on[mu]}"><i class="jm-led"></i>${LABEL[mu]}</button>`).join('');
+    $('#jmBand').innerHTML = MUS.map((mu) => `<button type="button" class="jm-chip jm-${mu}${st.on[mu] ? ' on' : ''}" data-on="${mu}" data-mu="${mu}" aria-pressed="${st.on[mu]}"><i class="jm-led"></i>${LABEL[mu]}</button>`).join('');
     $('#jmCards').innerHTML = MUS.map((mu) => {
       const snd = P().sounds(mu, r).map((o, i) => `<option value="${i}"${i === (st.pick[mu] || 0) ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
-      const ids = [...new Set([0, 1, 2].map((e) => J().partsFor(r, e, [mu])[mu]).concat(['verse', 'chorus', 'intro'].flatMap((sc) => P().stars(mu, sc, r))).filter((x) => x && x !== 'off'))];
+      const ids = mu === 'keys2' ? arpList(r).slice(0, 24) : [...new Set([0, 1, 2].map((e) => J().partsFor(r, e, [mu])[mu]).concat(['verse', 'chorus', 'intro'].flatMap((sc) => P().stars(mu, sc, r))).filter((x) => x && x !== 'off'))];
       if (st.part[mu] && !ids.includes(st.part[mu])) ids.push(st.part[mu]);
       const parts = [`<option value="">Selon l’énergie</option>`, ...ids.map((id) => `<option value="${esc(id)}"${id === st.part[mu] ? ' selected' : ''}>${esc(P().motifName(mu, id, r))}</option>`)].join('');
       return `<div class="jm-mus jm-${mu}${st.on[mu] ? '' : ' off'}" data-mu="${mu}">
@@ -887,8 +936,8 @@ SS.jamPanel = (() => {
       return true;
     },
     stop: () => halt(),
-    /** Claude, tests : touche le pavé n° i (0 à 6) de la tonalité choisie. */
-    pickDegree: (i) => !!(dlg && dlg.open) && pickDegree(i),
+    /** Claude, tests : touche le pavé n° i (0 à 15, de haut en bas et de gauche à droite, comme le Looper). */
+    pickPad: (i) => !!(dlg && dlg.open) && pickPad(i),
     /** Tests : une trame du micro (js/micin.js), comme si le micro était ouvert. */
     _micFrame: (f) => {
       mic.fol = mic.fol || SS.micPitch.chordFollower({ gate: 0.012, hold: 3 });
@@ -906,7 +955,10 @@ SS.jamPanel = (() => {
       if (o.tempo) st.tempo = Math.max(P().TEMPO_MIN, Math.min(P().TEMPO_MAX, Math.round(o.tempo)));
       if (['now', 'beat', 'bar'].includes(o.changement)) st.quant = o.changement;
       if (['0', '1', '2', 'auto'].includes(String(o.energie))) st.energy = String(o.energie);
-      MUS.forEach((mu) => typeof (o.musiciens || {})[mu] === 'boolean' && (st.on[mu] = o.musiciens[mu]));
+      const ms = { ...(o.musiciens || {}) };
+      if (typeof ms.arp === 'boolean') ms.keys2 = ms.arp; // l'Arpège
+      MUS.forEach((mu) => typeof ms[mu] === 'boolean' && (st.on[mu] = ms[mu]));
+      if (SS.looper.CHORD_COLORS.some((c) => c.id === o.couleur)) st.color = o.couleur;
       if (o.tonalite && SS.harmony.valid(o.tonalite) && ['major', 'minor'].includes(o.tonalite.mode)) st.key = { tonic: o.tonalite.tonic, mode: o.tonalite.mode };
       savePrefs();
       if (o.tempo && dlg && dlg.open) setTempo();
@@ -925,7 +977,8 @@ SS.jamPanel = (() => {
       accord: st.chord ? J().name(st.chord) : null,
       enAttente: st.pending ? J().name(st.pending.chord) : null,
       tonalite: st.key,
-      paves: J().keyChords(st.key).map((c) => J().name(c, st.key)),
+      couleur: st.color,
+      paves: pads().map((p) => p.name),
       mesure: st.bar + 1,
       enregistre: !!st.take || st.rec,
       prise: st.result ? { mesures: st.result.plan.scenes.reduce((a, s) => a + s.phrase.bars.length, 0), scenes: st.result.sum.map((s) => `${s.name}${s.n > 1 ? ' ×' + s.n : ''} (${s.chords.join(' ')})`) } : null,

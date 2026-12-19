@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js', 'chords.js', 'jam.js'].forEach((f) => require('../js/' + f));
+['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js', 'chords.js', 'jam.js', 'looper.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const J = SS.jam;
 const P = SS.phoneSong;
@@ -120,17 +120,25 @@ test('accord écrit → notes (outil de Claude)', () => {
   assert.equal(J.notesOfName('Xyz'), null);
 });
 
-test('pavés : les 7 accords de la tonalité choisie, épelés dans la tonalité', () => {
-  const names = (key) => J.keyChords(key).map((c) => J.name(c, key) + ' ' + c.roman).join(', ');
-  assert.equal(names({ tonic: 'C', mode: 'major' }), 'C I, Dm ii, Em iii, F IV, G V, Am vi, B° vii°');
-  assert.equal(names({ tonic: 'A', mode: 'minor' }), 'Am i, B° ii°, C III, Dm iv, Em v, F VI, G VII');
-  assert.equal(names({ tonic: 'A♭', mode: 'major' }), 'A♭ I, B♭m ii, Cm iii, D♭ IV, E♭ V, Fm vi, G° vii°');
-  // chaque pavé est jouable par la recette du groupe
-  for (const c of J.keyChords({ tonic: 'E', mode: 'minor' })) assert.ok(J.roman(c, { tonic: 'E', mode: 'minor' }), J.name(c));
+test('nom d’un accord épelé dans la tonalité', () => {
+  const ch = (rootPc, type) => ({ rootPc, type, bassPc: rootPc });
+  assert.equal(J.name(ch(1, 'maj'), { tonic: 'A♭', mode: 'major' }), 'D♭');
+  assert.equal(J.name(ch(1, 'min'), { tonic: 'A', mode: 'major' }), 'C♯m');
+  assert.equal(J.name(ch(1, 'maj')), 'C♯');
 });
 
 test('prise : la tonalité choisie passe avant la tonalité devinée', () => {
   const ch = (rootPc, type) => ({ rootPc, type, bassPc: rootPc });
   const take = { start: 0, end: 64, spb: 16, beat: 4, changes: [{ abs: 0, chord: ch(0, 'maj') }, { abs: 32, chord: ch(7, 'maj') }], energy: [], notes: [] };
   assert.deepEqual(J.plan({ ...take, key: { tonic: 'G', mode: 'major' } }).key, { tonic: 'G', mode: 'major' });
+});
+
+test('les 16 pavés du Looper sont des accords que le groupe sait jouer, dans toutes les couleurs', () => {
+  for (const key of [{ tonic: 'C', mode: 'major' }, { tonic: 'A', mode: 'minor' }, { tonic: 'E♭', mode: 'major' }, { tonic: 'F♯', mode: 'minor' }])
+    for (const col of SS.looper.CHORD_COLORS)
+      SS.looper.chordPads(key, 'pad', { color: col.id }).forEach((p, i) => {
+        const id = SS.harmony.identify(p.notes);
+        assert.ok(id, `${key.tonic} ${col.id} pavé ${i}`);
+        assert.ok(J.roman({ rootPc: id.rootPc, type: id.type, bassPc: id.rootPc }, key), `${key.tonic} ${col.id} ${p.name}`);
+      });
 });

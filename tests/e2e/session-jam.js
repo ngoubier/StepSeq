@@ -1,14 +1,14 @@
 /*
  * Test de bout en bout : Session jam (js/jam.js, js/jampanel.js). ⏱ lecture en temps réel (≈ 40 s).
  *   node tests/e2e/session-jam.js [dossier des captures]
- * 1. Menu principal → Session jam… : fenêtre ouverte, quatre musiciens (Batterie, Basse, Nappe allumés, Clavier coupé),
- *    pas de clavier dessiné, réglages fins derrière ⚙.
- * 2. Tonalité La mineur, pavé 1 (Am) : le groupe démarre ; la basse et la nappe le jouent.
+ * 1. Menu principal → Session jam… : fenêtre ouverte, six musiciens (Batterie, Basse, Nappe allumés ; Clavier, Guitariste,
+ *    Arpège coupés), pas de clavier dessiné, style, tempo, tonalité et réglages fins dans ⚙ Paramètres.
+ * 2. Tonalité La mineur : 16 pavés comme le Looper ; pavé Am : le groupe démarre ; la basse et la nappe le jouent.
  * 3. Un accord au clavier MIDI (faux Web MIDI) : le groupe passe à Fa au temps suivant.
  * 4. Une note de mélodie jouée sur l'accord tenu ne change pas l'accord ; Roulement change la batterie.
- * 5. ● Enregistrer, Am F C G deux fois aux touches 1 6 3 7, Finir : le groupe s'arrête, la prise donne « Couplet ×2 ».
+ * 5. ● Enregistrer, Am F C G deux fois aux touches W S C D (pavés du Looper), Finir : le groupe s'arrête, la prise donne « Couplet ×2 ».
  * 6. Créer la chanson : nouvelle chanson dans la Grille, deux scènes La mineur (pas de piste « Mon jeu » : que des pavés).
- * 7. Outil de Claude sessionJam : ouvrir, jouer « Dm7 », tonalité « Ré majeur » et pavé 5 (A), état.
+ * 7. Outil de Claude sessionJam : ouvrir, jouer « Dm7 », tonalité « Ré majeur » et pavé 9 (A), Guitariste et Arpège allumés, énergie Énergique, état.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -71,20 +71,20 @@ const FAKE = () => {
     await page.click('#jamBtn');
     await page.waitForSelector('.jm-dialog[open]');
     const cards = await page.$$eval('.jm-chip', (els) => els.map((e) => e.textContent + (e.classList.contains('on') ? '' : ' (coupé)')));
-    ok(cards.join(', ') === 'Batterie, Basse, Nappe, Clavier (coupé)', 'quatre musiciens : ' + cards.join(', '));
+    ok(cards.join(', ') === 'Batterie, Basse, Nappe, Clavier (coupé), Guitariste (coupé), Arpège (coupé)', 'six musiciens : ' + cards.join(', '));
     ok(!(await page.$('.jm-kb')) && (await page.isHidden('#jmSheet')) && (await page.isHidden('#jmQuant')), 'pas de clavier dessiné, réglages cachés');
     await page.click('#jmGear');
-    ok((await page.isVisible('#jmQuant')) && (await page.$$('.jm-mus select')).length === 8, '⚙ : changement, sons et jeux des musiciens');
+    ok((await page.isVisible('#jmQuant')) && (await page.isVisible('#jmStyle')) && (await page.$$('.jm-mus select')).length === 12, '⚙ Paramètres : style, changement, sons et jeux des six musiciens');
     if (OUT) await page.screenshot({ path: path.join(OUT, 'session-jam-reglages.png') });
+    await page.selectOption('#jmTonic', 'A');
+    await page.click('#jmMode [data-v="minor"]');
     await page.click('#jmSheetX');
     const midiBefore = await page.$eval('#jmMidi', (b) => b.classList.contains('none'));
 
     // 2. premier accord au clavier : le groupe démarre
-    await page.selectOption('#jmTonic', 'A');
-    await page.click('#jmMode [data-v="minor"]');
     const pads = await page.$$eval('.jm-cpad b', (els) => els.map((e) => e.textContent).join(' '));
-    ok(pads === 'Am B° C Dm Em F G', 'pavés de La mineur : ' + pads);
-    await page.click('.jm-cpad[data-i="0"]');
+    ok(pads === 'Em7 Fmaj7 G7 Am7 Am7 Bm7♭5 Cmaj7 Dm7 Em F G Am Am B° C Dm', 'pavés de La mineur (comme le Looper) : ' + pads);
+    await page.click('.jm-cpad[data-i="12"]');
     await page.waitForTimeout(1500);
     let s = await st();
     ok(s.joue && s.accord === 'Am', 'pavé Am : le groupe démarre sur Am ' + JSON.stringify([s.joue, s.accord]));
@@ -92,10 +92,12 @@ const FAKE = () => {
     if (OUT) await page.screenshot({ path: path.join(OUT, 'session-jam.png') });
 
     // 3. clavier MIDI : Fa majeur
+    await page.click('#jmGear');
     await page.click('#jmMidi');
     await page.waitForFunction(() => SS.midiIn.granted());
     const midiName = await page.textContent('#jmMidiName');
     ok(midiBefore && midiName === 'Arturia MiniFreak', 'bouton Clavier MIDI : ' + midiName);
+    await page.click('#jmSheetX');
     await page.evaluate(() => [53, 57, 60].forEach((n) => window.__midi([0x90, n, 100])));
     await page.waitForTimeout(80);
     s = await st();
@@ -118,7 +120,7 @@ const FAKE = () => {
     // 5. prise : Am F C G deux fois, puis Finir. Changement « À la mesure » : chaque accord est
     // frappé au milieu de la mesure d'avant, le groupe le prend au temps 1 suivant.
     await page.evaluate(() => StepSeq.sessionJam({ changement: 'bar' }));
-    const prog = [['Digit1'], ['Digit6'], ['Digit3'], ['Digit7']]; // Am F C G
+    const prog = [['KeyZ'], ['KeyS'], ['KeyC'], ['KeyD']]; // Am F C G (pavés 13, 10, 15, 11)
     await keys(prog[0]);
     await page.waitForFunction(() => SS.jamPanel.state().accord === 'Am', null, { timeout: 8000 });
     await page.click('#jmRec');
@@ -155,8 +157,15 @@ const FAKE = () => {
     await page.waitForTimeout(800);
     s = await st();
     ok(tool.ouvert && s.accord === 'Dm7' && s.joue, 'sessionJam({ accord: "Dm7" }) : ' + JSON.stringify([s.accord, s.joue]));
-    const t2 = await page.evaluate(() => StepSeq.sessionJam({ tonalite: 'Ré majeur', pave: 5 }));
-    ok(t2.tonalite.tonic === 'D' && t2.paves[4] === 'A' && (t2.accord === 'A' || t2.enAttente === 'A'), 'tonalite Ré majeur, pave 5 : ' + JSON.stringify([t2.tonalite, t2.accord, t2.enAttente]));
+    const t2 = await page.evaluate(() => StepSeq.sessionJam({ tonalite: 'Ré majeur', pave: 9, energie: 'énergique', musiciens: { guitar: true, arp: true } }));
+    ok(t2.tonalite.tonic === 'D' && t2.paves[8] === 'A' && (t2.accord === 'A' || t2.enAttente === 'A') && t2.energie === '2', 'tonalite Ré majeur, pave 9, énergique : ' + JSON.stringify([t2.tonalite, t2.accord, t2.enAttente, t2.energie]));
+    await page.waitForTimeout(1500);
+    s = await st();
+    const gtr = s._pistes.find((t) => /Guitare/.test(t.nom));
+    const arp = s._pistes.find((t) => t.nom === 'Arpège');
+    ok(gtr && !gtr.muette && gtr.evenements && arp && !arp.muette && arp.evenements, 'Guitariste et Arpège jouent : ' + JSON.stringify([gtr, arp]));
+    ok((await page.$eval('#jmEnergy [data-v="2"]', (b) => b.classList.contains('on'))), 'bouton Énergique allumé');
+    if (OUT) await page.screenshot({ path: path.join(OUT, 'session-jam-six.png') });
     await page.evaluate(() => StepSeq.sessionJam({ arreter: true, ouvrir: false }));
     ok(!(await st()).ouvert && !(await page.evaluate(() => SS.audio.isPlaying())), 'fermer : plus de son');
     ok(!errors.length, 'aucune erreur de page ' + errors.join(' | '));

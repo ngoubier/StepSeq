@@ -1,4 +1,4 @@
-/* Fenêtre « Session jam » (js/jampanel.js) : grand accord entendu, tonalité et pavés d'accords, musiciens, prise ; réglages derrière ⚙. */
+/* Fenêtre « Session jam » (js/jampanel.js) : énergie | grand accord (▶ ●) | Roulement Break Finir, 16 pavés d'accords, musiciens, prise ; Paramètres derrière ⚙. */
 .jm-dialog { width: min(1140px, 97vw); max-height: 94vh; padding: 0; overflow: auto; }
 .jm-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--c-line); background: var(--c-panel); }
 .jm-top h2 { margin: 0; font-size: var(--fs-xl); white-space: nowrap; }
@@ -12,8 +12,6 @@
 .jm-mled, .jm-led { width: 9px; height: 9px; border-radius: 50%; background: var(--c-panel-3); flex: none; }
 .jm-mled.on { background: var(--c-green); }
 .jm-mled.hit { background: var(--c-green-soft); }
-.jm-body { display: grid; grid-template-columns: 320px minmax(0, 1fr); }
-.jm-left { padding: 14px; border-right: 1px solid var(--c-line); display: flex; flex-direction: column; gap: 12px; }
 .jm-chord { position: relative; background: var(--c-bg-deep); border: 1px solid var(--c-line); border-radius: 12px; padding: 14px; text-align: center; }
 .jm-name { font-size: 64px; font-weight: 800; line-height: 1.05; min-height: 68px; }
 .jm-name.wait { font-size: 20px; font-weight: 500; color: var(--c-muted); padding-top: 22px; }
@@ -26,12 +24,9 @@
 .jm-pos { color: var(--c-muted); font-size: var(--fs-sm); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .jm-key { color: var(--c-muted); font-size: var(--fs-sm); margin-top: 4px; min-height: 1.2em; }
 .jm-lab { font-size: var(--fs-xs); letter-spacing: .1em; text-transform: uppercase; color: var(--c-muted); }
-.jm-hist { display: flex; gap: 4px; flex-wrap: wrap; min-height: 26px; margin-top: 4px; }
-.jm-hist span { background: var(--c-panel-2); border-radius: 4px; padding: 2px 7px; font-weight: 600; color: var(--c-text-2); }
-.jm-hist span:last-child { background: var(--c-blue-bg); color: var(--c-blue-soft); }
 .jm-ctl { display: flex; flex-direction: column; gap: 8px; }
 .jm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.jm-ctl .jm-lab { width: 92px; flex: none; }
+.jm-ctl .jm-lab { width: 108px; flex: none; }
 .jm-seg { display: inline-flex; border: 1px solid var(--c-line); border-radius: 6px; overflow: hidden; }
 .jm-seg button { background: var(--c-panel-2); border: 0; color: var(--c-text-2); padding: 5px 9px; cursor: pointer; font: inherit; white-space: nowrap; }
 .jm-seg button + button { border-left: 1px solid var(--c-line); }
@@ -40,7 +35,6 @@
 .jm-tg::after { content: ""; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--c-muted); transition: left .12s; }
 .jm-tg.on { background: var(--c-green-bg); }
 .jm-tg.on::after { left: 19px; background: var(--c-green); }
-.jm-right { padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .jm-mus { --mc: var(--c-blue); background: var(--c-panel-2); border: 1px solid var(--c-line); border-left: 4px solid var(--mc); border-radius: 8px; padding: 8px; display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 6px; align-items: center; min-width: 0; }
 .jm-mus > select:nth-of-type(2), .jm-mus > input { grid-column: 2; }
 .jm-mus.off { opacity: .45; }
@@ -50,19 +44,31 @@
 .jm-dialog .jm-bass { --mc: var(--c-blue); }
 .jm-dialog .jm-pad { --mc: var(--c-violet); }
 .jm-dialog .jm-keys { --mc: var(--c-cyan); }
+.jm-dialog .jm-guitar { --mc: var(--c-red); }
+.jm-dialog .jm-keys2 { --mc: var(--c-amber); }
 .jm-led { transition: background .08s; }
 .jm-led.hit { background: var(--mc); }
 .jm-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .jm-big { padding: 7px 14px; }
 .jm-big.armed { border-color: var(--c-amber); color: var(--c-amber); }
 .jm-keysel { font-size: var(--fs-lg); font-weight: 700; }
-.jm-pads { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
-.jm-dialog .jm-pads .jm-cpad { background: var(--c-panel-2); border: 1px solid var(--c-line); border-radius: 12px; padding: 14px 4px 10px; cursor: pointer; color: var(--c-text); display: flex; flex-direction: column; align-items: center; gap: 4px; touch-action: manipulation; font: inherit; }
+.jm-main { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.jm-stage { display: grid; grid-template-columns: 130px minmax(0, 1fr) 130px; gap: 10px; align-items: stretch; }
+.jm-vcol { display: flex; flex-direction: column; gap: 8px; }
+.jm-vcol .btn { flex: 1; padding: 8px 6px; font-size: var(--fs-md); display: flex; align-items: center; justify-content: center; text-align: center; }
+.jm-dialog .jm-vcol .jm-en.on { background: var(--c-blue-bg); border-color: var(--c-blue); color: var(--c-blue-soft); }
+.jm-cardacts { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.jm-cardacts .jm-play { height: 34px; flex: none; }
+.jm-info-key { color: var(--c-muted); font-size: var(--fs-sm); margin-top: 4px; }
+.jm-sec { font-weight: 700; border-top: 1px solid var(--c-line); padding-top: 10px; }
+.jm-pads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.jm-dialog .jm-pads .jm-cpad { background: var(--c-panel-2); border: 1px solid var(--c-line); border-radius: 12px; padding: 8px 4px 6px; cursor: pointer; color: var(--c-text); display: flex; flex-direction: column; align-items: center; gap: 4px; touch-action: manipulation; font: inherit; }
 .jm-pads .jm-cpad:hover { background: var(--c-panel-3); }
-.jm-pads .jm-cpad b { font-size: 26px; line-height: 1; }
+.jm-pads .jm-cpad b { font-size: 24px; line-height: 1; }
+.jm-pads .jm-cpad.col { border-top: 3px solid var(--c-violet); }
+.jm-pads .jm-cpad.col small { color: var(--c-violet); }
 .jm-pads .jm-cpad small { color: var(--c-muted); font-size: var(--fs-xs); }
 .jm-pads .jm-cpad kbd { font: inherit; font-size: var(--fs-xs); color: var(--c-muted); border: 1px solid var(--c-line); border-radius: 4px; padding: 0 5px; }
-.jm-pads .jm-cpad.home { border-top: 3px solid var(--c-blue); }
 .jm-dialog .jm-pads .jm-cpad.on { background: var(--c-blue-bg); border-color: var(--c-blue); }
 .jm-pads .jm-cpad.on b { color: var(--c-blue-soft); }
 .jm-dialog .jm-pads .jm-cpad.next { border-color: var(--c-amber); }
@@ -97,9 +103,10 @@
 .jm-dialog .c-violet { --sc: var(--c-violet); }
 .jm-dialog .c-cyan { --sc: var(--c-cyan); }
 @media (max-width: 860px) {
-  .jm-body { grid-template-columns: minmax(0, 1fr); }
-  .jm-left { border-right: 0; border-bottom: 1px solid var(--c-line); }
-  .jm-pads { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .jm-pads .jm-cpad b { font-size: 22px; }
-  .jm-name { font-size: 52px; min-height: 56px; }
+  .jm-stage { grid-template-columns: 86px minmax(0, 1fr) 86px; gap: 6px; }
+  .jm-vcol .btn { font-size: var(--fs-sm); padding: 6px 2px; }
+  .jm-stage .jm-chord { padding: 10px 6px; }
+  .jm-pads .jm-cpad b { font-size: 20px; }
+  .jm-name { font-size: 44px; min-height: 48px; }
+  .jm-rectxt, .jm-stage .jm-pos { display: none; }
 }
