@@ -159,3 +159,25 @@ test('Arpège : 20 sons à lui, celui du style au départ, joués par la piste c
     assert.equal(t.instrument, tok, `${tok} joué`);
   });
 });
+
+test('style Ambient : seulement pour la Session jam, sans batterie en Calme, Célesta à l’Arpège', () => {
+  const amb = P.STYLES.find((s) => s.id === 'ambient');
+  assert.ok(amb && amb.jamOnly);
+  assert.equal(J.arpSound('ambient', ''), 'libre_celesta');
+  const MUS = ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2'];
+  const hits = (e) => {
+    const r = P.fresh('ambient');
+    r.mus.keys2 = { on: true, pick: 0, snd: J.arpSound('ambient', '') };
+    Object.keys(r.mus).forEach((k) => (r.mus[k].on = MUS.includes(k)));
+    const sc = J.ENERGY_SCENE[e];
+    r.scenes = [sc];
+    P.setBars(r, sc, 1);
+    P.setChords(r, sc, ['i'], [1]);
+    Object.entries(J.partsFor(r, e, MUS, {})).forEach(([mu, v]) => P.setPart(r, mu, sc, v));
+    const pj = P.build(P.clean(r));
+    return { drums: pj.tracks.filter((t) => t.type === 'drum').reduce((a, t) => a + t.steps.filter((v) => v > 0).length, 0), mel: pj.tracks.filter((t) => t.type !== 'drum' && t.events.length).length };
+  };
+  assert.equal(hits(0).drums, 0, 'Calme : pas de batterie');
+  assert.ok(hits(1).drums > 0, 'Normal : percussions');
+  [0, 1, 2].forEach((e) => assert.equal(hits(e).mel, 5, `énergie ${e} : basse, piano, arpège, nappe, guitare jouent`));
+});

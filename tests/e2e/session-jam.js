@@ -9,7 +9,7 @@
  * 5. ● Enregistrer, Am F C G deux fois aux touches W S C D (pavés du Looper), Finir : le groupe s'arrête, la prise donne « Couplet ×2 ».
  * 6. Créer la chanson : nouvelle chanson dans la Grille, deux scènes La mineur (pas de piste « Mon jeu » : que des pavés).
  * 7. Outil de Claude sessionJam : ouvrir, jouer « Dm7 », tonalité « Ré majeur » et pavé 9 (A), Guitariste et Arpège allumés, énergie Énergique, état ;
- *    20 sons de l'Arpège (Arpège années 80 en Pop rock), sonArpege « Célesta ».
+ *    20 sons de l'Arpège (Arpège années 80 en Pop rock), sonArpege « Célesta » ; style Ambient en Calme : pas de batterie.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -173,6 +173,10 @@ const FAKE = () => {
     await page.waitForTimeout(2500);
     const cel = await page.evaluate(() => SS.jamPanel.state().sonArpege + '|' + SS.jamPanel.state()._pistes.map((t) => t.nom).join(','));
     ok(cel.startsWith('libre_celesta|'), 'sonArpege Célesta : ' + cel);
+    const amb = await page.evaluate(() => StepSeq.sessionJam({ style: 'Ambient', energie: 'calme', pave: 13 }));
+    await page.waitForTimeout(8500); // le Calme vient à la mesure suivante (3,75 s à 64 BPM)
+    s = await st();
+    ok(amb.style === 'ambient' && s.tempo === 64 && s._pistes.filter((t) => /Kick|Shaker|Hi-Hat/.test(t.nom)).every((t) => !t.evenements), 'Ambient, Calme : 64 BPM, pas de batterie ' + JSON.stringify(s._pistes.map((t) => [t.nom, t.evenements ? 1 : 0])));
     if (OUT) await page.screenshot({ path: path.join(OUT, 'session-jam-six.png') });
     await page.evaluate(() => StepSeq.sessionJam({ arreter: true, ouvrir: false }));
     ok(!(await st()).ouvert && !(await page.evaluate(() => SS.audio.isPlaying())), 'fermer : plus de son');
