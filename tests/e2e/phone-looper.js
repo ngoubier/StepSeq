@@ -4,6 +4,7 @@
  * 1. Accueil → Looper : la fenêtre du Looper prend tout l'écran, scène « Looper 1 ».
  * 2. Gros bouton, 1 mesure sans décompte, pads touchés au doigt : la boucle se ferme seule, couche « Batterie 1 ».
  * 2 bis. Page bloquée 3 s (retour d'une autre application) : les pas manqués sont sautés, pas joués en paquet.
+ * 2 ter. Page cachée 1 s puis revenue : sortie audio rouverte et moteur réparé, la boucle continue.
  * 3. ✓ Garder : la chanson « Looper 1 » est dans Mes chansons (avec sa scène et ses pistes).
  * 4. Modifier sur cette chanson rouvre le Looper avec sa couche ; le bouton Retour du téléphone le ferme.
  */
@@ -69,6 +70,23 @@ const ok = (c, m) => {
       return { skipped: after.skipped - before.skipped, late: after.lateSteps - before.lateSteps, playing: SS.audio.isPlaying() };
     });
     ok(s2b.skipped >= 10 && s2b.late <= 4 && s2b.playing, `au retour, les pas manqués sont sautés au lieu de partir en paquet (${JSON.stringify(s2b)})`);
+
+    // 2 ter. Autre onglet ou autre application pendant 1 s : au retour, moteur remis à neuf, la boucle continue
+    const s2t = await page.evaluate(async () => {
+      const set = (v) => {
+        Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      };
+      const w0 = SS.audio.probe().scheduling.wakes;
+      set('hidden');
+      await new Promise((r) => setTimeout(r, 1000));
+      set('visible');
+      await new Promise((r) => setTimeout(r, 800));
+      const p = SS.audio.probe();
+      delete document.visibilityState;
+      return { wakes: p.scheduling.wakes - w0, state: p.state, playing: p.playing, out: p.out.peak > 0.001 };
+    });
+    ok(s2t.wakes === 1 && s2t.state === 'running' && s2t.playing && s2t.out, `retour d'un autre onglet : sortie rouverte, la boucle joue (${JSON.stringify(s2t)})`);
 
     // 3. Garder → Mes chansons
     await page.tap('#lpToSong');
