@@ -564,6 +564,21 @@ SS.phoneSong = (() => {
         minor: { intro: 'i | iv | V7 | iv', verse: 'i | iv | VII | III', chorus: 'i | iv | V7 | i', bridge: 'iv | VII | III | V7', outro: 'i | iv | V7 | i' },
       },
     },
+    {
+      // Session jam seulement (jamOnly : absent de l'écran Style du téléphone) : nappes lentes, piano épars, cloches
+      id: 'ambient', label: 'Ambient', icon: '🌌', color: 'var(--c-teal)', band: 'ambient', preset: 'airports', drums: 'ambient', horns: 'rock', guitar: 'gm_acoustic_guitar_nylon', solo: 'vsco_flute', gtrStyle: ['folk'], tempo: 64, tonic: 2, mode: 'minor', padOn: true, padFirst: 'syn_softpad', jamOnly: true, info: 'nappes lentes, piano épars, cloches',
+      sec: {
+        intro: { drums: null, bass: 'whole', keys: 'sustain', pad: 'swell' },
+        verse: { drums: 'light', bass: 'whole', keys: 'k:neuv', pad: 'sustain' },
+        chorus: { drums: 'main', bass: 'whole', keys: 'k:blanches', pad: 'float' },
+        bridge: { drums: null, bass: null, keys: 'sustain', pad: 'swell' },
+        outro: { drums: null, bass: 'whole', keys: 'sustain', pad: 'sustain' },
+      },
+      chords: {
+        major: { intro: 'I | IV | I | IV', verse: 'I | vi | IV | I', chorus: 'IV | I | vi | V', bridge: 'vi | IV | I | V', outro: 'I | IV | I | I' },
+        minor: { intro: 'i | VI | i | VI', verse: 'i | VI | III | VII', chorus: 'VI | III | VII | i', bridge: 'iv | VI | i | VII', outro: 'i | VI | i | i' },
+      },
+    },
   ];
   /** Style d'une recette (ou d'un identifiant) ; Pop rock par défaut (chansons faites avant les styles). */
   const styleOf = (x) => STYLES.find((st) => st.id === (typeof x === 'string' ? x : x && x.style)) || STYLES[0];

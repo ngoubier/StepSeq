@@ -273,7 +273,8 @@ test('Nappe (téléphone) : absente au départ et dans les recettes déjà faite
 });
 
 test('Styles : Pop rock, Dance, Latino (salsa) donnent leur départ, leurs sons, leurs motifs et une chanson qui joue', () => {
-  assert.deepEqual(P.STYLES.map((s) => s.id), ['pop', 'dance', 'latin']);
+  assert.deepEqual(P.STYLES.map((s) => s.id), ['pop', 'dance', 'latin', 'ambient']);
+  assert.deepEqual(P.STYLES.filter((s) => s.jamOnly).map((s) => s.id), ['ambient'], 'Ambient : Session jam seulement');
   // une recette d'avant les styles reste en Pop rock
   const old = P.fresh();
   delete old.style;
