@@ -22,7 +22,7 @@ const tracksOf = (p) =>
 const plays = (d) => (d.steps ? d.steps.some((v) => v > 0) : d.events.length > 0);
 
 test('chaque inspiration a un plan de chanson, et toutes les chansons se construisent', () => {
-  assert.equal(PRESETS.length, 68);
+  assert.equal(PRESETS.length, 70);
   for (const p of PRESETS) {
     assert.ok(SS.BandSongs[p.id], `plan manquant : ${p.id}`);
     const s = SS.bandSong.build(SS.BandSongs[p.id], p.id, tracksOf(p));
@@ -122,7 +122,7 @@ test('même inspiration, même chanson (déterministe) ; deux chansons différen
   assert.equal(strip(a), strip(b));
   // grilles : pas toutes identiques d'une chanson à l'autre
   const grids = new Set(PRESETS.map((x) => Object.values(SS.BandSongs[x.id].sections).map((sec) => sec.chords).join(';')));
-  assert.equal(grids.size, 68);
+  assert.equal(grids.size, 70);
 });
 
 /* ---------- Tonalité : toutes les pistes instrumentales sont dans la bonne tonalité ---------- */
@@ -202,7 +202,9 @@ test('nuances : refrain / drop plus forts que l\'intro, accents et ghost notes',
       if (all.length > 30) assert.ok(new Set(all).size >= 6, `${p.id} : ${t.id} trop mécanique (${new Set(all).size} vélocités)`);
     }
     const sd = tr.find((t) => t.sound === 'sd');
-    if (sd) assert.ok(s.scenes.some((sc) => sc.data[sd.id].steps.some((v) => v > 0 && v < 0.35)), `${p.id} : pas de ghost note de caisse claire`);
+    // groove « plain » (batterie réduite au motif, ex. « Ressac de minuit ») : pas de ghost notes, exprès
+    const plain = (SS.bandSong.TGS[SS.BandSongs[p.id].meter] || {})[SS.BandSongs[p.id].groove];
+    if (sd && !(plain && plain.plain)) assert.ok(s.scenes.some((sc) => sc.data[sd.id].steps.some((v) => v > 0 && v < 0.35)), `${p.id} : pas de ghost note de caisse claire`);
   }
 });
 
@@ -280,6 +282,7 @@ test('EDM et techno : automation valide (bornes, pas dans la scène) et absente 
   for (const p of PRESETS) {
     const tr = tracksOf(p);
     const s = SS.bandSong.build(SS.BandSongs[p.id], p.id, tr);
+    const spb = SS.bandSong.meter().spb; // pas par mesure de la chanson (24 en 12/8)
     s.scenes.forEach((sc) =>
       tr.forEach((t) => {
         const a = sc.data[t.id].auto;
@@ -289,13 +292,13 @@ test('EDM et techno : automation valide (bornes, pas dans la scène) et absente 
           const P = SS.autoParam(id);
           assert.ok(P, `${p.id} : réglage inconnu ${id}`);
           for (const [k, v] of Object.entries(lane)) {
-            assert.ok(+k >= 0 && +k < sc.bars * 16, `${p.id} / ${sc.name} : point hors de la scène`);
+            assert.ok(+k >= 0 && +k < sc.bars * spb, `${p.id} / ${sc.name} : point hors de la scène`);
             assert.ok(v >= P.min && v <= P.max, `${p.id} / ${sc.name} : ${id} = ${v}`);
           }
         }
         // copie fidèle par SS.cleanAuto (format du projet)
         const copy = { auto: JSON.parse(JSON.stringify(a)) };
-        SS.cleanAuto(copy, sc.bars * 16);
+        SS.cleanAuto(copy, sc.bars * spb);
         assert.deepEqual(copy.auto, a, `${p.id} / ${sc.name} / ${t.id} : automation modifiée au nettoyage`);
       })
     );

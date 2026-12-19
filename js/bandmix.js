@@ -315,7 +315,9 @@ SS.bandMix = (() => {
       const role = t.band.key.split(':')[0];
       const m = measured(levelKeys.get(t.id), t.type === 'drum');
       // décalage du style : par élément (« drums:bd ») ou par rôle
-      const off = (S.lu && (S.lu[t.band.key] ?? S.lu[role])) || 0;
+      // décalage du plan du modèle (js/band-songs.js, plan.lu[rôle], en dB : effets plus discrets…)
+      const plan = SS.BandSongs && t.band.preset && SS.BandSongs[t.band.preset];
+      const off = ((S.lu && (S.lu[t.band.key] ?? S.lu[role])) || 0) + ((plan && plan.lu && plan.lu[role]) || 0);
       if (m != null) t.volume = round(clamp(dbToGain(r.lu + off + HEADROOM - m), 0.01, 2));
       else if (r.vol && r.vol[t.instrument] != null) t.volume = round(dbToGain(r.vol[t.instrument] + off));
       // piano et guitare de part et d'autre ; sans guitare, le piano reste plus près du centre

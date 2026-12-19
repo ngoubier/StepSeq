@@ -19,9 +19,9 @@ const SS = globalThis.SS;
 test('10 styles + « Créer de zéro » : 10 inspirations pour les 4 premiers (15 pour la techno), une ou deux chansons de démo pour les autres ; identifiants uniques', () => {
   assert.deepEqual(B.STYLES.map((s) => s.id), ['synthwave', 'edm', 'ambient', 'techno', 'pop', 'funk', 'hiphop', 'dnb', 'latin', 'soul', 'cliches', 'zero']);
   assert.ok(B.STYLES.at(-1).blank && !B.STYLES.slice(0, -1).some((s) => s.blank), 'seul « Créer de zéro » est un départ vierge');
-  assert.equal(new Set(B.STYLES.flatMap((s) => s.presets.map((p) => p.id))).size, 68);
+  assert.equal(new Set(B.STYLES.flatMap((s) => s.presets.map((p) => p.id))).size, 70);
   B.STYLES.forEach((s, i) => {
-    const n = s.id === 'synthwave' ? 16 : s.id === 'techno' ? 15 : i < 4 ? 10 : s.id === 'latin' ? 3 : s.id === 'pop' ? 5 : s.id === 'soul' ? 2 : s.id === 'funk' ? 3 : 1; // funk : Get Lucky + « Disque rayé » (filter house) + « Court-circuit » (électro saturée) ; latin : reggaeton, salsa, reggae roots ; pop : + une valse et trois ballades ; soul : + un slow 12/8 ; synthwave : + « Néons en fuite » et cinq morceaux dans l'esprit de Kavinsky et de Justice ; techno : + cinq morceaux dans l'esprit de Tale of Us
+    const n = s.id === 'synthwave' ? 18 : s.id === 'techno' ? 15 : i < 4 ? 10 : s.id === 'latin' ? 3 : s.id === 'pop' ? 5 : s.id === 'soul' ? 2 : s.id === 'funk' ? 3 : 1; // funk : Get Lucky + « Disque rayé » (filter house) + « Court-circuit » (électro saturée) ; latin : reggaeton, salsa, reggae roots ; pop : + une valse et trois ballades ; soul : + un slow 12/8 ; synthwave : + « Néons en fuite » et cinq morceaux dans l'esprit de Kavinsky et de Justice + « Ressac de minuit » et « Feux arrière » en 12/8 ; techno : + cinq morceaux dans l'esprit de Tale of Us
     assert.equal(s.presets.length, n, s.id);
     assert.equal(new Set(s.presets.map((p) => p.id)).size, n);
     if (i >= 4) {

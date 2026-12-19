@@ -31,7 +31,8 @@ function songSeconds() {
     const sec = spec.sections[id];
     return a + (sec.bars * (+n || 1) * preset.tempo) / (sec.tempo || preset.tempo); // section à tempo propre : en mesures « au tempo de la chanson »
   }, 0);
-  return (bars * 4 * 60) / preset.tempo + 3; // + la queue des reverbs
+  const [num, den] = (spec.meter || preset.meter || '4/4').split('/').map(Number);
+  return (bars * ((num * 4) / den) * 60) / preset.tempo + 3; // noires par mesure (6 en 12/8) ; + la queue des reverbs
 }
 const SECS = SECS_ARG === 'auto' ? songSeconds() : +SECS_ARG;
 

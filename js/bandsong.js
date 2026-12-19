@@ -600,8 +600,21 @@ SS.bandSong = (() => {
       sh: 'o-.-.-o-.-.-o-.-.-o-.-.-', tb: '------o-----------o-----', rim: '------o-----------o-----', tom: '------------------o-o-oo',
     },
   };
+  /*
+   * Grooves écrits pour une autre mesure que 4/4 : le plan qui les nomme les prend dans cette mesure-là (ailleurs : le jeu de TG,
+   * ou synthpop en 4/4). « simple » en 12/8 (synthwave « Ressac de minuit ») : kick sur 1 et 3, caisse claire sur 2 et 4, un charleston
+   * fermé par temps (noire pointée) ; plain : ni ghost notes, ni roulement de fin de section, ni coup d'appel en fin de phrase.
+   */
+  const TGS = {
+    '12/8': {
+      simple: {
+        bd: 'x-----------x-----------', bk: '------x-----------x-----', hh: 'o-----o-----o-----o-----', oh: '------------------------',
+        sh: 'o-----o-----o-----o-----', tb: '------o-----------o-----', rim: '------------------------', tom: '------------------o-o-oo', plain: true,
+      },
+    },
+  };
   /** Groove du plan dans la mesure de la chanson. */
-  const grooveOf = (id) => (SPB === 16 ? G[id] || G.synthpop : TG[SIG]);
+  const grooveOf = (id) => (SPB === 16 ? G[id] || G.synthpop : (TGS[SIG] && TGS[SIG][id]) || TG[SIG]);
   /** Accent d'un charleston ou d'un shaker au pas i : temps > croches > doubles-croches. */
   const hatAccent = (i) => (i % BEAT === 0 ? 1 : i % 2 === 0 ? (BEAT === 4 ? 0.88 : 0.82) : 0.74);
   /** Fill de js/drum-patterns.js calé sur la fin de la mesure de la chanson (écrit pour 16 pas). */
@@ -680,13 +693,13 @@ SS.bandSong = (() => {
         continue;
       }
       // dernière mesure d'une section pleine : roulement (caisse claire ou toms) sur le dernier temps
-      const fill = last && b === bars - 1 && ['main', 'full', 'drop'].includes(mode);
+      const fill = !g.plain && last && b === bars - 1 && ['main', 'full', 'drop'].includes(mode);
       const lb = SPB - BEAT; // début du dernier temps
       let pat = own && (['sh', 'tb'].includes(k) || g.byAny) ? own : k === 'bd' ? g.bd : k === 'bk' ? g.bk : k === 'hh' ? (mode === 'drop' ? '.o'.repeat(SPB / 2) : g.hh) : k === 'oh' ? g.oh : k === 'rim' ? g.rim : k === 'sh' ? g.sh : k === 'tb' ? g.tb : k === 'tom' ? (fill ? g.tom : null) : null;
       if (fill && k === 'bk' && !fixed) pat = pat.slice(0, lb) + '-'.repeat(BEAT);
       if (fill && k === 'hh') pat = pat.slice(0, lb) + '-'.repeat(BEAT);
       bar(b, pat, mode === 'light' ? 0.8 : 1);
-      const groove = ['main', 'full', 'drop'].includes(mode);
+      const groove = !g.plain && ['main', 'full', 'drop'].includes(mode); // plain : rien que le motif
       // roulement de fin de section en crescendo
       if (fill && k === 'bk' && !fixed) (BEAT === 4 ? [0.5, 0.64, 0.8, 0.98] : [0.5, 0.6, 0.7, 0.8, 0.9, 0.98]).forEach((v, i) => put(b * SPB + lb + i, v));
       // ghost notes de caisse claire (pas sur le clap) : une ou deux par mesure, très douces
@@ -2617,7 +2630,8 @@ SS.bandSong = (() => {
         if (kk) events = SS.keyboardist ? SS.keyboardist.shape(events, spans, o && o.keys, r, tones) : events; // réglages du Clavier (voicing, main gauche, pédale…)
         // partie écrite dans le plan (sec.notes[rôle] : pédale tenue, réponse du thème…), sauf si la scène règle un autre jeu
         // (mélodie écrite : seulement tant que l'assistant garde la mélodie de l'inspiration, sans autre graine ni réglage)
-        const planNotes = !changed && !off && sec.notes && sec.notes[role] && !(o && (o.mode || o.one)) && !ownL && (!singer || writtenSing) ? fixedNotes(sec.notes[role], bars, writtenShift(presetId, id, k)) : null;
+        // (parties écrites dans la mesure du plan : une autre mesure choisie dans l'assistant rend la main au moteur)
+        const planNotes = SIG === (spec.meter || '4/4') && !changed && !off && sec.notes && sec.notes[role] && !(o && (o.mode || o.one)) && !ownL && (!singer || writtenSing) ? fixedNotes(sec.notes[role], bars, writtenShift(presetId, id, k)) : null;
         if (planNotes) events = planNotes;
         // piste Effets d'une scène dont une jonction est réglée : montée, cymbale inversée, impact, descente (voir fxSceneTrack)
         let fxScene = null;
@@ -3213,5 +3227,5 @@ SS.bandSong = (() => {
     ['marche128', 'Marche lente', 'Une noire pointée par temps : fondamentale, quinte, octave, quinte (12/8)', rhythmDraw('marche128')],
   ];
 
-  return { build, MODES, ambientCurves, ambientApply, ambientOf, AMB_LEVELS, AMB_MOVES, setMeter, meter, METERS, meterOK, fitMode, backbeats, halfBar, levelStep, levelPer, fitLanes, beatOf: (ts) => (ts && ts[1] === 8 && ts[0] % 3 === 0 && ts[0] > 3 ? 6 : Math.max(1, Math.round(16 / ((ts && ts[1]) || 4)))), voiceChord, bassEvents, chordEvents, PAD_NEW, padFxLanes, tomOfStep, junctionDefaults, junctionEff, withSceneFx, PERC_LOOPS, PERC_STYLES, hpHz, hpAmt, HP_MEL, isExtra, KINDS, DEFAULT_KIND, DEFAULT_MODE, kindOfRole, instIds, checkKind, parseChord, spansOf, spansFromGrid, sceneGrid, SINGERS, NAMES, CHARACTERS, FORMS, LETTERS, RHYTHMS, defaultPlan, fitPlan, BASS_NEW, motifBars, motifBar, METER, addMyBass, removeMyBass, myBass, myBassIds, previewBass, ACC_PRESETS, ACC_DEFAULT, ACC_VEL, accentPreset, accentPeriod, normalizeAccents, AUTO_SHAPES, SCENE_AUTO, AUTO_DEF, normalizeAuto, normalizeAutoSpec, newAutoSpec, autoPoints, autoCurve, autoLane, autoAt, autoNorm, autoReal, velMul, planCurves, BUILD_LEVELS, BUILD_PRESETS, buildLevels, progLevels, rollBar, rollerOf, hasGridLane, laneKey, _rng: rng };
+  return { build, TGS, MODES, ambientCurves, ambientApply, ambientOf, AMB_LEVELS, AMB_MOVES, setMeter, meter, METERS, meterOK, fitMode, backbeats, halfBar, levelStep, levelPer, fitLanes, beatOf: (ts) => (ts && ts[1] === 8 && ts[0] % 3 === 0 && ts[0] > 3 ? 6 : Math.max(1, Math.round(16 / ((ts && ts[1]) || 4)))), voiceChord, bassEvents, chordEvents, PAD_NEW, padFxLanes, tomOfStep, junctionDefaults, junctionEff, withSceneFx, PERC_LOOPS, PERC_STYLES, hpHz, hpAmt, HP_MEL, isExtra, KINDS, DEFAULT_KIND, DEFAULT_MODE, kindOfRole, instIds, checkKind, parseChord, spansOf, spansFromGrid, sceneGrid, SINGERS, NAMES, CHARACTERS, FORMS, LETTERS, RHYTHMS, defaultPlan, fitPlan, BASS_NEW, motifBars, motifBar, METER, addMyBass, removeMyBass, myBass, myBassIds, previewBass, ACC_PRESETS, ACC_DEFAULT, ACC_VEL, accentPreset, accentPeriod, normalizeAccents, AUTO_SHAPES, SCENE_AUTO, AUTO_DEF, normalizeAuto, normalizeAutoSpec, newAutoSpec, autoPoints, autoCurve, autoLane, autoAt, autoNorm, autoReal, velMul, planCurves, BUILD_LEVELS, BUILD_PRESETS, buildLevels, progLevels, rollBar, rollerOf, hasGridLane, laneKey, _rng: rng };
 })();
