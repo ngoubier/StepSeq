@@ -128,6 +128,9 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   d'accueil) pose l'icône StepSeq, qui ouvre la page téléphone en plein écran, sans la barre du navigateur
   (`manifest.webmanifest`, icônes `icons/icon-*.png`). Pas de service worker : chaque ouverture charge la version en
   ligne, comme dans le navigateur. Pendant l'écoute, l'écran reste allumé (`js/phonewake.js`, Screen Wake Lock).
+- **Numéro de version** : en petit en bas de l'accueil du téléphone et en bas du menu principal de l'ordinateur
+  (« Version 19/12/2026 17:40 · k3x9qa » : date de mise en ligne de la page et empreinte de ses scripts,
+  `js/appversion.js`).
 
 ## Interface
 

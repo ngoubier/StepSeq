@@ -31,6 +31,7 @@ button { cursor: pointer; }
 }
 .ph-lbl { display: flex; align-items: center; font-size: var(--fs-sm); color: var(--c-muted); margin-top: 4px; }
 .ph-empty { color: var(--c-faint); font-size: var(--fs-md); padding: 8px 2px; }
+.ph-version { margin-top: auto; padding: 16px 2px 2px; text-align: center; font-size: var(--fs-xs); color: var(--c-faint); }
 .ph-new {
   border: 0; border-radius: 18px; background: var(--c-amber); color: var(--c-bg-deep); font-size: var(--fs-xl); font-weight: 800;
   padding: 24px 12px; display: flex; flex-direction: column; align-items: center; gap: 2px;

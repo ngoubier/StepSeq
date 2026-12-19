@@ -168,6 +168,7 @@ a.btn { text-decoration: none; }
 }
 .app-menu button:hover, .app-menu button:focus-visible { background: var(--accent); outline: none; }
 .app-menu small { font-size: var(--fs-xs); color: var(--muted); }
+.app-menu .am-version { padding: 6px 10px 2px; font-size: var(--fs-xs); color: var(--muted); text-align: right; }
 .app-menu button:hover small, .app-menu button:focus-visible small { color: rgba(255, 255, 255, .75); }
 .app-menu kbd { font: inherit; font-size: var(--fs-xs); color: var(--muted); }
 .app-menu button:hover kbd, .app-menu button:focus-visible kbd { color: rgba(255, 255, 255, .75); }

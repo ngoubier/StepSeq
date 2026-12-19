@@ -295,6 +295,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/sceneloops.js` | `SS.sceneLoops` | mode Direct sur écoutes pré-calculées : chaque scène rendue en boucle, enchaînée pile au départ suivant (téléphone) |
 | `js/scenesheet.js` | `SS.sceneSheet` | fiche Scène (tiroir droit) |
 | `js/help.js` | `SS.helpTip`, `SS.setHelp`… | bulles d'aide « ? » |
+| `js/appversion.js` | `SS.appVersion` | numéro de version affiché (menu principal, accueil du téléphone), lu dans les `?v=` de la page |
 | `js/sounddesign.js` | `SS.soundDesign` | fenêtre Sound design (synthé intégré, `track.sd`) |
 | `js/junopanel.js` | `SS.junoPanel` | façade du Juno-106 |
 | `js/ambientpanel.js` | `SS.ambientPanel` | réglages d'une piste générative |

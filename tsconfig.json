@@ -18,6 +18,7 @@
     "types/globals.d.ts",
     "types/stepseq.d.ts",
     "js/ambient.js",
+    "js/appversion.js",
     "js/ambientlane.js",
     "js/audio.js",
     "js/audioexport.js",
