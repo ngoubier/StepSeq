@@ -22,7 +22,7 @@ const tracksOf = (p) =>
 const plays = (d) => (d.steps ? d.steps.some((v) => v > 0) : d.events.length > 0);
 
 test('chaque inspiration a un plan de chanson, et toutes les chansons se construisent', () => {
-  assert.equal(PRESETS.length, 68);
+  assert.equal(PRESETS.length, 69);
   for (const p of PRESETS) {
     assert.ok(SS.BandSongs[p.id], `plan manquant : ${p.id}`);
     const s = SS.bandSong.build(SS.BandSongs[p.id], p.id, tracksOf(p));
@@ -122,7 +122,7 @@ test('même inspiration, même chanson (déterministe) ; deux chansons différen
   assert.equal(strip(a), strip(b));
   // grilles : pas toutes identiques d'une chanson à l'autre
   const grids = new Set(PRESETS.map((x) => Object.values(SS.BandSongs[x.id].sections).map((sec) => sec.chords).join(';')));
-  assert.equal(grids.size, 68);
+  assert.equal(grids.size, 69);
 });
 
 /* ---------- Tonalité : toutes les pistes instrumentales sont dans la bonne tonalité ---------- */
@@ -280,6 +280,7 @@ test('EDM et techno : automation valide (bornes, pas dans la scène) et absente 
   for (const p of PRESETS) {
     const tr = tracksOf(p);
     const s = SS.bandSong.build(SS.BandSongs[p.id], p.id, tr);
+    const spb = SS.bandSong.meter().spb; // pas par mesure de la chanson (24 en 12/8)
     s.scenes.forEach((sc) =>
       tr.forEach((t) => {
         const a = sc.data[t.id].auto;
@@ -289,13 +290,13 @@ test('EDM et techno : automation valide (bornes, pas dans la scène) et absente 
           const P = SS.autoParam(id);
           assert.ok(P, `${p.id} : réglage inconnu ${id}`);
           for (const [k, v] of Object.entries(lane)) {
-            assert.ok(+k >= 0 && +k < sc.bars * 16, `${p.id} / ${sc.name} : point hors de la scène`);
+            assert.ok(+k >= 0 && +k < sc.bars * spb, `${p.id} / ${sc.name} : point hors de la scène`);
             assert.ok(v >= P.min && v <= P.max, `${p.id} / ${sc.name} : ${id} = ${v}`);
           }
         }
         // copie fidèle par SS.cleanAuto (format du projet)
         const copy = { auto: JSON.parse(JSON.stringify(a)) };
-        SS.cleanAuto(copy, sc.bars * 16);
+        SS.cleanAuto(copy, sc.bars * spb);
         assert.deepEqual(copy.auto, a, `${p.id} / ${sc.name} / ${t.id} : automation modifiée au nettoyage`);
       })
     );

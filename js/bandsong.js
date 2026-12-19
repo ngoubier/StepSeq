@@ -600,8 +600,21 @@ SS.bandSong = (() => {
       sh: 'o-.-.-o-.-.-o-.-.-o-.-.-', tb: '------o-----------o-----', rim: '------o-----------o-----', tom: '------------------o-o-oo',
     },
   };
+  /*
+   * Grooves d'un style écrits pour une autre mesure (même nom que le groove de 4/4) : le plan les prend dans cette mesure-là,
+   * sinon le jeu de TG. « outrun » en 12/8 : kick sur les quatre temps (noires pointées), caisse claire sur 2 et 4 doublée du
+   * tambourin, charleston en croches de triolet (la 1re et la 3e du temps plus fortes), ouvert en fin de mesure.
+   */
+  const TGS = {
+    '12/8': {
+      outrun: {
+        bd: 'x-----x-----x-----x-----', bk: '------x-----------x-----', hh: 'o-.-o-o-.-o-o-.-o-o-.-o-', oh: '----------------------o-',
+        sh: 'o-.-.-o-.-.-o-.-.-o-.-.-', tb: '------o-----------o-----', rim: '------------------------', tom: '------------------o-o-oo',
+      },
+    },
+  };
   /** Groove du plan dans la mesure de la chanson. */
-  const grooveOf = (id) => (SPB === 16 ? G[id] || G.synthpop : TG[SIG]);
+  const grooveOf = (id) => (SPB === 16 ? G[id] || G.synthpop : (TGS[SIG] && TGS[SIG][id]) || TG[SIG]);
   /** Accent d'un charleston ou d'un shaker au pas i : temps > croches > doubles-croches. */
   const hatAccent = (i) => (i % BEAT === 0 ? 1 : i % 2 === 0 ? (BEAT === 4 ? 0.88 : 0.82) : 0.74);
   /** Fill de js/drum-patterns.js calé sur la fin de la mesure de la chanson (écrit pour 16 pas). */
@@ -2617,7 +2630,8 @@ SS.bandSong = (() => {
         if (kk) events = SS.keyboardist ? SS.keyboardist.shape(events, spans, o && o.keys, r, tones) : events; // réglages du Clavier (voicing, main gauche, pédale…)
         // partie écrite dans le plan (sec.notes[rôle] : pédale tenue, réponse du thème…), sauf si la scène règle un autre jeu
         // (mélodie écrite : seulement tant que l'assistant garde la mélodie de l'inspiration, sans autre graine ni réglage)
-        const planNotes = !changed && !off && sec.notes && sec.notes[role] && !(o && (o.mode || o.one)) && !ownL && (!singer || writtenSing) ? fixedNotes(sec.notes[role], bars, writtenShift(presetId, id, k)) : null;
+        // (parties écrites dans la mesure du plan : une autre mesure choisie dans l'assistant rend la main au moteur)
+        const planNotes = SIG === (spec.meter || '4/4') && !changed && !off && sec.notes && sec.notes[role] && !(o && (o.mode || o.one)) && !ownL && (!singer || writtenSing) ? fixedNotes(sec.notes[role], bars, writtenShift(presetId, id, k)) : null;
         if (planNotes) events = planNotes;
         // piste Effets d'une scène dont une jonction est réglée : montée, cymbale inversée, impact, descente (voir fxSceneTrack)
         let fxScene = null;

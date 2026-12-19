@@ -247,7 +247,11 @@ voir « Nouvelle chanson » plus bas), sur le projet en cours. Ses deux premièr
    saturés, basse à la fuzz), « Vitesse lumière » (`vitesse`, dreamwave en Ré majeur avec le Sol mineur emprunté) et
    « Danse des cendres » (`cendres`, électro disco en Si dorien, basse synthé en doubles croches) ; deux nouveaux
    leads (« Lead nocturne », « Lead saturé qui mord ») et deux grooves (`outrun` : caisse claire gated et tambourin,
-   `electro` : 909 saturée, rebond de grosse caisse, cloche par touches) ;
+   `electro` : 909 saturée, rebond de grosse caisse, cloche par touches) ; et « Ressac de minuit » (`ressac`, synthwave
+   en **12/8**, Fa♯ mineur 126 BPM à la noire = 84 à la noire pointée : basse qui roule en triolets, arpège en vagues de
+   six doubles croches par temps, kick sur les quatre temps et caisse claire sèche sur 2 et 4 avec le groove `outrun`
+   écrit pour le 12/8, basse qui descend sous Fa♯ m, napolitain Sol maj7 avant Do♯ 7sus4 → Do♯) ; ses parties écrites
+   ne jouent que dans le 12/8 (une autre mesure choisie dans l'assistant rend la main au moteur) ;
    il a aussi « Néons en fuite » (`neons`, électro-disco dans l'esprit des séquences de Giorgio
    Moroder, titre, basse et thème originaux) : Ré mineur 124 BPM, Dm | Am, basse en croches piquées (motif « Séquence
    électro-disco », `sequence8`), drone La2 + La3 avec un phaser lent au tempo, thème en appel (lead « Solo Minimoog »)

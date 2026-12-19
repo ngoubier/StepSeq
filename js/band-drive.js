@@ -18,6 +18,7 @@ SS.BAND_DRIVE = {
   autoroute: 7.8,
   lamedenuit: 6.7,
   couronne: 0.3,
+  ressac: 7.9,
   vitesse: 7.6,
   cendres: 7.9,
   levels: 11.5,
