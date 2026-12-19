@@ -8,6 +8,8 @@
  * entière (voix, guitare), du début de la boucle à sa fin, rangée dans « Mes sons » et jouée par une piste Échantillonneur. Chaque couche est faite de pistes
  * ordinaires (js/looper.js) : M la coupe, le curseur règle son volume, × la retire, ↶ retire la dernière, ↷ la remet.
  * La scène du Looper (« Looper 1 ») est une vraie scène : « → Chanson » l'ajoute à l'arrangement.
+ * Pads et Guitare : chaque pad joue un accord de la tonalité (SS.looper.chordPads) ; − / ＋ change sa hauteur, ⚙ ouvre
+ * leurs réglages (son, couleur des accords du haut, volume ; Pads : tenue, attaque ; Guitare : gratté, rythme, étouffé).
  *
  * SS.looperPanel.init({ project, changed, play, stop, switchScene, setBarsQuiet, removeTracks, renderAll })
  *   options du téléphone (js/phonelooper.js) : toast(msg, ms), songLabel (texte du bouton « → Chanson »),
@@ -33,6 +35,7 @@ SS.looperPanel = (() => {
     count: true,
     quant: true,
     kb: { bass: { chroma: false, oct: 0 }, keys: { chroma: false, oct: 0 } }, // pads de Basse / Clavier : Gamme ou Notes, octave
+    ch: {}, // réglages des Pads et de la Guitare (voir CH_DEF)
     cur: null, // couche en cours d'enregistrement : { layer, sound, first }
     free: false, // 1re prise en longueur Libre
     redo: [], // couches retirées par ↶ : { layer, tracks, index }
@@ -42,14 +45,14 @@ SS.looperPanel = (() => {
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
-    ['len', 'click', 'count', 'quant', 'sound', 'kb'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
+    ['len', 'click', 'count', 'quant', 'sound', 'kb', 'ch'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
   } catch (e) {
     /* stockage indisponible */
   }
   const savePrefs = () => {
     try {
-      const { len, click, count, quant, sound, kb } = st;
-      localStorage.setItem(PREFS, JSON.stringify({ len, click, count, quant, sound, kb }));
+      const { len, click, count, quant, sound, kb, ch } = st;
+      localStorage.setItem(PREFS, JSON.stringify({ len, click, count, quant, sound, kb, ch }));
     } catch (e) {
       /* ignore */
     }
@@ -64,20 +67,40 @@ SS.looperPanel = (() => {
   const trackById = (id) => P().tracks.find((t) => t.id === id);
   const layerTracks = (l) => l.tracks.map(trackById).filter(Boolean);
   const soundOf = (src) => st.sound[src] || L().srcOf(src).sound;
+  /**
+   * Réglages des sources d'accords : couleur des rangées du haut, hauteur (renversements), volume (0-150) ;
+   * Pads : tenue (latch = jusqu'à l'accord suivant), attaque ; Guitare : gratté (sinon plaqué), rythme quand on tient
+   * le pad (1 = une fois, 2 = croches, 1/2… en pas : 0 une fois), étouffé.
+   */
+  const CH_DEF = {
+    pad: { color: '7', inv: 0, vol: 80, latch: false, attack: 'soft' },
+    guitar: { color: '7', inv: 0, vol: 80, strum: true, rate: 0, mute: false },
+  };
+  const chOf = (src) => ({ ...(CH_DEF[src] || {}), ...((st.ch && st.ch[src]) || {}) });
+  const ATTACKS = { soft: 0.35, mid: 0.12, hard: 0.005 };
   const steps = () => SS.totalSteps(P());
   const recording = () => st.mode === 'rec' || st.mode === 'dub';
   /** Position jouée (en pas, sans revenir à 0 ; négative pendant le décompte), ou null à l'arrêt. */
   const posNow = () => (SS.audio.isPlaying() ? SS.audio.stepAt(SS.audio.heardTime()) : null);
 
   /* ---------------- Sons ---------------- */
-  const COLOR = { drums: SS.COLORS[5], bass: SS.COLORS[8], keys: SS.COLORS[2], mic: SS.COLORS[0] };
-  const preview = new Map(); // `${src}|${son}|${pad}` -> piste hors projet, pour jouer les pads hors enregistrement
+  const COLOR = { drums: SS.COLORS[5], bass: SS.COLORS[8], keys: SS.COLORS[2], pad: SS.COLORS[6], guitar: SS.COLORS[4], mic: SS.COLORS[0] };
+  const preview = new Map(); // `${src}|${son}|${pad}|${réglages}` -> piste hors projet, pour jouer les pads hors enregistrement
+  /** Réglages du son d'une piste de Pads ou de Guitare (attaque, strum) et son volume. */
+  function chordKeep(src) {
+    if (!L().isChord(src)) return null;
+    const c = chOf(src);
+    const sd = src === 'pad' ? { attack: ATTACKS[c.attack] ?? ATTACKS.soft } : c.strum ? { expr: 'natural' } : null;
+    return { volume: Math.max(0, Math.min(150, c.vol)) / 100, ...(sd ? { sd } : {}) };
+  }
+  const keepSig = (src) => JSON.stringify(chordKeep(src) || '');
   function trackOpts(src, sound, pad) {
     if (src === 'drums') return SS.Band.pieceOpts(sound, L().DRUM_PADS[pad]).opts;
-    return SS.Band.choiceOpts(sound);
+    const keep = chordKeep(src);
+    return { ...SS.Band.choiceOpts(sound), ...(keep ? { keep } : {}) };
   }
   function previewTrack(src, pad, sound = soundOf(src)) {
-    const k = `${src}|${sound}|${src === 'drums' ? pad : 0}`;
+    const k = `${src}|${sound}|${src === 'drums' ? pad : 0}|${keepSig(src)}`;
     if (!preview.has(k)) preview.set(k, SS.newTrack({ ...trackOpts(src, sound, pad), name: 'Looper', color: COLOR[src] }, P()));
     return preview.get(k);
   }
@@ -89,6 +112,16 @@ SS.looperPanel = (() => {
     const busy = new Set([...held.values()].map((h) => h.play));
     preview.forEach((t, k) => {
       if (!k.startsWith(`${src}|${sound}|`) || busy.has(t)) return;
+      SS.audio.removeTrack(t.id);
+      preview.delete(k);
+    });
+  }
+  /** Retire les pistes d'écoute d'une source dont les réglages ont changé (attaque, strum, volume). */
+  function dropStale(src) {
+    const busy = new Set([...held.values()].map((h) => h.play));
+    const sig = `|${keepSig(src)}`;
+    preview.forEach((t, k) => {
+      if (!k.startsWith(`${src}|`) || k.endsWith(sig) || busy.has(t)) return;
       SS.audio.removeTrack(t.id);
       preview.delete(k);
     });
@@ -105,7 +138,10 @@ SS.looperPanel = (() => {
     else warm(previewTrack(src, 0), padNotes());
   }
   const kbOf = (src) => (st.kb && st.kb[src]) || { chroma: false, oct: 0 };
-  const notesOf = (src) => L().gridNotes(SS.sceneKey(P(), scene() || undefined), src, kbOf(src));
+  /** Les 16 accords des pads (Pads, Guitare), dans l'ordre de l'écran. */
+  const chordsOf = (src) => L().chordPads(curKey(), src, chOf(src));
+  /** Notes des 16 pads ; Pads et Guitare : toutes les notes de leurs accords. */
+  const notesOf = (src) => (L().isChord(src) ? [...new Set(chordsOf(src).flatMap((c) => c.notes))] : L().gridNotes(SS.sceneKey(P(), scene() || undefined), src, kbOf(src)));
   const padNotes = () => notesOf(st.src);
 
   /* ---------------- Scène du Looper ---------------- */
@@ -365,8 +401,12 @@ SS.looperPanel = (() => {
   /* ---------------- Jeu ---------------- */
   /** Une note jouée jusqu'à une croche avant le début de la boucle (fin du décompte) compte comme jouée sur le « 1 ». */
   const EARLY = 2;
-  const held = new Map(); // source (« pad:3 », « key:KeyA », « midi:60 ») -> { track, midi, handle, start, vel }
-  function noteOn(key, pad, midi, vel) {
+  const held = new Map(); // source (« pad:3 », « key:KeyA », « midi:60 », « pad:3#2 » note d'un accord) -> { track, midi, handle, start, vel }
+  /**
+   * Une note jouée. x : { delay (s, corde d'un accord gratté), mute (guitare étouffée : son bref, note écrite « étouffée »),
+   * pad (pad à allumer, pour les notes d'un accord) }.
+   */
+  function noteOn(key, pad, midi, vel, x = {}) {
     if (held.has(key)) noteOff(key);
     if (st.src === 'mic' && !(st.cur && st.cur.layer.src !== 'mic')) return;
     SS.audio.ensureCtx();
@@ -388,11 +428,14 @@ SS.looperPanel = (() => {
     const rec = pos != null && st.cur;
     const ready = rec ? layerTrack(src === 'drums' ? pad : 0) : null;
     const play = ready || previewTrack(src, pad, rec ? st.cur.sound : soundOf(src));
-    const handle = SS.audio.liveNoteOn(play, midi, vel);
+    const handle = SS.audio.liveNoteOn(play, midi, vel, x.delay || 0);
     const track = rec ? ready || trackFor(src === 'drums' ? pad : 0) : play;
-    const h = { track, play, midi, handle, start: pos, vel, early };
+    const lit = x.pad ?? (src === 'drums' ? pad : padNotes().indexOf(midi));
+    const h = { track, play, midi, handle, start: pos, vel, early, pad: lit, mute: !!x.mute, cut: false };
     held.set(key, h);
-    light(src === 'drums' ? pad : padNotes().indexOf(midi), true);
+    // guitare étouffée : la paume coupe la corde aussitôt
+    if (x.mute && handle) setTimeout(() => !h.cut && ((h.cut = true), SS.audio.liveNoteOff(play, handle)), 140 + (x.delay || 0) * 1000);
+    light(lit, true);
     if (pos != null && track.type === 'drum') {
       const p0 = pos;
       afterStart(early, () => {
@@ -406,13 +449,16 @@ SS.looperPanel = (() => {
     const h = held.get(key);
     if (!h) return;
     held.delete(key);
-    SS.audio.liveNoteOff(h.play, h.handle);
-    light(h.track.type === 'drum' ? L().DRUM_PADS.indexOf(h.track.sound) : padNotes().indexOf(h.midi), false);
+    if (!h.cut) SS.audio.liveNoteOff(h.play, h.handle);
+    h.cut = true;
+    light(h.pad, false);
     if (h.start == null || !P().tracks.includes(h.track)) return;
     const end = posNow();
     const stop = end == null || end < h.start ? h.start + 1 : Math.max(end, h.start + 0.05);
     afterStart(h.early, () => {
-      SS.live.writeNote(h.track, { ...SS.live.place(h.start, stop, st.quant ? 1 : 0, steps()), midi: h.midi, vel: h.vel });
+      const at = SS.live.place(h.start, stop, st.quant ? 1 : 0, steps());
+      SS.live.writeNote(h.track, { ...at, midi: h.midi, vel: h.vel });
+      if (h.mute) h.track.events.forEach((e) => e.step === at.step && e.notes.includes(h.midi) && (e.art = 'mute'));
       laneSoon();
     });
   }
@@ -431,7 +477,94 @@ SS.looperPanel = (() => {
     };
     wait();
   }
+  /* ---------- Accords (Pads, Guitare) : un pad = toutes les notes de son accord ---------- */
+  const groups = new Map(); // source (« pad:3 »…) -> { src, pad, notes, vel, next (pas du prochain coup, rythme), rate, t0 }
+  let latched = null; // Pads en « jusqu'au suivant » : la source de l'accord qui tient encore
+  /** Source jouée maintenant : celle de la couche en cours d'enregistrement, sinon l'onglet choisi. */
+  const srcNow = () => (st.cur && (recording() || st.mode === 'count') ? st.cur.layer.src : st.src);
+  /** Instant en pas : position de la boucle si elle tourne, sinon le temps écoulé depuis le début de l'accord. */
+  const stepNow = (g) => {
+    const pos = posNow();
+    return pos != null ? pos : (performance.now() - g.t0) / 1000 / stepSec();
+  };
+  function chordOn(key, pad, midi, vel) {
+    const src = srcNow();
+    if (pad == null) pad = L().chordPadOfMidi(curKey(), midi);
+    if (latched) {
+      // Pads tenus jusqu'au suivant : le nouvel accord remplace l'ancien ; le même pad l'arrête
+      const same = (groups.get(latched) || {}).pad === pad;
+      chordRelease(latched);
+      if (same) return;
+    }
+    if (groups.has(key)) chordRelease(key);
+    const c = chordsOf(src)[pad];
+    if (!c) return;
+    const o = chOf(src);
+    const g = { src, pad, notes: c.notes, vel, rate: src === 'guitar' ? o.rate || 0 : 0, t0: performance.now(), next: null };
+    groups.set(key, g);
+    const now = stepNow(g);
+    strike(key, g, now);
+    if (g.rate) {
+      g.next = (Math.floor(now / g.rate + 0.5) + 1) * g.rate;
+      if (!rateT) rateT = setInterval(rateTick, 8);
+    }
+  }
+  /** Un coup de l'accord : gratté vers le bas sur le temps, vers le haut sur le contretemps du rythme. */
+  function strike(key, g, at) {
+    const o = chOf(g.src);
+    const up = g.rate > 0 && Math.round(at / g.rate) % 2 === 1;
+    const dl = g.src === 'guitar' && o.strum ? L().strumDelays(g.notes, up, up ? 0.022 : 0.03) : g.notes.map(() => 0);
+    const mute = g.src === 'guitar' && !!o.mute;
+    g.notes.forEach((m, j) => noteOn(`${key}#${j}`, g.pad, m, g.vel * (up ? 0.85 : 1), { delay: dl[j], mute, pad: g.pad }));
+  }
+  const unstrike = (key, g) => g.notes.forEach((_, j) => noteOff(`${key}#${j}`));
+  function chordRelease(key) {
+    const g = groups.get(key);
+    if (!g) return;
+    groups.delete(key);
+    if (latched === key) latched = null;
+    unstrike(key, g);
+  }
+  function chordOff(key) {
+    const g = groups.get(key);
+    if (!g) return;
+    if (g.src === 'pad' && chOf('pad').latch && latched !== key) {
+      latched = key; // l'accord tient jusqu'au suivant
+      return;
+    }
+    chordRelease(key);
+  }
+  // rythme de la guitare tenue (croches, doubles croches) : l'accord est regratté à chaque division
+  let rateT = 0;
+  function rateTick() {
+    let any = false;
+    groups.forEach((g, key) => {
+      if (!g.rate || g.next == null) return;
+      any = true;
+      const now = stepNow(g);
+      if (now < g.next) return;
+      unstrike(key, g);
+      strike(key, g, g.next);
+      g.next += g.rate;
+      if (now >= g.next) g.next = (Math.floor(now / g.rate) + 1) * g.rate; // en retard (onglet caché…) : pas de rafale
+    });
+    if (!any) {
+      clearInterval(rateT);
+      rateT = 0;
+    }
+  }
+  /** Pad, touche ou note MIDI : un accord pour Pads et Guitare, une note sinon. */
+  function padOn(key, pad, midi, vel) {
+    if (L().isChord(srcNow())) chordOn(key, pad, midi, vel);
+    else noteOn(key, pad, midi, vel);
+  }
+  function padOff(key) {
+    if (groups.has(key)) chordOff(key);
+    else noteOff(key);
+  }
   function releaseAll() {
+    latched = null;
+    [...groups.keys()].forEach(chordRelease);
     [...held.keys()].forEach(noteOff);
   }
   // passage à une autre application (téléphone) : aucun doigt ne sera levé, la note tiendrait pour toujours
@@ -453,8 +586,8 @@ SS.looperPanel = (() => {
     else off();
   }
   function onMidi(m) {
-    if (m.type === 'on') noteOn('midi:' + m.note, null, m.note, Math.max(0.05, m.vel / 127));
-    else if (m.type === 'off') noteOff('midi:' + m.note);
+    if (m.type === 'on') padOn('midi:' + m.note, null, m.note, Math.max(0.05, m.vel / 127));
+    else if (m.type === 'off') padOff('midi:' + m.note);
   }
 
   /* ---------------- Micro ---------------- */
@@ -621,7 +754,7 @@ SS.looperPanel = (() => {
     const from = curKey();
     // les couches de Basse et de Clavier déjà jouées passent dans la nouvelle tonalité (même degré de la gamme)
     const moved = layers()
-      .filter((l) => l.src === 'bass' || l.src === 'keys')
+      .filter((l) => l.src === 'bass' || l.src === 'keys' || L().isChord(l.src))
       .flatMap(layerTracks)
       .filter((t) => t.events && t.events.length);
     moved.forEach((t) => t.events.forEach((e) => (e.notes = e.notes.map((m) => L().transposeNote(m, from, k)))));
@@ -633,6 +766,7 @@ SS.looperPanel = (() => {
     }
     render();
     renderKeyPop();
+    renderChPop();
   }
   /** Nom d'une note de pad écrit dans la tonalité (Sol♯ en La majeur, La♭ en Fa mineur). */
   function noteInKey(m) {
@@ -721,6 +855,72 @@ SS.looperPanel = (() => {
     }
   }
 
+  /* ---------- Réglages des Pads et de la Guitare (⚙) ---------- */
+  /** Change des réglages de la source en cours (Pads ou Guitare) ; quiet : sans redessiner la fenêtre (curseur du volume). */
+  function setCh(patch, quiet) {
+    const src = st.src;
+    if (!L().isChord(src)) return;
+    st.ch = { ...(st.ch || {}), [src]: { ...chOf(src), ...patch } };
+    savePrefs();
+    if ('vol' in patch) {
+      // le volume s'entend tout de suite sur les pistes d'écoute (et la prochaine couche le prend)
+      preview.forEach((t, k) => k.startsWith(src + '|') && setLayerVol(t, chOf(src).vol / 100));
+      const v = dlg.querySelector('#lpChVolV');
+      if (v) v.textContent = String(chOf(src).vol);
+    }
+    dropStale(src);
+    preload();
+    if (quiet) return;
+    render();
+    renderChPop();
+  }
+  const ATTACK_LABELS = [['soft', 'Douce'], ['mid', 'Moyenne'], ['hard', 'Franche']];
+  const RATE_LABELS = [[0, 'Une fois'], [2, '♪ Croches'], [1, '♬ Doubles']];
+  function renderChPop() {
+    const pop = $('#lpChPop');
+    if (!pop || pop.hidden) return;
+    if (!L().isChord(st.src)) return void (pop.hidden = true);
+    const o = chOf(st.src);
+    const seg = (name, list, cur) => `<div class="lp-seg">${list.map(([v, lab]) => `<button type="button" class="btn${String(cur) === String(v) ? ' on' : ''}" data-c="${name}" data-v="${v}">${lab}</button>`).join('')}</div>`;
+    const line = (lab, html) => `<div class="lp-chline"><span class="lp-chlab">${lab}</span>${html}</div>`;
+    const low = noteInKey(L().chordLow(curKey(), st.src, o.inv));
+    let html =
+      `<div class="lp-chtitle"><span class="lp-dot ${st.src}"></span>${esc(L().srcOf(st.src).label)}<span id="lpChHelp"></span></div>` +
+      line('Hauteur', `<button type="button" class="btn" data-c="inv" data-v="-1" aria-label="Plus grave">−</button><b class="lp-chval">${esc(low)}</b><button type="button" class="btn" data-c="inv" data-v="1" aria-label="Plus aigu">＋</button>`) +
+      line('Accords du haut', seg('color', L().CHORD_COLORS.map((c) => [c.id, c.label]), o.color)) +
+      line('Volume', `<button type="button" class="btn" data-c="vol" data-v="-10" aria-label="Moins fort">−</button><input type="range" id="lpChVol" min="0" max="150" step="1" value="${o.vol}" aria-label="Volume"><button type="button" class="btn" data-c="vol" data-v="10" aria-label="Plus fort">＋</button><b class="lp-chval" id="lpChVolV">${o.vol}</b>`);
+    if (st.src === 'pad')
+      html +=
+        line('Tenue', seg('latch', [[0, 'Doigt posé'], [1, 'Jusqu’au suivant']], o.latch ? 1 : 0)) +
+        line('Attaque', seg('attack', ATTACK_LABELS, o.attack));
+    else
+      html +=
+        line('Jeu', seg('strum', [[1, 'Gratté'], [0, 'Plaqué']], o.strum ? 1 : 0)) +
+        line('Rythme', seg('rate', RATE_LABELS, o.rate || 0)) +
+        line('Étouffé', seg('mute', [[0, 'Non'], [1, 'Oui']], o.mute ? 1 : 0));
+    pop.innerHTML = html;
+    $('#lpChHelp').append(
+      SS.helpTip(
+        st.src === 'pad'
+          ? 'Les 16 pads jouent les accords de la tonalité de la scène : en bas les 7 accords de la gamme et la tonique à l’octave, en haut les mêmes avec la couleur choisie. Hauteur : un renversement par cran (la note la plus grave est affichée). Volume : celui de la prochaine couche (ensuite, appui long sur la couche). Tenue « Jusqu’au suivant » : l’accord tient sans garder le doigt, jusqu’au pad suivant (le même pad l’arrête).'
+          : 'Les 16 pads jouent les accords de la tonalité de la scène : en bas les 7 accords de la gamme et la tonique à l’octave, en haut les mêmes avec la couleur choisie. Hauteur : un renversement par cran (la note la plus grave est affichée). Gratté : vers le bas sur le temps, vers le haut sur le contretemps. Rythme : tant que le pad est tenu, l’accord est regratté en croches ou en doubles croches, calé sur le tempo. Étouffé : la paume sur les cordes.',
+        L().srcOf(st.src).label
+      )
+    );
+  }
+  function onChPop(e) {
+    const b = e.target instanceof Element ? e.target.closest('button[data-c]') : null;
+    if (!b) return;
+    const c = /** @type {HTMLElement} */ (b).dataset.c;
+    const v = /** @type {HTMLElement} */ (b).dataset.v;
+    const o = chOf(st.src);
+    if (c === 'inv') return setCh({ inv: Math.max(L().INV_MIN, Math.min(L().INV_MAX, o.inv + +v)) });
+    if (c === 'vol') return setCh({ vol: Math.max(0, Math.min(150, o.vol + +v)) });
+    if (c === 'color' || c === 'attack') return setCh({ [c]: v });
+    if (c === 'rate') return setCh({ rate: +v });
+    setCh({ [c]: v === '1' });
+  }
+
   function build() {
     dlg = document.createElement('dialog');
     dlg.className = 'lp-dialog';
@@ -739,6 +939,7 @@ SS.looperPanel = (() => {
       </div>
       <div class="lp-keypop" id="lpKeyPop" hidden></div>
       <div class="lp-keypop lp-volpop" id="lpVolPop" hidden><div class="lp-volname" id="lpVolName"></div><div class="lp-volrow"><button type="button" class="btn" data-dv="-10" aria-label="Moins fort">−</button><input type="range" id="lpVolIn" min="0" max="150" step="1" aria-label="Volume"><button type="button" class="btn" data-dv="10" aria-label="Plus fort">＋</button><b id="lpVolV"></b></div></div>
+      <div class="lp-keypop lp-chpop" id="lpChPop" hidden></div>
       <div class="lp-keypop lp-tempop" id="lpTempoPop" hidden>
         <div class="lp-tempo-row"><button type="button" class="btn" data-d="-1" aria-label="Tempo moins un">−</button><input id="lpTempoIn" type="number" min="40" max="240" step="1" inputmode="numeric" aria-label="Tempo"><button type="button" class="btn" data-d="1" aria-label="Tempo plus un">＋</button></div>
         <button type="button" class="btn lp-tap" id="lpTap">Tap tempo</button>
@@ -757,13 +958,13 @@ SS.looperPanel = (() => {
         </div>
         <div class="lp-main">
           <div class="lp-layers" id="lpLayers"></div>
-          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span></div>
+          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span><span class="lp-kb lp-ch" id="lpCh"><button type="button" class="btn" id="lpChSet" aria-haspopup="true" aria-label="Réglages">⚙</button><button type="button" class="btn" id="lpInvDn" aria-label="Accords plus graves">−</button><span class="lp-oct lp-low" id="lpLow" title="Note la plus grave des accords"></span><button type="button" class="btn" id="lpInvUp" aria-label="Accords plus aigus">＋</button></span></div>
           <div class="lp-pads" id="lpPads"></div>
         </div>
       </div>`;
     document.body.append(dlg);
     $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, appui long pour son volume, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
-    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Espace : le gros bouton.', 'Jouer'));
+    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Pads et Guitare : chaque pad joue un accord de la tonalité ; − et ＋ changent sa hauteur, ⚙ ouvre les réglages. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
     $('#lpUndo').addEventListener('click', undo);
@@ -783,6 +984,7 @@ SS.looperPanel = (() => {
       if (t && !t.closest('#lpKeyPop, #lpKey')) $('#lpKeyPop').hidden = true;
       if (t && !t.closest('#lpTempoPop, #lpTempo')) $('#lpTempoPop').hidden = true;
       if (t && !t.closest('#lpVolPop')) $('#lpVolPop').hidden = true;
+      if (t && !t.closest('#lpChPop, #lpChSet')) $('#lpChPop').hidden = true;
     });
     $('#lpTempo').addEventListener('click', () => {
       if (tempoLocked()) return toast(lockWhy(), 3500);
@@ -844,6 +1046,7 @@ SS.looperPanel = (() => {
       const b = e.target.closest('button[data-s]');
       if (!b) return;
       st.src = b.dataset.s;
+      $('#lpChPop').hidden = true;
       if (st.src === 'mic') meterOn();
       else meterOff();
       preload();
@@ -861,6 +1064,19 @@ SS.looperPanel = (() => {
     $('#lpChroma').addEventListener('click', () => kb((k) => ({ ...k, chroma: !k.chroma })));
     $('#lpOctDn').addEventListener('click', () => kb((k) => ({ ...k, oct: Math.max(-2, (k.oct || 0) - 1) })));
     $('#lpOctUp').addEventListener('click', () => kb((k) => ({ ...k, oct: Math.min(2, (k.oct || 0) + 1) })));
+    // Pads et Guitare : hauteur des accords (un renversement par cran) et fenêtre des réglages
+    $('#lpInvDn').addEventListener('click', () => setCh({ inv: Math.max(L().INV_MIN, chOf(st.src).inv - 1) }));
+    $('#lpInvUp').addEventListener('click', () => setCh({ inv: Math.min(L().INV_MAX, chOf(st.src).inv + 1) }));
+    $('#lpChSet').addEventListener('click', () => {
+      const pop = $('#lpChPop');
+      pop.hidden = !pop.hidden;
+      renderChPop();
+    });
+    $('#lpChPop').addEventListener('click', onChPop);
+    $('#lpChPop').addEventListener('input', (e) => {
+      const t = /** @type {HTMLInputElement} */ (e.target);
+      if (t.id === 'lpChVol') setCh({ vol: +t.value }, true);
+    });
     $('#lpSound').addEventListener('change', (e) => {
       const old = soundOf(st.src);
       st.sound[st.src] = e.target.value;
@@ -874,14 +1090,14 @@ SS.looperPanel = (() => {
       if (!b) return;
       e.preventDefault();
       pads.setPointerCapture(e.pointerId);
-      noteOn('pad:' + e.pointerId, +b.dataset.i, null, 0.85);
+      padOn('pad:' + e.pointerId, +b.dataset.i, null, 0.85);
     });
     // appui long sur un pad : ni sélection du texte, ni menu, ni loupe (cela coupait le jeu au doigt)
     pads.addEventListener('touchstart', (e) => e.target.closest('.lp-pad') && e.cancelable && e.preventDefault(), { passive: false });
     const inField = (e) => !!(e.target instanceof Element && e.target.closest('input, select'));
     dlg.addEventListener('contextmenu', (e) => !inField(e) && e.preventDefault());
     dlg.addEventListener('selectstart', (e) => !inField(e) && e.preventDefault());
-    const up = (e) => noteOff('pad:' + e.pointerId);
+    const up = (e) => padOff('pad:' + e.pointerId);
     pads.addEventListener('pointerup', up);
     pads.addEventListener('pointercancel', up);
     $('#lpLayers').addEventListener('click', (e) => {
@@ -987,7 +1203,7 @@ SS.looperPanel = (() => {
       scale: () => {
         const k = curKey();
         const pcs = SS.harmony.scale(k).map((d) => d.pc);
-        return { notes: L().gridNotes(k, layer.src), pcs, tonic: pcs[0] };
+        return { notes: L().isChord(layer.src) ? notesOf(layer.src) : L().gridNotes(k, layer.src), pcs, tonic: pcs[0] };
       },
       label: noteInKey,
       steps,
@@ -1041,12 +1257,12 @@ SS.looperPanel = (() => {
     const i = L().PAD_KEYS.indexOf(e.code);
     if (i < 0 || e.target.tagName === 'SELECT') return;
     e.preventDefault();
-    if (!e.repeat) noteOn('key:' + e.code, i, null, 0.85);
+    if (!e.repeat) padOn('key:' + e.code, i, null, 0.85);
   }
   function onKeyUp(e) {
     e.stopPropagation();
     if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.preventDefault(); // pas de clic du bouton en plus du gros bouton
-    if (L().PAD_KEYS.includes(e.code)) noteOff('key:' + e.code);
+    if (L().PAD_KEYS.includes(e.code)) padOff('key:' + e.code);
   }
   function render() {
     if (!dlg || !dlg.open) return;
@@ -1106,20 +1322,34 @@ SS.looperPanel = (() => {
       }
       return;
     }
-    const labels = st.src === 'drums' ? L().DRUM_PADS.map((d) => SS.Band.drumLabel(d)) : padNotes().map(noteInKey);
+    const chords = L().isChord(st.src) ? chordsOf(st.src) : null;
+    const labels = st.src === 'drums' ? L().DRUM_PADS.map((d) => SS.Band.drumLabel(d)) : chords ? chords.map((c) => c.name) : padNotes().map(noteInKey);
     const keys = '1234AZERQSDFWXCV';
     // pads reconstruits seulement s'ils changent : un pad tenu n'est pas remplacé sous le doigt
-    const sig = st.src + '|' + labels.join(',');
+    const sig = st.src + '|' + labels.join(',') + (chords ? '|' + chords.map((c) => c.notes.join('.')).join(',') : '');
     const padsEl = $('#lpPads');
     if (padsEl.dataset.sig === sig && padsEl.querySelector('.lp-pad')) return;
     padsEl.dataset.sig = sig;
-    padsEl.innerHTML = labels.map((t, i) => `<button type="button" class="lp-pad ${st.src}" data-i="${i}">${esc(t)}<kbd>${keys[i]}</kbd></button>`).join('');
+    padsEl.innerHTML = labels
+      .map((t, i) => {
+        const c = chords && chords[i];
+        const num = c && c.num ? `<small class="lp-num">${esc(c.num)}</small>` : '';
+        return `<button type="button" class="lp-pad ${st.src}${c && c.color ? ' color' : ''}" data-i="${i}">${esc(t)}${num}<kbd>${keys[i]}</kbd></button>`;
+      })
+      .join('');
   }
   let soundSrc = '';
   function renderSound() {
     const sel = $('#lpSound');
     const k = kbOf(st.src);
     $('#lpKb').hidden = st.src !== 'bass' && st.src !== 'keys';
+    $('#lpCh').hidden = !L().isChord(st.src);
+    if (L().isChord(st.src)) {
+      const o = chOf(st.src);
+      $('#lpLow').textContent = noteInKey(L().chordLow(curKey(), st.src, o.inv));
+      $('#lpInvDn').disabled = o.inv <= L().INV_MIN;
+      $('#lpInvUp').disabled = o.inv >= L().INV_MAX;
+    }
     $('#lpChroma').textContent = k.chroma ? 'Notes' : 'Gamme';
     $('#lpChroma').title = k.chroma ? 'Pads : toutes les notes, demi-ton par demi-ton' : 'Pads : les notes de la gamme';
     $('#lpOctDn').disabled = (k.oct || 0) <= -2;
@@ -1262,6 +1492,22 @@ SS.looperPanel = (() => {
       if (!l) throw new Error(`couche inconnue : ${layers().map((x) => x.name).join(', ') || 'aucune'}`);
       openEdit(l);
     },
+    /** Choisit la source des pads (drums, bass, keys, pad, guitar, mic), comme un toucher sur son onglet. */
+    setSource: (src) => {
+      if (!L().srcOf(src)) throw new Error(`source inconnue : ${L().SRCS.map((x) => x.id).join(', ')}`);
+      const b = dlg && dlg.querySelector(`#lpTabs button[data-s="${src}"]`);
+      if (b) /** @type {HTMLElement} */ (b).click();
+      else st.src = src;
+    },
+    /** Réglages des Pads ou de la Guitare : { color, inv, vol, latch, attack, strum, rate, mute } (source en cours). */
+    setChords: (patch) => {
+      if (!L().isChord(st.src)) throw new Error('choisis d’abord Pads ou Guitare');
+      setCh(patch || {});
+    },
+    /** Pistes d'une couche (par son nom), pour Claude et les tests. */
+    tracksOf: (name) => layerTracks(layers().find((x) => x.name === name) || { tracks: [] }),
+    /** Joue (ou lâche) le pad i (0-15) comme un doigt : un accord pour Pads et Guitare. */
+    pad: (i, on = true) => (on ? padOn('claude:' + i, i, null, 0.85) : padOff('claude:' + i)),
     /** Tonalité de la scène du Looper ({ tonic, mode }) ; refusée une fois une couche de Basse, Clavier ou Micro jouée. */
     setKey: (k) => {
       if (keyLocked() || !SS.harmony.valid(k)) return false;
@@ -1274,6 +1520,7 @@ SS.looperPanel = (() => {
       scene: scene() ? scene().name : null,
       mode: st.mode,
       source: st.src,
+      accords: L().isChord(st.src) ? { ...chOf(st.src), pads: chordsOf(st.src).map((c) => c.name) } : null,
       tonalite: SS.harmony.label(curKey()),
       editeur: SS.looperEdit.isOpen() ? SS.looperEdit.layer().name : null,
       couches: layers().map((l) => ({ nom: l.name, source: l.src, pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),

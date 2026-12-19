@@ -8,8 +8,11 @@
  * couches dans scene.looper = { layers: [{ name, src, tracks: [idPiste] }] }. La scène est donc jouée, exportée et
  * retouchée comme n'importe quelle autre.
  *
- * Expose SS.looper : SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, srcOf, padNotes, gridNotes, transposeNote, drumPadOf, roundBars, wrapSteps,
- * wrapEvents, layerName, normalize. Utilisé par js/looperpanel.js, js/project.js (normalisation) et les tests.
+ * Pads et Guitare jouent des accords : les 16 pads sont les accords de la gamme de la scène (chordPads), voisés
+ * autour d'une hauteur réglable (un renversement par cran) ; la guitare double la basse une octave plus bas.
+ *
+ * Expose SS.looper : SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, CHORD_COLORS, INV_MIN, INV_MAX, srcOf, isChord, padNotes, gridNotes,
+ * chordPads, chordLow, chordPadOfMidi, strumDelays, transposeNote, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize. Utilisé par js/looperpanel.js, js/project.js (normalisation) et les tests.
  */
 window.SS = window.SS || {};
 SS.looper = (() => {
@@ -18,9 +21,13 @@ SS.looper = (() => {
     { id: 'drums', label: 'Batterie', color: 'teal', sound: 'livePop' },
     { id: 'bass', label: 'Basse', color: 'violet', sound: 'syn_moogbass' },
     { id: 'keys', label: 'Clavier', color: 'amber', sound: 'vcsl_steinway' },
+    { id: 'pad', label: 'Pads', color: 'cyan', sound: 'syn_warmpad', chords: true }, // accords tenus (nappe)
+    { id: 'guitar', label: 'Guitare', color: 'green', sound: 'gm_acoustic_guitar_steel', chords: true }, // accords grattés
     { id: 'mic', label: 'Micro', color: 'pink', sound: null }, // une prise d'une boucle entière : piste Échantillonneur
   ];
   const srcOf = (id) => SRCS.find((s) => s.id === id) || null;
+  /** Source qui joue des accords (Pads, Guitare). */
+  const isChord = (id) => !!(srcOf(id) || {}).chords;
   /**
    * Les 16 pads de la batterie (4×4, rangés de haut en bas comme à l'écran ; identifiants des éléments de SS.Band) :
    * même disposition que les pads de Jouer du téléphone, Kick Snare Clap Rimshot en bas.
@@ -70,6 +77,103 @@ SS.looper = (() => {
   function gridNotes(key, src, opts) {
     const asc = padNotes(key, src, 16, opts);
     return asc.map((_, i) => asc[(3 - (i >> 2)) * 4 + (i & 3)]);
+  }
+
+
+  /* ---------- Accords (Pads, Guitare) ---------- */
+  /** Couleur des deux rangées du haut : degrés de la gamme empilés au-dessus de la fondamentale (0 = fondamentale). */
+  const CHORD_COLORS = [
+    { id: '7', label: '7e', deg: [0, 2, 4, 6] },
+    { id: 'sus4', label: 'sus4', deg: [0, 3, 4] },
+    { id: 'add9', label: 'add9', deg: [0, 2, 4, 8] },
+    { id: 'sus2', label: 'sus2', deg: [0, 1, 4] },
+  ];
+  const TRIAD = [0, 2, 4];
+  const INV_MIN = -6;
+  const INV_MAX = 8;
+  const keyOr = (key) => (key && SS.harmony && SS.harmony.valid(key) ? key : { tonic: 'A', mode: 'minor' });
+  const pcsOf = (key) => SS.harmony.scale(keyOr(key)).map((d) => d.pc);
+  /** Fondamentale de l'accord de tonique : La3 (57) pour les pads comme pour la guitare (de Do3 à Si3 ; guitare de Mi3 à Ré♯4). */
+  const baseRoot = (tonic, src) => (src === 'guitar' ? 52 + ((tonic - 4 + 12) % 12) : 48 + tonic);
+  /** Classes de notes d'un accord construit sur un degré (0-6) avec les degrés empilés `deg`. */
+  const chordPcs = (pcs, d, deg) => deg.map((k) => pcs[(d + k) % 7]);
+  /**
+   * Note la plus grave des accords des pads : la fondamentale de l'accord de tonique déplacée de `inv` notes de cet
+   * accord (+1 : Am → Am/C → Am/E → Am à l'octave ; −1 : vers le grave). Guitare : la basse est doublée une octave plus bas.
+   */
+  function voiceLow(key, src, inv = 0) {
+    const pcs = pcsOf(key);
+    const tri = new Set(chordPcs(pcs, 0, TRIAD));
+    const root = baseRoot(pcs[0], src);
+    const k = Math.max(INV_MIN, Math.min(INV_MAX, Math.round(inv || 0)));
+    let m = root;
+    for (let i = 0; i < Math.abs(k); i++) {
+      do m += Math.sign(k);
+      while (!tri.has(((m % 12) + 12) % 12));
+    }
+    return m;
+  }
+  /** Note la plus grave jouée par les pads (affichée entre − et ＋). */
+  const chordLow = (key, src, inv) => voiceLow(key, src, inv) - (src === 'guitar' ? 12 : 0);
+  /** Accord voisé : la note de l'accord la plus proche au-dessus de `low` à la basse, les autres serrées au-dessus. */
+  function voice(pcList, low, src) {
+    let b = low;
+    while (!pcList.includes(((b % 12) + 12) % 12)) b++;
+    const bp = ((b % 12) + 12) % 12;
+    const up = [...new Set(pcList)].filter((pc) => pc !== bp).map((pc) => b + ((pc - bp + 12) % 12));
+    const out = [b, ...up].sort((x, y) => x - y);
+    return src === 'guitar' ? [b - 12, ...out] : out;
+  }
+  /** Nom (« Am », « Fmaj7 », « B° ») et chiffrage (« i », « VI », « ii° ») d'un accord en position fondamentale, ou null. */
+  function nameOf(key, pcs, d, deg) {
+    const H = SS.harmony;
+    const k = keyOr(key);
+    const notes = deg.map((x) => 48 + pcs[d] + ((pcs[(d + x) % 7] - pcs[d] + 12) % 12) + (x >= 7 ? 12 : 0));
+    const id = H.identify(notes);
+    if (!id || id.rootPc !== pcs[d]) return null;
+    const tri = H.identify(chordPcs(pcs, d, TRIAD).map((pc) => 48 + pcs[d] + ((pc - pcs[d] + 12) % 12)));
+    const num = (H.numeral(d, tri ? tri.type : id.type, null).match(/^[ivxIVX]+°?/) || [''])[0];
+    return { name: H.chordName(k, { ...id, bassPc: id.rootPc }), num };
+  }
+  /**
+   * Les 16 pads d'accords, dans l'ordre de l'écran (4×4, de haut en bas) : les deux rangées du bas sont les 7 accords
+   * de la gamme et la tonique à l'octave (degrés 1-4 en bas, 5-8 au-dessus) ; les deux du haut, les mêmes avec la
+   * couleur choisie (7e, sus4…). opts : { color, inv }. Chaque pad : { notes, name, num, deg, color }.
+   */
+  function chordPads(key, src, opts = {}) {
+    const pcs = pcsOf(key);
+    const col = CHORD_COLORS.find((c) => c.id === opts.color) || CHORD_COLORS[0];
+    const low = voiceLow(key, src, opts.inv);
+    const out = [];
+    /** @type {Array<{ c: { id: string, label: string, deg: number[] } | null, d0: number }>} */
+    const rows = [{ c: col, d0: 4 }, { c: col, d0: 0 }, { c: null, d0: 4 }, { c: null, d0: 0 }];
+    rows.forEach(({ c, d0 }) => {
+      for (let j = 0; j < 4; j++) {
+        const d = d0 + j;
+        // une couleur qui ne tient pas sur ce degré (sus4 sur une quinte diminuée…) : l'accord de trois sons
+        const named = c && nameOf(key, pcs, d % 7, c.deg);
+        const deg = named ? c.deg : TRIAD;
+        const notes = voice(chordPcs(pcs, d % 7, deg), low + (d >= 7 ? 12 : 0), src);
+        out.push({ notes, deg: d, color: named ? c.id : '', ...(named || nameOf(key, pcs, d % 7, TRIAD) || { name: '', num: '' }) });
+      }
+    });
+    return out;
+  }
+  /** Pad joué par une touche du clavier MIDI : l'accord du degré de la note (hors gamme : le degré juste en dessous). */
+  function chordPadOfMidi(key, midi) {
+    const pcs = pcsOf(key);
+    let pc = ((midi % 12) + 12) % 12;
+    let d = pcs.indexOf(pc);
+    for (let i = 0; d < 0 && i < 12; i++) d = pcs.indexOf((pc = (pc + 11) % 12));
+    return d < 4 ? 12 + d : 8 + d - 4; // rangées du bas : degrés 1-4 en bas, 5-7 au-dessus
+  }
+  /** Décalage (s) de chaque note d'un accord gratté : du grave à l'aigu vers le bas, l'inverse vers le haut. */
+  function strumDelays(notes, up = false, total = 0.03) {
+    const ord = notes.map((m, i) => [m, i]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    if (up) ord.reverse();
+    const out = notes.map(() => 0);
+    ord.forEach((i, j) => (out[i] = (total * j) / Math.max(1, ord.length - 1)));
+    return out;
   }
 
   /**
@@ -149,5 +253,5 @@ SS.looper = (() => {
     return { layers };
   }
 
-  return { SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, FREE_MAX, srcOf, padNotes, gridNotes, transposeNote, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize };
+  return { SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, FREE_MAX, CHORD_COLORS, INV_MIN, INV_MAX, srcOf, isChord, padNotes, gridNotes, chordPads, chordLow, chordPadOfMidi, strumDelays, transposeNote, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize };
 })();
