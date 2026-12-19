@@ -252,7 +252,9 @@ voir « Nouvelle chanson » plus bas), sur le projet en cours. Ses deux premièr
    (1 2 3, 1 2 3…), arpège en croches de triolet, kick sur 1 et 3 et caisse claire sur 2 et 4 avec le
    groove `simple` du 12/8, sans ghost notes ni roulements, kit 707, basse qui descend sous Fa♯ m, napolitain Sol maj7 avant Do♯ 7sus4 → Do♯, bruit de
    montée 12 dB plus bas grâce au décalage de niveau du plan, `lu`) ; ses parties écrites
-   ne jouent que dans le 12/8 (une autre mesure choisie dans l'assistant rend la main au moteur) ;
+   ne jouent que dans le 12/8 (une autre mesure choisie dans l'assistant rend la main au moteur) ; « Feux arrière »
+   (`feuxarriere`, Kavinsky en 12/8, Si mineur 156 BPM = 104 à la noire pointée) garde la même basse Moog saturée en
+   triolets et la même batterie, avec un refrain en Si majeur qui glisse sur Ré majeur ;
    il a aussi « Néons en fuite » (`neons`, électro-disco dans l'esprit des séquences de Giorgio
    Moroder, titre, basse et thème originaux) : Ré mineur 124 BPM, Dm | Am, basse en croches piquées (motif « Séquence
    électro-disco », `sequence8`), drone La2 + La3 avec un phaser lent au tempo, thème en appel (lead « Solo Minimoog »)
