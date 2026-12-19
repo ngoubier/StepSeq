@@ -460,7 +460,7 @@ SS.BandSongs = {
     const feuxarriere = {
       key: 'B minor', groove: 'simple', emotion: 'euphorie', meter: '12/8', sc: true,
       fx: { arp: { sendEcho: 0.24 }, lead: { sendHall: 0.3, sendEcho: 0.28 }, bass: { sendEcho: 0.04 } },
-      lu: { fx: -12 },
+      lu: { fx: -12, arp: 5 }, // arpège 5 dB au-dessus du niveau du style (demande de Nicolas)
       sections: {
         intro: { bars: 8, chords: FE_IN, drums: 'off', bass: 'drone', pad: 'swell', arp: 'tri8', fx: 'swell', fill: false, name: 'Intro',
           notes: { arp: seq(8, FE_IN, FE_ARP, FE_TRI), bass: seq(8, FE_IN, FE_BASS, HOLD_P) }, auto: { arp: open(-0.7, 0, 0.35), bass: { volume: [[0, 0.3], [1, 0.8]] } } },
