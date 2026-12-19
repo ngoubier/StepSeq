@@ -8,6 +8,7 @@
  * 4. Une note de mélodie jouée sur l'accord tenu ne change pas l'accord ; Roulement change la batterie.
  * 5. ● Enregistrer, Am F C G deux fois aux touches W S C D (pavés du Looper), Finir : le groupe s'arrête, la prise donne « Couplet ×2 ».
  * 6. Créer la chanson : nouvelle chanson dans la Grille, deux scènes La mineur (pas de piste « Mon jeu » : que des pavés).
+ * 8. Page à part jam.html : la fenêtre s'ouvre seule, en plein écran, et le groupe suit un pavé.
  * 7. Outil de Claude sessionJam : ouvrir, jouer « Dm7 », tonalité « Ré majeur » et pavé 9 (A), Guitariste et Arpège allumés, énergie Énergique, état.
  */
 const { chromium } = require('playwright');
@@ -169,6 +170,19 @@ const FAKE = () => {
     await page.evaluate(() => StepSeq.sessionJam({ arreter: true, ouvrir: false }));
     ok(!(await st()).ouvert && !(await page.evaluate(() => SS.audio.isPlaying())), 'fermer : plus de son');
     ok(!errors.length, 'aucune erreur de page ' + errors.join(' | '));
+
+    // 8. page à part
+    const jp = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const jerr = [];
+    jp.on('pageerror', (e) => jerr.push(e.message));
+    await jp.goto(`http://localhost:${server.address().port}/jam.html`);
+    await jp.waitForSelector('.jm-dialog[open]');
+    const full = await jp.$eval('.jm-dialog', (d) => d.getBoundingClientRect().width);
+    await jp.click('.jm-cpad[data-i="12"]');
+    await jp.waitForFunction(() => SS.jamPanel.state().joue, null, { timeout: 8000 });
+    const js = await jp.evaluate(() => SS.jamPanel.state());
+    ok(full >= 389 && js.accord && !jerr.length, `jam.html : plein écran (${full} px), le groupe joue ${js.accord} ` + jerr.join(' | '));
+    if (OUT) await jp.screenshot({ path: path.join(OUT, 'jam-page.png') });
   } catch (e) {
     console.error(e);
     process.exitCode = 1;

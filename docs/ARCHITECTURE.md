@@ -19,6 +19,7 @@ ES). Chaque `js/*.js` est une IIFE ou une suite d'affectations qui ajoute ses ob
 | `telephone.html` | La page légère du téléphone | les moteurs (sons, audio, plan de chanson, mix) + `js/phone*.js` ; aucune interface de l'ordinateur |
 | `render.html` | Cadre invisible du rendu hors temps réel (export, figer, bilan, écoute pré-calculée) | `js/render-boot.js` d'abord, puis le strict nécessaire au moteur audio, puis `js/render-host.js` |
 | `guide.html` | Page d'aide (bouton Aide) | `css/` seulement |
+| `jam.html` | La Session jam seule, en plein écran (ordinateur ou téléphone) | les moteurs comme `telephone.html` (sans `js/phone*.js` d'interface) + `js/jam.js`, `js/jampanel.js`, `js/jampage.js` |
 
 Les numéros `?v=` des `<script>` et `<link>` sont l'empreinte du contenu : `node tools/versions.js` les met à jour
 (vérifié par `tests/versions.test.js`).
@@ -321,6 +322,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads |
 | `js/jam.js` | `SS.jam` | pur : Session jam, accord reconnu dans les notes frappées (un doigt, quinte, renversement), tonalité devinée, prise → mesures → phrases de 4 → scènes, recette de la chanson |
 | `js/jampanel.js` | `SS.jamPanel` | fenêtre Session jam (menu principal → Session jam…) : le groupe (recette de `phonesong.js`, une mesure à la fois) suit en direct les 16 pavés d'accords (ceux du Looper, `SS.looper.chordPads`), le clavier MIDI ou le micro ; six musiciens (dont Guitariste et Arpège = second clavier `keys2`) ; énergie, Roulement/Break/Finir autour de l'accord ; style, tempo, tonalité et réglages dans ⚙ Paramètres ; prise → chanson de la Grille |
+| `js/jampage.js` | `SS.jamPage` | page à part `jam.html` : ouvre la Session jam en plein écran ; la chanson créée va dans « Mes chansons » et s'ouvre dans StepSeq ; ✕ revient à StepSeq |
 | `js/live.js` | `SS.live` | mode Jouer : clavier d'ordinateur, clavier MIDI et micro, enregistrement |
 | `js/livemic.js` | `SS.liveMic` | source « 🎤 Micro » du mode Jouer : note entendue (aiguille de justesse, enregistrée comme au clavier) ou accord entendu (posé par mesure dans la piste Accords), tonalité entendue proposée |
 | `js/micin.js` | `SS.micIn` | capture du micro (AnalyserNode) : trames de son et de spectre toutes les 23 ms, jamais vers les haut-parleurs |
