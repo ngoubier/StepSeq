@@ -1957,18 +1957,27 @@ SS.audio = (() => {
     amp.gain.setValueAtTime(0, t);
     amp.gain.linearRampToValueAtTime(peak, t + attack);
     amp.gain.setTargetAtTime(peak * sustain, t + attack, decay / 3);
-    amp.gain.setTargetAtTime(0, tOff, release / 4);
+    // fin de la note : courbe exponentielle (le son tombe vite puis s'éteint) ; sd.relShape 'lin' (Pads du Looper) :
+    // le volume baisse régulièrement sur toute la durée du relâchement, par un gain après le VCA
+    const lin = p.relShape === 'lin';
+    let rel = null;
+    if (lin) {
+      rel = ctx.createGain();
+      rel.gain.setValueAtTime(1, tOff);
+      rel.gain.linearRampToValueAtTime(0, tOff + release);
+    } else amp.gain.setTargetAtTime(0, tOff, release / 4);
     last.connect(amp);
+    if (rel) amp.connect(rel);
 
     // expression (js/expression.js) : la nuance évolue dans la note (gain après le VCA) et le timbre la suit (filtre)
-    let tail = amp;
+    let tail = rel || amp;
     const X = p._expr;
     if (X && X.shape && SS.expression) {
       const ex = ctx.createGain();
       const len = Math.max(0.02, tOff - t);
       ex.gain.setValueAtTime(X.shape[0][1], t);
       X.shape.forEach(([x, v], i) => i && ex.gain.linearRampToValueAtTime(v, t + x * len));
-      amp.connect(ex);
+      tail.connect(ex);
       tail = ex;
       if (!(p.env > 0) && X.bright && X.bright.ratio < 1) {
         const d = (v) => v * (0.55 + 0.45 * Math.max(0, Math.min(1, vel)));
@@ -2010,7 +2019,7 @@ SS.audio = (() => {
       t,
       hooks: [], // fonctions (newEnd, oldEnd) appelées quand une note legato prolonge la voix
       tOff,
-      end: tOff + release * 1.5 + 0.05,
+      end: tOff + (lin ? release : release * 1.5) + 0.05,
       /**
        * Legato : la note continue jusqu'à `newOff` sans redéclencher les enveloppes.
        * On retire le relâchement prévu (amplitude et filtre) et on le reprogramme plus loin.
@@ -2018,8 +2027,14 @@ SS.audio = (() => {
       extend(newOff) {
         const oldOff = chain.tOff;
         const oldFOff = Math.max(oldOff, t + fa);
-        amp.gain.cancelScheduledValues(oldOff);
-        amp.gain.setTargetAtTime(0, newOff, release / 4);
+        if (rel) {
+          rel.gain.cancelScheduledValues(Math.min(oldOff, newOff));
+          rel.gain.setValueAtTime(1, newOff);
+          rel.gain.linearRampToValueAtTime(0, newOff + release);
+        } else {
+          amp.gain.cancelScheduledValues(oldOff);
+          amp.gain.setTargetAtTime(0, newOff, release / 4);
+        }
         if (p.env > 0)
           flt.freqs.forEach((param) => {
             param.cancelScheduledValues(oldFOff);
@@ -2027,7 +2042,7 @@ SS.audio = (() => {
           });
         chain.tOff = newOff;
         const oldEnd = chain.end;
-        chain.end = newOff + release * 1.5 + 0.05;
+        chain.end = newOff + (lin ? release : release * 1.5) + 0.05;
         chain.hooks.forEach((h) => h(chain.end, oldEnd));
         return chain.end;
       },

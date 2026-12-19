@@ -80,7 +80,8 @@ SS.looperPanel = (() => {
   const ATTACKS = { soft: 0.35, mid: 0.12, hard: 0.005 };
   /**
    * Fin des notes des Pads : une nappe gardait la fin de son preset (2 à 3 s) ; les accords joués à la suite
-   * s'empilaient, le son montait et finissait par saturer (et le téléphone par craquer).
+   * s'empilaient, le son montait et finissait par saturer (et le téléphone par craquer). La fin est linéaire
+   * (relShape 'lin') : le volume baisse régulièrement sur toute la durée, au lieu de tomber d'un coup.
    */
   const RELEASES = { soft: 0.7, mid: 0.5, hard: 0.35 };
   /** Force d'une note d'accord : plusieurs notes ensemble, chacune un peu moins fort (comme un accord à la lecture). */
@@ -97,7 +98,7 @@ SS.looperPanel = (() => {
   function chordKeep(src) {
     if (!L().isChord(src)) return null;
     const c = chOf(src);
-    const sd = src === 'pad' ? { attack: ATTACKS[c.attack] ?? ATTACKS.soft, release: RELEASES[c.attack] ?? RELEASES.soft } : c.strum ? { expr: 'natural' } : null;
+    const sd = src === 'pad' ? { attack: ATTACKS[c.attack] ?? ATTACKS.soft, release: RELEASES[c.attack] ?? RELEASES.soft, relShape: 'lin' } : c.strum ? { expr: 'natural' } : null;
     return { volume: Math.max(0, Math.min(150, c.vol)) / 100, ...(sd ? { sd } : {}) };
   }
   const keepSig = (src) => JSON.stringify(chordKeep(src) || '');
