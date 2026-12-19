@@ -1409,6 +1409,15 @@
   }
   document.addEventListener('pointerup', pedalLift);
   document.addEventListener('pointercancel', pedalLift);
+  /*
+   * Passage à une autre application : le doigt n'est jamais levé (pas de pointerup), la note tiendrait pour toujours.
+   * On lâche donc toutes les touches et la pédale tenue (la pédale accrochée reste) quand la page est cachée.
+   */
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+    [...liveKeys.keys()].forEach(liftHeld);
+    if (pedal.down) pedalUp();
+  });
   /** Doigt levé : la note s'arrête ; en enregistrement, sa durée devient le temps tenu (en pas). */
   const liveKeys = new Map(); // doigt (pointerId) → note tenue
   const liftKey = (e) => liftHeld(e.pointerId);
