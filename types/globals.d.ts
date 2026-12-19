@@ -8,6 +8,8 @@ declare var SS: any;
 interface Window {
   SS: any;
   StepSeq: any;
+  /** Numéro de version (js/version.js). */
+  SS_VERSION?: string;
   /** Safari ancien. */
   webkitAudioContext?: typeof AudioContext;
   /** File System Access API (Chrome, Edge) : absente ailleurs, l'application se rabat sur un téléchargement. */

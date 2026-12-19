@@ -569,6 +569,7 @@
   function initAppMenu() {
     const btn = $('#appMenuBtn');
     const menu = $('#appMenu');
+    if ($('#appVersion') && SS.appVersion) $('#appVersion').textContent = SS.appVersion.label();
     const items = () => [...menu.querySelectorAll('[role=menuitem]')].filter((b) => !b.hidden);
     const setOpen = (open, focusFirst) => {
       menu.hidden = !open;
