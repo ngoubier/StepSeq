@@ -1675,7 +1675,8 @@ Menu principal ▸ **Session jam…** ouvre une fenêtre simple : au centre, l'a
 accords de la tonalité et la tonique à l'octave, en haut les mêmes avec une couleur (7e par défaut : Cmaj7, Dm7, G7… ;
 touches 1 2 3 4 / A Z E R / Q S D F / W X C V). Un toucher et le groupe suit, dans un style (Pop rock, Dance, Latino).
 Six musiciens à allumer ou couper : Batterie, Basse, Nappe, Clavier, **Guitariste** et **Arpège** (un second clavier qui
-ne joue que des arpèges). **⚙ Paramètres** regroupe le reste : style, tempo, tonalité, couleur des accords, **🎤 Micro**
+ne joue que des arpèges, avec ses 20 sons à lui : synthés d'arpège, plucks, cloches et mallets enregistrés, harpes ;
+au départ Arpège années 80 en Pop rock, Arpège trance en Dance, Pluck tropical en Latino). **⚙ Paramètres** regroupe le reste : style, tempo, tonalité, couleur des accords, **🎤 Micro**
 et **clavier MIDI** (StepSeq reconnaît l'accord joué : renversements, basse à part = C/E, **Un doigt** = une note donne
 l'accord de la tonalité ; **Suit ta force** : l'énergie suit la force du jeu), Mon son, Changement (tout de suite, au
 temps, à la mesure), Départ, et le son, la partie et le volume de chaque musicien. **● Enregistrer** garde la prise ; à

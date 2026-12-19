@@ -13,7 +13,8 @@
  *   horns : Cuivres ; son pick choisit une section (formation de js/horns.js) ou un soliste (hornOf), ses parties sont des jeux
  *     de la section (sig, swell, m21…) ou du soliste (solo, hook, answer, riff, long, rise)
  *   mus[id] = { on, pick, tok, name } : pick = indice du son dans la liste du musicien (sounds), tok = ce son par son nom
- *     (relu d'abord : la liste peut s'allonger), name = nom choisi (Renommer).
+ *     (relu d'abord : la liste peut s'allonger), name = nom choisi (Renommer), snd = son imposé hors de la liste (l'Arpège de la
+ *     Session jam, js/jampanel.js).
  *     « keys2 » : un second Clavier (PLAYERS)
  *   parts = { [type de scène]: { [musicien]: motif | 'off' } } : la partie jouée par chaque musicien dans chaque type de
  *     scène (« Qui joue quoi ») ; absente, le musicien joue la partie du plan. Les scènes de même type (deux couplets)
@@ -863,6 +864,7 @@ SS.phoneSong = (() => {
       const byTok = typeof x.tok === 'string' ? pickOfTok(id, { style }, x.tok) : -1; // le son par son nom d'abord
       mus[id] = { on: offAtStart ? x.on === true : x.on !== false, pick: byTok >= 0 ? byTok : int(x.pick, 0, Math.max(0, sounds(id, style).length - 1), 0) };
       if (byTok >= 0) mus[id].tok = x.tok;
+      if (typeof x.snd === 'string' && kindOf(id) !== 'drums' && known(x.snd)) mus[id].snd = x.snd; // son imposé hors de la liste
       const name = cleanName(x.name);
       if (name && name !== playerLabel(id)) mus[id].name = name;
       if (kindOf(id) === 'drums') Object.assign(mus[id], cleanPads(x));
@@ -1141,7 +1143,8 @@ SS.phoneSong = (() => {
       if (!st || !st.on || !mu) return;
       const color = B().ROLES[mu.role].color;
       const tag = (sound) => ({ style: sty.band, preset: p.id, musician: bandMuOf(id, r), key: mu.role + (sound ? ':' + sound : '') });
-      const tok = (sounds(id, r)[st.pick] || sounds(id, r)[0]).tok;
+      const own = !mu.kits && typeof st.snd === 'string' && known(st.snd) ? st.snd : null; // son imposé hors de la liste (Arpège de la Session jam)
+      const tok = own || (sounds(id, r)[st.pick] || sounds(id, r)[0]).tok;
       if (mu.kits) {
         const own = new Set(mu.pieces.map((pc) => pc.split('@')[0]));
         const pads = new Set((st.add || []).filter((x) => !drumPieces(mu).some((pc) => pc.split('@')[0] === x)));
@@ -1153,7 +1156,8 @@ SS.phoneSong = (() => {
         });
       } else {
         const cat = catOf(mu);
-        out.push({ ...B().choiceOpts(tok, cat), category: cat, arpOn: false, name: ownName(r, id) || B().ROLES[mu.role].short + (isSecond(id) ? ' 2' : ''), color, band: tag(null), levelKey: `${mu.role}|${tok}|${cat}` });
+        const arpKey = own && SS.BAND_LEVELS && SS.BAND_LEVELS.inst[`arp|${tok}|arp`] ? `arp|${tok}|arp` : null; // niveau mesuré en arpège
+        out.push({ ...B().choiceOpts(tok, cat), category: cat, arpOn: false, name: ownName(r, id) || B().ROLES[mu.role].short + (isSecond(id) ? ' 2' : ''), color, band: tag(null), levelKey: arpKey || `${mu.role}|${tok}|${cat}` });
       }
     });
     return out;
