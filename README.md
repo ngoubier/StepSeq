@@ -129,8 +129,10 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   (`manifest.webmanifest`, icônes `icons/icon-*.png`). Pas de service worker : chaque ouverture charge la version en
   ligne, comme dans le navigateur. Pendant l'écoute, l'écran reste allumé (`js/phonewake.js`, Screen Wake Lock).
 - **Numéro de version** : en petit en bas de l'accueil du téléphone et en bas du menu principal de l'ordinateur
-  (« Version 19/12/2026 17:40 · k3x9qa » : date de mise en ligne de la page et empreinte de ses scripts,
-  `js/appversion.js`).
+  (« Version 1.4.2 · 19/12/2026 »). Version sémantique augmentée à chaque fusion dans master
+  (`.github/workflows/version.yml`, `tools/version-bump.js`) : mineure par défaut, correctif pour un titre de PR qui
+  commence par Correctif, Corrige, Répare ou Fix, majeure pour un titre qui contient « (majeur) ». Quand une version
+  plus récente est en ligne, une barre « Nouvelle version · Recharger » apparaît (`js/appversion.js`).
 
 ## Interface
 

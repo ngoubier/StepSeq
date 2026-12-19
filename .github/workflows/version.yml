@@ -1,0 +1,49 @@
+# Version sémantique : à chaque fusion dans master, augmente js/version.js d'après le titre de la PR fusionnée
+# (tools/version-bump.js : « (majeur) », Correctif/Corrige/Répare/Fix…, sinon mineur), remet à jour les ?v= des
+# pages (tools/versions.js) et enregistre le tout dans master. Les applis ouvertes affichent alors
+# « Nouvelle version » (js/appversion.js).
+name: Version
+on:
+  push:
+    branches: [master]
+permissions:
+  contents: write
+  pull-requests: read
+concurrency:
+  group: version
+  cancel-in-progress: false
+jobs:
+  version:
+    # le commit de version lui-même ne relance pas d'augmentation
+    if: github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[version]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Titre de la PR fusionnée
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          title=$(gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" --jq '.[0].title // empty' 2>/dev/null || true)
+          [ -n "$title" ] || title=$(printf '%s' "$MSG" | head -n 1)
+          { echo 'title<<FIN'; printf '%s\n' "$title"; echo 'FIN'; } >> "$GITHUB_OUTPUT"
+      - name: Nouvelle version
+        env:
+          TITLE: ${{ steps.pr.outputs.title }}
+        run: |
+          v=$(node tools/version-bump.js "$TITLE")
+          node tools/versions.js
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add js/version.js index.html render.html telephone.html guide.html
+          git commit -m "Version $v [version]" -m "$TITLE"
+          # une autre fusion est arrivée entre-temps : on se replace dessus et on réessaie
+          for i in 1 2 3; do git push origin HEAD:master && exit 0; git pull --rebase origin master || exit 1; done
+          exit 1

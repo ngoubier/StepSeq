@@ -1,32 +1,52 @@
 /*
- * Numéro de version affiché (js/appversion.js) : empreinte des `?v=` de la page et date de mise en ligne.
+ * Version de l'application : affichage et comparaison (js/appversion.js), augmentation à chaque fusion
+ * (tools/version-bump.js), chargement par les pages.
  */
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
 globalThis.window = globalThis;
+require('../js/version.js');
 require('../js/appversion.js');
 const V = globalThis.SS.appVersion;
+const { kindOf, bump } = require('../tools/version-bump.js');
+const ROOT = path.join(__dirname, '..');
 
-test('le code change dès qu’un fichier change, pas avec l’ordre', () => {
-  const a = V.code(['js/a.js?v=11111111', 'css/b.css?v=22222222']);
-  assert.match(a, /^[0-9a-z]{6}$/);
-  assert.strictEqual(V.code(['css/b.css?v=22222222', 'js/a.js?v=11111111']), a);
-  assert.notStrictEqual(V.code(['js/a.js?v=11111112', 'css/b.css?v=22222222']), a);
-  assert.strictEqual(V.code(['https://exemple.org/x.js']), '');
+test('js/version.js porte une version sémantique lisible', () => {
+  assert.match(V.current(), /^\d+\.\d+\.\d+$/);
+  assert.strictEqual(V.parse(fs.readFileSync(path.join(ROOT, 'js/version.js'), 'utf8')), V.current());
+});
+
+test('comparaison de versions', () => {
+  assert.ok(V.newer('1.4.2', '1.5.0'));
+  assert.ok(V.newer('1.9.0', '1.10.0'));
+  assert.ok(V.newer('1.4.2', '2.0.0'));
+  assert.ok(!V.newer('1.5.0', '1.5.0'));
+  assert.ok(!V.newer('1.5.1', '1.5.0'));
 });
 
 test('date de document.lastModified au format français', () => {
-  assert.strictEqual(V.date('12/19/2026 17:40:05'), '19/12/2026 17:40');
+  assert.strictEqual(V.date('12/19/2026 17:40:05'), '19/12/2026');
   assert.strictEqual(V.date(''), '');
 });
 
-test('les pages ont un code', () => {
-  const fs = require('fs');
-  const path = require('path');
+test('augmentation d’après le titre de la PR', () => {
+  assert.strictEqual(kindOf('Looper : son cassé au retour (#420)'), 'minor');
+  assert.strictEqual(kindOf('Correctif : son du looper (#420)'), 'patch');
+  assert.strictEqual(kindOf('Répare la frise'), 'patch');
+  assert.strictEqual(kindOf('Fix tempo'), 'patch');
+  assert.strictEqual(kindOf('Nouveau format des chansons (majeur)'), 'major');
+  assert.strictEqual(bump('1.4.2', 'minor'), '1.5.0');
+  assert.strictEqual(bump('1.4.2', 'patch'), '1.4.3');
+  assert.strictEqual(bump('1.4.2', 'major'), '2.0.0');
+});
+
+test('les pages chargent la version avant son affichage', () => {
   for (const page of ['index.html', 'telephone.html']) {
-    const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
-    const refs = [...html.matchAll(/(?:src|href)="((?:js|css)\/[^"]+)"/g)].map((m) => m[1]);
-    assert.match(V.code(refs), /^[0-9a-z]{6}$/, page);
-    assert.ok(refs.some((r) => r.startsWith('js/appversion.js')), page + ' charge js/appversion.js');
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    const a = html.indexOf('src="js/version.js');
+    const b = html.indexOf('src="js/appversion.js');
+    assert.ok(a > 0 && b > a, page);
   }
 });

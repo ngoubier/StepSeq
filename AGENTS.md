@@ -128,6 +128,9 @@ Une empreinte (`SIG` dans `tests/melody-section.test.js`) fige les mélodies des
 ## Commits et PR
 
 - Branche par sujet, messages en français : un titre court, puis ce qui change et pourquoi.
+- Le titre de la PR fixe la version (`tools/version-bump.js`, à chaque fusion) : commencer par « Correctif : » pour une
+  correction, ajouter « (majeur) » pour un changement qui casse l'existant ; sinon version mineure. Ne jamais modifier
+  `js/version.js` dans une PR.
 - La description de PR dit ce que l'utilisateur verra, ce qui a été testé et comment (commandes), avec une capture
   pour un changement visible.
 - Mettre le README à jour dans la même PR quand une fonction visible change.

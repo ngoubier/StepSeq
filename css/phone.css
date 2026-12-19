@@ -704,3 +704,7 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 .lp-dialog .lp-empty { flex: none; height: 38px; }
 /* ■ ↶ ↷ : boutons carrés */
 .lp-dialog #lpStop, .lp-dialog #lpUndo, .lp-dialog #lpRedo { width: 40px; padding: 0; justify-content: center; flex: none; }
+
+/* barre « Nouvelle version » (js/appversion.js), en bas au centre */
+.app-update { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--c-amber-deep); border-radius: 12px; background: var(--c-panel-2); color: var(--c-text); font: inherit; font-size: var(--fs-md); white-space: nowrap; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); cursor: pointer; }
+.app-update b { color: var(--c-amber); }
