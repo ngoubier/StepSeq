@@ -1,6 +1,6 @@
 # Version sémantique : à chaque fusion dans master, augmente js/version.js d'après le titre de la PR fusionnée
 # (tools/version-bump.js : « (majeur) », Correctif/Corrige/Répare/Fix…, sinon mineur), remet à jour les ?v= des
-# pages (tools/versions.js) et enregistre le tout dans master. Les applis ouvertes affichent alors
+# pages (tools/versions.js) et enregistre le tout dans master (commit « [version] Version x.y.z »). Les applis ouvertes affichent alors
 # « Nouvelle version » (js/appversion.js).
 name: Version
 on:
@@ -15,7 +15,8 @@ concurrency:
 jobs:
   version:
     # le commit de version lui-même ne relance pas d'augmentation
-    if: github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[version]')
+    # (le titre seul compte : le message d'une fusion « squash » reprend tous les messages des commits de la PR)
+    if: github.actor != 'github-actions[bot]' && !startsWith(github.event.head_commit.message, '[version]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -43,7 +44,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add js/version.js index.html render.html telephone.html guide.html
-          git commit -m "Version $v [version]" -m "$TITLE"
+          git commit -m "[version] Version $v" -m "$TITLE"
           # une autre fusion est arrivée entre-temps : on se replace dessus et on réessaie
           for i in 1 2 3; do git push origin HEAD:master && exit 0; git pull --rebase origin master || exit 1; done
           exit 1
