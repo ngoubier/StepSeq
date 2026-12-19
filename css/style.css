@@ -2221,6 +2221,20 @@ svg.g-big { width: 100%; height: auto; background: var(--c-surface-1); border-ra
 .bca-pop button.on, .bca-pop button:hover { background: var(--c-blue-bg); }
 .bca-pop small { color: var(--muted); }
 .bca-ctl .btn.on { color: var(--c-blue-soft); border-color: var(--c-blue); background: var(--c-blue-bg); }
+.bca-nlane { position: relative; margin-top: 4px; }
+.bca-roll { position: relative; height: 46px; border-radius: 4px; background: var(--c-surface-1); overflow: hidden; }
+.bca-n { position: absolute; height: 6px; min-width: 2px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; }
+.bca-n.mel, .bca-nlabel i.mel { background: var(--c-blue); }
+.bca-n.bas, .bca-nlabel i.bas { background: var(--c-green); }
+.bca-n.doubt { background: none; outline: 1px dashed var(--c-amber); outline-offset: -1px; }
+.bca-nlabel { position: absolute; top: 2px; left: 4px; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-radius: 3px; background: var(--c-surface-1); color: var(--muted); font-size: var(--fs-xs); pointer-events: none; }
+.bca-nlabel i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; }
+.bca-nlane .bca-pop { top: 48px; }
+.bca-hear .seg-btn.on { color: var(--c-blue-soft); background: var(--c-blue-bg); }
+.bwb-mp3 { margin-bottom: 6px; }
+.bwp-mot .bwb-mp3card { display: flex; flex-direction: column; gap: 2px; max-width: 280px; }
+.bwp-mot .bwb-mp3card small { color: var(--muted); }
+.bwp-mot .bwb-mp3card.on { border-color: var(--c-green); box-shadow: 0 0 0 1px var(--c-green); }
 @media (max-width: 640px) {
   .bcv-row { grid-template-columns: minmax(0, 1fr) auto; }
   .bcv-row .bcv-chords { grid-column: 1 / 2; grid-row: 2; }
@@ -5487,6 +5501,42 @@ body.kb-on .track.armed { box-shadow: inset 0 0 0 2px var(--c-red); }
 .kb-midibtn.live { cursor: default; }
 .kb-midibtn .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kb-midibtn .sub { font-size: var(--fs-xs); color: var(--muted); }
+/* source Micro du mode Jouer (js/livemic.js) */
+.kb-mic { display: grid; gap: 6px; }
+#kbMicBtn.live { cursor: pointer; border-color: var(--c-green-deep); }
+.kb-mic-opts { display: grid; gap: 6px; }
+.kb-mic-opts[hidden] { display: none; }
+.kb-mic-opts .kb-mic-chords { display: none; }
+.kb-mic-opts.chords .kb-mic-chords { display: block; }
+.kb-mic-opts.chords .kb-mic-notes { display: none; }
+.kb-mic-level { height: 5px; border-radius: 3px; background: var(--panel-3); overflow: hidden; }
+.kb-mic-level b { display: block; height: 100%; width: 0; background: var(--c-green); transition: width .06s linear; }
+.kb-mic-gate { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--muted); }
+.kb-mic-gate input { flex: 1; min-width: 0; }
+.kb-micbar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 16px 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-3); }
+.kb-micbar[hidden] { display: none; }
+.kb-mic-read { display: flex; align-items: center; gap: 10px; }
+.kb-mic-read .nm { min-width: 52px; font-size: var(--fs-xl); font-variant-numeric: tabular-nums; }
+.kb-mic-read .needle { position: relative; width: 140px; height: 10px; border-radius: 5px; background: var(--panel-2); }
+.kb-mic-read .needle em { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--line); }
+.kb-mic-read .needle i { position: absolute; top: -3px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--c-amber); transition: left .08s linear; }
+.kb-mic-read.ok .needle i { background: var(--c-green); }
+.kb-mic-read.idle .nm, .kb-mic-read.idle .needle i { opacity: .35; }
+.kb-mic-read .cents { width: 44px; font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+.kb-mic-chord { display: none; align-items: center; gap: 10px; }
+.kb-micbar.chords .kb-mic-chord { display: flex; }
+.kb-micbar.chords .kb-mic-read { display: none; }
+.kb-mic-chord > b { min-width: 64px; font-size: 26px; color: var(--c-green-soft); }
+.kb-mic-chord .hist, .kb-mic-lane { display: flex; gap: 4px; font-size: var(--fs-sm); color: var(--muted); }
+.kb-mic-lane:not(:empty)::before { content: '●'; color: var(--c-red); }
+.kb-mic-lane span { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.kb-mic-lane span.new { border-color: var(--c-red-deep); color: var(--text); }
+.kb-mic-keys { display: flex; align-items: center; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.kb-mic-klabel { font-size: var(--fs-xs); color: var(--muted); }
+.kb-mic-key { border: 1px solid var(--line); border-radius: 12px; padding: 2px 9px; background: none; color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.kb-mic-key small { color: var(--muted); }
+.kb-mic-key.top { border-color: var(--c-amber-deep); }
+.kb-mic-key.on { background: var(--c-green-bg); border-color: var(--c-green-deep); }
 .kb-chips { grid-column: 1 / -1; display: flex; gap: 4px; flex-wrap: wrap; }
 .kb-chips[hidden] { display: none; }
 .kb-chip { font-size: var(--fs-xs); border: 1px solid var(--line); border-radius: 10px; padding: 1px 7px; color: var(--muted); }

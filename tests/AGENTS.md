@@ -70,7 +70,7 @@ complet avant la PR ; un test e2e seulement s'il touche à la fenêtre changée,
 | Console, Master, Auto Mix | `mix-master-ui.js`, `master-effects.js`, `master-layout.js`, `automix-ui.js` ⏱, `automix-modes.js` ⏱, `automix-pilot.js` ⏱, `automix-loud-bass.js` ⏱, `automix-track-pilot.js` ⏱, `automix-master-pilot.js` ⏱, `automix-chains.js` ⏱, `automix-mobile-performance.js` ⏱ |
 | Moteur audio, santé, vitesse | `node-leak.js` ⏱, `perf-profile.js` ⏱, `filter-leak.js`, `audio-perf.js`, `audio-light.js`, `audio-diag.js`, `audio-watch.js`, `calcul.js`, `freeze.js`, `system-panel.js`, `system-panel-cache.js`, `debug-origin.js` |
 | Fichiers, export, Drive | `autosave.js`, `songs-tidy.js`, `close-project.js`, `midi-ui.js`, `score-read.js`, `audio-export.js`, `gdrive.js` (avec `fake-google.js`) |
-| Jouer au clavier et clavier MIDI | `live-keyboard.js`, `live-midi.js` |
+| Jouer au clavier, clavier MIDI et micro | `live-keyboard.js`, `live-midi.js`, `live-mic.js` (faux micro : oscillateurs) |
 | Looper (menu principal → Looper… ; téléphone : bouton Looper) | `looper.js`, `phone-looper.js` |
 | Session jam (menu principal → Session jam…) | `session-jam.js` ⏱ |
 | Téléphone (`telephone.html`) | `phone-pads.js`, `jeu-direct.js` (retard du son au toucher), `phone-midi.js`, `phone-sampler.js`, `phone-sampler-instrument.js`, `phone-rogner.js`, `phone-video.js`, `phone-reprise.js`, `gdrive-phone.js` |

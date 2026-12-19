@@ -9,6 +9,7 @@
  * Roulement, Break et Finir changent la batterie d'une mesure. ● garde la jam : accords par temps, énergie, notes jouées
  * (js/jam.js plan/recipe) ; « Créer la chanson » ouvre une nouvelle chanson dans la Grille (ta partie sur une piste).
  *
+ * Bouton « 🎤 Micro » : l'accord gratté ou plaqué devant l'ordinateur (js/micin.js, js/micpitch.js) est suivi comme au clavier.
  * SS.jamPanel.init({ project, stop, loadSong, toast }) ; open() ; close() ; isOpen() ; state() ; play(notes) (Claude).
  */
 window.SS = window.SS || {};
@@ -374,7 +375,10 @@ SS.jamPanel = (() => {
     // Une note seule jouée sur un accord tenu = mélodie : l'accord ne change pas.
     if (notes.length === 1 && down.size > 1) return;
     const c = J().detect(notes, { oneFinger: st.oneFinger, key: st.key || undefined });
-    if (!c) return;
+    if (c) useChord(c);
+  }
+  /** Un accord reconnu (clavier ou micro) → le groupe le suit. */
+  function useChord(c) {
     const target = st.pending ? st.pending.chord : st.chord;
     if (J().same(c, target)) return;
     st.played.push(c);
@@ -386,6 +390,29 @@ SS.jamPanel = (() => {
       st.pending = { chord: c, when: J().when(st.quant, heard, BEAT, SPB) };
     }
     renderChord(c);
+  }
+
+  /* ---------------- Micro : on gratte ou on plaque un accord devant l'ordinateur (js/micin.js, js/micpitch.js) ---------------- */
+  const mic = { off: true, fol: null };
+  async function micStart() {
+    if (!SS.micIn || !SS.micIn.supported()) return;
+    try {
+      mic.fol = SS.micPitch.chordFollower({ gate: 0.012, hold: 3 });
+      mic.off = await SS.micIn.listen(micFrame);
+    } catch (e) {
+      mic.off = true;
+      toast('Micro refusé ou introuvable : autorise le micro pour ce site.', 5000);
+    }
+    render();
+  }
+  function micStop() {
+    if (typeof mic.off === 'function') mic.off();
+    mic.off = true;
+    if (dlg && dlg.open) render();
+  }
+  function micFrame(f) {
+    const r = mic.fol.push(f.mag, f.sr, f.n, SS.micPitch.rms(f.time));
+    if (r.changed) useChord({ rootPc: mic.fol.shown.rootPc, type: mic.fol.shown.type, bassPc: mic.fol.shown.bassPc });
   }
 
   /* ---------------- Prise ---------------- */
@@ -456,6 +483,7 @@ SS.jamPanel = (() => {
         <select id="jmStyle" aria-label="Style"></select>
         <span class="jm-tempo"><button type="button" class="btn" id="jmTm" aria-label="Moins vite">−</button><b id="jmBpm"></b><button type="button" class="btn" id="jmTp" aria-label="Plus vite">＋</button><button type="button" class="btn" id="jmTap">Tap</button></span>
         <span class="spacer"></span>
+        <button type="button" class="btn jm-midi" id="jmMic" aria-pressed="false"><i class="jm-mled"></i><span>🎤 Micro</span></button>
         <button type="button" class="btn jm-midi" id="jmMidi"><i class="jm-mled"></i><span id="jmMidiName">Clavier MIDI</span></button>
         <button type="button" class="btn btn-icon" id="jmClose" aria-label="Fermer la session jam">✕</button>
       </div>
@@ -582,6 +610,8 @@ SS.jamPanel = (() => {
       });
     });
     if (SS.midiIn) SS.midiIn.onChange(() => dlg.open && render());
+    $('#jmMic').addEventListener('click', () => (typeof mic.off === 'function' ? micStop() : micStart()));
+    dlg.addEventListener('close', micStop);
     $('#jmBand').addEventListener('click', (e) => {
       const tg = e.target.closest('[data-on]');
       if (!tg) return;
@@ -718,6 +748,11 @@ SS.jamPanel = (() => {
     $('#jmMidi').classList.toggle('none', !midi.length);
     $('#jmMidi').hidden = !(SS.midiIn && SS.midiIn.supported());
     $('#jmMidiName').textContent = midi[0] || 'Clavier MIDI';
+    $('#jmMic').hidden = !(SS.micIn && SS.micIn.supported() && SS.micPitch);
+    const hearing = typeof mic.off === 'function';
+    $('#jmMic').classList.toggle('none', !hearing);
+    $('#jmMic').setAttribute('aria-pressed', String(hearing));
+    $('#jmMic .jm-mled').classList.toggle('on', hearing);
     dlg.querySelector('.jm-mled').classList.toggle('on', !!midi.length);
     renderBand();
     renderChord();
@@ -850,6 +885,11 @@ SS.jamPanel = (() => {
       return true;
     },
     stop: () => halt(),
+    /** Tests : une trame du micro (js/micin.js), comme si le micro était ouvert. */
+    _micFrame: (f) => {
+      mic.fol = mic.fol || SS.micPitch.chordFollower({ gate: 0.012, hold: 3 });
+      micFrame(f);
+    },
     record: () => dlg && dlg.open && toggleRec(),
     finish: () => st.playing && (st.ending = 1),
     createSong: () => (st.result ? (createSong(), true) : false),

@@ -2,8 +2,9 @@
  * Test de bout en bout de « ♪ Depuis un MP3… » (porte « Reprendre » de l'assistant, js/coveraudio.js) :
  *   node tests/e2e/cover-audio.js [dossier de captures]
  * On donne demos/train-de-nuit.mp3 (132 BPM, Fa mineur) : le formulaire de reprise est rempli (tempo, tonalité,
- * parties, ordre), le lecteur montre parties et accords, un accord douteux se remplace, le piano s'allume, et la
- * chanson se crée. L'outil Claude assistantRepriseAudio fait de même avec un son de « Mes sons ».
+ * parties, ordre), le lecteur montre parties et accords, puis les notes de la mélodie et de la basse
+ * (js/audionotes.js), un accord douteux se remplace, « Au piano » s'allume, « Garder » retire ou remet les notes, et la
+ * chanson se crée avec la basse et la mélodie du fichier. L'outil Claude assistantRepriseAudio fait de même avec un son de « Mes sons ».
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -55,6 +56,7 @@ const SHOTS = process.env.SHOTS || process.argv[2];
   ok((await page.locator('.bca-seg').count()) >= 4, 'blocs des parties dans le lecteur');
   ok((await page.locator('.bca-ch').count()) >= 40, 'accords sous les mesures');
   if (SHOTS) await page.locator('#bandCover').screenshot({ path: path.join(SHOTS, '2-resultat.png') });
+  if (SHOTS) await page.locator('.bca-player').screenshot({ path: path.join(SHOTS, '2-notes.png') });
 
   // accord douteux : ses autres lectures
   const doubt = page.locator('.bca-ch.doubt').first();
@@ -68,19 +70,62 @@ const SHOTS = process.env.SHOTS || process.argv[2];
     ok(!(await page.isVisible('.bca-pop')), `autre lecture choisie : ${name}`);
   } else ok(true, 'aucun accord douteux');
 
+  // notes de la mélodie et de la basse
+  const nm = await page.locator('.bca-n.mel').count(), nb = await page.locator('.bca-n.bas').count();
+  ok(nm >= 30 && nb >= 30, `notes trouvées : ${nm} de mélodie, ${nb} de basse`);
+  const parts = await page.evaluate(() => SS.band.claude.etat && SS.coverAudio.state().result.notes);
+  ok(parts && parts.bass.length === nb, 'les notes du lecteur sont celles de l’analyse');
+  const ndoubt = page.locator('.bca-n.doubt').first();
+  if (await ndoubt.count()) {
+    await ndoubt.dispatchEvent('click');
+    ok(await page.isVisible('.bca-nlane .bca-pop'), 'une note douteuse propose d’autres lectures');
+    if (SHOTS) await page.locator('#bandCover').screenshot({ path: path.join(SHOTS, '4-note-douteuse.png') });
+    await page.click('.bca-nlane .bca-pop button >> nth=1');
+    ok(!(await page.isVisible('.bca-nlane .bca-pop')), 'note corrigée (un demi-ton plus haut)');
+  }
+
   // lecture et piano
-  await page.click('.bca-ctl .btn');
-  ok(await page.getAttribute('.bca-ctl .btn', 'aria-pressed') === 'true', 'Accords joués au piano allumé');
+  await page.click('.bca-hear [data-hear="tout"]');
+  ok(await page.getAttribute('.bca-hear [data-hear="tout"]', 'aria-pressed') === 'true', 'Au piano : Tout');
   await page.click('.bca-seg >> nth=2');
   await page.click('.bca-play');
   await page.waitForTimeout(600);
   ok(/^0:[0-9]{2} \/ [0-9]:[0-9]{2}$/.test(await page.textContent('.bca-time')), `lecture : ${await page.textContent('.bca-time')}`);
   await page.click('.bca-play');
 
-  // la chanson se crée sur ces accords
+  // la chanson se crée sur ces accords, avec la basse et la mélodie du fichier
   await page.click('#bandPresets .band-preset >> nth=0');
   const sig = await page.evaluate(() => SS.band._spec && SS.band._spec() && SS.band._spec().key);
   ok(sig === 'F minor', `plan de la chanson en Fa mineur : ${sig}`);
+  const mp3 = () => page.evaluate(() => Object.values(SS.band._spec().sections).map((x) => [!!(x.mp3 && x.mp3.mel), !!(x.mp3 && x.mp3.bass), ((x.notes && x.notes.bass && x.notes.bass.events) || []).length]));
+  let m = await mp3();
+  ok(m.every((x) => x[0] && x[1]) && m.some((x) => x[2] > 4), `scènes avec la mélodie et la basse du MP3 : ${JSON.stringify(m)}`);
+  await page.click('.bca-keep[data-keep="bass"]');
+  m = await mp3();
+  ok(m.every((x) => x[0] && !x[1]), 'Garder Basse décoché : la basse du MP3 n’est plus jouée');
+  await page.click('.bca-keep[data-keep="bass"]');
+  m = await mp3();
+  ok(m.every((x) => x[1]), 'Garder Basse recoché');
+  // étapes Basse et Mélodie : la carte « ★ D'après le MP3 » et la mélodie du MP3
+  const steps = await page.evaluate(() => {
+    const W = SS.band.claude;
+    const mus = W.etat().musiciens || [];
+    const out = {};
+    const bass = mus.find((x) => x.type === 'bass');
+    if (bass) {
+      W.etapeInstrument(bass.id);
+      out.bass = !!document.querySelector('#bwBassMp3.on');
+    }
+    const mel = mus.find((x) => x.type === 'melody');
+    if (mel) {
+      W.etapeInstrument(mel.id);
+      out.mel = (document.querySelector('#bwMelSrc b') || {}).textContent || '';
+    }
+    return out;
+  });
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, '6-etape-melodie.png') });
+  ok(steps.bass !== false, `étape Basse : « ★ D’après le MP3 » choisie (${JSON.stringify(steps)})`);
+  ok(!('mel' in steps) || steps.mel === 'Mélodie du MP3', `étape Mélodie : ${steps.mel}`);
 
   // outil Claude : même chose avec un son de « Mes sons »
   const r = await page.evaluate(async () => {

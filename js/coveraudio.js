@@ -3,22 +3,29 @@
  * Le fichier est décodé dans le navigateur (mono, 22 050 Hz), écouté par SS.audioChords (tempo, tonalité, accords,
  * parties), puis le formulaire de reprise de js/band.js est rempli. Rien n'est envoyé sur internet.
  *
- *   SS.coverAudio.el({ apply })   bloc à placer en tête du formulaire (js/band.js, renderCover) ; apply(reprise)
- *                                 reçoit { title, tempo, key, parts, order } (SS.audioChords.coverOf).
+ *   SS.coverAudio.el({ apply, keep }) bloc à placer en tête du formulaire (js/band.js, renderCover) ; apply(reprise)
+ *                                 reçoit { title, tempo, key, parts, order, keep } (SS.audioChords.coverOf, puis
+ *                                 SS.audioNotes.cover : parts[i].mel et .bass) ; keep({ mel, bass }) : ce qu'on garde.
  *   SS.coverAudio.decode(octets)  → { x, sr, duration } (aussi utilisé par l'outil Claude repriseAudio).
  *   SS.coverAudio.state()         ce qui est affiché : 'vide', 'calcul' ou 'pret', avec le résultat.
  *
  * Le bloc garde son état d'un rendu à l'autre (le même élément est repris) : bouton « ♪ Depuis un MP3… » ou fichier
  * glissé ; pendant le calcul, la jauge et ses étapes ; ensuite un lecteur simple (▶, blocs des parties et forme
  * d'onde où un clic fait partir l'écoute, accords sous chaque mesure, douteux soulignés en pointillé : un clic
- * propose les autres lectures) et « Accords joués au piano » (les accords trouvés joués par-dessus le fichier).
+ * propose les autres lectures), les notes de la mélodie et de la basse (js/audionotes.js) en deux lignes (douteuses en
+ * pointillé : un clic propose la note voisine ou l'octave), « Au piano » (Rien | Accords | Mélodie | Basse | Tout, joué
+ * par-dessus le fichier) et « Garder » Mélodie, Basse (api.keep(keep) si le formulaire le prend, sinon il est rempli
+ * de nouveau) : les notes gardées deviennent les parties écrites des scènes (js/band.js coverNotes).
  */
 window.SS = window.SS || {};
 SS.coverAudio = (() => {
   const SR = 22050;
   const MAX_SEC = 12 * 60;
   const PART_COLORS = ['var(--c-teal)', 'var(--c-violet)', 'var(--c-pink)', 'var(--c-amber)', 'var(--c-cyan)', 'var(--c-orange)', 'var(--c-blue)', 'var(--c-yellow)'];
-  const S = { phase: 'vide', file: null, name: '', duration: 0, step: '', frac: 0, result: null, peaks: null, error: '', url: null, piano: false, cancel: false, pop: null };
+  const S = { phase: 'vide', file: null, name: '', duration: 0, step: '', frac: 0, result: null, peaks: null, error: '', url: null, hear: 'rien', keep: { mel: true, bass: true }, cancel: false, pop: null, npop: null };
+  /** « Au piano » : ce qui est joué par-dessus le fichier. */
+  const HEAR = [['rien', 'Rien'], ['accords', 'Accords'], ['melodie', 'Mélodie'], ['basse', 'Basse'], ['tout', 'Tout']];
+  const hears = (what) => S.hear === 'tout' || S.hear === what;
   let root = null;
   let api = { apply: () => {} };
   let audio = null;
@@ -54,6 +61,12 @@ SS.coverAudio = (() => {
     return out.map((v) => v / top);
   }
 
+  /** Remplit le formulaire de reprise : accords et parties, et les notes de la mélodie et de la basse. */
+  function applyResult(r) {
+    const cv = SS.audioChords.coverOf(r, (S.name || '').replace(/\.[^.]+$/, ''));
+    api.apply(SS.audioNotes && r.notes ? SS.audioNotes.cover(cv, r, S.keep) : cv);
+  }
+
   /* ---------- Calcul ---------- */
   async function open(file) {
     if (!isAudio(file)) {
@@ -62,7 +75,7 @@ SS.coverAudio = (() => {
     }
     stop();
     if (S.url) URL.revokeObjectURL(S.url);
-    Object.assign(S, { phase: 'calcul', file, name: file.name, duration: 0, step: 'Lecture du fichier', frac: 0, result: null, peaks: null, error: '', url: URL.createObjectURL(file), cancel: false, pop: null });
+    Object.assign(S, { phase: 'calcul', file, name: file.name, duration: 0, step: 'Lecture du fichier', frac: 0, result: null, peaks: null, error: '', url: URL.createObjectURL(file), cancel: false, pop: null, npop: null });
     render();
     try {
       const { x, sr, duration } = await decode(await file.arrayBuffer());
@@ -75,7 +88,7 @@ SS.coverAudio = (() => {
       const r = await SS.audioChords.analyze(x, sr, {
         stop: () => S.cancel,
         onStep: (id, f) => {
-          S.frac = f;
+          S.frac = SS.audioNotes ? 0.7 * f : f;
           const step = labels[id] ? labels[id] + '…' : S.step;
           if (step !== S.step) {
             S.step = step;
@@ -84,9 +97,24 @@ SS.coverAudio = (() => {
         },
       });
       if (!r.bars.length) throw new Error('aucun accord trouvé');
+      if (SS.audioNotes) {
+        // notes de la basse puis de la mélodie (js/audionotes.js), après les accords dont la basse se sert
+        const nl = Object.fromEntries(SS.audioNotes.STEPS.map((s, i) => [s.id, [s.label, i]]));
+        r.notes = await SS.audioNotes.find(x, sr, r, {
+          stop: () => S.cancel,
+          onStep: (id, f) => {
+            const [label, i] = nl[id] || [S.step, 0];
+            S.frac = 0.7 + 0.15 * (i + f);
+            if (label + '…' !== S.step) {
+              S.step = label + '…';
+              render();
+            } else paintGauge();
+          },
+        });
+      }
       S.result = r;
       S.phase = 'pret';
-      api.apply(SS.audioChords.coverOf(r, file.name.replace(/\.[^.]+$/, '')));
+      applyResult(r);
     } catch (e) {
       if (S.cancel) return;
       S.phase = 'vide';
@@ -102,7 +130,7 @@ SS.coverAudio = (() => {
   function close() {
     stop();
     if (S.url) URL.revokeObjectURL(S.url);
-    Object.assign(S, { phase: 'vide', file: null, result: null, peaks: null, url: null, pop: null, error: '' });
+    Object.assign(S, { phase: 'vide', file: null, result: null, peaks: null, url: null, pop: null, npop: null, error: '' });
     if (audio) audio.removeAttribute('src');
     render();
   }
@@ -180,7 +208,7 @@ SS.coverAudio = (() => {
   }
   function schedulePiano() {
     silence();
-    if (!S.piano || !S.result || !playing()) return;
+    if (S.hear === 'rien' || !S.result || !playing()) return;
     actx = actx || new AudioContext();
     if (actx.state === 'suspended') actx.resume();
     const now = audio.currentTime;
@@ -188,7 +216,28 @@ SS.coverAudio = (() => {
     const out = actx.createGain();
     out.gain.value = 0.18;
     out.connect(actx.destination);
-    S.result.bars.forEach((b) => {
+    const note = (m, t0, t1, peak, type = 'triangle') => {
+      if (t1 <= now) return;
+      const at = base + Math.max(0, t0 - now);
+      const end = Math.max(at + 0.06, base + (t1 - now));
+      const o = actx.createOscillator();
+      const g = actx.createGain();
+      o.type = type;
+      o.frequency.value = 440 * 2 ** ((m - 69) / 12);
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(peak, at + 0.01);
+      g.gain.exponentialRampToValueAtTime(peak * 0.4, Math.max(at + 0.03, end - 0.03));
+      g.gain.linearRampToValueAtTime(0, end);
+      o.connect(g).connect(out);
+      o.start(at);
+      o.stop(end + 0.02);
+      o.onended = () => g.disconnect();
+      voices.push(o);
+    };
+    const notes = S.result.notes || { melody: [], bass: [] };
+    if (hears('melodie')) notes.melody.forEach((n) => note(n.midi, n.t0, n.t1, 0.45, 'triangle'));
+    if (hears('basse')) notes.bass.forEach((n) => note(n.midi + 12, n.t0, n.t1, 0.5, 'sine'));
+    if (hears('accords')) S.result.bars.forEach((b) => {
       const half = (b.t1 - b.t0) / b.chords.length;
       b.chords.forEach((c, k) => {
         const t0 = b.t0 + k * half, t1 = t0 + half;
@@ -225,8 +274,25 @@ SS.coverAudio = (() => {
     const sec = SS.audioChords.sections(r.bars);
     Object.assign(r, { parts: sec.parts, order: sec.order, labels: sec.labels });
     S.pop = null;
-    api.apply(SS.audioChords.coverOf(r, (S.name || '').replace(/\.[^.]+$/, '')));
+    applyResult(r);
     if (playing()) schedulePiano();
+    render();
+  }
+  /** Corrige une note douteuse (autre hauteur, ou retirée), puis remplit de nouveau le formulaire. */
+  function chooseNote(kind, i, midi) {
+    const list = S.result.notes[kind];
+    if (midi == null) list.splice(i, 1);
+    else Object.assign(list[i], { midi, doubt: false });
+    S.npop = null;
+    applyResult(S.result);
+    if (playing()) schedulePiano();
+    render();
+  }
+  /** Garder ou non la mélodie, la basse : le formulaire garde ses retouches (api.keep), sinon il est rempli de nouveau. */
+  function setKeep(k, on) {
+    S.keep = { ...S.keep, [k]: on };
+    if (api.keep) api.keep({ ...S.keep });
+    else applyResult(S.result);
     render();
   }
 
@@ -339,6 +405,40 @@ SS.coverAudio = (() => {
           a, h('small', {}, k === 0 ? ' le plus probable' : ' autre lecture'))),
         h('button', { type: 'button', role: 'menuitem', onclick: () => seek(Math.max(0, t - 1)) }, '▶ Écouter cette mesure'));
     }
+    // notes de la mélodie et de la basse : une ligne chacune, hauteur de la note = hauteur dans la ligne
+    const notes = r.notes || null;
+    const noteLane = (kind, label, cls) => {
+      const list = notes[kind];
+      if (!list.length) return null;
+      const lo = Math.min(...list.map((n) => n.midi)), hi = Math.max(...list.map((n) => n.midi));
+      const span = Math.max(6, hi - lo);
+      const box = h('div', { class: 'bca-roll' });
+      list.forEach((n, i) => box.append(h('button', {
+        type: 'button', class: `bca-n ${cls}` + (n.doubt ? ' doubt' : ''),
+        style: `left:${pct(n.t0)};width:${pct(Math.max(0.05, n.t1 - n.t0))};top:${(100 * (hi - n.midi)) / span * 0.82}%`,
+        title: `${SS.noteNameFr ? SS.noteNameFr(n.midi) : n.midi} · ${clock(n.t0)}` + (n.doubt ? ' · note douteuse : autres lectures' : ''),
+        onclick: (e) => {
+          e.stopPropagation();
+          if (n.doubt) {
+            S.npop = S.npop && S.npop.kind === kind && S.npop.i === i ? null : { kind, i };
+            render();
+          } else seek(n.t0);
+        },
+      })));
+      let np = null;
+      if (S.npop && S.npop.kind === kind && list[S.npop.i]) {
+        const n = list[S.npop.i];
+        const name = (m) => (SS.noteNameFr ? SS.noteNameFr(m) : String(m));
+        np = h('div', { class: 'bca-pop', role: 'menu', style: `left:min(${pct(n.t0)}, calc(100% - 160px))` },
+          ...[[n.midi, 'trouvée'], [n.midi + 1, 'un demi-ton plus haut'], [n.midi - 1, 'un demi-ton plus bas'], [n.midi + 12, 'une octave plus haut'], [n.midi - 12, 'une octave plus bas']].map(([m, how]) =>
+            h('button', { type: 'button', role: 'menuitem', class: m === n.midi ? 'on' : '', onclick: () => chooseNote(kind, S.npop.i, m) }, name(m), h('small', {}, ' ' + how))),
+          h('button', { type: 'button', role: 'menuitem', onclick: () => chooseNote(kind, S.npop.i, null) }, 'Retirer la note'),
+          h('button', { type: 'button', role: 'menuitem', onclick: () => seek(Math.max(0, n.t0 - 1)) }, '▶ Écouter ici'));
+      }
+      return h('div', { class: 'bca-nlane', 'data-kind': kind }, box, h('span', { class: 'bca-nlabel' }, h('i', { class: cls }), label), np);
+    };
+    const lanes = notes ? [noteLane('melody', 'Mélodie', 'mel'), noteLane('bass', 'Basse', 'bas')] : [];
+    const keepBtn = (k, label) => h('button', { type: 'button', class: 'btn btn-small bca-keep' + (S.keep[k] ? ' on' : ''), 'aria-pressed': String(!!S.keep[k]), 'data-keep': k, onclick: () => setKeep(k, !S.keep[k]) }, (S.keep[k] ? '✓ ' : '') + label);
     const el = h('div', { class: 'bca-player' },
       h('div', { class: 'bca-top' },
         h('button', { type: 'button', class: 'btn bca-play', 'aria-label': playing() ? 'Pause' : 'Écouter', onclick: toggle }, playing() ? '❚❚' : '▶'),
@@ -349,13 +449,20 @@ SS.coverAudio = (() => {
         h('button', { type: 'button', class: 'btn btn-small', title: 'Écouter le fichier de nouveau et remplir le formulaire', onclick: () => S.file && open(S.file) }, '↻ Réécouter'),
         h('button', { type: 'button', class: 'btn btn-small btn-icon', 'aria-label': 'Fermer le lecteur', title: 'Fermer le lecteur', onclick: close }, '✕')),
       lane, wave, h('div', { class: 'bca-chordbox' }, chords, pop),
+      ...lanes,
       h('div', { class: 'bca-ctl' },
+        h('span', { class: 'bca-dim' }, 'Au piano'),
+        h('span', { class: 'seg bca-hear', role: 'group', 'aria-label': 'Joué au piano par-dessus le fichier' }, ...HEAR.filter(([id]) => notes || ['rien', 'accords'].includes(id)).map(([id, label]) =>
+          h('button', { type: 'button', class: 'seg-btn' + (S.hear === id ? ' on' : ''), 'aria-pressed': String(S.hear === id), 'data-hear': id, onclick: () => {
+            S.hear = id;
+            schedulePiano();
+            render();
+          } }, label))),
+        SS.helpTip ? SS.helpTip('Ce qui a été trouvé, joué au piano par-dessus le fichier, pour vérifier à l’oreille. Les notes en pointillé sont douteuses : un clic propose d’autres lectures. La mélodie est plus sûre quand la voix ou l’instrument principal ressort du mix.', 'Au piano') : null,
         h('span', { class: 'bca-sp' }),
-        h('button', { type: 'button', class: 'btn btn-small' + (S.piano ? ' on' : ''), 'aria-pressed': String(S.piano), onclick: () => {
-          S.piano = !S.piano;
-          schedulePiano();
-          render();
-        } }, 'Accords joués au piano')));
+        notes ? h('span', { class: 'bca-dim' }, 'Garder') : null,
+        notes ? keepBtn('mel', 'Mélodie') : null,
+        notes ? keepBtn('bass', 'Basse') : null));
     requestAnimationFrame(() => drawWave(cv));
     return el;
   }
@@ -381,6 +488,6 @@ SS.coverAudio = (() => {
     render();
     return root;
   }
-  const state = () => ({ phase: S.phase, name: S.name, step: S.step, error: S.error, result: S.result });
+  const state = () => ({ phase: S.phase, name: S.name, step: S.step, error: S.error, result: S.result, hear: S.hear, keep: { ...S.keep } });
   return { el, decode, open, state, close, stop, peaksOf };
 })();
