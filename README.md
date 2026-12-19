@@ -1677,7 +1677,11 @@ touches 1 2 3 4 / A Z E R / Q S D F / W X C V). Un toucher et le groupe suit, da
 cloches, sans batterie en Calme ; ce style n'est que dans la Session jam).
 Six musiciens à allumer ou couper : Batterie, Basse, Nappe, Clavier, **Guitariste** et **Arpège** (un second clavier qui
 ne joue que des arpèges, avec ses 20 sons à lui : synthés d'arpège, plucks, cloches et mallets enregistrés, harpes ;
+<<<<<<< HEAD
 au départ Arpège années 80 en Pop rock, Arpège trance en Dance, Pluck tropical en Latino, Célesta en Ambient). **⚙ Paramètres** regroupe le reste : style, tempo, tonalité, couleur des accords, **🎤 Micro**
+=======
+au départ Arpège années 80 en Pop rock, Arpège trance en Dance, Pluck tropical en Latino). **⚙ Paramètres** regroupe le reste : style, tempo, tonalité, couleur des accords, **🎤 Micro**
+>>>>>>> origin/master
 et **clavier MIDI** (StepSeq reconnaît l'accord joué : renversements, basse à part = C/E, **Un doigt** = une note donne
 l'accord de la tonalité ; **Suit ta force** : l'énergie suit la force du jeu), Mon son, Changement (tout de suite, au
 temps, à la mesure), Départ, et le son, la partie et le volume de chaque musicien. **● Enregistrer** garde la prise ; à
