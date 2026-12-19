@@ -1085,6 +1085,39 @@ SS.claudeTools = (() => {
     }
     return { ...L.state(), conseil: 'gros bouton : Enregistrer → (décompte) → la boucle tourne → Ajouter une couche → la garder. Les couches sont des pistes de la scène « Looper » : ecrireNotes(...) pour les retoucher.' };
   }
+  /** Micro du mode Jouer : note ou accord entendu, tonalité entendue (js/livemic.js). */
+  async function micro({ ecouter, mode, unite, entendre, tonalite } = {}) {
+    const m = SS.live.mic();
+    if (!m || !SS.micIn.supported()) fail('ce navigateur n’ouvre pas le micro');
+    if (mode != null) {
+      const v = { notes: 'notes', note: 'notes', accords: 'chords', accord: 'chords', chords: 'chords' }[fold(String(mode))];
+      if (!v) fail('mode : notes ou accords');
+      m.set({ mode: v });
+    }
+    if (unite != null) m.set({ unit: /demi|half|½/.test(fold(String(unite))) ? 'half' : 'bar' });
+    if (entendre != null) m.set({ sound: !!entendre });
+    if (ecouter === true) {
+      if (!SS.live.isOn()) SS.live.setOn(true);
+      await m.start();
+      if (!m.state().on) fail('micro refusé ou introuvable : il faut l’autoriser pour ce site');
+    } else if (ecouter === false) m.stop();
+    const st = m.state();
+    if (tonalite != null) {
+      const k = st.keys[+tonalite - 1];
+      if (!k) fail(`pas de tonalité entendue n° ${tonalite} (${st.keys.length} proposée${st.keys.length > 1 ? 's' : ''})`);
+      const sc = SS.currentScene(P());
+      sc.key = { tonic: k.tonic, mode: k.mode };
+      changedNow(`tonalité de ${sc.name} : ${keyText(sc.key)}`);
+    }
+    return {
+      ecoute: st.on,
+      mode: st.mode === 'chords' ? 'accords' : 'notes',
+      note: st.note != null ? SS.noteName(st.note) : null,
+      accord: st.chord,
+      tonalitesEntendues: st.keys.map((k, i) => ({ n: i + 1, tonalite: keyText(k), pct: k.pct })),
+    };
+  }
+
   /** Session jam (menu principal → Session jam…) : un groupe suit les accords joués ; réglages, accord à jouer, prise → chanson. */
   function sessionJam({ ouvrir, accord, style, tempo, changement, energie, musiciens, arreter, finir, enregistrer, creer } = {}) {
     const J = SS.jamPanel;
@@ -2164,7 +2197,8 @@ SS.claudeTools = (() => {
     { nom: 'automations', lecture: true, description: 'Les paramètres automatisables d’une piste et leurs formes toutes prêtes.', params: { piste: PISTE }, faire: automations },
     { nom: 'automation', description: 'Fait évoluer un réglage au fil d’une scène : une forme toute prête ou des points (les valeurs glissent d’un point à l’autre).', params: { piste: PISTE, parametre: S('texte', 'filter, res, volume, reverb, echo, space, vcf, pw, fdecay, lfoamt, sustain, mod, bend (voir automations())', true), forme: S('texte', 'ex. "lp-open", "hp-rise", "in", "pump" (voir automations())'), points: S('liste', '[{ pas, valeur }] ; filter : −1 passe-bas fermé … 0 ouvert … +1 passe-haut'), effacer: S('booléen', 'retirer cette automation'), scene: SCENE }, faire: automation },
     { nom: 'scenesDirect', lecture: true, description: 'Mode Direct de la Grille et de l’assistant (bouton Direct à côté de Chanson | Scène) : lancer les scènes en direct comme la vue Session d’Ableton. La scène lancée part au prochain départ (au temps, à la mesure, toutes les 2 ou 4 mesures, en fin de scène) et boucle ; l’ordre joué peut devenir l’arrangement.', params: { ouvrir: S('booléen', 'true : ouvrir le bandeau Direct, false : le fermer'), lancer: S('texte', 'nom ou id de la scène à lancer'), depart: S('texte', 'beat, 1, 2, 4 ou end (ou le libellé : « à la mesure »…)'), arreter: S('booléen', 'true : arrêt à la fin de la mesure'), garder: S('booléen', 'true : l’ordre joué devient l’arrangement'), effacer: S('booléen', 'true : oublier l’ordre joué') }, faire: scenesDirect },
-    { nom: 'sessionJam', lecture: true, description: 'Session jam (menu principal → Session jam…) : on joue des accords, un groupe (Batterie, Basse, Nappe, Clavier) les suit en direct dans un style (Pop rock, Dance, Latino). Ouvre ou ferme la fenêtre, règle style, tempo, changement (Tout de suite, Au temps, À la mesure), énergie (Douce, Normale, Forte, Suit ta force) et musiciens, joue un accord, enregistre la jam, la finit, et en crée une chanson dans la Grille (scènes = phrases de 4 mesures, ta partie sur la piste « Mon jeu »).', params: { ouvrir: S('booléen', 'true : ouvrir, false : fermer ; absent : état seulement'), accord: S('texte ou liste', 'accord à jouer : nom (Am, C/E, G7) ou notes MIDI [57, 60, 64]'), style: S('texte', 'pop, dance, latin'), tempo: S('nombre', 'BPM'), changement: S('texte', 'now | beat | bar'), energie: S('texte', '0 Douce, 1 Normale, 2 Forte, auto'), musiciens: S('objet', '{ drums, bass, pad, keys } : true allumé, false coupé'), enregistrer: S('booléen', '● : commencer (ou finir) la prise'), finir: S('booléen', 'le groupe finit sur le prochain temps 1'), arreter: S('booléen', 'arrêter le groupe (la prise se termine)'), creer: S('booléen', 'créer la chanson de la prise') }, faire: sessionJam },
+    { nom: 'micro', description: 'Micro du mode Jouer : on chante, siffle ou joue devant l’ordinateur. Notes : la note entendue joue sur la piste armée et s’enregistre comme au clavier (● avec enregistrer()). Accords : l’accord gratté ou plaqué s’affiche et, en enregistrement, chaque mesure (ou demi-mesure) reçoit l’accord entendu dans la piste Accords de la scène. Rend la note, l’accord et les tonalités entendues ; tonalite: n donne la n-ième à la scène. Asynchrone : await.', params: { ecouter: S('booléen', 'true : ouvrir le micro (passe en mode Jouer), false : le couper ; absent : état seulement'), mode: S('texte', 'notes ou accords'), unite: S('texte', 'accords : mesure ou demi (un accord par mesure ou par demi-mesure)'), entendre: S('booléen', 'notes : entendre la piste (au casque)'), tonalite: S('nombre', 'n° de la tonalité entendue à donner à la scène (1 à 3)') }, faire: micro },
+    { nom: 'sessionJam', lecture: true, description: 'Session jam (menu principal → Session jam…) : on joue des accords (clavier, clavier MIDI ou bouton « 🎤 Micro » de la fenêtre), un groupe (Batterie, Basse, Nappe, Clavier) les suit en direct dans un style (Pop rock, Dance, Latino). Ouvre ou ferme la fenêtre, règle style, tempo, changement (Tout de suite, Au temps, À la mesure), énergie (Douce, Normale, Forte, Suit ta force) et musiciens, joue un accord, enregistre la jam, la finit, et en crée une chanson dans la Grille (scènes = phrases de 4 mesures, ta partie sur la piste « Mon jeu »).', params: { ouvrir: S('booléen', 'true : ouvrir, false : fermer ; absent : état seulement'), accord: S('texte ou liste', 'accord à jouer : nom (Am, C/E, G7) ou notes MIDI [57, 60, 64]'), style: S('texte', 'pop, dance, latin'), tempo: S('nombre', 'BPM'), changement: S('texte', 'now | beat | bar'), energie: S('texte', '0 Douce, 1 Normale, 2 Forte, auto'), musiciens: S('objet', '{ drums, bass, pad, keys } : true allumé, false coupé'), enregistrer: S('booléen', '● : commencer (ou finir) la prise'), finir: S('booléen', 'le groupe finit sur le prochain temps 1'), arreter: S('booléen', 'arrêter le groupe (la prise se termine)'), creer: S('booléen', 'créer la chanson de la prise') }, faire: sessionJam },
     { nom: 'looper', lecture: true, description: 'Looper (menu principal → Looper…) : boucle construite couche par couche comme avec une pédale (Batterie, Basse, Clavier joués aux pads ou au clavier MIDI ; Micro : une boucle entière enregistrée au micro, devient une piste Échantillonneur). Ouvre ou ferme la fenêtre, touche le gros bouton, et dit l’état et les couches de la scène du Looper.', params: { ouvrir: S('booléen', 'true : ouvrir, false : fermer ; absent : état seulement'), bouton: S('booléen', 'true : toucher le gros bouton (Enregistrer, fermer la boucle, Ajouter, garder)'), tonalite: S('objet', '{ tonique: \'Ré\', mode: \'mineur\' } : tonalité de la scène du Looper (gamme des pads de Basse et Clavier ; les couches de Basse et Clavier sont transposées), à l’arrêt et sans couche Micro'), editer: S('texte', 'nom d’une couche (« Basse 1 ») : ouvre son éditeur de notes comme un double toucher, à l’arrêt ; null : le ferme') }, faire: looper },
     { nom: 'consoleLive', lecture: true, description: 'Console Live (bouton Live, écran des pistes) : un bouton par réglage et par piste (cutoff, résonance, enveloppe, decay, filtre DJ, écho, reverb, volume) que Nicolas tourne pendant la lecture, à la souris ou aux potards d’un contrôleur MIDI ; « Enregistrer les gestes » les écrit en courbes par temps. Ouvre ou ferme la console, dit ce qui est tenu et quels potards sont reliés ; avec un Launch Control XL, choisit la colonne de chaque piste (potard du haut = filtre, milieu = résonance ou mouvement, bas = écho ou reverb, fader = volume). Les liens sont gardés dans le navigateur, pas dans la chanson.', params: { ouvrir: S('booléen', 'true : ouvrir, false : fermer ; absent : état seulement'), colonnes: S('objet', 'Launch Control XL : { piste: colonne 1–8, ou 0 pour aucune } ; une colonne prise quitte l’autre piste'), uneColonneParPiste: S('booléen', 'Launch Control XL : colonnes 1 à 8 dans l’ordre de la console') }, faire: consoleLive },
     { nom: 'automationsChanson', lecture: true, description: 'Les courbes par temps (cutoff, résonance, enveloppe, decay, vélocité, filtre DJ, écho, reverb, volume) d’une piste sur toute la chanson, passage par passage.', params: { piste: PISTE }, faire: automationsChanson },

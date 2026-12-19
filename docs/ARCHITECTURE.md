@@ -320,8 +320,11 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/looperedit.js` | `SS.looperEdit` | éditeur d'une couche du Looper (double toucher à l'arrêt) : batterie en lignes par élément, basse/clavier en rouleau de notes sur la gamme |
 | `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads |
 | `js/jam.js` | `SS.jam` | pur : Session jam, accord reconnu dans les notes frappées (un doigt, quinte, renversement), tonalité devinée, prise → mesures → phrases de 4 → scènes, recette de la chanson |
-| `js/jampanel.js` | `SS.jamPanel` | fenêtre Session jam (menu principal → Session jam…) : le groupe (recette de `phonesong.js`, une mesure à la fois) suit en direct les accords du clavier d'ordinateur ou MIDI ; prise → chanson de la Grille |
-| `js/live.js` | `SS.live` | mode Jouer : clavier d'ordinateur et clavier MIDI, enregistrement |
+| `js/jampanel.js` | `SS.jamPanel` | fenêtre Session jam (menu principal → Session jam…) : le groupe (recette de `phonesong.js`, une mesure à la fois) suit en direct les accords du clavier d'ordinateur, MIDI ou du micro ; prise → chanson de la Grille |
+| `js/live.js` | `SS.live` | mode Jouer : clavier d'ordinateur, clavier MIDI et micro, enregistrement |
+| `js/livemic.js` | `SS.liveMic` | source « 🎤 Micro » du mode Jouer : note entendue (aiguille de justesse, enregistrée comme au clavier) ou accord entendu (posé par mesure dans la piste Accords), tonalité entendue proposée |
+| `js/micin.js` | `SS.micIn` | capture du micro (AnalyserNode) : trames de son et de spectre toutes les 23 ms, jamais vers les haut-parleurs |
+| `js/micpitch.js` | `SS.micPitch` | pur : hauteur (YIN) et suivi de note, chroma et accord entendu, suivi d'accord, tonalité des notes entendues |
 | `js/midiin.js` | `SS.midiIn` | clavier MIDI branché (Web MIDI), commun ordinateur et téléphone |
 | `js/mixer.js` | `SS.mixer` | console de mixage de la Grille |
 | `js/automix.js` | `SS.automix` | pur : diagnostic et conseils de mix |

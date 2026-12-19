@@ -1,5 +1,6 @@
 /*
- * Jeu en direct et enregistrement : clavier de l'ordinateur et clavier MIDI branché (Web MIDI, js/midiin.js).
+ * Jeu en direct et enregistrement : clavier de l'ordinateur, clavier MIDI branché (Web MIDI, js/midiin.js) et micro
+ * (note ou accord entendus, js/livemic.js).
  *
  * Toute source de notes passe par la même porte :
  *   SS.live.noteOn(src, midi, vel)   // src : identifiant de la touche (« key:KeyQ », « midi:0:60 »), vel 0..1
@@ -141,11 +142,11 @@ SS.live = (() => {
 
   /* ---------------- Notes ---------------- */
 
-  function noteOn(src, midi, vel) {
+  function noteOn(src, midi, vel, { silent = false } = {}) {
     if (held.has(src)) return;
     const track = armedTrack();
     if (!track) return;
-    const handle = SS.audio.liveNoteOn(track, midi, vel);
+    const handle = silent ? null : SS.audio.liveNoteOn(track, midi, vel); // silent : le micro, sans le son de la piste
     let start = st.rec ? posNow() : null;
     if (start != null && start < -0.5) start = null; // pendant le décompte : on joue sans enregistrer
     const h = { midi, track, handle, start, vel };
@@ -286,6 +287,7 @@ SS.live = (() => {
     if (!on) {
       stopRec();
       releaseAll();
+      if (mic) mic.stop();
     }
     st.on = on;
     document.body.classList.toggle('kb-on', on);
@@ -480,6 +482,23 @@ SS.live = (() => {
     if (!live) $('#kbLast').textContent = '';
   }
 
+  /* ---------------- Micro (js/livemic.js) ---------------- */
+  let mic = null;
+  const micro = () =>
+    SS.liveMic && SS.micPitch
+      ? mic ||
+        (mic = SS.liveMic({
+          noteOn,
+          noteOff,
+          posNow,
+          project,
+          changed: () => app.changed(),
+          isRec: () => st.rec,
+          wrote: () => st.take && (st.take.wrote = true),
+          toast: (m, ms) => SS.ui.toast(m, ms),
+        }))
+      : null;
+
   /* ---------------- Bandeau du bas ---------------- */
 
   function h(tag, attrs = {}, ...kids) {
@@ -556,6 +575,7 @@ SS.live = (() => {
         h('h3', { text: 'Sources' }),
         h('div', { class: 'kb-src' }, h('i', { class: 'kb-led' }), 'Clavier de l’ordinateur'),
         midiRow(),
+        micro() ? micro().row() : null,
         h('h3', {}, 'Octave ', kbd('←'), ' ', kbd('→')),
         h('div', { class: 'kb-oct' },
           h('button', { type: 'button', class: 'btn btn-small btn-icon-small', 'aria-label': 'Octave plus grave', onclick: () => setOct(st.oct - 1) }, '−'),
@@ -572,6 +592,7 @@ SS.live = (() => {
           h('span', { id: 'kbLast', class: 'kb-last' }),
           SS.helpTip('Touches physiques : mêmes lettres en AZERTY et en QWERTY. Entrée enregistre, Espace lance la lecture, Ctrl + lettre garde ses raccourcis.', 'Jouer au clavier'),
           h('button', { type: 'button', class: 'btn btn-small kb-close', title: 'Quitter le mode Jouer (²)', onclick: () => setOn(false) }, 'Fermer')),
+        micro() ? micro().bar() : null,
         h('div', { class: 'kb-keywrap' }, h('span', { id: 'kbEdgeL', class: 'kb-edge l', 'aria-hidden': 'true', text: '◀' }), keys, h('span', { id: 'kbEdgeR', class: 'kb-edge r', 'aria-hidden': 'true', text: '▶' }))),
       h('div', { class: 'kb-col kb-rec' },
         h('h3', { text: 'Enregistrement' }),
@@ -622,6 +643,7 @@ SS.live = (() => {
     if (!st.rec) $('#kbStatus').textContent = '';
     dock.classList.toggle('recording', st.rec);
     syncMidi();
+    if (mic) mic.sync();
   }
 
   /* ---------------- Démarrage ---------------- */
@@ -662,6 +684,7 @@ SS.live = (() => {
     isRecording: () => st.rec,
     setOn,
     toggleRec,
+    mic: () => micro(),
     place,
     writeNote,
     syncUi,

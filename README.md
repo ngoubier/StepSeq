@@ -1618,7 +1618,7 @@ la vélocité (40…130 %) multiplie celle des notes et des coups de batterie. S
 tranche suit aussi ses courbes : **Filtre DJ** (passe-bas … passe-haut), envois **Écho** et **Reverb**, **Volume** (×0…×1,5),
 ajoutés à l'automation de la scène (`scheduleAuto` dans `js/audio.js`).
 
-### Jouer au clavier (ordinateur ou clavier MIDI)
+### Jouer au clavier (ordinateur, clavier MIDI ou micro)
 
 Le bouton ⌨ de la barre du haut (touche <kbd>²</kbd>) ouvre le bandeau **Jouer** sous la Grille : la piste armée (●)
 se joue au clavier de l'ordinateur (2 octaves et demie, ←→ octave, ↑↓ vélocité, Maj accent) et s'enregistre avec
@@ -1630,6 +1630,16 @@ longue), molette de pitch (±1 ton) et de modulation (vibrato) entendues mais pa
 / Modulation, dernière note jouée (« Mi4 · 87 ») et flèche au bord pour une note hors du clavier affiché. Sur une
 piste de batterie, toute touche frappe la piste. Débranché : bouton en pointillé « Aucun clavier MIDI », notes tenues
 arrêtées. Code : `js/live.js` (porte `noteOn(src, midi, vel)`), `js/midiin.js` (commun avec le téléphone).
+
+Le bouton **🎤 Micro** de la colonne Sources écoute ce qu'on chante, siffle ou joue devant l'ordinateur (le micro
+n'est ni envoyé sur internet ni joué dans les haut-parleurs ; Chrome demande l'accord au premier clic). **Notes** : la
+note entendue s'affiche en français avec une aiguille de justesse (verte à ±10 centièmes), allume sa touche et joue sur
+la piste armée comme au clavier MIDI, donc s'enregistre avec <kbd>Entrée</kbd> (sans son, sauf **Entendre la piste**,
+au casque). **Accords** : l'accord gratté ou plaqué s'affiche en grand avec les derniers entendus ; en enregistrement,
+chaque mesure (ou **½ mesure**) reçoit l'accord le plus entendu dans la piste Accords de la scène. **Sensibilité** et
+vumètre pour le bruit de la pièce. Après quelques notes ou accords, **Tonalité entendue** propose trois tonalités avec
+leur pourcentage ; un clic la donne à la scène (Ctrl+Z). Code : `js/livemic.js`, `js/micin.js` (capture),
+`js/micpitch.js` (hauteur YIN, accord, tonalité, pur). Outil Claude : `micro`.
 
 ### Looper : une boucle couche par couche (`js/looper.js`, `js/looperpanel.js`)
 
@@ -1655,7 +1665,7 @@ chanson à part : **✓ Garder** la range dans **Mes chansons** (scène du Loope
 ### Session jam : un groupe suit tes accords (`js/jam.js`, `js/jampanel.js`)
 
 Menu principal ▸ **Session jam…** ouvre une fenêtre où l'on joue des accords au clavier de l'ordinateur (mêmes touches
-que le mode Jouer), sur le clavier dessiné ou au clavier MIDI : StepSeq reconnaît l'accord (renversements, basse jouée à
+que le mode Jouer), sur le clavier dessiné, au clavier MIDI ou au **🎤 Micro** (guitare grattée, piano plaqué) : StepSeq reconnaît l'accord (renversements, basse jouée à
 part = C/E, quinte seule = accord de puissance, **Un doigt** = une note donne l'accord de la gamme) et un groupe le suit
 en direct dans un style (Pop rock, Dance, Latino), au tempo choisi (**Tap**). Le premier accord lance le groupe (ou un
 décompte) ; **Changement** dit quand il suit : tout de suite, au temps ou à la mesure. Une note jouée seule sur un
