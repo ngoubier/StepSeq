@@ -2982,7 +2982,7 @@ SS.audio = (() => {
   }
 
   /** `tick` = compteur global de pas depuis Lecture ; chaque piste boucle sur sa propre longueur. */
-  const scheduling = { ticks: 0, lateSteps: 0, maxLateMs: 0, lastLateAt: null, maxTickMs: 0, skipped: 0 };
+  const scheduling = { ticks: 0, lateSteps: 0, maxLateMs: 0, lastLateAt: null, maxTickMs: 0, skipped: 0, wakes: 0 };
 
   /**
    * Passage de la boucle d'une piste, pour les conditions de déclenchement (SS.trigOk).
@@ -3246,11 +3246,37 @@ SS.audio = (() => {
    * Retour au premier plan : le téléphone a pu interrompre la sortie audio (état « suspended » ou « interrupted ») ;
    * on la relance si la lecture continue, et on reprogramme tout de suite au lieu d'attendre le prochain réveil.
    */
+  /*
+   * Plus d'une demi-seconde en arrière-plan (autre onglet, autre application) : sur Android, le son revenait grésillant
+   * et saturé. Au retour, on fait comme la réparation automatique de l'ordinateur (repair : filtres, échos et modules
+   * audio remis à neuf) et on rouvre la sortie audio (suspend puis resume), que le téléphone a pu reprendre de travers.
+   */
+  const WAKE_AWAY_MS = 500;
+  let hiddenAt = 0;
+  let waking = null;
+  function wake() {
+    if (!ctx || ctx.state === 'closed') return Promise.resolve();
+    scheduling.wakes = (scheduling.wakes || 0) + 1;
+    repair();
+    if (waking) return waking;
+    const reopen = ctx.state === 'running' ? ctx.suspend().then(() => ctx.resume()) : ctx.resume();
+    waking = reopen.catch(() => {}).then(() => {
+      waking = null;
+      if (seq.playing) tick();
+    });
+    return waking;
+  }
   if (typeof document !== 'undefined' && document.addEventListener)
     document.addEventListener('visibilitychange', () => {
-      if (pageHidden() || rendering() || !ctx || !seq.playing) return;
-      if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
-      tick();
+      if (rendering()) return;
+      if (pageHidden()) return void (hiddenAt = performance.now());
+      if (!ctx) return;
+      if (hiddenAt && performance.now() - hiddenAt > WAKE_AWAY_MS) wake();
+      else if (seq.playing) {
+        if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+        tick();
+      }
+      hiddenAt = 0;
     });
   /** Programme les notes, l'automation et le clic d'un pas, sauf s'il est passé depuis trop longtemps (sauté). */
   function playStep(project, step, time, t, song) {
@@ -4047,6 +4073,7 @@ SS.audio = (() => {
     diagnostics,
     probe,
     repair,
+    wake,
     setLight,
     stripReady: () => (ctx ? measureStripLatency() : Promise.resolve()),
     setRelief,
