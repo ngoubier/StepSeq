@@ -98,3 +98,55 @@ test('changer la tonalité d’une couche : même degré de la gamme', () => {
   assert.equal(L.transposeNote(60, Am, { tonic: 'A', mode: 'major' }), 61, 'Do (tierce mineure) → Do♯ en La majeur');
   assert.equal(L.transposeNote(63, Am, { tonic: 'B', mode: 'minor' }), 65, 'note hors gamme : suit la tonique');
 });
+
+test('Pads et Guitare : 16 accords de la gamme, triades en bas, accords colorés en haut', () => {
+  const am = { tonic: 'A', mode: 'minor' };
+  assert.ok(L.isChord('pad') && L.isChord('guitar') && !L.isChord('keys'));
+  const p = L.chordPads(am, 'pad', {});
+  assert.equal(p.length, 16);
+  // rangée du bas : degrés 1-4 ; au-dessus : 5-8 (tonique à l'octave)
+  assert.deepEqual(p.slice(12).map((c) => c.name), ['Am', 'B°', 'C', 'Dm']);
+  assert.deepEqual(p.slice(8, 12).map((c) => c.name), ['Em', 'F', 'G', 'Am']);
+  assert.deepEqual(p.slice(4, 8).map((c) => c.name), ['Am7', 'Bm7♭5', 'Cmaj7', 'Dm7'], '7e par défaut');
+  assert.deepEqual(p.slice(12).map((c) => c.num), ['i', 'ii°', 'III', 'iv']);
+  assert.deepEqual(p[12].notes, [57, 60, 64], 'La m en position fondamentale depuis La3');
+  assert.equal(p[11].notes[0], 69, 'tonique à l’octave');
+  // couleur qui ne tient pas sur un degré (sus4 sur Si°) : la triade
+  const sus = L.chordPads({ tonic: 'C', mode: 'major' }, 'pad', { color: 'sus4' });
+  assert.equal(sus[2].name, 'B°');
+  assert.equal(sus[4].name, 'Csus4');
+  // toutes les notes de chaque accord sont dans la gamme
+  const pcs = new Set([9, 11, 0, 2, 4, 5, 7]);
+  p.forEach((c) => c.notes.forEach((m) => assert.ok(pcs.has(m % 12), c.name)));
+});
+
+test('hauteur des accords : un renversement par cran, la guitare double la basse', () => {
+  const am = { tonic: 'A', mode: 'minor' };
+  assert.equal(L.chordLow(am, 'pad', 0), 57);
+  assert.equal(L.chordLow(am, 'pad', 1), 60, 'Am/C');
+  assert.equal(L.chordLow(am, 'pad', 2), 64, 'Am/E');
+  assert.equal(L.chordLow(am, 'pad', 3), 69, 'Am à l’octave');
+  assert.equal(L.chordLow(am, 'pad', -1), 52, 'Mi en dessous');
+  assert.deepEqual(L.chordPads(am, 'pad', { inv: 1 })[12].notes, [60, 64, 69]);
+  const g = L.chordPads(am, 'guitar', {});
+  assert.deepEqual(g[12].notes, [45, 57, 60, 64], 'La2 + La m');
+  assert.equal(L.chordLow(am, 'guitar', 0), 45);
+  // accords voisés près les uns des autres : la basse de chaque accord ne s'éloigne pas de plus d'une octave
+  L.chordPads(am, 'pad', { inv: 2 }).forEach((c) => assert.ok(c.notes[0] >= 64 + (c.deg === 7 ? 12 : 0) && c.notes[0] < 76 + (c.deg === 7 ? 12 : 0), c.name));
+});
+
+test('clavier MIDI sur les accords : la note donne le degré ; gratté du grave à l’aigu', () => {
+  const am = { tonic: 'A', mode: 'minor' };
+  assert.equal(L.chordPadOfMidi(am, 57), 12, 'La → i');
+  assert.equal(L.chordPadOfMidi(am, 64), 8, 'Mi → v');
+  assert.equal(L.chordPadOfMidi(am, 58), 12, 'Si♭ (hors gamme) → degré du dessous');
+  assert.equal(L.chordPadOfMidi(am, 67), 10, 'Sol → VII');
+  assert.deepEqual(L.strumDelays([60, 45, 64], false, 0.03), [0.015, 0, 0.03]);
+  assert.deepEqual(L.strumDelays([60, 45, 64], true, 0.03), [0.015, 0.03, 0]);
+});
+
+test('couches Pads et Guitare gardées par la normalisation', () => {
+  const lp = L.normalize({ layers: [{ name: 'Pads 1', src: 'pad', tracks: ['a'] }, { name: 'Guitare 1', src: 'guitar', tracks: ['b'] }] }, new Set(['a', 'b']));
+  assert.deepEqual(lp.layers.map((l) => l.src), ['pad', 'guitar']);
+  assert.equal(L.layerName(lp.layers, 'guitar'), 'Guitare 2');
+});

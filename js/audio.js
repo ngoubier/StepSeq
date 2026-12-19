@@ -2762,8 +2762,11 @@ SS.audio = (() => {
     v.sources.forEach((src) => src.stop(end));
     if (v.vib) v.vib.osc.stop(end); // vibrato du téléphone penché : s'arrête avec la note
   }
-  /** Note tenue : renvoie un identifiant à passer à liveNoteOff (null pour la batterie ou un son pas encore chargé). */
-  function liveNoteOn(track, midi, vel = 0.8) {
+  /**
+   * Note tenue : renvoie un identifiant à passer à liveNoteOff (null pour la batterie ou un son pas encore chargé).
+   * delay (s) : la note part un peu plus tard (cordes d'un accord gratté, Looper).
+   */
+  function liveNoteOn(track, midi, vel = 0.8, delay = 0) {
     ensureCtx();
     const out = bus(track);
     if (track.type === 'drum') {
@@ -2782,7 +2785,7 @@ SS.audio = (() => {
     const h = { voice: null, off: false };
     liveHeld.add(h);
     if (!liveTimer) liveTimer = setInterval(liveRenew, 100);
-    playNote(track, midi, ctx.currentTime, LIVE_LEASE, vel, out)
+    playNote(track, midi, ctx.currentTime + Math.max(0, delay || 0), LIVE_LEASE, vel, out)
       .then((v) => {
         h.voice = v || null;
         if (h.off) liveCut(h);

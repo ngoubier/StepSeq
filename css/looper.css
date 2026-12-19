@@ -68,12 +68,16 @@
 .lp-layer:has(.lp-dot.bass) .lp-lane { color: var(--c-violet); }
 .lp-layer:has(.lp-dot.keys) .lp-lane { color: var(--c-amber); }
 .lp-layer:has(.lp-dot.mic) .lp-lane { color: var(--c-pink); }
+.lp-layer:has(.lp-dot.pad) .lp-lane { color: var(--c-cyan); }
+.lp-layer:has(.lp-dot.guitar) .lp-lane { color: var(--c-green); }
 .lp-ph { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--c-text); opacity: .7; }
 .lp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
 .lp-dot.drums { background: var(--c-teal); }
 .lp-dot.bass { background: var(--c-violet); }
 .lp-dot.keys { background: var(--c-amber); }
 .lp-dot.mic { background: var(--c-pink); }
+.lp-dot.pad { background: var(--c-cyan); }
+.lp-dot.guitar { background: var(--c-green); }
 .lp-mic { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 14px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-panel-2); }
 .lp-mic-ico { font-size: var(--fs-xl); }
 .lp-vu { flex: 1; height: 10px; border-radius: 5px; background: var(--c-bg-deep); overflow: hidden; }
@@ -86,6 +90,30 @@
 .lp-pad kbd { font-size: var(--fs-xs); color: var(--c-muted); }
 @media (pointer: coarse) { .lp-pad kbd { display: none; } }
 .lp-pad.hit { background: var(--c-panel-3); border-color: var(--c-text); }
+/* Pads et Guitare : un accord par pad (nom + chiffrage), 4×4 partout ; rangées du haut (accords colorés) teintées */
+.lp-pads:has(.lp-pad.pad), .lp-pads:has(.lp-pad.guitar) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lp-pad.pad, .lp-pad.guitar { font-size: var(--fs-md); font-weight: 700; color: var(--c-text); gap: 0; }
+.lp-pad .lp-num { font-size: var(--fs-xs); font-weight: 400; color: var(--c-muted); }
+.lp-pad.pad.color { background: var(--c-cyan-bg); }
+.lp-pad.guitar.color { background: var(--c-green-bg); }
+.lp-pad.pad.hit { background: var(--c-cyan-deep); border-color: var(--c-cyan); }
+.lp-pad.guitar.hit { background: var(--c-green-deep); border-color: var(--c-green); }
+.lp-ch #lpChSet { min-width: 40px; justify-content: center; }
+.lp-ch #lpInvDn, .lp-ch #lpInvUp { min-width: 34px; justify-content: center; }
+.lp-low { min-width: 36px; }
+/* fenêtre des réglages (⚙) des Pads et de la Guitare */
+.lp-chpop { width: 400px; gap: 0; padding: 10px 12px; }
+.lp-srcs { flex-wrap: wrap; }
+.lp-tabs { flex-wrap: nowrap; }
+.lp-chtitle { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: var(--fs-lg); padding-bottom: 6px; }
+.lp-chline { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-top: 1px solid var(--c-line); }
+.lp-chlab { flex: none; width: 92px; font-size: var(--fs-sm); color: var(--c-muted); }
+.lp-chline .btn { justify-content: center; min-width: 36px; }
+.lp-chval { flex: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.lp-chline input[type=range] { flex: 1; min-width: 0; accent-color: var(--c-blue); border: 0; background: none; }
+.lp-chline #lpChVolV { flex: none; min-width: 30px; }
+.lp-seg { flex: 1; display: flex; gap: 3px; min-width: 0; }
+.lp-seg .btn { flex: 1; min-width: 0; padding: 0 4px; font-size: var(--fs-sm); white-space: nowrap; }
 @media (max-width: 760px) {
   /* téléphone : barre du haut sur une ligne (libellés courts), 16 pads en 4×4 */
   .lp-top { flex-wrap: nowrap; gap: 3px; padding: 6px; }
@@ -105,7 +133,8 @@
   .lp-row .lp-long { display: none; }
   .lp-head { margin-bottom: 6px; }
   .lp-srcs { flex-wrap: wrap; gap: 6px; }
-  .lp-tabs { flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .lp-tabs { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .lp-chpop { left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 14px 14px 0 0; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .lp-dialog .lp-tabs .btn { justify-content: center; padding: 5px 4px; gap: 5px; font-size: var(--fs-sm); }
   .lp-srcs .spacer { display: none; }
   #lpSound { flex: 1; min-width: 0; font-size: var(--fs-sm); }
@@ -170,6 +199,8 @@
 .le-cell.d { background: var(--c-teal); opacity: 0.4; }
 .le-note { position: absolute; top: 3px; bottom: 3px; border-radius: 5px; background: var(--c-violet); touch-action: none; cursor: grab; }
 .le-note.keys { background: var(--c-amber); }
+.le-note.pad { background: var(--c-cyan); }
+.le-note.guitar { background: var(--c-green); }
 .le-note.off { outline: 1px dashed var(--c-text); }
 .le-note.moving { outline: 2px solid var(--c-text); }
 .le-handle { position: absolute; right: 0; top: 0; bottom: 0; width: 12px; cursor: ew-resize; }

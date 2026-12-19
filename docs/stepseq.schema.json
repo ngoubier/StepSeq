@@ -670,9 +670,11 @@
             "drums",
             "bass",
             "keys",
+            "pad",
+            "guitar",
             "mic"
            ],
-           "description": "Source de la couche : Batterie, Basse, Clavier ou Micro (une piste Échantillonneur)."
+           "description": "Source de la couche : Batterie, Basse, Clavier, Pads, Guitare (accords de la tonalité) ou Micro (une piste Échantillonneur)."
           },
           "tracks": {
            "type": "array",
