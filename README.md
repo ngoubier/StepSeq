@@ -740,9 +740,20 @@ notes (chromagramme, accordage estimé), premier temps de la mesure, **accords**
 et leur force) et **ordre** (`Refrain ×2`). Une chanson de 4 minutes s'écoute en une à deux secondes. Ensuite, un
 lecteur simple : ▶, blocs des parties, forme d'onde et accords sous chaque mesure (un clic part de là) ; un accord
 **douteux** est souligné en pointillé, un clic propose deux autres lectures et remplit de nouveau le formulaire ;
-**Accords joués au piano** les joue par-dessus le fichier. **↻ Réécouter** relance l'écoute. Limites : mesure à
-4 temps, tempo fixe. Outil Claude : `assistantRepriseAudio({ son })`. Tests : `node --test tests/audiochords.test.js`
-(une chanson synthétisée à tempo, accords et parties connus).
+**↻ Réécouter** relance l'écoute. Limites : mesure à 4 temps, tempo fixe.
+
+L'écoute trouve aussi les **notes de la basse puis de la mélodie** (`js/audionotes.js`) : chaque pic du spectre vote
+pour les fondamentales dont il peut être un harmonique, le poids est moyenné par double croche (calée sur les temps
+trouvés), la basse préfère les notes de l'accord, la mélodie celles de la gamme et laisse à la basse ses notes, puis
+un Viterbi choisit une hauteur (ou un silence) par double croche. Deux lignes de notes sous les accords (un clic part
+de là) ; une note **douteuse** est en pointillé, un clic propose le demi-ton ou l'octave voisins, ou la retire.
+**Au piano** : Rien, Accords, Mélodie, Basse ou Tout, joués par-dessus le fichier. **Garder** Mélodie, Basse : chaque
+scène reçoit les notes du passage de sa partie le mieux entendu ; elles sont jouées tant qu'on ne choisit pas autre
+chose (étape Mélodie « Mélodie du MP3 », étape Basse carte **★ D'après le MP3**), puis deviennent des notes ordinaires
+dans la Grille. Mesuré sur les MP3 de `demos/` : basse juste à l'octave près 84 à 99 %, mélodie 48 à 89 % ; une voix
+noyée dans le mix donne plus de notes douteuses. Outil Claude : `assistantRepriseAudio({ son, notes })`. Tests :
+`node --test tests/audiochords.test.js tests/audionotes.test.js` (chansons synthétisées à tempo, accords, parties et
+notes connus), `node tests/e2e/cover-audio.js`.
 
 ### Atelier Mélodie : une mélodie sur une grille d'accords
 

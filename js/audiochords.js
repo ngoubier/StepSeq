@@ -715,5 +715,5 @@ SS.audioChords = (() => {
     };
   }
 
-  return { decode, STEPS, spellBars, fft, onsetEnvelope, tempoOf, beatTrack, chromagram, beatChroma, barPhase, chordsOfBars, keyOf, sections, analyze, coverOf, symOf, CHORDS };
+  return { decode, STEPS, spellBars, fft, magAt, onsetEnvelope, tempoOf, beatTrack, chromagram, beatChroma, barPhase, chordsOfBars, keyOf, sections, analyze, coverOf, symOf, CHORDS };
 })();

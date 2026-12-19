@@ -1130,7 +1130,7 @@ SS.band = (() => {
     const field = (label, input, cls = '') => h('label', { class: 'bcv-field ' + cls }, h('span', {}, label), input);
     $('#bandCover').replaceChildren(
       h('div', { class: 'band-step' }, h('b', {}, '3'), ' La reprise'),
-      SS.coverAudio ? SS.coverAudio.el({ apply: coverFromAudio }) : null,
+      SS.coverAudio ? SS.coverAudio.el({ apply: coverFromAudio, keep: coverKeep }) : null,
       h(
         'div',
         { class: 'bcv-top' },
@@ -1170,6 +1170,14 @@ SS.band = (() => {
     coverChanged();
     if (S.wiz) S.wiz.tempo = null;
     renderCover();
+    if (S.wiz) wizFoot();
+  }
+  /** Notes du MP3 gardées ou non ({ mel, bass }) : les retouches du formulaire restent. */
+  function coverKeep(keep) {
+    if (!S.cover) return;
+    S.cover.keep = keep;
+    coverChanged();
+    coverInfo();
     if (S.wiz) wizFoot();
   }
   /** Sous chaque partie : ses accords lus (nom et degré) ou ses erreurs ; en bas, le résumé de la reprise. */
@@ -2677,6 +2685,24 @@ SS.band = (() => {
   }
   let coverMemo = { sig: null, val: null };
   /**
+   * Notes du MP3 d'une partie de la reprise (pt.mel, pt.bass : [{ step, len, midi, vel }], js/audionotes.js toSteps),
+   * gardées selon S.cover.keep ({ mel, bass }) : parties écrites d'un plan (sec.notes[rôle], rejouées toutes les `bars`
+   * mesures), ou null.
+   */
+  function coverNotes(pt, bars) {
+    const keep = S.cover.keep || {};
+    const n = bars * 16;
+    const written = (list) => {
+      const events = (Array.isArray(list) ? list : []).filter((e) => e && e.step >= 0 && e.step < n && e.midi >= 0).map((e) => ({ step: e.step, len: Math.max(1, Math.min(e.len || 1, n - e.step)), notes: [e.midi], vel: e.vel ?? 0.8 }));
+      return events.length ? { events, loop: n } : null;
+    };
+    const mel = keep.mel ? written(pt && pt.mel) : null;
+    const bass = keep.bass ? written(pt && pt.bass) : null;
+    return mel || bass ? { mel, bass } : null;
+  }
+  /** La scène joue des notes du MP3 : { mel, bass } (reprise depuis un fichier audio), sinon null. */
+  const mp3Of = (sec) => (cover() && (((specEff() || {}).sections || {})[sec] || {}).mp3) || null;
+  /**
    * La reprise → { spec, key, parts: [{ name, bars, spans, errors, id, as }], errors, bars } ; spec est null s'il y a
    * une erreur. Le plan suit le format de js/band-songs.js, avec une grille par section (sec.grid, degrés dans la
    * tonalité) et `as` (section du modèle reprise : nuance et automation).
@@ -2708,10 +2734,18 @@ SS.band = (() => {
     let bars = 0;
     if (base && !errors.length && parts.length) {
       const sections = {};
-      parts.forEach((pt) => {
+      parts.forEach((pt, i) => {
         const t = { ...base.sections[pt.as] };
         delete t.key;
         delete t.emotion;
+        // notes trouvées dans le MP3 (js/coveraudio.js) : parties écrites de la scène, jouées tant qu'on ne choisit pas autre chose
+        const mp3 = coverNotes(c.parts[i], Math.max(1, pt.bars));
+        if (mp3) {
+          t.notes = { ...(t.notes || {}) };
+          if (mp3.mel) SS.bandSong.SINGERS.forEach((r) => (t.notes[r] = mp3.mel));
+          if (mp3.bass) t.notes.bass = mp3.bass;
+          t.mp3 = { mel: !!mp3.mel, bass: !!mp3.bass };
+        }
         const grid = pt.spans.map((sp) => {
           const g = SS.harmony.toGridChord(key, { rootPc: sp.chord.rootPc, type: coverType(sp.chord.ivs) });
           const bass = (((sp.chord.bassPc - sp.chord.rootPc) % 12) + 12) % 12;
@@ -4210,10 +4244,10 @@ SS.band = (() => {
         ? h(
             'div',
             { class: 'bw-melsrc' + (own ? ' own' : ''), id: 'bwMelSrc', 'data-own': String(own) },
-            h('b', {}, own ? 'Mélodie générée' : 'Mélodie de l’inspiration'),
+            h('b', {}, own ? 'Mélodie générée' : (mp3Of(sc.sec) || {}).mel ? 'Mélodie du MP3' : 'Mélodie de l’inspiration'),
             own ? h('small', {}, `profil : ${melSub(sc, T)} · remplace celle de l’inspiration dans « ${sc.name} »`) : SS.helpTip('« Générer une mélodie » la remplace pour cette scène.', 'Mélodie'),
             playBox(sc, T, 'verse'),
-            own ? h('button', { type: 'button', class: 'btn btn-small', id: 'bwMelBack', title: 'Revenir à la mélodie de l’inspiration pour cette scène', onclick: () => backToInspiration(sc.sec) }, '↺ Inspiration') : null
+            own ? h('button', { type: 'button', class: 'btn btn-small', id: 'bwMelBack', title: 'Revenir à la mélodie de l’inspiration pour cette scène', onclick: () => backToInspiration(sc.sec) }, (mp3Of(sc.sec) || {}).mel ? '↺ MP3' : '↺ Inspiration') : null
           )
         : h('p', { class: 'dlg-hint', id: 'bwMelSrc' }, 'Pas de mélodie à générer.'),
       acc: accBoard ? h('div', { class: 'bh-scroll bw-melacc', id: 'bwMelAcc' }, accBoard) : null,
@@ -4224,7 +4258,7 @@ SS.band = (() => {
   const melKey = (T, sec) => `${T.id}|${sec}`;
   function melSub(x, T = insAt()) {
     if (mutedIn(x.sec, T)) return 'muette';
-    if (!(partOf(x.sec, T) || {}).lead) return typeChanged(T) ? 'mélodie du moteur' : 'inspiration';
+    if (!(partOf(x.sec, T) || {}).lead) return typeChanged(T) ? 'mélodie du moteur' : (mp3Of(x.sec) || {}).mel ? 'MP3' : 'inspiration';
     if (partOf(x.sec, T).lead.how) return partOf(x.sec, T).lead.how;
     const k = melKey(T, x.sec);
     const st = k === S.wiz.melSec ? SS.melodyPanel.getState() : S.wiz.melPanel[k];
@@ -6495,7 +6529,7 @@ SS.band = (() => {
 
   /* ---------- Basse (js/bandbass.js) ---------- */
   let BAPanel = null;
-  const BA = () => BAPanel || (BAPanel = SS.bandBass({ partOf, planMode, mutedIn, accCount, typeChanged, h, S, kindOf, renderWiz, putOff, putPart, pruneAccents, partChanged, BG, SPB, sceneStarsOf, BEAT, BS, partHead, rollBox, autoCard, accPanel, playBox, partSeg, partCheck, clone, wizSong, L, relisten, applyListenMutes, HM, stopListen, specEff, playScene, listenProject, tempo }));
+  const BA = () => BAPanel || (BAPanel = SS.bandBass({ mp3Of, partOf, planMode, mutedIn, accCount, typeChanged, h, S, kindOf, renderWiz, putOff, putPart, pruneAccents, partChanged, BG, SPB, sceneStarsOf, BEAT, BS, partHead, rollBox, autoCard, accPanel, playBox, partSeg, partCheck, clone, wizSong, L, relisten, applyListenMutes, HM, stopListen, specEff, playScene, listenProject, tempo }));
   function bassSub(...args) {
     return BA().bassSub(...args);
   }

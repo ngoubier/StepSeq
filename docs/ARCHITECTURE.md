@@ -196,6 +196,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 |---------|-------|------|
 | `js/harmony.js` | `SS.harmony` | tonalité, gammes, accords diatoniques, **grilles d'accords** |
 | `js/audiochords.js` | `SS.audioChords` | pur : écouter un enregistrement (tempo, temps, tonalité, accords par mesure, parties) pour une reprise (ordinateur et téléphone) |
+| `js/audionotes.js` | `SS.audioNotes` | pur : notes de la mélodie et de la basse d'un enregistrement (après `js/audiochords.js`) pour une reprise, en pas de double croche par partie |
 | `js/chords.js` | `SS.gridPut`, `SS.followBlocks`… | piste Accords de la scène et pistes qui la suivent (`track.follow`) |
 | `js/keychange.js` | `SS.keyChange` | changements de tonalité et de mode entre scènes |
 | `js/emotions.js` | `SS.EMOTIONS`, `SS.emotionColor`… | **table unique des émotions** et de leurs couleurs (skill musicemotion) |

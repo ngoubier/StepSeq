@@ -5,14 +5,17 @@
 'use strict';
 
 SS.bandBass = (ctx) => {
-  const { partOf, planMode, mutedIn, accCount, typeChanged, h, S, kindOf, renderWiz, putOff, putPart, pruneAccents, partChanged, BG, SPB, sceneStarsOf, BEAT, BS, partHead, rollBox, autoCard, accPanel, playBox, partSeg, partCheck, clone, wizSong, L, relisten, applyListenMutes, HM, stopListen, specEff, playScene, listenProject, tempo } = ctx;
+  const { mp3Of, partOf, planMode, mutedIn, accCount, typeChanged, h, S, kindOf, renderWiz, putOff, putPart, pruneAccents, partChanged, BG, SPB, sceneStarsOf, BEAT, BS, partHead, rollBox, autoCard, accPanel, playBox, partSeg, partCheck, clone, wizSong, L, relisten, applyListenMutes, HM, stopListen, specEff, playScene, listenProject, tempo } = ctx;
   /* --- Basse : mode de jeu, pédale, registre, note d'approche --- */
   function bassSub(x, T, noAcc) {
     const o = partOf(x.sec, T) || {};
     const m = o.mode || planMode(x, T);
     const n = noAcc || mutedIn(x.sec, T) ? 0 : accCount(x, T);
+    if (!mutedIn(x.sec, T) && !o.mode && mp3Bass(x)) return 'D’après le MP3' + (n ? ` · ${n} accent${n > 1 ? 's' : ''}` : '');
     return mutedIn(x.sec, T) ? 'muette' : (m ? SS.bassMotifs.name(m) : 'aucune') + (o.pedal ? ' + pédale' : '') + (o.mode ? '' : m && !typeChanged(T) ? ' · inspiration' : '') + (n ? ` · ${n} accent${n > 1 ? 's' : ''}` : '');
   }
+  /** La scène a la basse trouvée dans le MP3 (reprise depuis un fichier audio) : jouée tant qu'aucun motif n'est choisi. */
+  const mp3Bass = (x) => !!(mp3Of && (mp3Of(x.sec) || {}).bass);
   /** Colonne des scènes (basse) : le jeu de la scène, et à droite la pastille « n accents ». */
   function bassSceneSub(x, T) {
     const n = mutedIn(x.sec, T) ? 0 : accCount(x, T);
@@ -40,16 +43,26 @@ SS.bandBass = (ctx) => {
     const o = partOf(sc.sec, T) || {};
     const insp = planMode(sc, T);
     const muted = mutedIn(sc.sec, T);
-    const cur = muted ? null : o.mode || insp;
+    const fromMp3 = !muted && !o.mode && mp3Bass(sc);
+    const cur = muted || fromMp3 ? null : o.mode || insp;
     if (!S.wiz.motGroup) S.wiz.motGroup = M.groupOfStyle(S.styleId);
     const targets = () => motifTargets(sc, T);
     const pick = (id) => {
       targets().forEach((x) => {
         putOff(x.sec, T, false);
-        putPart(x.sec, T, { mode: id === planMode(x, T) ? undefined : id });
+        // le motif de l'inspiration : sans réglage, sauf là où la basse du MP3 jouerait à sa place
+        putPart(x.sec, T, { mode: id === planMode(x, T) && !mp3Bass(x) ? undefined : id });
         pruneAccents(x, T);
       });
       partChanged(`.bwp-mot .mot-card[data-id="${id}"]`);
+    };
+    const pickMp3 = () => {
+      targets().filter(mp3Bass).forEach((x) => {
+        putOff(x.sec, T, false);
+        putPart(x.sec, T, { mode: undefined });
+        pruneAccents(x, T);
+      });
+      partChanged('#bwBassMp3');
     };
     const set = (patch) => (putPart(sc.sec, T, patch), pruneAccents(sc, T), partChanged());
     const setReg = (v) => {
@@ -92,11 +105,14 @@ SS.bandBass = (ctx) => {
           'div',
           { class: 'bwp-ch' },
           h('b', {}, `Basse de « ${sc.name} »`),
-          h('span', { class: 'mot-now' }, cur ? SS.bassMotifs.name(cur) : 'ne joue pas'),
+          h('span', { class: 'mot-now' }, fromMp3 ? 'D’après le MP3' : cur ? SS.bassMotifs.name(cur) : 'ne joue pas'),
           SS.helpTip('Cliquez un motif : il s’entend dans la scène et la basse le joue sur ses accords. Le menu Style part du style de la chanson à chaque scène ; le dé choisit un motif au hasard. Survolez une carte pour sa description.', 'Motif de basse'),
           h('span', { class: 'spacer' }),
           playBox(sc, T, '8')
         ),
+        mp3Bass(sc)
+          ? h('div', { class: 'bwp-row bwb-mp3' }, h('button', { type: 'button', class: 'mot-card bwb-mp3card' + (fromMp3 ? ' on' : ''), id: 'bwBassMp3', 'aria-pressed': String(fromMp3), onclick: pickMp3 }, h('b', {}, '★ D’après le MP3'), h('small', {}, 'les notes de basse trouvées dans le fichier')))
+          : null,
         ...picked,
         h(
           'div',
