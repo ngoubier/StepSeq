@@ -269,6 +269,21 @@ SS.jam = (() => {
     return out;
   }
 
+  /** Sons de l'Arpège, par famille : [famille, [[jeton, nom], …]] (synthés intégrés et échantillons, pas de Juno-106 : trop lourd en direct). */
+  const ARP_SOUNDS = [
+    ['Synthés d’arpège', [['syn_arp80', 'Arpège années 80'], ['syn_blarp', 'Arpège nocturne'], ['syn_outrunarp', 'Arpège Outrun'], ['syn_arptrance', 'Arpège trance'], ['syn_arpcrystal', 'Arpège cristal'], ['syn_arpacid', 'Arpège acide'], ['syn_arpberlin', 'Séquence berlinoise'], ['syn_chase', 'Séquence disco pulsée']]],
+    ['Plucks', [['syn_pluck', 'Pluck'], ['syn_swpluck', 'Pluck synthwave'], ['syn_blpluck', 'Pluck en contre-chant'], ['syn_faded', 'Pluck doux pop'], ['syn_firestone', 'Pluck tropical']]],
+    ['Cloches et mallets', [['vcsl_vibraphone_soft', 'Vibraphone doux'], ['vsco_glockenspiel', 'Glockenspiel'], ['libre_celesta', 'Célesta'], ['vsco_marimba', 'Marimba'], ['vcsl_handchimes', 'Cloches à main']]],
+    ['Cordes pincées', [['vsco_harp', 'Harpe de concert'], ['syn_synharp', 'Harpe synthé']]],
+  ];
+  /** Son de l'Arpège au départ, selon le style. */
+  const ARP_FIRST = { pop: 'syn_arp80', dance: 'syn_arptrance', latin: 'syn_firestone' };
+  /** Son de l'Arpège : celui choisi s'il est dans la liste, sinon celui du style. */
+  function arpSound(style, picked) {
+    const all = ARP_SOUNDS.flatMap(([, l]) => l.map(([t]) => t));
+    return all.includes(picked) ? picked : ARP_FIRST[style] || all[0];
+  }
+
   /** Type de scène du plan joué selon l'énergie (0 Douce, 1 Normale, 2 Forte) : la batterie suit celle de ce type. */
   const ENERGY_SCENE = ['intro', 'verse', 'chorus'];
   /**
@@ -375,5 +390,5 @@ SS.jam = (() => {
     return notes;
   }
 
-  return { ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
+  return { ARP_SOUNDS, ARP_FIRST, arpSound, ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
 })();

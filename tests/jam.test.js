@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js', 'chords.js', 'jam.js', 'looper.js'].forEach((f) => require('../js/' + f));
+['library.js', 'vsco.js', 'libre.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js', 'chords.js', 'jam.js', 'looper.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const J = SS.jam;
 const P = SS.phoneSong;
@@ -141,4 +141,21 @@ test('les 16 pavés du Looper sont des accords que le groupe sait jouer, dans to
         assert.ok(id, `${key.tonic} ${col.id} pavé ${i}`);
         assert.ok(J.roman({ rootPc: id.rootPc, type: id.type, bassPc: id.rootPc }, key), `${key.tonic} ${col.id} ${p.name}`);
       });
+});
+
+test('Arpège : 20 sons à lui, celui du style au départ, joués par la piste construite', () => {
+  const all = J.ARP_SOUNDS.flatMap(([, l]) => l.map(([t]) => t));
+  assert.equal(all.length, 20);
+  assert.equal(J.arpSound('dance', ''), 'syn_arptrance');
+  assert.equal(J.arpSound('pop', 'vsco_harp'), 'vsco_harp');
+  assert.equal(J.arpSound('latin', 'piano'), 'syn_firestone'); // hors liste : celui du style
+  P.STYLES.forEach((s) => assert.ok(all.includes(J.arpSound(s.id, '')), s.id));
+  all.forEach((tok) => {
+    const r = P.fresh('pop');
+    r.mus.keys2 = { on: true, pick: 0, snd: tok };
+    const c = P.clean(r);
+    assert.equal(c.mus.keys2.snd, tok, `${tok} gardé par clean`);
+    const t = P.build(c).tracks.find((x) => P.playerOfTrack(x) === 'keys2');
+    assert.equal(t.instrument, tok, `${tok} joué`);
+  });
 });

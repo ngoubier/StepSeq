@@ -8,8 +8,9 @@
  * 4. Une note de mélodie jouée sur l'accord tenu ne change pas l'accord ; Roulement change la batterie.
  * 5. ● Enregistrer, Am F C G deux fois aux touches W S C D (pavés du Looper), Finir : le groupe s'arrête, la prise donne « Couplet ×2 ».
  * 6. Créer la chanson : nouvelle chanson dans la Grille, deux scènes La mineur (pas de piste « Mon jeu » : que des pavés).
+ * 7. Outil de Claude sessionJam : ouvrir, jouer « Dm7 », tonalité « Ré majeur » et pavé 9 (A), Guitariste et Arpège allumés, énergie Énergique, état ;
+ *    20 sons de l'Arpège (Arpège années 80 en Pop rock), sonArpege « Célesta ».
  * 8. Page à part jam.html : la fenêtre s'ouvre seule, en plein écran, et le groupe suit un pavé.
- * 7. Outil de Claude sessionJam : ouvrir, jouer « Dm7 », tonalité « Ré majeur » et pavé 9 (A), Guitariste et Arpège allumés, énergie Énergique, état.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -166,6 +167,13 @@ const FAKE = () => {
     const arp = s._pistes.find((t) => t.nom === 'Arpège');
     ok(gtr && !gtr.muette && gtr.evenements && arp && !arp.muette && arp.evenements, 'Guitariste et Arpège jouent : ' + JSON.stringify([gtr, arp]));
     ok((await page.$eval('#jmEnergy [data-v="2"]', (b) => b.classList.contains('on'))), 'bouton Énergique allumé');
+    ok(s.sonArpege === 'syn_arp80', 'Arpège : son du style Pop rock au départ (' + s.sonArpege + ')');
+    const groups = await page.$$eval('#jmCards [data-mu="keys2"] select[data-k="snd"] optgroup', (gs) => gs.map((g) => g.children.length));
+    ok(groups.reduce((a, n) => a + n, 0) === 20, 'Arpège : 20 sons dans 4 familles (' + groups.join('+') + ')');
+    await page.evaluate(() => StepSeq.sessionJam({ sonArpege: 'Célesta' }));
+    await page.waitForTimeout(2500);
+    const cel = await page.evaluate(() => SS.jamPanel.state().sonArpege + '|' + SS.jamPanel.state()._pistes.map((t) => t.nom).join(','));
+    ok(cel.startsWith('libre_celesta|'), 'sonArpege Célesta : ' + cel);
     if (OUT) await page.screenshot({ path: path.join(OUT, 'session-jam-six.png') });
     await page.evaluate(() => StepSeq.sessionJam({ arreter: true, ouvrir: false }));
     ok(!(await st()).ouvert && !(await page.evaluate(() => SS.audio.isPlaying())), 'fermer : plus de son');

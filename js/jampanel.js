@@ -52,6 +52,7 @@ SS.jamPanel = (() => {
     pick: { drums: 0, bass: 0, pad: 0, keys: 0, guitar: 0, keys2: 0 },
     part: { drums: '', bass: '', pad: '', keys: '', guitar: '', keys2: '' }, // '' : selon l'énergie
     mine: MY_SOUNDS[0],
+    arpSnd: '', // son de l'Arpège choisi ('' : celui du style, SS.jam.arpSound)
     // en jeu
     proj: null,
     sig: '', // empreinte de la recette du projet joué (sons, style)
@@ -77,7 +78,7 @@ SS.jamPanel = (() => {
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
-    ['style', 'quant', 'start', 'oneFinger', 'energy', 'color', 'mine'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
+    ['style', 'quant', 'start', 'oneFinger', 'energy', 'color', 'mine', 'arpSnd'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
     if (p.key && SS.harmony.valid(p.key) && ['major', 'minor'].includes(p.key.mode)) st.key = p.key;
     ['on', 'db', 'pick', 'part'].forEach((k) => p[k] && Object.assign(st[k], p[k]));
   } catch (e) {
@@ -85,8 +86,8 @@ SS.jamPanel = (() => {
   }
   const savePrefs = () => {
     try {
-      const { style, quant, start, oneFinger, energy, color, key, mine, on, db, pick, part } = st;
-      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, on, db, pick, part }));
+      const { style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part } = st;
+      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part }));
     } catch (e) {
       /* ignore */
     }
@@ -104,6 +105,7 @@ SS.jamPanel = (() => {
     r.mus.keys2 = r.mus.keys2 || { on: true, pick: 0 };
     Object.keys(r.mus).forEach((k) => (r.mus[k].on = MUS.includes(k)));
     MUS.forEach((mu) => P().setPick(r, mu, st.pick[mu] || 0));
+    r.mus.keys2.snd = J().arpSound(st.style, st.arpSnd); // l'Arpège a ses propres sons
     r.scenes = ['verse'];
     P().setBars(r, 'verse', 1);
     return r;
@@ -155,7 +157,7 @@ SS.jamPanel = (() => {
     nameArp(pj);
     const mine = SS.newTrack({ ...SS.Band.choiceOpts(st.mine), name: 'Mon jeu', color: 'var(--c-amber)' }, pj);
     pj.tracks.push(mine);
-    st.sig = JSON.stringify([r.style, MUS.map((mu) => r.mus[mu].tok)]);
+    st.sig = JSON.stringify([r.style, MUS.map((mu) => r.mus[mu].tok), r.mus.keys2.snd]);
     st.cache.clear();
     return pj;
   }
@@ -708,7 +710,8 @@ SS.jamPanel = (() => {
       const s = e.target.closest('select');
       if (!s) return;
       const mu = s.closest('[data-mu]').dataset.mu;
-      if (s.dataset.k === 'snd') st.pick[mu] = +s.value;
+      if (s.dataset.k === 'snd' && mu === 'keys2') st.arpSnd = s.value;
+      else if (s.dataset.k === 'snd') st.pick[mu] = +s.value;
       else st.part[mu] = s.value;
       savePrefs();
       if (s.dataset.k === 'snd') rebuild();
@@ -847,7 +850,10 @@ SS.jamPanel = (() => {
     const r = base();
     $('#jmBand').innerHTML = MUS.map((mu) => `<button type="button" class="jm-chip jm-${mu}${st.on[mu] ? ' on' : ''}" data-on="${mu}" data-mu="${mu}" aria-pressed="${st.on[mu]}"><i class="jm-led"></i>${LABEL[mu]}</button>`).join('');
     $('#jmCards').innerHTML = MUS.map((mu) => {
-      const snd = P().sounds(mu, r).map((o, i) => `<option value="${i}"${i === (st.pick[mu] || 0) ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+      const arp = J().arpSound(st.style, st.arpSnd);
+      const snd = mu === 'keys2'
+        ? J().ARP_SOUNDS.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(([t, n]) => `<option value="${t}"${t === arp ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')
+        : P().sounds(mu, r).map((o, i) => `<option value="${i}"${i === (st.pick[mu] || 0) ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
       const ids = mu === 'keys2' ? arpList(r).slice(0, 24) : [...new Set([0, 1, 2].map((e) => J().partsFor(r, e, [mu])[mu]).concat(['verse', 'chorus', 'intro'].flatMap((sc) => P().stars(mu, sc, r))).filter((x) => x && x !== 'off'))];
       if (st.part[mu] && !ids.includes(st.part[mu])) ids.push(st.part[mu]);
       const parts = [`<option value="">Selon l’énergie</option>`, ...ids.map((id) => `<option value="${esc(id)}"${id === st.part[mu] ? ' selected' : ''}>${esc(P().motifName(mu, id, r))}</option>`)].join('');
@@ -959,6 +965,10 @@ SS.jamPanel = (() => {
       if (typeof ms.arp === 'boolean') ms.keys2 = ms.arp; // l'Arpège
       MUS.forEach((mu) => typeof ms[mu] === 'boolean' && (st.on[mu] = ms[mu]));
       if (SS.looper.CHORD_COLORS.some((c) => c.id === o.couleur)) st.color = o.couleur;
+      if (o.sonArpege && J().arpSound(st.style, o.sonArpege) === o.sonArpege && o.sonArpege !== J().arpSound(st.style, st.arpSnd)) {
+        st.arpSnd = o.sonArpege;
+        rebuild();
+      }
       if (o.tonalite && SS.harmony.valid(o.tonalite) && ['major', 'minor'].includes(o.tonalite.mode)) st.key = { tonic: o.tonalite.tonic, mode: o.tonalite.mode };
       savePrefs();
       if (o.tempo && dlg && dlg.open) setTempo();
@@ -978,6 +988,7 @@ SS.jamPanel = (() => {
       enAttente: st.pending ? J().name(st.pending.chord) : null,
       tonalite: st.key,
       couleur: st.color,
+      sonArpege: J().arpSound(st.style, st.arpSnd),
       paves: pads().map((p) => p.name),
       mesure: st.bar + 1,
       enregistre: !!st.take || st.rec,
