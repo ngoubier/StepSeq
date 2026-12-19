@@ -160,9 +160,9 @@ test('Arpège : 20 sons à lui, celui du style au départ, joués par la piste c
   });
 });
 
-test('style Ambient : seulement pour la Session jam, sans batterie en Calme, Célesta à l’Arpège', () => {
+test('style Ambient : sans batterie en Calme, Célesta à l’Arpège', () => {
   const amb = P.STYLES.find((s) => s.id === 'ambient');
-  assert.ok(amb && amb.jamOnly);
+  assert.ok(amb);
   assert.equal(J.arpSound('ambient', ''), 'libre_celesta');
   const MUS = ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2'];
   const hits = (e) => {

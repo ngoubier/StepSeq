@@ -189,7 +189,7 @@
     top('Style');
     const cur = S.recipe.style;
     const mp3 = SS.phoneReprise ? `<button class="ph-style ph-mp3" style="--st:var(--c-amber)" data-act="reprise"><span class="e">♪</span><span class="ph-sx"><span class="t">Reprendre un MP3</span><span class="m">ou une vidéo (enregistrement d’écran)</span></span></button>` : '';
-    $('#phBody').innerHTML = mp3 + P.STYLES.filter((st) => !st.jamOnly).map((st) => `<button class="ph-style${st.id === cur ? ' on' : ''}" style="--st:${st.color}" data-act="style" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${st.tempo} BPM · ${esc(st.info)}</span></span></button>`).join('') + `<button class="ph-style ph-blank" style="--st:var(--c-muted)" data-act="empty"><span class="e">▢</span><span class="ph-sx"><span class="t">Chanson vide</span><span class="m">ni musicien, ni piste</span></span></button>`;
+    $('#phBody').innerHTML = mp3 + P.STYLES.map((st) => `<button class="ph-style${st.id === cur ? ' on' : ''}" style="--st:${st.color}" data-act="style" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${st.tempo} BPM · ${esc(st.info)}</span></span></button>`).join('') + `<button class="ph-style ph-blank" style="--st:var(--c-muted)" data-act="empty"><span class="e">▢</span><span class="ph-sx"><span class="t">Chanson vide</span><span class="m">ni musicien, ni piste</span></span></button>`;
   }
 
   /* ---------- Tempo et tonalité ---------- */
@@ -3983,7 +3983,7 @@
   /** « Qui la joue ? » : le style, puis « Créer la reprise ». */
   function rpChoose() {
     const me = S.rp;
-    const opts = P.STYLES.filter((st) => !st.jamOnly).map((st) => `<button class="ph-mo${st.id === me.style ? ' on' : ''}" data-act="rpstyle" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${esc(st.info)}</span></span></button>`).join('');
+    const opts = P.STYLES.map((st) => `<button class="ph-mo${st.id === me.style ? ' on' : ''}" data-act="rpstyle" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${esc(st.info)}</span></span></button>`).join('');
     const el = rpSheet(`<h3><span>${esc(RP().titleOf(me.file.name))}</span></h3><div class="ph-meta">${esc(RP().summary(me.an))}</div>${opts}<button class="ph-next" data-act="rpgo">Créer la reprise</button><button class="ph-more" data-act="rpno">Annuler</button>`, 'Qui la joue ?');
     el.querySelector('h3').appendChild(SS.helpTip('Le tempo, la tonalité, les scènes et leurs accords viennent du morceau ; le style choisit les musiciens et leur jeu. Un accord souligné en pointillé est à vérifier : sur l’écran Accords, « ♪ Original » fait entendre le passage du morceau, et toucher l’accord propose ses autres lectures.', 'Reprise'));
   }

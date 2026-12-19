@@ -565,8 +565,8 @@ SS.phoneSong = (() => {
       },
     },
     {
-      // Session jam seulement (jamOnly : absent de l'écran Style du téléphone) : nappes lentes, piano épars, cloches
-      id: 'ambient', label: 'Ambient', icon: '🌌', color: 'var(--c-teal)', band: 'ambient', preset: 'airports', drums: 'ambient', horns: 'rock', guitar: 'gm_acoustic_guitar_nylon', solo: 'vsco_flute', gtrStyle: ['folk'], tempo: 64, tonic: 2, mode: 'minor', padOn: true, padFirst: 'syn_softpad', jamOnly: true, info: 'nappes lentes, piano épars, cloches',
+      // nappes lentes, piano épars, cloches ; Calme de la Session jam sans batterie (intro)
+      id: 'ambient', label: 'Ambient', icon: '🌌', color: 'var(--c-teal)', band: 'ambient', preset: 'airports', drums: 'ambient', horns: 'rock', guitar: 'gm_acoustic_guitar_nylon', solo: 'vsco_flute', gtrStyle: ['folk'], tempo: 64, tonic: 2, mode: 'minor', padOn: true, padFirst: 'syn_softpad', info: 'nappes lentes, piano épars, cloches',
       sec: {
         intro: { drums: null, bass: 'whole', keys: 'sustain', pad: 'swell' },
         verse: { drums: 'light', bass: 'whole', keys: 'k:neuv', pad: 'sustain' },
