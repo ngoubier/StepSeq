@@ -9,7 +9,6 @@
  * 5. ● Enregistrer, Am F C G deux fois aux touches W S C D (pavés du Looper), Finir : le groupe s'arrête, la prise donne « Couplet ×2 ».
  * 6. Créer la chanson : nouvelle chanson dans la Grille, deux scènes La mineur (pas de piste « Mon jeu » : que des pavés).
  * 7. Outil de Claude sessionJam : ouvrir, jouer « Dm7 », tonalité « Ré majeur » et pavé 9 (A), Guitariste et Arpège allumés, énergie Énergique, état ;
- * 7. Outil de Claude sessionJam : ouvrir, jouer « Dm7 », tonalité « Ré majeur » et pavé 9 (A), Guitariste et Arpège allumés, énergie Énergique, état ;
  *    20 sons de l'Arpège (Arpège années 80 en Pop rock), sonArpege « Célesta » ; style Ambient en Calme : pas de batterie.
  * 8. Page à part jam.html : la fenêtre s'ouvre seule, en plein écran, et le groupe suit un pavé.
  */
