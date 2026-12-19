@@ -21,7 +21,7 @@ SS.looper = (() => {
     { id: 'drums', label: 'Batterie', color: 'teal', sound: 'livePop' },
     { id: 'bass', label: 'Basse', color: 'violet', sound: 'syn_moogbass' },
     { id: 'keys', label: 'Clavier', color: 'amber', sound: 'vcsl_steinway' },
-    { id: 'pad', label: 'Pads', color: 'cyan', sound: 'syn_warmpad', chords: true }, // accords tenus (nappe)
+    { id: 'pad', label: 'Pads', color: 'cyan', sound: 'syn_softpad', chords: true }, // accords tenus (nappe légère : 2 voix, filtre simple)
     { id: 'guitar', label: 'Guitare', color: 'green', sound: 'gm_acoustic_guitar_steel', chords: true }, // accords grattés
     { id: 'mic', label: 'Micro', color: 'pink', sound: null }, // une prise d'une boucle entière : piste Échantillonneur
   ];
