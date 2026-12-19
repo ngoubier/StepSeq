@@ -1669,17 +1669,19 @@ chanson à part : **✓ Garder** la range dans **Mes chansons** (scène du Loope
 
 ### Session jam : un groupe suit tes accords (`js/jam.js`, `js/jampanel.js`)
 
-Menu principal ▸ **Session jam…** ouvre une fenêtre simple : on choisit la **Tonalité** (note + Majeur | Mineur), puis on
-touche un des **7 pavés d'accords** de la tonalité (C Dm Em F G Am B° en Do majeur ; touches 1 à 7 du clavier) et un
-groupe le suit en direct dans un style (Pop rock, Dance, Latino), au tempo choisi. On peut aussi jouer au clavier MIDI
-ou au **🎤 Micro** (guitare grattée, piano plaqué) : StepSeq reconnaît l'accord (renversements, basse jouée à part = C/E,
-quinte seule = accord de puissance, **Un doigt** = une note donne l'accord de la tonalité). Le premier accord lance le
-groupe ; **Musiciens** allume ou coupe Batterie, Basse, Nappe et Clavier ; **Roulement**, **Break**, **Finir** (le
-groupe conclut au temps 1 suivant). Les réglages fins sont derrière **⚙** : Changement (tout de suite, au temps, à la
-mesure), Départ (1er accord ou décompte), Énergie, Un doigt, Mon son (clavier MIDI), et le son, la partie et le volume
-de chaque musicien. **● Enregistrer** garde la prise ; à la fin, elle est découpée en phrases de 4 mesures rangées en
-scènes (Couplet ×2, Refrain…) et **✓ Créer la chanson** en fait une nouvelle chanson de la Grille dans la tonalité
-choisie, avec les notes jouées au clavier MIDI sur la piste « Mon jeu ». Outil Claude : `sessionJam`.
+Menu principal ▸ **Session jam…** ouvre une fenêtre simple : au centre, l'accord entendu avec **▶** et **● Enregistrer** ;
+à sa gauche l'énergie du groupe (**Calme**, **Normal**, **Énergique**), à sa droite **Roulement**, **Break** et **Finir**
+(le groupe conclut au temps 1 suivant). Dessous, **16 pavés d'accords** rangés comme ceux du Looper : en bas les 7
+accords de la tonalité et la tonique à l'octave, en haut les mêmes avec une couleur (7e par défaut : Cmaj7, Dm7, G7… ;
+touches 1 2 3 4 / A Z E R / Q S D F / W X C V). Un toucher et le groupe suit, dans un style (Pop rock, Dance, Latino).
+Six musiciens à allumer ou couper : Batterie, Basse, Nappe, Clavier, **Guitariste** et **Arpège** (un second clavier qui
+ne joue que des arpèges). **⚙ Paramètres** regroupe le reste : style, tempo, tonalité, couleur des accords, **🎤 Micro**
+et **clavier MIDI** (StepSeq reconnaît l'accord joué : renversements, basse à part = C/E, **Un doigt** = une note donne
+l'accord de la tonalité ; **Suit ta force** : l'énergie suit la force du jeu), Mon son, Changement (tout de suite, au
+temps, à la mesure), Départ, et le son, la partie et le volume de chaque musicien. **● Enregistrer** garde la prise ; à
+la fin, elle est découpée en phrases de 4 mesures rangées en scènes (Couplet ×2, Refrain…) et **✓ Créer la chanson** en
+fait une nouvelle chanson de la Grille dans la tonalité choisie, avec les notes jouées au clavier MIDI sur la piste
+« Mon jeu ». Outil Claude : `sessionJam`.
 
 ### Console Live : jouer les réglages pendant la lecture
 

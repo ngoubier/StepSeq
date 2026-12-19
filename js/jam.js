@@ -6,7 +6,6 @@
  *   strike(held, now)        notes frappées ensemble (à moins de STRIKE_MS) parmi les notes tenues : ce qui fait un accord
  *   detect(notes, opts)      accord joué → { rootPc, type, bassPc } ou null (un doigt : l'accord de la tonalité sur cette note)
  *   name(chord, key?)        « Am », « B♭ », « C/E » (symboles comme on les tape ; épelé dans la tonalité si key)
- *   keyChords(key)           les 7 accords de la tonalité (pavés de la fenêtre) → [{ rootPc, type, bassPc, deg, roman }]
  *   guessKey(chords)         tonalité devinée des accords joués → { tonic, mode } (format de js/harmony.js)
  *   roman(chord, key)        chiffre romain lisible par la recette du téléphone (js/phonesong.js), ou null
  *   notesOfName('C/E')       notes d'un accord écrit (outil de Claude)
@@ -134,18 +133,6 @@ SS.jam = (() => {
     const minor = score(rel, true) > score(tonic, false);
     const t = minor ? rel : tonic;
     return { tonic: SS.TONIC_NAMES[minor ? 'minor' : 'major'][t], mode: minor ? 'minor' : 'major' };
-  }
-
-  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
-  /** Les 7 accords (triades) de la tonalité, dans l'ordre des degrés : chiffre romain en minuscules pour un accord mineur. */
-  function keyChords(key = DEFAULT_KEY) {
-    const sc = SS.harmony.scale(key);
-    const types = TRIADS[key.mode === 'minor' ? 'minor' : 'major'];
-    return sc.map((d, i) => {
-      const t = types[i];
-      const r = t === 'maj' ? ROMAN[i] : ROMAN[i].toLowerCase();
-      return { rootPc: d.pc, type: t, bassPc: d.pc, deg: i, roman: t === 'dim' ? r + '°' : r };
-    });
   }
 
   /** Chiffre romain d'un accord dans la tonalité (degré de la gamme, altéré si besoin), lisible par js/phonesong.js. */
@@ -388,5 +375,5 @@ SS.jam = (() => {
     return notes;
   }
 
-  return { ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, keyChords, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
+  return { ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
 })();
