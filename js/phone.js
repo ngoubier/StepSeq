@@ -123,7 +123,7 @@
       }).join('')
       : '<div class="ph-empty">Aucune chanson</div>';
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
-    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button>${drive}<div class="ph-lbl">Mes chansons</div>${list}`;
+    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button>${drive}<div class="ph-lbl">Mes chansons</div>${list}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
   }
 
   /* ---------- Google Drive (js/gdrive.js) ---------- */

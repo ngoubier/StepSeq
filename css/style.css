@@ -168,6 +168,7 @@ a.btn { text-decoration: none; }
 }
 .app-menu button:hover, .app-menu button:focus-visible { background: var(--accent); outline: none; }
 .app-menu small { font-size: var(--fs-xs); color: var(--muted); }
+.app-menu .am-version { padding: 6px 10px 2px; font-size: var(--fs-xs); color: var(--muted); text-align: right; }
 .app-menu button:hover small, .app-menu button:focus-visible small { color: rgba(255, 255, 255, .75); }
 .app-menu kbd { font: inherit; font-size: var(--fs-xs); color: var(--muted); }
 .app-menu button:hover kbd, .app-menu button:focus-visible kbd { color: rgba(255, 255, 255, .75); }
@@ -7040,3 +7041,7 @@ dialog.pf-dialog { width: min(980px, calc(100vw - 32px)); }
   .pf-row { grid-template-columns: 1fr; }
   .pf-cv { width: 100%; }
 }
+
+/* barre « Nouvelle version » (js/appversion.js), en bas au centre */
+.app-update { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--c-amber-deep); border-radius: 12px; background: var(--c-panel-2); color: var(--c-text); font: inherit; font-size: var(--fs-md); white-space: nowrap; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); cursor: pointer; }
+.app-update b { color: var(--c-amber); }
