@@ -434,6 +434,9 @@ SS.looperPanel = (() => {
   function releaseAll() {
     [...held.keys()].forEach(noteOff);
   }
+  // passage à une autre application (téléphone) : aucun doigt ne sera levé, la note tiendrait pour toujours
+  if (typeof document !== 'undefined' && document.addEventListener)
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && releaseAll());
   const lit = new Map(); // pad -> instant où il s'est allumé
   /** Pad allumé tant qu'il est tenu, et au moins 120 ms (un coup bref se voit aussi). */
   function light(i, on) {

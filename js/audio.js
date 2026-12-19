@@ -127,7 +127,7 @@ SS.audio = (() => {
       if (SS.juno) SS.juno.load(ctx); // module audio du Juno-106 (pistes Synthé)
       if (SS.filters) SS.filters.load(ctx); // filtres ladder / SEM (sound design)
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
     return ctx;
   }
 
@@ -2979,7 +2979,7 @@ SS.audio = (() => {
   }
 
   /** `tick` = compteur global de pas depuis Lecture ; chaque piste boucle sur sa propre longueur. */
-  const scheduling = { ticks: 0, lateSteps: 0, maxLateMs: 0, lastLateAt: null, maxTickMs: 0 };
+  const scheduling = { ticks: 0, lateSteps: 0, maxLateMs: 0, lastLateAt: null, maxTickMs: 0, skipped: 0 };
 
   /**
    * Passage de la boucle d'une piste, pour les conditions de déclenchement (SS.trigOk).
@@ -3221,7 +3221,7 @@ SS.audio = (() => {
       if (t.type === 'instrument' && !SS.arpOn(t))
         SS.playEvents(project, t).forEach((ev) => ev.shift < early && (early = ev.shift));
     });
-    return 0.12 + (seq.safeAhead || 0) - early * stepDur(project);
+    return 0.12 + (seq.safeAhead || 0) + (pageHidden() ? HIDDEN_AHEAD : 0) - early * stepDur(project);
   }
   /*
    * Avance de secours : dès qu'un pas part en retard (page occupée, machine chargée), on programme LATE_AHEAD s de plus
@@ -3229,6 +3229,36 @@ SS.audio = (() => {
    * modifications faites pendant la lecture s'entendent un peu plus tard.
    */
   const LATE_AHEAD = 0.2;
+  /*
+   * Page en arrière-plan (téléphone : on passe à une autre application) : le navigateur ne réveille plus le
+   * séquenceur qu'une fois par seconde, ou plus du tout. On programme donc plus loin d'avance tant que la page est
+   * cachée, et au retour les pas qui auraient dû sonner depuis plus de MISSED s ne sont pas rattrapés : sans cela,
+   * des dizaines (ou des centaines) de pas partaient d'un coup, en paquet saturé, puis le moteur restait engorgé.
+   */
+  const HIDDEN_AHEAD = 1.5;
+  const MISSED = 0.25;
+  const rendering = () => typeof window !== 'undefined' && !!(/** @type {any} */ (window).__ssRenderCtx); // rendu hors temps réel : programmation inchangée
+  const pageHidden = () => !rendering() && typeof document !== 'undefined' && document.visibilityState === 'hidden';
+  /*
+   * Retour au premier plan : le téléphone a pu interrompre la sortie audio (état « suspended » ou « interrupted ») ;
+   * on la relance si la lecture continue, et on reprogramme tout de suite au lieu d'attendre le prochain réveil.
+   */
+  if (typeof document !== 'undefined' && document.addEventListener)
+    document.addEventListener('visibilitychange', () => {
+      if (pageHidden() || rendering() || !ctx || !seq.playing) return;
+      if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+      tick();
+    });
+  /** Programme les notes, l'automation et le clic d'un pas, sauf s'il est passé depuis trop longtemps (sauté). */
+  function playStep(project, step, time, t, song) {
+    if (ctx.currentTime - time > MISSED) {
+      scheduling.skipped = (scheduling.skipped || 0) + 1;
+      return;
+    }
+    project.tracks.forEach((tr) => scheduleAuto(project, tr, step, time, stepDur(project), song));
+    scheduleStep(project, step, t);
+    metroStep(project, step, time);
+  }
 
   function tick() {
     const began = performance.now();
@@ -3253,9 +3283,7 @@ SS.audio = (() => {
       }
       const t = seq.nextTime + SS.grooveOffset(project, seq.step, stepDur(project));
       clockAdvance(project, seq.nextTime);
-      project.tracks.forEach((tr) => scheduleAuto(project, tr, seq.step, seq.nextTime, stepDur(project), seq.song ? { index: seq.song.index, rep: seq.song.rep } : null));
-      scheduleStep(project, seq.step, t);
-      metroStep(project, seq.step, seq.nextTime);
+      playStep(project, seq.step, seq.nextTime, t, seq.song ? { index: seq.song.index, rep: seq.song.rep } : null);
       histPush(seq.nextTime);
       seq.queue.push({ step: seq.step, time: t, song: seq.song ? { index: seq.song.index, rep: seq.song.rep } : null });
       seq.nextTime += stepDur(project);
@@ -3307,9 +3335,7 @@ SS.audio = (() => {
       }
       const t = seq.nextTime + SS.grooveOffset(project, seq.step, stepDur(project));
       clockAdvance(project, seq.nextTime);
-      project.tracks.forEach((tr) => scheduleAuto(project, tr, seq.step, seq.nextTime, stepDur(project), seq.song ? { index: seq.song.index, rep: seq.song.rep } : null));
-      scheduleStep(project, seq.step, t);
-      metroStep(project, seq.step, seq.nextTime);
+      playStep(project, seq.step, seq.nextTime, t, seq.song ? { index: seq.song.index, rep: seq.song.rep } : null);
       histPush(seq.nextTime);
       seq.queue.push({ step: seq.step, time: t, song: seq.song ? { index: seq.song.index, rep: seq.song.rep } : null });
       seq.nextTime += stepDur(project);
@@ -3349,9 +3375,7 @@ SS.audio = (() => {
       } else if (wrap) seq.queue.push({ step: -1, time: seq.nextTime, live: null });
       const t = seq.nextTime + SS.grooveOffset(project, seq.step, stepDur(project));
       clockAdvance(project, seq.nextTime);
-      project.tracks.forEach((tr) => scheduleAuto(project, tr, seq.step, seq.nextTime, stepDur(project), null));
-      scheduleStep(project, seq.step, t);
-      metroStep(project, seq.step, seq.nextTime);
+      playStep(project, seq.step, seq.nextTime, t, null);
       histPush(seq.nextTime);
       seq.queue.push({ step: seq.step, time: t, song: null });
       seq.nextTime += stepDur(project);

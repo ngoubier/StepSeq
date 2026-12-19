@@ -3,6 +3,7 @@
  *   node tests/e2e/phone-looper.js [dossier-captures]
  * 1. Accueil → Looper : la fenêtre du Looper prend tout l'écran, scène « Looper 1 ».
  * 2. Gros bouton, 1 mesure sans décompte, pads touchés au doigt : la boucle se ferme seule, couche « Batterie 1 ».
+ * 2 bis. Page bloquée 3 s (retour d'une autre application) : les pas manqués sont sautés, pas joués en paquet.
  * 3. ✓ Garder : la chanson « Looper 1 » est dans Mes chansons (avec sa scène et ses pistes).
  * 4. Modifier sur cette chanson rouvre le Looper avec sa couche ; le bouton Retour du téléphone le ferme.
  */
@@ -57,6 +58,17 @@ const ok = (c, m) => {
     await page.waitForFunction(() => SS.looperPanel.state().couches.length === 1, null, { timeout: 6000 }).catch(() => {});
     const s2 = await page.evaluate(() => SS.looperPanel.state());
     ok(s2.couches.length === 1 && s2.couches[0].nom === 'Batterie 1' && s2.couches[0].pistes.length >= 2, `la boucle se ferme seule : ${JSON.stringify(s2.couches)}`);
+
+    // 2 bis. Retour d'une autre application (page bloquée 3 s) : les pas manqués sont sautés, pas joués d'un coup
+    const s2b = await page.evaluate(async () => {
+      const before = SS.audio.probe().scheduling;
+      const t = performance.now();
+      while (performance.now() - t < 3000) {} // fil bloqué : comme un téléphone qui a endormi la page
+      await new Promise((r) => setTimeout(r, 100));
+      const after = SS.audio.probe().scheduling;
+      return { skipped: after.skipped - before.skipped, late: after.lateSteps - before.lateSteps, playing: SS.audio.isPlaying() };
+    });
+    ok(s2b.skipped >= 10 && s2b.late <= 4 && s2b.playing, `au retour, les pas manqués sont sautés au lieu de partir en paquet (${JSON.stringify(s2b)})`);
 
     // 3. Garder → Mes chansons
     await page.tap('#lpToSong');
