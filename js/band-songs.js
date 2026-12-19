@@ -24,6 +24,7 @@
  *     fx (musicien « Effets ») : riser | swell | down
  *     bass aussi : off16 (deux doubles-croches après chaque kick) | drone ; arp aussi : ost16 | dotted ; pad aussi : float
  *     float : intro (ou break) planante — le filtre des nappes s'ouvre lentement (automation)
+ *   lu : décalage de niveau par rôle en dB, ajouté à celui du style au mix (ex. { fx: -12 } : effets plus discrets)
  *   tech : techno mélodique — automation des sections (intro planante, montée au passe-haut, drop qui s'ouvre,
  *     outro qui se referme), ratchets et conditions de déclenchement sur la batterie (js/bandsong.js)
  *   form : ordre des sections, « chorus*2 » = deux fois de suite
@@ -353,9 +354,9 @@ SS.BandSongs = {
    * Quatre temps de noire pointée (24 doubles croches par mesure, tempo à la noire : 126 = 84 à la noire pointée).
    * Fa♯ mineur : couplet sur Fa♯ m tenu dont la basse descend (Fa♯, Mi♯, Mi, Ré♯ : la voix qui bouge passe aussi dans
    * l'arpège), puis Ré maj7 et SI MAJEUR (le IV du dorien qui éclaire) ; refrain Ré maj7 – Mi – Fa♯ m9 avec le napolitain
-   * Sol maj7 avant Do♯ 7sus4 → Do♯ ; pont sur la médiante chromatique (Fa♯ m ↔ Ré m). Basse qui roule en triolets (fondamentale,
-   * deux doubles qui rebondissent, octave), arpège en doubles croches par six (une vague par temps), kick sur les quatre
-   * temps et caisse claire sèche sur 2 et 4 (groove « outrun » en 12/8, js/bandsong.js). Thème du refrain clairsemé :
+   * Sol maj7 avant Do♯ 7sus4 → Do♯ ; pont sur la médiante chromatique (Fa♯ m ↔ Ré m). Peu rythmé : basse en croches de
+   * triolet régulières (1 2 3, 1 2 3…), arpège en croches de triolet, kick simple sur 1 et 3 et caisse claire sèche sur 2 et 4
+   * (groove « outrun » en 12/8, js/bandsong.js), bruit de montée joué doucement. Thème du refrain clairsemé :
    * la 7e majeure, la 9e, la note qui change sous l'accord (Fa♯ → Mi♯ sur Do♯ 7sus4 → Do♯).
    * seq / mel : comme le bloc Kavinsky, mais sur 24 pas par mesure.
    */
@@ -391,22 +392,13 @@ SS.BandSongs = {
       VImaj7: [57, 61, 62, 66, 69], IV: [59, 63, 66, 71, 75], VII: [56, 59, 64, 68, 71], bIImaj7: [55, 59, 62, 66, 71],
       V7sus4: [56, 59, 61, 66, 68], V: [56, 61, 65, 68, 73], vi: [57, 62, 65, 69, 74],
     };
-    // roulement ternaire : sur chaque temps fondamentale, deux doubles qui rebondissent, octave ; le 4e temps monte à la quinte
-    const ROLL = [0, 1, 2, 3].flatMap((t) => {
-      const o = t * 6;
-      return t < 3
-        ? [[o, 2, 0, t === 0 ? 0.95 : 0.86], [o + 2, 1, 0, 0.55], [o + 3, 1, 0, 0.42], [o + 4, 2, 1, 0.76]]
-        : [[o, 2, 0, 0.88], [o + 2, 2, 2, 0.68], [o + 4, 2, 1, 0.8]];
-    });
+    // basse ternaire régulière : trois croches de triolet par temps (1 2 3, 1 2 3…), la fondamentale, appui sur le 1
+    const ROLL = [0, 1, 2, 3].flatMap((t) => [[t * 6, 2, 0, t === 0 ? 0.95 : 0.86], [t * 6 + 2, 2, 0, 0.6], [t * 6 + 4, 2, 0, 0.62]]);
     // pont : la basse tient, une relance d'octave au 4e temps
     const HOLD = [[0, 18, 0, 0.78], [18, 6, 1, 0.6]];
     const HOLD_P = [[0, 24, 0, 0.5]];
-    // arpège en doubles croches par six (une vague par temps : monte, redescend, la 4e vague part de la tierce)
-    const WAVE = [0, 2, 4, 3, 2, 1, 0, 2, 4, 3, 4, 2, 0, 2, 4, 3, 2, 1, 1, 3, 4, 3, 2, 0];
-    const ARP24 = WAVE.map((i, s) => [s, 1, i, s % 6 === 0 ? 0.8 : s % 2 === 0 ? 0.62 : 0.5]);
-    // pont : croches de triolet, plus lentes
+    // arpège en croches de triolet (trois par temps, comme la basse) : monte, redescend
     const TRI8 = [0, 1, 2, 3, 4, 3, 2, 1, 2, 3, 4, 2].map((i, k) => [k * 2, 2, i, k % 3 === 0 ? 0.72 : 0.52]);
-
     const V = 'i | i>11 | i>10 | i>9 | VImaj7 | VImaj7 | IV | V7sus4/V';
     const C = 'VImaj7 | VII | i9 | i9 | VImaj7 | VII | bIImaj7 | V7sus4/V';
     const P = 'i | vi | i | vi | IV | IV | V7sus4 | V';
@@ -424,19 +416,20 @@ SS.BandSongs = {
     return {
       key: 'F♯ minor', groove: 'outrun', emotion: 'nostalgie', meter: '12/8', sc: true,
       fx: { arp: { sendEcho: 0.26 }, lead: { sendHall: 0.32, sendEcho: 0.3 }, bass: { sendEcho: 0.05 } },
+      lu: { fx: -12 }, // bruit de montée et d'ambiance 12 dB plus bas que le niveau du style
       sections: {
         intro: { bars: 8, chords: IN, drums: 'off', bass: 'drone', pad: 'swell', arp: 'tri8', fx: 'swell', fill: false, name: 'Intro',
-          notes: { arp: seq(8, IN, ARP, ARP24), bass: seq(8, IN, BASS, HOLD_P) }, auto: { arp: open(-0.75, -0.1, 0.35), bass: { volume: [[0, 0.3], [1, 0.8]] } } },
-        verse: { bars: 16, chords: V, drums: 'main', perc: 'main', bass: 'oct16', pad: 'sustain', arp: 'tri8', name: 'Couplet',
-          notes: { arp: seq(16, V, ARP, ARP24), bass: seq(16, V, BASS, ROLL) } },
-        chorus: { bars: 16, chords: C, drums: 'full', perc: 'full', bass: 'oct16', pad: 'sustain', arp: 'tri8', lead: 'hook', name: 'Refrain',
-          notes: { arp: seq(16, C, ARP, ARP24), bass: seq(16, C, BASS, ROLL), lead: mel(16, HOOK, 8 * B) } },
+          notes: { arp: seq(8, IN, ARP, TRI8), bass: seq(8, IN, BASS, HOLD_P) }, auto: { arp: open(-0.75, -0.1, 0.35), bass: { volume: [[0, 0.3], [1, 0.8]] } } },
+        verse: { bars: 16, chords: V, drums: 'main', bass: 'oct16', pad: 'sustain', arp: 'tri8', name: 'Couplet',
+          notes: { arp: seq(16, V, ARP, TRI8), bass: seq(16, V, BASS, ROLL) } },
+        chorus: { bars: 16, chords: C, drums: 'full', bass: 'oct16', pad: 'sustain', arp: 'tri8', lead: 'hook', name: 'Refrain',
+          notes: { arp: seq(16, C, ARP, TRI8), bass: seq(16, C, BASS, ROLL), lead: mel(16, HOOK, 8 * B) } },
         bridge: { bars: 8, chords: P, drums: 'break', bass: 'drone', pad: 'float', arp: 'tri8', lead: 'long', fx: 'riser', fill: false, name: 'Pont',
           notes: { bass: seq(8, P, BASS, HOLD), arp: seq(8, P, ARP, TRI8), lead: mel(8, ECHO, 8 * B) } },
-        chorus2: { bars: 16, chords: C, drums: 'full', perc: 'full', bass: 'oct16', pad: 'sustain', arp: 'tri8', lead: 'hook', name: 'Dernier refrain',
-          notes: { arp: seq(16, C, ARP, ARP24), bass: seq(16, C, BASS, ROLL), lead: mel(16, HOOK, 8 * B) } },
+        chorus2: { bars: 16, chords: C, drums: 'full', bass: 'oct16', pad: 'sustain', arp: 'tri8', lead: 'hook', name: 'Dernier refrain',
+          notes: { arp: seq(16, C, ARP, TRI8), bass: seq(16, C, BASS, ROLL), lead: mel(16, HOOK, 8 * B) } },
         outro: { bars: 8, chords: OUT, drums: 'light', bass: 'oct16', pad: 'swell', arp: 'tri8', fill: false, name: 'Fin',
-          notes: { arp: seq(8, OUT, ARP, ARP24), bass: seq(8, OUT, BASS, ROLL) }, auto: { arp: { ...open(0, -0.8, 0.35), ...fadeOut }, bass: { filter: [[0, 0], [1, -0.7]], ...fadeOut } } },
+          notes: { arp: seq(8, OUT, ARP, TRI8), bass: seq(8, OUT, BASS, ROLL) }, auto: { arp: { ...open(0, -0.8, 0.35), ...fadeOut }, bass: { filter: [[0, 0], [1, -0.7]], ...fadeOut } } },
       },
       form: 'intro verse chorus bridge verse chorus2 outro',
     };

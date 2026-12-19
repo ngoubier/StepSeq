@@ -463,15 +463,14 @@ window.SS = window.SS || {};
           year: '',
           tempo: 126, // noires : 84 à la noire pointée (le temps du 12/8)
           meter: '12/8',
-          desc: 'Synthwave de nuit à quatre temps ternaires : basse qui roule en triolets, arpège en vagues de six doubles croches, kick sur chaque temps et caisse claire sèche sur 2 et 4 ; Fa♯ mineur dont la basse descend, napolitain avant le retour. Titre, grille et mélodie originaux.',
+          desc: 'Synthwave de nuit à quatre temps ternaires, peu rythmée : basse en triolets réguliers (1 2 3, 1 2 3…), arpège en croches de triolet, kick simple sur 1 et 3 et caisse claire sèche sur 2 et 4 ; Fa♯ mineur dont la basse descend, napolitain avant le retour. Titre, grille et mélodie originaux.',
           musicians: [
-            kit('drums', 'bd sd hh oh cr lt ht', 'TechFat LinnDrum LinnGated OberheimDMX RolandTR707 RolandTR909', { note: 'Kick sur les 4 temps, caisse claire sèche sur 2 et 4' }),
-            kit('perc', 'tb sh', 'LinnDrum RolandTR707 vcsl RolandTR808 RolandR8 LinnGated', opt),
-            m('bass', 'syn_rollsh syn_crockett syn_moog16 syn_sh101 syn_minimoog j:A48', { label: 'Basse qui roule', note: 'Triolets : fondamentale, rebond, octave' }),
-            m('arp', 'syn_outrunarp syn_arp80 syn_swpluck syn_blarp j:B24 syn_pluck', { label: 'Arpège', note: 'Vagues de six doubles croches par temps' }),
+            kit('drums', 'bd sd hh oh cr lt ht', 'TechFat LinnDrum LinnGated OberheimDMX RolandTR707 RolandTR909', { note: 'Kick simple sur 1 et 3, caisse claire sèche sur 2 et 4' }),
+            m('bass', 'syn_rollsh syn_crockett syn_moog16 syn_sh101 syn_minimoog j:A48', { label: 'Basse qui roule', note: 'Triolets réguliers : 1 2 3, 1 2 3' }),
+            m('arp', 'syn_outrunarp syn_arp80 syn_swpluck syn_blarp j:B24 syn_pluck', { label: 'Arpège', note: 'Croches de triolet' }),
             m('pad', 'syn_realhero syn_bladerunner syn_strings80 syn_blpad j:A15 gm_synth_strings_1'),
             m('lead', 'syn_nightlead syn_swlead syn_bllead syn_guitsynth syn_chariotslead j:A53', { label: 'Lead (thème)', note: 'Le thème du refrain, clairsemé' }),
-            m('fx', FX),
+            m('fx', FX, { note: 'Montée de bruit douce' }),
           ],
         },
         {

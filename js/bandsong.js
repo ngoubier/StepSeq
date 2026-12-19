@@ -602,14 +602,14 @@ SS.bandSong = (() => {
   };
   /*
    * Grooves d'un style écrits pour une autre mesure (même nom que le groove de 4/4) : le plan les prend dans cette mesure-là,
-   * sinon le jeu de TG. « outrun » en 12/8 : kick sur les quatre temps (noires pointées), caisse claire sur 2 et 4 doublée du
-   * tambourin, charleston en croches de triolet (la 1re et la 3e du temps plus fortes), ouvert en fin de mesure.
+   * sinon le jeu de TG. « outrun » en 12/8, volontairement simple : kick sur 1 et 3, caisse claire sur 2 et 4, un charleston
+   * fermé par temps (noire pointée).
    */
   const TGS = {
     '12/8': {
       outrun: {
-        bd: 'x-----x-----x-----x-----', bk: '------x-----------x-----', hh: 'o-.-o-o-.-o-o-.-o-o-.-o-', oh: '----------------------o-',
-        sh: 'o-.-.-o-.-.-o-.-.-o-.-.-', tb: '------o-----------o-----', rim: '------------------------', tom: '------------------o-o-oo',
+        bd: 'x-----------x-----------', bk: '------x-----------x-----', hh: 'o-----o-----o-----o-----', oh: '------------------------',
+        sh: 'o-----o-----o-----o-----', tb: '------o-----------o-----', rim: '------------------------', tom: '------------------o-o-oo',
       },
     },
   };
