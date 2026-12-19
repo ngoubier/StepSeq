@@ -119,3 +119,18 @@ test('accord écrit → notes (outil de Claude)', () => {
   for (const x of ['Am', 'C/E', 'G7', 'Bbmaj7', 'F♯m', 'Dm7', 'Csus4']) assert.equal(J.name(J.detect(J.notesOfName(x))).replace('B♭', 'Bb').replace('F♯', 'F♯'), x, x);
   assert.equal(J.notesOfName('Xyz'), null);
 });
+
+test('pavés : les 7 accords de la tonalité choisie, épelés dans la tonalité', () => {
+  const names = (key) => J.keyChords(key).map((c) => J.name(c, key) + ' ' + c.roman).join(', ');
+  assert.equal(names({ tonic: 'C', mode: 'major' }), 'C I, Dm ii, Em iii, F IV, G V, Am vi, B° vii°');
+  assert.equal(names({ tonic: 'A', mode: 'minor' }), 'Am i, B° ii°, C III, Dm iv, Em v, F VI, G VII');
+  assert.equal(names({ tonic: 'A♭', mode: 'major' }), 'A♭ I, B♭m ii, Cm iii, D♭ IV, E♭ V, Fm vi, G° vii°');
+  // chaque pavé est jouable par la recette du groupe
+  for (const c of J.keyChords({ tonic: 'E', mode: 'minor' })) assert.ok(J.roman(c, { tonic: 'E', mode: 'minor' }), J.name(c));
+});
+
+test('prise : la tonalité choisie passe avant la tonalité devinée', () => {
+  const ch = (rootPc, type) => ({ rootPc, type, bassPc: rootPc });
+  const take = { start: 0, end: 64, spb: 16, beat: 4, changes: [{ abs: 0, chord: ch(0, 'maj') }, { abs: 32, chord: ch(7, 'maj') }], energy: [], notes: [] };
+  assert.deepEqual(J.plan({ ...take, key: { tonic: 'G', mode: 'major' } }).key, { tonic: 'G', mode: 'major' });
+});

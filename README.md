@@ -1669,16 +1669,17 @@ chanson à part : **✓ Garder** la range dans **Mes chansons** (scène du Loope
 
 ### Session jam : un groupe suit tes accords (`js/jam.js`, `js/jampanel.js`)
 
-Menu principal ▸ **Session jam…** ouvre une fenêtre où l'on joue des accords au clavier de l'ordinateur (mêmes touches
-que le mode Jouer), sur le clavier dessiné, au clavier MIDI ou au **🎤 Micro** (guitare grattée, piano plaqué) : StepSeq reconnaît l'accord (renversements, basse jouée à
-part = C/E, quinte seule = accord de puissance, **Un doigt** = une note donne l'accord de la gamme) et un groupe le suit
-en direct dans un style (Pop rock, Dance, Latino), au tempo choisi (**Tap**). Le premier accord lance le groupe (ou un
-décompte) ; **Changement** dit quand il suit : tout de suite, au temps ou à la mesure. Une note jouée seule sur un
-accord tenu reste une mélodie. Cartes **Batterie**, **Basse**, **Nappe** (allumées) et **Clavier** : son, partie,
-volume ; **Énergie** Douce, Normale, Forte ou « Suit ta force » ; **Roulement**, **Break**, **Finir** (le groupe conclut
-au temps 1 suivant). **● Enregistrer** garde la prise ; à la fin, elle est découpée en phrases de 4 mesures rangées en
-scènes (Couplet ×2, Refrain…) et **✓ Créer la chanson** en fait une nouvelle chanson de la Grille : les musiciens, la
-tonalité devinée, et ce que tu as joué sur la piste « Mon jeu ». Outil Claude : `sessionJam`.
+Menu principal ▸ **Session jam…** ouvre une fenêtre simple : on choisit la **Tonalité** (note + Majeur | Mineur), puis on
+touche un des **7 pavés d'accords** de la tonalité (C Dm Em F G Am B° en Do majeur ; touches 1 à 7 du clavier) et un
+groupe le suit en direct dans un style (Pop rock, Dance, Latino), au tempo choisi. On peut aussi jouer au clavier MIDI
+ou au **🎤 Micro** (guitare grattée, piano plaqué) : StepSeq reconnaît l'accord (renversements, basse jouée à part = C/E,
+quinte seule = accord de puissance, **Un doigt** = une note donne l'accord de la tonalité). Le premier accord lance le
+groupe ; **Musiciens** allume ou coupe Batterie, Basse, Nappe et Clavier ; **Roulement**, **Break**, **Finir** (le
+groupe conclut au temps 1 suivant). Les réglages fins sont derrière **⚙** : Changement (tout de suite, au temps, à la
+mesure), Départ (1er accord ou décompte), Énergie, Un doigt, Mon son (clavier MIDI), et le son, la partie et le volume
+de chaque musicien. **● Enregistrer** garde la prise ; à la fin, elle est découpée en phrases de 4 mesures rangées en
+scènes (Couplet ×2, Refrain…) et **✓ Créer la chanson** en fait une nouvelle chanson de la Grille dans la tonalité
+choisie, avec les notes jouées au clavier MIDI sur la piste « Mon jeu ». Outil Claude : `sessionJam`.
 
 ### Console Live : jouer les réglages pendant la lecture
 
