@@ -480,10 +480,10 @@ window.SS = window.SS || {};
           year: '',
           tempo: 156, // noires : 104 à la noire pointée (le temps du 12/8)
           meter: '12/8',
-          desc: 'Outrun de nuit en 12/8, plus rapide : même basse Moog en triolets et même batterie 707 que « Ressac de minuit » ; Si mineur au couplet, refrain en Si MAJEUR qui glisse sur Ré majeur, thème qui chante. Titre, grille et mélodie originaux.',
+          desc: 'Outrun de nuit en 12/8, plus rapide : basse SH-101 à decay court en triolets et même batterie 707 que « Ressac de minuit » ; Si mineur au couplet, refrain en Si MAJEUR qui glisse sur Ré majeur, thème qui chante. Titre, grille et mélodie originaux.',
           musicians: [
             kit('drums', 'bd sd', 'RolandTR707 LinnDrum OberheimDMX RolandTR808 TechFat RolandTR909', { note: 'Kick sur 1 et 3, caisse claire sur 2 et 4, rien d’autre' }),
-            m('bass', 'syn_moogsat syn_minimoog syn_moogpound syn_rollsh syn_crockett syn_prophetbite', { label: 'Basse Moog qui roule', note: 'Triolets réguliers : 1 2 3, 1 2 3 ; Moog saturée, grasse et mordante' }),
+            m('bass', 'syn_sh101court syn_moogsat syn_sh101 syn_minimoog syn_moogpound syn_rollsh', { label: 'Basse SH-101 qui roule', note: 'Triolets réguliers : 1 2 3, 1 2 3 ; decay court' }),
             m('arp', 'syn_outrunarp syn_arp80 syn_swpluck syn_blarp j:B24 syn_pluck', { label: 'Arpège', note: 'Croches de triolet' }),
             m('pad', 'syn_realhero syn_bladerunner syn_strings80 syn_blpad j:A15 gm_synth_strings_1'),
             m('lead', 'syn_nightlead syn_swlead syn_bllead syn_guitsynth syn_chariotslead j:A53', { label: 'Lead (thème)', note: 'Le thème du refrain, clairsemé' }),

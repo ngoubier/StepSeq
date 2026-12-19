@@ -119,6 +119,7 @@ SS.BAND_LEVELS = {
     "bass|syn_rollsh|mono": [-19.2, -12.3],
     "bass|syn_rubber|mono": [-18, -11.7],
     "bass|syn_sawbass|mono": [-18.7, -4.6],
+    "bass|syn_sh101court|mono": [-24.8, -7.6],
     "bass|syn_sh101pulse|mono": [-18.2, -5.7],
     "bass|syn_sh101|mono": [-21, -6.4],
     "bass|syn_slapsyn|mono": [-18.9, -9.9],
