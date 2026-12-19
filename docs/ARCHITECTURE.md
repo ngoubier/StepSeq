@@ -319,8 +319,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/looper.js` | `SS.looper` | pur : Looper façon pédale (notes des pads, boucle libre, couches de `scene.looper`) |
 | `js/looperedit.js` | `SS.looperEdit` | éditeur d'une couche du Looper (double toucher à l'arrêt) : batterie en lignes par élément, basse/clavier en rouleau de notes sur la gamme |
 | `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads |
-| `js/jam.js` | `SS.jam` | pur : Session jam, accord reconnu dans les notes frappées (un doigt, quinte, renversement), tonalité devinée, prise → mesures → phrases de 4 → scènes, recette de la chanson |
-| `js/jampanel.js` | `SS.jamPanel` | fenêtre Session jam (menu principal → Session jam…) : le groupe (recette de `phonesong.js`, une mesure à la fois) suit en direct les accords du clavier d'ordinateur, MIDI ou du micro ; prise → chanson de la Grille |
+| `js/jam.js` | `SS.jam` | pur : Session jam, accord reconnu dans les notes frappées (un doigt, quinte, renversement), 7 accords d'une tonalité (pavés), tonalité devinée, prise → mesures → phrases de 4 → scènes, recette de la chanson |
+| `js/jampanel.js` | `SS.jamPanel` | fenêtre Session jam (menu principal → Session jam…) : le groupe (recette de `phonesong.js`, une mesure à la fois) suit en direct les pavés d'accords de la tonalité choisie (touches 1 à 7), le clavier MIDI ou le micro ; réglages fins derrière ⚙ ; prise → chanson de la Grille |
 | `js/live.js` | `SS.live` | mode Jouer : clavier d'ordinateur, clavier MIDI et micro, enregistrement |
 | `js/livemic.js` | `SS.liveMic` | source « 🎤 Micro » du mode Jouer : note entendue (aiguille de justesse, enregistrée comme au clavier) ou accord entendu (posé par mesure dans la piste Accords), tonalité entendue proposée |
 | `js/micin.js` | `SS.micIn` | capture du micro (AnalyserNode) : trames de son et de spectre toutes les 23 ms, jamais vers les haut-parleurs |

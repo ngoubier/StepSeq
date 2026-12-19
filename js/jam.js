@@ -5,7 +5,8 @@
  * Expose SS.jam :
  *   strike(held, now)        notes frappées ensemble (à moins de STRIKE_MS) parmi les notes tenues : ce qui fait un accord
  *   detect(notes, opts)      accord joué → { rootPc, type, bassPc } ou null (un doigt : l'accord de la tonalité sur cette note)
- *   name(chord)              « Am », « B♭ », « C/E » (symboles comme on les tape)
+ *   name(chord, key?)        « Am », « B♭ », « C/E » (symboles comme on les tape ; épelé dans la tonalité si key)
+ *   keyChords(key)           les 7 accords de la tonalité (pavés de la fenêtre) → [{ rootPc, type, bassPc, deg, roman }]
  *   guessKey(chords)         tonalité devinée des accords joués → { tonic, mode } (format de js/harmony.js)
  *   roman(chord, key)        chiffre romain lisible par la recette du téléphone (js/phonesong.js), ou null
  *   notesOfName('C/E')       notes d'un accord écrit (outil de Claude)
@@ -91,9 +92,13 @@ SS.jam = (() => {
 
   const same = (a, b) => !!a && !!b && a.rootPc === b.rootPc && a.type === b.type && a.bassPc === b.bassPc;
   const DEFAULT_KEY = { tonic: 'C', mode: 'major' };
-  /** Nom d'un accord comme on le tape (C♯, E♭, F♯, A♭, B♭ quelle que soit la tonalité) : « Am », « B♭ », « C/E ». */
-  function name(c) {
+  /**
+   * Nom d'un accord comme on le tape : « Am », « B♭ », « C/E ». Sans tonalité : C♯, E♭, F♯, A♭, B♭ ; avec key, épelé
+   * dans la tonalité (D♭ en La♭ majeur, C♯ en La majeur).
+   */
+  function name(c, key) {
     if (!c) return '';
+    if (key && SS.harmony.valid(key)) return SS.harmony.chordName(key, { rootPc: c.rootPc, type: c.type, bassPc: c.bassPc ?? c.rootPc });
     const suffix = SS.harmony.chordName(DEFAULT_KEY, { rootPc: 0, type: c.type, bassPc: 0 }).slice(1); // suffixe de js/harmony.js
     const bass = c.bassPc ?? c.rootPc;
     return SS.CHORD_ROOTS[c.rootPc] + suffix + (bass !== c.rootPc ? '/' + SS.CHORD_ROOTS[bass] : '');
@@ -129,6 +134,18 @@ SS.jam = (() => {
     const minor = score(rel, true) > score(tonic, false);
     const t = minor ? rel : tonic;
     return { tonic: SS.TONIC_NAMES[minor ? 'minor' : 'major'][t], mode: minor ? 'minor' : 'major' };
+  }
+
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+  /** Les 7 accords (triades) de la tonalité, dans l'ordre des degrés : chiffre romain en minuscules pour un accord mineur. */
+  function keyChords(key = DEFAULT_KEY) {
+    const sc = SS.harmony.scale(key);
+    const types = TRIADS[key.mode === 'minor' ? 'minor' : 'major'];
+    return sc.map((d, i) => {
+      const t = types[i];
+      const r = t === 'maj' ? ROMAN[i] : ROMAN[i].toLowerCase();
+      return { rootPc: d.pc, type: t, bassPc: d.pc, deg: i, roman: t === 'dim' ? r + '°' : r };
+    });
   }
 
   /** Chiffre romain d'un accord dans la tonalité (degré de la gamme, altéré si besoin), lisible par js/phonesong.js. */
@@ -178,7 +195,8 @@ SS.jam = (() => {
 
   /* ---------------- Prise → chanson ----------------
    * take = { start (pas absolu du début, sur une mesure), end (pas absolu de la fin), spb (pas par mesure), beat,
-   *          changes: [{ abs, chord }] (accord entendu à partir de abs), energy: [{ abs, e }], notes: [{ s, e, midi, vel }] }
+   *          changes: [{ abs, chord }] (accord entendu à partir de abs), energy: [{ abs, e }], notes: [{ s, e, midi, vel }],
+   *          key (tonalité choisie dans la fenêtre ; sinon devinée des accords) }
    */
   /** Accords de chaque mesure : ceux qui durent au moins deux temps (sinon le plus long), dans l'ordre. */
   function bars(take) {
@@ -231,7 +249,7 @@ SS.jam = (() => {
    * prennent le nom et les accords de la première (Couplet, Couplet 2…). → { key, scenes: [{ type, base, name, bars, phrase }] }
    */
   function plan(take) {
-    const key = guessKey((take.changes || []).map((x) => x.chord).filter(Boolean)) || DEFAULT_KEY;
+    const key = take.key || guessKey((take.changes || []).map((x) => x.chord).filter(Boolean)) || DEFAULT_KEY;
     const ph = phrases(bars(take)).slice(0, MAX_SCENES);
     const distinct = [];
     const count = {}; // fois où la phrase est déjà venue
@@ -370,5 +388,5 @@ SS.jam = (() => {
     return notes;
   }
 
-  return { ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
+  return { ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, keyChords, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
 })();
