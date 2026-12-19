@@ -202,7 +202,9 @@ test('nuances : refrain / drop plus forts que l\'intro, accents et ghost notes',
       if (all.length > 30) assert.ok(new Set(all).size >= 6, `${p.id} : ${t.id} trop mécanique (${new Set(all).size} vélocités)`);
     }
     const sd = tr.find((t) => t.sound === 'sd');
-    if (sd) assert.ok(s.scenes.some((sc) => sc.data[sd.id].steps.some((v) => v > 0 && v < 0.35)), `${p.id} : pas de ghost note de caisse claire`);
+    // groove « plain » (batterie réduite au motif, ex. « Ressac de minuit ») : pas de ghost notes, exprès
+    const plain = (SS.bandSong.TGS[SS.BandSongs[p.id].meter] || {})[SS.BandSongs[p.id].groove];
+    if (sd && !(plain && plain.plain)) assert.ok(s.scenes.some((sc) => sc.data[sd.id].steps.some((v) => v > 0 && v < 0.35)), `${p.id} : pas de ghost note de caisse claire`);
   }
 });
 

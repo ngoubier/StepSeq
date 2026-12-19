@@ -463,9 +463,9 @@ window.SS = window.SS || {};
           year: '',
           tempo: 126, // noires : 84 à la noire pointée (le temps du 12/8)
           meter: '12/8',
-          desc: 'Synthwave de nuit à quatre temps ternaires, peu rythmée : basse en triolets réguliers (1 2 3, 1 2 3…), arpège en croches de triolet, kick simple sur 1 et 3 et caisse claire sèche sur 2 et 4 ; Fa♯ mineur dont la basse descend, napolitain avant le retour. Titre, grille et mélodie originaux.',
+          desc: 'Synthwave de nuit à quatre temps ternaires, peu rythmée : basse en triolets réguliers (1 2 3, 1 2 3…), arpège en croches de triolet, batterie 707 toute simple (kick sur 1 et 3, caisse claire sur 2 et 4) ; Fa♯ mineur dont la basse descend, napolitain avant le retour. Titre, grille et mélodie originaux.',
           musicians: [
-            kit('drums', 'bd sd hh oh cr lt ht', 'TechFat LinnDrum LinnGated OberheimDMX RolandTR707 RolandTR909', { note: 'Kick simple sur 1 et 3, caisse claire sèche sur 2 et 4' }),
+            kit('drums', 'bd sd', 'RolandTR707 LinnDrum OberheimDMX RolandTR808 TechFat RolandTR909', { note: 'Kick sur 1 et 3, caisse claire sur 2 et 4, rien d’autre' }),
             m('bass', 'syn_rollsh syn_crockett syn_moog16 syn_sh101 syn_minimoog j:A48', { label: 'Basse qui roule', note: 'Triolets réguliers : 1 2 3, 1 2 3' }),
             m('arp', 'syn_outrunarp syn_arp80 syn_swpluck syn_blarp j:B24 syn_pluck', { label: 'Arpège', note: 'Croches de triolet' }),
             m('pad', 'syn_realhero syn_bladerunner syn_strings80 syn_blpad j:A15 gm_synth_strings_1'),

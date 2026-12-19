@@ -355,8 +355,9 @@ SS.BandSongs = {
    * Fa♯ mineur : couplet sur Fa♯ m tenu dont la basse descend (Fa♯, Mi♯, Mi, Ré♯ : la voix qui bouge passe aussi dans
    * l'arpège), puis Ré maj7 et SI MAJEUR (le IV du dorien qui éclaire) ; refrain Ré maj7 – Mi – Fa♯ m9 avec le napolitain
    * Sol maj7 avant Do♯ 7sus4 → Do♯ ; pont sur la médiante chromatique (Fa♯ m ↔ Ré m). Peu rythmé : basse en croches de
-   * triolet régulières (1 2 3, 1 2 3…), arpège en croches de triolet, kick simple sur 1 et 3 et caisse claire sèche sur 2 et 4
-   * (groove « outrun » en 12/8, js/bandsong.js), bruit de montée joué doucement. Thème du refrain clairsemé :
+   * triolet régulières (1 2 3, 1 2 3…), arpège en croches de triolet, batterie 707 réduite au kick sur 1 et 3 et à la caisse
+   * claire sur 2 et 4, sans ghost notes ni roulements (groove « simple » du 12/8, js/bandsong.js), bruit de montée joué
+   * doucement. Thème du refrain clairsemé :
    * la 7e majeure, la 9e, la note qui change sous l'accord (Fa♯ → Mi♯ sur Do♯ 7sus4 → Do♯).
    * seq / mel : comme le bloc Kavinsky, mais sur 24 pas par mesure.
    */
@@ -414,7 +415,7 @@ SS.BandSongs = {
     const ECHO = [[0, 0, 24, 73], [1, 0, 24, 74, 0.7], [2, 0, 24, 73], [3, 0, 24, 74, 0.7], [4, 0, 36, 75], [6, 0, 24, 78], [7, 0, 24, 77]];
 
     return {
-      key: 'F♯ minor', groove: 'outrun', emotion: 'nostalgie', meter: '12/8', sc: true,
+      key: 'F♯ minor', groove: 'simple', emotion: 'nostalgie', meter: '12/8', sc: true,
       fx: { arp: { sendEcho: 0.26 }, lead: { sendHall: 0.32, sendEcho: 0.3 }, bass: { sendEcho: 0.05 } },
       lu: { fx: -12 }, // bruit de montée et d'ambiance 12 dB plus bas que le niveau du style
       sections: {
@@ -428,7 +429,7 @@ SS.BandSongs = {
           notes: { bass: seq(8, P, BASS, HOLD), arp: seq(8, P, ARP, TRI8), lead: mel(8, ECHO, 8 * B) } },
         chorus2: { bars: 16, chords: C, drums: 'full', bass: 'oct16', pad: 'sustain', arp: 'tri8', lead: 'hook', name: 'Dernier refrain',
           notes: { arp: seq(16, C, ARP, TRI8), bass: seq(16, C, BASS, ROLL), lead: mel(16, HOOK, 8 * B) } },
-        outro: { bars: 8, chords: OUT, drums: 'light', bass: 'oct16', pad: 'swell', arp: 'tri8', fill: false, name: 'Fin',
+        outro: { bars: 8, chords: OUT, drums: 'main', bass: 'oct16', pad: 'swell', arp: 'tri8', fill: false, name: 'Fin',
           notes: { arp: seq(8, OUT, ARP, TRI8), bass: seq(8, OUT, BASS, ROLL) }, auto: { arp: { ...open(0, -0.8, 0.35), ...fadeOut }, bass: { filter: [[0, 0], [1, -0.7]], ...fadeOut } } },
       },
       form: 'intro verse chorus bridge verse chorus2 outro',
