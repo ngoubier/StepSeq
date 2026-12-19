@@ -78,6 +78,13 @@ SS.looperPanel = (() => {
   };
   const chOf = (src) => ({ ...(CH_DEF[src] || {}), ...((st.ch && st.ch[src]) || {}) });
   const ATTACKS = { soft: 0.35, mid: 0.12, hard: 0.005 };
+  /**
+   * Fin des notes des Pads : une nappe gardait la fin de son preset (2 à 3 s) ; les accords joués à la suite
+   * s'empilaient, le son montait et finissait par saturer (et le téléphone par craquer).
+   */
+  const RELEASES = { soft: 0.7, mid: 0.5, hard: 0.35 };
+  /** Force d'une note d'accord : plusieurs notes ensemble, chacune un peu moins fort (comme un accord à la lecture). */
+  const CHORD_VEL = 0.7;
   const steps = () => SS.totalSteps(P());
   const recording = () => st.mode === 'rec' || st.mode === 'dub';
   /** Position jouée (en pas, sans revenir à 0 ; négative pendant le décompte), ou null à l'arrêt. */
@@ -90,7 +97,7 @@ SS.looperPanel = (() => {
   function chordKeep(src) {
     if (!L().isChord(src)) return null;
     const c = chOf(src);
-    const sd = src === 'pad' ? { attack: ATTACKS[c.attack] ?? ATTACKS.soft } : c.strum ? { expr: 'natural' } : null;
+    const sd = src === 'pad' ? { attack: ATTACKS[c.attack] ?? ATTACKS.soft, release: RELEASES[c.attack] ?? RELEASES.soft } : c.strum ? { expr: 'natural' } : null;
     return { volume: Math.max(0, Math.min(150, c.vol)) / 100, ...(sd ? { sd } : {}) };
   }
   const keepSig = (src) => JSON.stringify(chordKeep(src) || '');
@@ -515,7 +522,7 @@ SS.looperPanel = (() => {
     const up = g.rate > 0 && Math.round(at / g.rate) % 2 === 1;
     const dl = g.src === 'guitar' && o.strum ? L().strumDelays(g.notes, up, up ? 0.022 : 0.03) : g.notes.map(() => 0);
     const mute = g.src === 'guitar' && !!o.mute;
-    g.notes.forEach((m, j) => noteOn(`${key}#${j}`, g.pad, m, g.vel * (up ? 0.85 : 1), { delay: dl[j], mute, pad: g.pad }));
+    g.notes.forEach((m, j) => noteOn(`${key}#${j}`, g.pad, m, g.vel * CHORD_VEL * (up ? 0.85 : 1), { delay: dl[j], mute, pad: g.pad }));
   }
   const unstrike = (key, g) => g.notes.forEach((_, j) => noteOff(`${key}#${j}`));
   function chordRelease(key) {
