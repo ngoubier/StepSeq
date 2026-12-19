@@ -254,7 +254,7 @@ voir « Nouvelle chanson » plus bas), sur le projet en cours. Ses deux premièr
    montée 12 dB plus bas grâce au décalage de niveau du plan, `lu`) ; ses parties écrites
    ne jouent que dans le 12/8 (une autre mesure choisie dans l'assistant rend la main au moteur) ; « Feux arrière »
    (`feuxarriere`, Kavinsky en 12/8, Si mineur 156 BPM = 104 à la noire pointée) a une basse SH-101 à decay court
-   (« SH-101 decay court », 75 ms) en triolets et la même batterie, avec un refrain en Si majeur qui glisse sur Ré majeur ;
+   (« SH-101 decay court », 120 ms) en triolets et la même batterie, avec un refrain en Si majeur qui glisse sur Ré majeur ;
    il a aussi « Néons en fuite » (`neons`, électro-disco dans l'esprit des séquences de Giorgio
    Moroder, titre, basse et thème originaux) : Ré mineur 124 BPM, Dm | Am, basse en croches piquées (motif « Séquence
    électro-disco », `sequence8`), drone La2 + La3 avec un phaser lent au tempo, thème en appel (lead « Solo Minimoog »)

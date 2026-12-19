@@ -19,7 +19,7 @@ SS.BAND_DRIVE = {
   lamedenuit: 6.7,
   couronne: 0.3,
   ressac: 8.2,
-  feuxarriere: 9.7,
+  feuxarriere: 9.4,
   vitesse: 7.6,
   cendres: 7.9,
   levels: 11.5,
