@@ -1,6 +1,6 @@
 /*
  * Numéros de version des scripts et feuilles de style : chaque `js/….js` et `css/….css` appelé par une page
- * (index.html, render.html, telephone.html, guide.html) reçoit `?v=` suivi des 8 premiers caractères de
+ * (index.html, render.html, telephone.html, guide.html, jam.html) reçoit `?v=` suivi des 8 premiers caractères de
  * l'empreinte de son contenu. Un fichier modifié change d'adresse : le navigateur le recharge au lieu de garder une
  * ancienne copie à côté de fichiers neufs (cause probable de la lenteur et des pannes en ligne du 25 novembre).
  *
@@ -14,7 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const ROOT = path.join(__dirname, '..');
-const PAGES = ['index.html', 'render.html', 'telephone.html', 'guide.html'];
+const PAGES = ['index.html', 'render.html', 'telephone.html', 'guide.html', 'jam.html'];
 const REF = /((?:src|href)=")((?:js|css)\/[\w.-]+\.(?:js|css))(?:\?v=[^"]*)?(")/g;
 
 const hashes = new Map();

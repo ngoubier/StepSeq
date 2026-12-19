@@ -1683,7 +1683,8 @@ l'accord de la tonalité ; **Suit ta force** : l'énergie suit la force du jeu),
 temps, à la mesure), Départ, et le son, la partie et le volume de chaque musicien. **● Enregistrer** garde la prise ; à
 la fin, elle est découpée en phrases de 4 mesures rangées en scènes (Couplet ×2, Refrain…) et **✓ Créer la chanson** en
 fait une nouvelle chanson de la Grille dans la tonalité choisie, avec les notes jouées au clavier MIDI sur la piste
-« Mon jeu ». Outil Claude : `sessionJam`.
+« Mon jeu ». La Session jam existe aussi en **page à part**, `jam.html`, plein écran sur ordinateur comme sur téléphone : la
+chanson créée y est rangée dans « Mes chansons » puis ouverte dans StepSeq. Outil Claude : `sessionJam`.
 
 ### Console Live : jouer les réglages pendant la lecture
 

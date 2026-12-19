@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#161618">
+  <title>Session jam · StepSeq</title>
+  <!--
+    Session jam en page à part : la fenêtre de js/jampanel.js en plein écran, sans l'interface de l'ordinateur (seuls le
+    moteur audio, la recette du groupe et l'enregistrement sont chargés, comme telephone.html). « Créer la chanson »
+    range la chanson dans « Mes chansons » et l'ouvre dans StepSeq ; ✕ revient à StepSeq. Code de la page : js/jampage.js.
+  -->
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/palette.css?v=22483dae">
+  <link rel="stylesheet" href="css/style.css?v=26cad2f9">
+  <link rel="stylesheet" href="css/help.css?v=9d9c8650">
+  <link rel="stylesheet" href="css/jam.css?v=04c7a213">
+</head>
+<body class="jam-page">
+  <div class="jam-toast" id="jamToast" role="status" hidden></div>
+  <script src="js/help.js?v=9c3b25ed"></script>
+  <script src="js/version.js?v=3ad3e4e4"></script>
+  <script src="js/appversion.js?v=0e0cb362"></script>
+  <script src="js/library.js?v=866f4949"></script>
+  <script src="js/dirt.js?v=542af284"></script>
+  <script src="js/dirt-tuning.js?v=8d0e1b79"></script>
+  <script src="js/sample-tuning.js?v=4808ca61"></script>
+  <script src="js/vsco.js?v=3d650820"></script>
+  <script src="js/libre.js?v=4a0f7954"></script>
+  <script src="js/modulation.js?v=417270ca"></script>
+  <script src="js/sounds.js?v=afa8f5a6"></script>
+  <script src="js/filters.js?v=ca5cac96"></script>
+  <script src="js/space-dsp.js?v=49764461"></script>
+  <script src="js/master-dsp.js?v=ea8c6229"></script>
+  <script src="js/juno-dsp.js?v=46fd6198"></script>
+  <script src="js/juno.js?v=32e2d675"></script>
+  <script src="js/usersamples.js?v=135745a8"></script>
+  <script src="js/ambient.js?v=67a5faa7"></script>
+  <script src="js/catalog.js?v=1ff2f5c4"></script>
+  <script src="js/expression.js?v=0ba9b183"></script>
+  <script src="js/arp.js?v=2f6a3b6c"></script>
+  <script src="js/guitar-arp.js?v=7dd7714f"></script>
+  <script src="js/guitar-riffs.js?v=a7d8a6e6"></script>
+  <script src="js/keys-motifs.js?v=f0b15f4c"></script>
+  <script src="js/motifpicker.js?v=0c74ec8e"></script>
+  <script src="js/guitarist.js?v=93f7cb18"></script>
+  <script src="js/keyboardist.js?v=eb78aa6f"></script>
+  <script src="js/beatauto.js?v=1143a34e"></script>
+  <script src="js/project.js?v=77685e94"></script>
+  <script src="js/store.js?v=765f7b5d"></script>
+  <script src="js/songname.js?v=08b3148c"></script>
+  <script src="js/harmony.js?v=e5f44a84"></script>
+  <script src="js/chords.js?v=6ee28aa0"></script>
+  <script src="js/emotions.js?v=fe123429"></script>
+  <script src="js/melody-profiles.js?v=00876534"></script>
+  <script src="js/humanize.js?v=bcea29d0"></script>
+  <script src="js/audio.js?v=a9f8fa43"></script>
+  <script src="js/depart.js?v=f6762154"></script>
+  <script src="js/sampler.js?v=8445af9d"></script>
+  <script src="js/samplerband.js?v=202ba87b"></script>
+  <script src="js/samplerkit.js?v=d418b583"></script>
+  <script src="js/mixref.js?v=17c8787e"></script>
+  <script src="js/band-presets.js?v=e68f8c92"></script>
+  <script src="js/band-songs.js?v=c4332bd5"></script>
+  <script src="js/band-levels.js?v=e90897e4"></script>
+  <script src="js/band-drive.js?v=c5f04d93"></script>
+  <script src="js/horns-motifs.js?v=7cf514d6"></script>
+  <script src="js/horns.js?v=baf36b26"></script>
+  <script src="js/bandmix.js?v=c38a960d"></script>
+  <script src="js/melody.js?v=6575fca5"></script>
+  <script src="js/bandsong.js?v=137e88eb"></script>
+  <script src="js/mybass.js?v=5f3b3ba5"></script>
+  <script src="js/drum-patterns.js?v=3419b2cf"></script>
+  <script src="js/padmotifs.js?v=82dd6648"></script>
+  <script src="js/bassmotifs.js?v=c3501af1"></script>
+  <script src="js/scenestars.js?v=de8945f7"></script>
+  <script src="js/phonesounds.js?v=ace19c2b"></script>
+  <script src="js/phonesong.js?v=31a50672"></script>
+  <script src="js/midiin.js?v=ef5d71f4"></script>
+  <script src="js/live.js?v=c388f8cd"></script>
+  <script src="js/looper.js?v=92c9a9cb"></script>
+  <script src="js/micin.js?v=71de4ca0"></script>
+  <script src="js/micpitch.js?v=8a6c1031"></script>
+  <script src="js/jam.js?v=ff13d346"></script>
+  <script src="js/jampanel.js?v=2ada2614"></script>
+  <script src="js/jampage.js?v=4cd3f095"></script>
+</body>
+</html>
