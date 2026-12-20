@@ -339,7 +339,7 @@ SS.jam = (() => {
     ['Cordes pincées', [['vsco_harp', 'Harpe de concert'], ['syn_synharp', 'Harpe synthé']]],
   ];
   /** Son de l'Arpège au départ, selon le style. */
-  const ARP_FIRST = { pop: 'syn_arp80', dance: 'syn_arptrance', latin: 'syn_firestone', ambient: 'libre_celesta', rock: 'syn_pluck', ballade: 'vsco_harp', soul: 'vcsl_vibraphone_soft', funk: 'syn_swpluck', reggae: 'vsco_marimba', synthwave: 'syn_outrunarp' };
+  const ARP_FIRST = { pop: 'syn_arp80', dance: 'syn_arptrance', latin: 'syn_firestone', ambient: 'libre_celesta', rock: 'syn_pluck', ballade: 'vsco_harp', soul: 'vcsl_vibraphone_soft', funk: 'syn_swpluck', reggae: 'vsco_marimba', synthwave: 'syn_outrunarp', reggaeton: 'syn_pluck', techno: 'syn_arptrance', dnb: 'syn_pluck', hiphop: 'vcsl_vibraphone_soft' };
   /** Son de l'Arpège : celui choisi s'il est dans la liste, sinon celui du style. */
   function arpSound(style, picked) {
     const all = ARP_SOUNDS.flatMap(([, l]) => l.map(([t]) => t));

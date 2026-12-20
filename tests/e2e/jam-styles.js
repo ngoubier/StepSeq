@@ -1,5 +1,6 @@
 /*
- * Session jam (jam.html, téléphone) : styles Rock, Ballade piano, Soul & Jazz, Funk & Disco, Reggae, Synthwave. La feuille
+ * Session jam (jam.html, téléphone) : styles Rock, Ballade piano, Soul & Jazz, Funk & Disco, Reggae, Synthwave,
+ * Reggaeton, Techno mélodique, Drum & bass, Hip-hop lo-fi. La feuille
  * Style en tuiles (⚙ Paramètres › Style), le style choisi donne son tempo, sa tonalité, ses musiciens allumés et ses sons
  * (sous le nom de chaque musicien) ; ▶ d'une tuile fait entendre deux mesures puis revient ; ★ des grilles du style ;
  * chaque nouveau style sonne. Captures : node tests/e2e/jam-styles.js <dossier>
@@ -42,7 +43,7 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     await page.click('#jmStyle');
     await page.waitForSelector('#jmSSheet:not([hidden]) .jm-tile');
     const tiles = await page.$$eval('#jmSSheet .jm-tile-b b', (l) => l.map((b) => b.textContent.trim()));
-    ok(tiles.length === 10 && ['Rock', 'Ballade piano', 'Soul & Jazz', 'Funk & Disco', 'Reggae', 'Synthwave'].every((n) => tiles.some((t) => t.endsWith(n))), `feuille Style : ${tiles.length} tuiles`);
+    ok(tiles.length === 14 && ['Rock', 'Ballade piano', 'Soul & Jazz', 'Funk & Disco', 'Reggae', 'Synthwave', 'Reggaeton', 'Techno mélodique', 'Drum & bass', 'Hip-hop lo-fi'].every((n) => tiles.some((t) => t.endsWith(n))), `feuille Style : ${tiles.length} tuiles`);
     if (OUT) await page.screenshot({ path: path.join(OUT, 'feuille-style.png') });
     await page.click('#jmSSheet [data-s="reggae"]');
     let s = await S();
@@ -65,7 +66,7 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     s = await S();
     ok(s.style === 'reggae' && s.tonalite.tonic === 'G', 'après deux mesures : retour au Reggae');
     // chaque nouveau style sonne
-    for (const id of ['rock', 'ballade', 'soul', 'funk', 'reggae', 'synthwave']) {
+    for (const id of ['rock', 'ballade', 'soul', 'funk', 'reggae', 'synthwave', 'reggaeton', 'techno', 'dnb', 'hiphop']) {
       await page.evaluate((id) => SS.jamPanel.set({ style: id }), id);
       await page.evaluate(() => SS.jamPanel.set({ energie: '2' }));
       await page.evaluate(() => SS.jamPanel.pickPad(12));
