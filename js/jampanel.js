@@ -65,6 +65,9 @@ SS.jamPanel = (() => {
     starting: false,
     chord: null,
     pending: null, // { chord, when }
+    gsel: null, // case de la Grille choisie (n°, depuis 0) : le prochain pavé remplace son accord
+    gUndo: [], // remplacements de cases : { arr, bar, old } (↶)
+    gNew: null, // case remplacée à l'instant (verte un moment)
     played: [], // accords joués
     bar: -1, // mesures jouées depuis le départ
     barAbs: 0,
@@ -482,8 +485,15 @@ SS.jamPanel = (() => {
     if (!st.proj) st.proj = makeProject();
     const t = performance.now();
     const again = lastPad && lastPad.i === i && t - lastPad.t < DOUBLE_MS;
+    const replaced = lastPad && lastPad.replaced;
     lastPad = { i, t };
-    if (again && st.pending && J().same(c, st.pending.chord)) {
+    if (st.gsel != null) {
+      lastPad.replaced = replaceBar(st.gsel, c);
+    } else if (again && replaced) {
+      // double toucher après un remplacement : si c'est la case en cours de la grille, l'accord part tout de suite
+      if (replaced.now && st.playing && !J().same(c, st.chord)) st.pending = { chord: c, when: 'now' };
+      lastPad = null;
+    } else if (again && st.pending && J().same(c, st.pending.chord)) {
       st.pending.when = 'now';
       lastPad = null;
     } else useChord(c);
@@ -552,7 +562,58 @@ SS.jamPanel = (() => {
     st.grid = null;
     st.gridBar = null;
     st.parts[st.partNo].grid = null;
+    st.gsel = null;
     render();
+  }
+  /** Les mesures montrées dans la Grille, et où elles vivent : la grille qui tourne, ou l'historique des mesures jouées. */
+  function gridView() {
+    if (st.grid) return { arr: st.grid.bars, off: 0, bars: st.grid.bars };
+    const bars = J().gridOf(st.hist, st.gridLen, st.playing);
+    const held = st.playing && J().gridOf(st.hist, J().HIST_MAX, true).length < st.hist.length;
+    return { arr: st.hist, off: st.hist.length - (held ? 1 : 0) - bars.length, bars };
+  }
+  /** Toucher une case de la Grille : elle attend un pavé (orange) ; la retoucher annule. */
+  function selectBar(i) {
+    const v = gridView();
+    st.gsel = st.gsel === i || !(i >= 0 && i < v.bars.length) ? null : i;
+    renderGrid();
+    renderPads();
+  }
+  /**
+   * La case i de la Grille prend l'accord c, pour de bon (la grille qui tourne le joue au prochain passage ;
+   * à l'arrêt, ⟳ Faire tourner le reprend). → { now } (la case est celle qui joue) ou null.
+   */
+  function replaceBar(i, c) {
+    const v = gridView();
+    st.gsel = null;
+    const k = v.off + i;
+    if (!v.arr[k]) return renderGrid(), renderPads(), null;
+    const bar = [{ at: 0, chord: { ...c } }];
+    st.gUndo.push({ arr: v.arr, bar, old: v.arr[k] });
+    if (st.gUndo.length > 20) st.gUndo.shift();
+    v.arr[k] = bar;
+    const now = !!st.grid && st.gridIdx === i;
+    if (now) st.gridBar = bar;
+    st.gNew = bar;
+    setTimeout(() => {
+      if (st.gNew === bar) st.gNew = null;
+      renderGrid();
+    }, 900);
+    renderGrid();
+    renderPads();
+    return { now };
+  }
+  /** ↶ : la dernière case remplacée reprend son accord. */
+  function undoBar() {
+    while (st.gUndo.length) {
+      const u = st.gUndo.pop();
+      const k = u.arr.indexOf(u.bar);
+      if (k < 0) continue; // mesure sortie de la Grille entre-temps
+      u.arr[k] = u.old;
+      if (st.gridBar === u.bar) st.gridBar = u.old;
+      break;
+    }
+    renderGrid();
   }
 
   /* ---------------- Parties : Couplet, Refrain, ＋ Pont, Intro ---------------- */
@@ -565,6 +626,7 @@ SS.jamPanel = (() => {
     st.partNo = i;
     const p = st.parts[i];
     st.hist = [];
+    st.gsel = null;
     st.grid = p.grid && st.playing ? { bars: p.grid, i: 0 } : null;
     st.gridBar = null;
     if (st.energy !== 'auto' && !tiltEnergy()) st.energy = p.energy;
@@ -781,7 +843,7 @@ SS.jamPanel = (() => {
         <div class="jm-grid" id="jmGrid">
           <div class="jm-parts" id="jmParts"></div>
           <div class="jm-ghd"><span class="jm-lab">Grille</span><span id="jmHelpGrid"></span><span class="spacer"></span>${seg('jmGridLen', J().GRID_LENS.map((n) => [String(n), String(n)]), String(st.gridLen))}<button type="button" class="btn" id="jmGrids" aria-haspopup="true">Grilles ▾</button><button type="button" class="btn jm-gloop" id="jmLoop">⟳ Faire tourner</button></div>
-          <div class="jm-gbars" id="jmGBars"></div>
+          <div class="jm-grow"><div class="jm-gbars" id="jmGBars"></div><button type="button" class="btn jm-gundo" id="jmGUndo" aria-label="Annuler le dernier accord remplacé" hidden>↶</button></div>
         </div>
       </div>
       <div class="jm-gsheet" id="jmGSheet" hidden></div>
@@ -935,6 +997,11 @@ SS.jamPanel = (() => {
       renderGrid();
     });
     $('#jmLoop').addEventListener('click', () => (st.grid ? stopGrid() : loopGrid()));
+    $('#jmGUndo').addEventListener('click', undoBar);
+    $('#jmGBars').addEventListener('click', (e) => {
+      const b = e.target.closest('.jm-gbar[data-g]');
+      if (b) selectBar(+b.dataset.g);
+    });
     $('#jmGrids').addEventListener('click', () => {
       const sh = $('#jmGSheet');
       sh.hidden = !sh.hidden;
@@ -956,7 +1023,7 @@ SS.jamPanel = (() => {
       }
     });
     $('#jmHelpSolo').append(SS.helpTip('Soliste : les pavés jouent les notes de la gamme de la tonalité, les graves en bas. Les notes de l’accord en cours sont entourées : les viser sur les temps forts sonne posé. Le son se choisit à gauche, l’octave à droite. Avec ●, ton solo devient la piste « Solo » de la chanson. Tab : Accords ↔ Soliste.', 'Soliste'));
-    $('#jmHelpGrid').append(SS.helpTip('La Grille garde tes dernières mesures (4 ou 8). ⟳ Faire tourner les joue en boucle à partir du prochain temps 1 : tes mains sont libres pour le Soliste, Roulement, Break ou l’énergie. Un pavé touché pendant que la grille tourne joue son accord une fois, puis la grille reprend. « Grilles ▾ » : des grilles toutes faites dans la tonalité. Touche G : ⟳ / ■.', 'Grille'));
+    $('#jmHelpGrid').append(SS.helpTip('La Grille garde tes dernières mesures (4 ou 8). ⟳ Faire tourner les joue en boucle à partir du prochain temps 1 : tes mains sont libres pour le Soliste, Roulement, Break ou l’énergie. Un pavé touché pendant que la grille tourne joue son accord une fois, puis la grille reprend. Pour changer un accord de la Grille pour de bon : touche sa case (orange), puis un pavé ; ↶ annule. « Grilles ▾ » : des grilles toutes faites dans la tonalité. Touche G : ⟳ / ■.', 'Grille'));
     const sheet = (open) => {
       $('#jmSheet').hidden = !open;
       $('#jmGear').setAttribute('aria-expanded', String(open));
@@ -1116,6 +1183,7 @@ SS.jamPanel = (() => {
     const AZ = { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q', KeyZ: 'W' }; // lettres d'un clavier AZERTY (touches physiques du Looper)
     const keys = SS.looper.PAD_KEYS.map((c) => AZ[c] || c.replace(/^(Key|Digit)/, ''));
     const adv = advice();
+    $('#jmPads').classList.toggle('pick', st.gsel != null);
     $('#jmPads').innerHTML = pads().map((p, i) => {
       const c = p.chord;
       const cls = (c && cur && J().same(c, cur) ? ' on' : '') + (c && pend && J().same(c, pend) ? ' next' : '') + (p.color ? ' col' : '') + adviceCls(adv, p);
@@ -1167,8 +1235,11 @@ SS.jamPanel = (() => {
     $('#jmLoop').classList.toggle('stop', looping);
     $('#jmLoop').disabled = !looping && !st.hist.length;
     $('#jmGridLen').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.v === st.gridLen));
+    if (st.gsel != null && st.gsel >= bars.length) st.gsel = null;
+    const gv = gridView();
+    $('#jmGUndo').hidden = !st.gUndo.some((u) => u.arr.includes(u.bar));
     $('#jmGBars').innerHTML = bars.length
-      ? bars.map((b, i) => `<div class="jm-gbar${i === now ? ' now' : ''}"><b>${esc(J().barName(b, st.key))}</b><small>${i + 1}</small></div>`).join('') + ghost(bars)
+      ? bars.map((b, i) => `<div class="jm-gbar${i === now ? ' now' : ''}${i === st.gsel ? ' sel' : ''}${st.gNew && gv.arr[gv.off + i] === st.gNew ? ' new' : ''}" data-g="${i}" role="button" aria-label="Remplacer l’accord de la mesure ${i + 1}"><b>${esc(J().barName(b, st.key))}</b><small>${i + 1}</small></div>`).join('') + ghost(bars)
       : '<div class="jm-gempty">—</div>';
   }
   /** Grille connue commencée : son accord suivant en pointillé après les mesures jouées (« G ? »). */
@@ -1443,6 +1514,14 @@ SS.jamPanel = (() => {
       if (!pr) throw new Error(`grille inconnue : 0 à ${SS.harmony.progressions(st.key).length - 1}`);
       loopGrid(J().gridOfChords(pr.chords, per));
     },
+    /** Claude, tests : la case i (depuis 0) de la Grille prend l'accord c ({ rootPc, type }) ; i null : ↶. */
+    replaceBar: (i, c) => {
+      if (!dlg || !dlg.open) return false;
+      if (i == null) return void undoBar();
+      if (!(i >= 0 && i < gridView().bars.length)) throw new Error(`mesure : 1 à ${gridView().bars.length} (cases de la Grille)`);
+      return !!replaceBar(i, c);
+    },
+    selectBar: (i) => !!(dlg && dlg.open) && (selectBar(i), true),
     /** Claude, tests : partie (n° ou id : verse, chorus, bridge, intro ; '+' en ajoute une). */
     part: (p) => {
       if (!dlg || !dlg.open) return false;

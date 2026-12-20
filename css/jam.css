@@ -195,3 +195,15 @@
 /* son du musicien sous son nom */
 .jm-chip-t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
 .jm-chip-t small { font-size: var(--fs-xs); color: var(--c-muted); max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Grille : remplacer l'accord d'une case (toucher la case, puis un pavé) */
+.jm-gbar[data-g] { cursor: pointer; touch-action: manipulation; }
+.jm-gbar.sel, .jm-grid.on .jm-gbar.sel { border: 2px solid var(--c-amber); background: var(--c-amber-bg); box-shadow: 0 0 0 3px var(--c-amber-bg); }
+.jm-gbar.sel b { color: var(--c-amber); }
+.jm-gbar.new, .jm-grid.on .jm-gbar.new { border: 2px solid var(--c-green); background: var(--c-green-bg); }
+.jm-gbar.new b { color: var(--c-green); }
+.jm-dialog .jm-pads.pick .jm-cpad { border-color: var(--c-amber); }
+.jm-grow { display: flex; gap: 6px; align-items: stretch; }
+.jm-grow .jm-gbars { flex: 1; min-width: 0; }
+.jm-dialog .jm-gundo { padding: 0 10px; flex: none; }
+.jm-dialog .jm-gundo[hidden] { display: none; }

@@ -1717,6 +1717,9 @@ choisit le son (Lead…) et l'octave (− 4 ＋). Tab passe d'un mode à l'autre
 En bas, la **Grille** garde les 4 (ou 8) dernières mesures jouées : **⟳ Faire tourner** les fait boucler seules (touche G),
 **Grilles ▾** propose des grilles toutes faites de la tonalité (un accord par mesure ou toutes les 2 mesures). Pendant que
 la grille tourne, un pavé touché joue son accord une seule mesure, puis la grille reprend ; **■ Grille** l'arrête.
+**Remplacer un accord** : toucher une case de la Grille (elle passe en orange), puis un pavé : la case prend cet accord pour
+de bon (la grille qui tourne le joue au prochain passage ; deux touchers rapides sur le pavé, si c'est la case en cours : tout de suite) ;
+retoucher la case annule le choix, **↶** annule le dernier remplacement.
 **Accords conseillés** : pendant le jeu, les pavés qui vont bien après l'accord en cours s'entourent de vert (vert pâle :
 possibles aussi) ; si les derniers accords commencent une grille connue (Am F C…), le pavé qui la termine prend une étoile
 orange et la Grille montre « G ? » en pointillé. ⚙ Paramètres › Conseils : Non, Discrets (par défaut) ou Forts (les autres

@@ -98,6 +98,22 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     s = await S();
     ok(once === 'Dm' && s.accord !== 'Dm' && s.grille.tourne && s.grille.mesures.join(' ') === 'Am F C G', `pavé Dm joué une fois (${once}), puis la grille reprend (${s.accord}), grille inchangée`);
 
+    // 3 bis. remplacer une case : toucher la case 3 (orange), puis le pavé Dm → Am F Dm G pour de bon ; ↶ remet C
+    await page.click('#jmGBars .jm-gbar[data-g="2"]');
+    const sel = await page.evaluate(() => ({ sel: !!document.querySelector('#jmGBars .jm-gbar[data-g="2"].sel'), pick: document.querySelector('#jmPads').classList.contains('pick') }));
+    await page.click(`#jmPads .jm-cpad[data-i="${dm}"]`);
+    s = await S();
+    const undoShown = await page.isVisible('#jmGUndo');
+    ok(sel.sel && sel.pick && s.grille.mesures.join(' ') === 'Am F Dm G' && undoShown, `case 3 choisie (${JSON.stringify(sel)}), pavé Dm : grille ${s.grille.mesures.join(' ')}, ↶ ${undoShown}`);
+    if (OUT) await page.screenshot({ path: path.join(OUT, 'case-remplacee.png') });
+    await page.waitForFunction(() => SS.jamPanel.state().grille.enCours !== 3, null, { timeout: 15000 });
+    await page.waitForFunction(() => SS.jamPanel.state().grille.enCours === 3, null, { timeout: 15000 });
+    await page.waitForTimeout(150);
+    ok((await S()).accord === 'Dm', 'la grille joue Dm sur la case 3');
+    await page.click('#jmGUndo');
+    s = await S();
+    ok(s.grille.mesures.join(' ') === 'Am F C G' && (await page.isHidden('#jmGUndo')), `↶ : grille ${s.grille.mesures.join(' ')}`);
+
     // 4. Grilles ▾
     await page.click('#jmGrids');
     const progs = await page.$$eval('#jmGSheet .jm-prog', (l) => l.map((b) => b.querySelector('b').textContent));
