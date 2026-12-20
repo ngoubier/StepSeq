@@ -65,6 +65,7 @@ SS.jamPanel = (() => {
     starting: false,
     chord: null,
     pending: null, // { chord, when }
+    first: null, // groupe arrêté : accord de départ choisi d'un toucher (seuls ▶ et Espace lancent le groupe)
     gsel: null, // case de la Grille choisie (n°, depuis 0) : le prochain pavé remplace son accord
     gUndo: [], // remplacements de cases : { arr, bar, old } (↶)
     gNew: null, // case remplacée à l'instant (verte un moment)
@@ -507,6 +508,37 @@ SS.jamPanel = (() => {
     }
     return true;
   }
+  /**
+   * Toucher un pavé (doigt ou clavier d'ordinateur). Groupe arrêté : le pavé choisit l'accord de départ sans lancer
+   * (seuls ▶ et Espace lancent, même deux touchers rapides ne lancent pas) ; en jeu, ou une case de la Grille choisie : pickPad.
+   */
+  function tapPad(i) {
+    if (st.playing || st.starting || st.gsel != null) return pickPad(i);
+    const c = (pads()[i] || {}).chord;
+    if (!c) return false;
+    SS.audio.ensureCtx();
+    if (!st.proj) st.proj = makeProject();
+    lastPad = null;
+    st.first = c;
+    renderChord(c);
+    const pad = dlg && dlg.querySelector(`.jm-cpad[data-i="${i}"]`);
+    if (pad) {
+      pad.classList.add('hit');
+      setTimeout(() => pad.classList.remove('hit'), 120);
+    }
+    return true;
+  }
+  /** ▶ à l'arrêt : le groupe démarre sur l'accord choisi (sinon la grille qui tourne, sinon un message). */
+  function startFirst() {
+    const c = st.first || st.chord;
+    if (!c) return void toast('Touche un accord, puis ▶ : le groupe démarre avec toi.');
+    st.first = null;
+    st.played.push(c);
+    if (st.played.length > 40) st.played.shift();
+    startBand(c);
+    renderChord(c);
+    return true;
+  }
   function setKey(k) {
     if (!SS.harmony.valid(k)) return;
     st.key = k;
@@ -883,7 +915,7 @@ SS.jamPanel = (() => {
         <div class="jm-cards" id="jmCards"></div>
       </div>`;
     document.body.append(dlg);
-    $('#jmHelpTop').append(SS.helpTip('Touche un accord (ou les touches 1 2 3 4 / A Z E R / Q S D F / W X C V) : le groupe te suit en direct. En bas, les accords de la tonalité ; en haut, les mêmes avec une couleur (7e…). À gauche, l’énergie du groupe ; à droite, Roulement, Break et Finir. Style, tempo, tonalité, micro et clavier MIDI sont dans ⚙ Paramètres. Espace arrête le groupe ; ● Enregistrer garde la jam pour en faire une chanson.', 'Session jam'));
+    $('#jmHelpTop').append(SS.helpTip('Touche un accord (ou les touches 1 2 3 4 / A Z E R / Q S D F / W X C V) : le groupe te suit en direct. À l’arrêt, un toucher choisit l’accord de départ ; ▶ (ou Espace) lance le groupe. En bas, les accords de la tonalité ; en haut, les mêmes avec une couleur (7e…). À gauche, l’énergie du groupe ; à droite, Roulement, Break et Finir. Style, tempo, tonalité, micro et clavier MIDI sont dans ⚙ Paramètres. Espace lance ou arrête le groupe ; ● Enregistrer garde la jam pour en faire une chanson.', 'Session jam'));
     $('#jmHelpQ').append(SS.helpTip('Quand le groupe passe au nouvel accord. « Au temps » rattrape un accord joué un peu tôt ou un peu tard. Un accord frappé juste après le temps part tout de suite. Toucher deux fois vite un pavé le fait partir tout de suite.', 'Changement'));
     $('#jmHelpOne').append(SS.helpTip('Au clavier MIDI, une seule note jouée = l’accord de la tonalité sur cette note (La en Do majeur → Am). Une mélodie jouée pendant qu’un accord est tenu ne change pas l’accord.', 'Un doigt'));
     $('#jmHelpAuto').append(SS.helpTip('Au clavier MIDI : plus tu joues fort, plus le groupe joue fort. Toucher Calme, Normal ou Énergique reprend la main.', 'Suit ta force'));
@@ -909,7 +941,7 @@ SS.jamPanel = (() => {
     };
     $('#jmTm').addEventListener('click', () => tempo(-2));
     $('#jmTp').addEventListener('click', () => tempo(2));
-    $('#jmPlay').addEventListener('click', () => (st.playing ? halt() : toast('Touche un accord : le groupe démarre avec toi.')));
+    $('#jmPlay').addEventListener('click', () => (st.playing ? halt() : startFirst()));
     $('#jmRec').addEventListener('click', toggleRec);
     const segOn = (id, fn) =>
       $(id).addEventListener('click', (e) => {
@@ -971,7 +1003,7 @@ SS.jamPanel = (() => {
         $('#jmPads').setPointerCapture(e.pointerId);
         return soloOn('pad:' + e.pointerId, +b.dataset.i, 0.85);
       }
-      pickPad(+b.dataset.i);
+      tapPad(+b.dataset.i);
     });
     const padUp = (e) => soloOff('pad:' + e.pointerId);
     $('#jmPads').addEventListener('pointerup', padUp);
@@ -1131,7 +1163,7 @@ SS.jamPanel = (() => {
     if (e.key === 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space') {
       e.preventDefault();
-      if (!e.repeat && st.playing) halt();
+      if (!e.repeat) st.playing ? halt() : startFirst();
       return;
     }
     if (e.code === 'Tab') {
@@ -1149,7 +1181,7 @@ SS.jamPanel = (() => {
     e.preventDefault();
     if (e.repeat) return;
     if (st.playMode === 'solo') soloOn('key:' + e.code, i, 0.85);
-    else pickPad(i);
+    else tapPad(i);
   }
   function onKeyUp(e) {
     e.stopPropagation();
@@ -1170,7 +1202,7 @@ SS.jamPanel = (() => {
   /* ---------------- Affichage ---------------- */
   function renderChord(c) {
     if (!dlg) return;
-    const shown = c || st.chord;
+    const shown = c || (!st.playing && st.first) || st.chord;
     const nm = $('#jmName');
     nm.classList.toggle('wait', !shown);
     nm.textContent = shown ? J().name(shown, st.key) : 'Touche un accord';
@@ -1181,7 +1213,7 @@ SS.jamPanel = (() => {
   /** Les 16 pavés (ordre du Looper) : l'accord entendu en bleu, celui qui attend le temps en ambre, couleur en violet. */
   function renderPads() {
     if (st.playMode === 'solo') return renderSoloPads();
-    const cur = st.chord;
+    const cur = (!st.playing && st.first) || st.chord;
     const pend = st.pending && st.pending.chord;
     const AZ = { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q', KeyZ: 'W' }; // lettres d'un clavier AZERTY (touches physiques du Looper)
     const keys = SS.looper.PAD_KEYS.map((c) => AZ[c] || c.replace(/^(Key|Digit)/, ''));
