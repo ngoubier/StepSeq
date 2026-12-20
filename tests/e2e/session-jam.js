@@ -124,6 +124,14 @@ const FAKE = () => {
     // 5. prise : Am F C G deux fois, puis Finir. Changement « À la mesure » : chaque accord est
     // frappé au milieu de la mesure d'avant, le groupe le prend au temps 1 suivant.
     await page.evaluate(() => StepSeq.sessionJam({ changement: 'bar' }));
+    // double toucher d'un pavé : l'accord part tout de suite, sans attendre la mesure
+    await page.waitForFunction(() => { const h = SS.audio.stepAt(SS.audio.heardTime()); return h != null && h % 16 > 3 && h % 16 < 6; }, null, { timeout: 8000 });
+    await page.evaluate(() => SS.jamPanel.pickPad(14));
+    const one = await st();
+    await page.evaluate(() => SS.jamPanel.pickPad(14));
+    await page.waitForTimeout(250);
+    const two = await st();
+    ok(one.enAttente === 'C' && one.accord !== 'C' && two.accord === 'C', 'À la mesure : un toucher attend, deux touchers changent tout de suite ' + JSON.stringify([one.accord, one.enAttente, two.accord]));
     const prog = [['KeyZ'], ['KeyS'], ['KeyC'], ['KeyD']]; // Am F C G (pavés 13, 10, 15, 11)
     await keys(prog[0]);
     await page.waitForFunction(() => SS.jamPanel.state().accord === 'Am', null, { timeout: 8000 });
