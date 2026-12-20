@@ -118,6 +118,14 @@
 .jm-pads .jm-cpad.jm-note.ct b { color: var(--c-green-soft); }
 .jm-dialog .jm-pads .jm-cpad.jm-note.hit { background: var(--c-pink); border-color: var(--c-pink); }
 .jm-pads .jm-cpad.jm-note.hit b { color: var(--c-text); }
+/* Accords conseillés : suite courante (vert), possible (vert pâle), fin d'une grille connue (étoile orange) */
+.jm-dialog .jm-pads .jm-cpad.adv1 { border-color: var(--c-green); box-shadow: 0 0 10px color-mix(in srgb, var(--c-green) 40%, transparent); }
+.jm-dialog .jm-pads .jm-cpad.adv2 { border-color: color-mix(in srgb, var(--c-green) 50%, transparent); }
+.jm-dialog .jm-pads .jm-cpad.col.adv1 { box-shadow: none; }
+.jm-dialog .jm-pads .jm-cpad.star { border-color: var(--c-amber); box-shadow: 0 0 12px color-mix(in srgb, var(--c-amber) 50%, transparent); position: relative; }
+.jm-pads .jm-cpad.star::after { content: "★"; position: absolute; top: 3px; right: 6px; color: var(--c-amber); font-size: var(--fs-xs); }
+.jm-pads .jm-cpad.dim { opacity: .45; }
+.jm-gbar.ghost { border-style: dashed; background: none; color: var(--c-amber); }
 /* Grille qui tourne seule */
 .jm-grid { border-top: 1px solid var(--c-line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .jm-ghd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
