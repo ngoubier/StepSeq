@@ -1692,7 +1692,8 @@ temps, à la mesure), Départ, et le son, la partie et le volume de chaque music
 la fin, elle est découpée en phrases de 4 mesures rangées en scènes (Couplet ×2, Refrain…) et **✓ Créer la chanson** en
 fait une nouvelle chanson de la Grille dans la tonalité choisie, avec les notes jouées au clavier MIDI sur la piste
 « Mon jeu ». La Session jam existe aussi en **page à part**, `jam.html`, plein écran sur ordinateur comme sur téléphone : la
-chanson créée y est rangée dans « Mes chansons » puis ouverte dans StepSeq. Outil Claude : `sessionJam`.
+chanson créée y est rangée dans « Mes chansons » puis ouverte dans StepSeq. Sur le téléphone, le bouton **Session jam**
+de l'accueil (à côté de **Looper**) ouvre cette page. Outil Claude : `sessionJam`.
 
 ### Console Live : jouer les réglages pendant la lecture
 
