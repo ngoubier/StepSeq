@@ -243,3 +243,24 @@ test('parties : la mesure où l’accord d’avant continue reste avec la partie
   const t2 = { ...take, end: 8 * 16, changes: [...take.changes, { abs: 112, chord: am }], sections: [{ abs: 0, id: 'verse' }, { abs: 48, id: 'chorus' }] };
   assert.equal(J.plan(t2).scenes.at(-1).name, 'Fin');
 });
+
+test('Calme : chaque musicien prend sa partie la plus clairsemée du style, et joue toujours', () => {
+  const P = SS.phoneSong;
+  const r = P.fresh('pop');
+  const mus = ['drums', 'bass', 'pad', 'keys', 'guitar'];
+  mus.forEach((mu) => r.mus[mu] && (r.mus[mu].on = true));
+  const calm = SS.jam.partsFor(r, 0, mus);
+  const normal = SS.jam.partsFor(r, 1, mus);
+  assert.equal(calm.bass, 'whole'); // basse en rondes au lieu des croches
+  assert.equal(calm.keys, 'sustain'); // clavier tenu
+  assert.notEqual(calm.keys, normal.keys);
+  assert.ok(mus.filter((mu) => mu !== 'drums').every((mu) => calm[mu] && calm[mu] !== 'off'));
+  ['dance', 'latin', 'ambient'].forEach((style) => {
+    const x = P.fresh(style);
+    mus.forEach((mu) => x.mus[mu] && (x.mus[mu].on = true));
+    const c = SS.jam.partsFor(x, 0, mus);
+    Object.entries(c).forEach(([mu, id]) => assert.ok(P.motifs(mu, x).includes(id), `${style} ${mu} ${id}`));
+  });
+  // un motif choisi dans la carte du musicien l'emporte
+  assert.equal(SS.jam.partsFor(r, 0, mus, { bass: '8' }).bass, '8');
+});

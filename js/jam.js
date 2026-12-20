@@ -348,18 +348,71 @@ SS.jam = (() => {
 
   /** Type de scène du plan joué selon l'énergie (0 Douce, 1 Normale, 2 Forte) : la batterie suit celle de ce type. */
   const ENERGY_SCENE = ['intro', 'verse', 'chorus'];
+  /** Calme : les notes des musiciens jouent moins fort (×), la batterie aussi. */
+  const CALM_VEL = 0.7;
+  /** Parties candidates du Calme, dans l'ordre de préférence à densité égale. */
+  const CALM_SCENES = ['outro', 'bridge', 'intro', 'verse'];
+  /** Calme : parties tenues essayées en plus, quand le style les a (basse en rondes, qui respire ou bossa ; nappe et clavier tenus). */
+  const CALM_EXTRA = { bass: ['whole', 'dc_respire', 'bossa'], pad: ['sustain'], keys: ['sustain'] };
+  const calmCache = new Map();
   /**
-   * Parties jouées selon l'énergie : basse, nappe et clavier jouent celles du Couplet (du Refrain en Forte) ; la batterie
-   * suit le type de scène (ENERGY_SCENE), sauf motif choisi dans sa carte. Un choix fait dans une carte l'emporte.
+   * Calme : pour chaque musicien, la partie la plus clairsemée (le moins d'attaques sur une mesure) parmi celles que le
+   * style lui donne en Fin, Pont, Intro et Couplet ; il joue toujours (jamais « Ne joue pas » si une partie existe).
+   * → { [musicien]: motif }
+   */
+  function calmParts(r, mus) {
+    const P = SS.phoneSong;
+    const key = JSON.stringify([r.style, r.meter || '', mus, mus.map((mu) => r.mus && r.mus[mu] && [r.mus[mu].tok, r.mus[mu].snd])]);
+    if (calmCache.has(key)) return calmCache.get(key);
+    const cands = {};
+    mus.forEach((mu) => {
+      if (mu === 'drums') return;
+      const ok = P.motifs(mu, r);
+      const ids = [...new Set(CALM_SCENES.map((sc) => P.planPart(mu, sc, r).id).concat(CALM_EXTRA[mu] || []).filter((id) => id && ok.includes(id)))];
+      if (ids.length) cands[mu] = ids;
+    });
+    const n = Math.max(0, ...Object.values(cands).map((l) => l.length));
+    const hits = {}; // musicien → nombre d'attaques de chaque candidate
+    for (let k = 0; k < n; k++) {
+      const x = JSON.parse(JSON.stringify(r));
+      x.scenes = ['verse'];
+      x.parts = {};
+      Object.keys(cands).forEach((mu) => x.mus && x.mus[mu] && (x.mus[mu].on = true));
+      P.setBars(x, 'verse', 1);
+      P.setChords(x, 'verse', ['I'], [1]);
+      Object.entries(cands).forEach(([mu, l]) => P.setPart(x, mu, 'verse', l[Math.min(k, l.length - 1)]));
+      const pj = P.build(P.clean(x));
+      (pj ? pj.tracks : []).forEach((t) => {
+        const mu = P.playerOfTrack(t);
+        if (!cands[mu] || k >= cands[mu].length) return;
+        (hits[mu] = hits[mu] || [])[k] = (t.events || []).length;
+      });
+    }
+    const out = {};
+    Object.entries(cands).forEach(([mu, l]) => {
+      const h = hits[mu] || [];
+      let best = 0;
+      l.forEach((_, i) => h[i] != null && (h[best] == null || h[i] < h[best]) && (best = i));
+      out[mu] = l[best];
+    });
+    if (calmCache.size > 50) calmCache.clear();
+    calmCache.set(key, out);
+    return out;
+  }
+  /**
+   * Parties jouées selon l'énergie : en Normal, basse, nappe, clavier, guitariste jouent celles du Couplet, en Énergique
+   * celles du Refrain, en Calme les plus clairsemées du style (calmParts) ; la batterie suit le type de scène
+   * (ENERGY_SCENE), sauf motif choisi dans sa carte. Un choix fait dans une carte l'emporte.
    * → { [musicien]: motif | 'off' } (la batterie n'y est que choisie)
    */
   function partsFor(r, energy, mus, chosen = {}) {
     const P = SS.phoneSong;
     const out = {};
+    const calm = energy === 0 ? calmParts(r, mus.filter((mu) => !chosen[mu])) : {};
     mus.forEach((mu) => {
       if (chosen[mu]) return (out[mu] = chosen[mu]);
       if (mu === 'drums') return;
-      out[mu] = P.planPart(mu, energy === 2 ? 'chorus' : 'verse', r).id || 'off';
+      out[mu] = calm[mu] || P.planPart(mu, energy === 2 ? 'chorus' : 'verse', r).id || 'off';
     });
     return out;
   }
@@ -531,5 +584,5 @@ SS.jam = (() => {
     return out;
   }
 
-  return { PARTS, advice, GRID_LENS, HIST_MAX, histPush, histChange, gridOf, gridOfChords, barName, ARP_SOUNDS, ARP_FIRST, arpSound, ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
+  return { CALM_VEL, calmParts, PARTS, advice, GRID_LENS, HIST_MAX, histPush, histChange, gridOf, gridOfChords, barName, ARP_SOUNDS, ARP_FIRST, arpSound, ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
 })();

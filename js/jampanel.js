@@ -158,7 +158,9 @@ SS.jamPanel = (() => {
     const pj = P().build(P().clean(r));
     // accord renversé (C/E) : la basse joue la note de basse à la place de la fondamentale
     const slash = (t, n) => (chord.bassPc !== chord.rootPc && muOf(t) === 'bass' && (n % 12) === chord.rootPc ? n + ((((chord.bassPc - chord.rootPc) % 12) + 18) % 12) - 6 : n);
-    const out = pj.tracks.map((t) => (t.type === 'drum' ? { steps: t.steps.map((v, i) => (t.sound === 'cr' && !drums.crash && !i ? 0 : v)) } : { events: t.events.map((x) => ({ ...x, notes: x.notes.map((n) => slash(t, n)) })) }));
+    const g = e === 0 ? J().CALM_VEL : 1; // Calme : tout le groupe joue moins fort
+    const soft = (v) => (g === 1 || !v ? v : Math.max(0.05, Math.round(v * g * 100) / 100));
+    const out = pj.tracks.map((t) => (t.type === 'drum' ? { steps: t.steps.map((v, i) => (t.sound === 'cr' && !drums.crash && !i ? 0 : typeof v === 'number' ? soft(v) : v)) } : { events: t.events.map((x) => ({ ...x, ...(x.vel != null ? { vel: soft(x.vel) } : {}), notes: x.notes.map((n) => slash(t, n)) })) }));
     if (st.cache.size > 400) st.cache.clear();
     st.cache.set(k, out);
     return out;
@@ -177,6 +179,7 @@ SS.jamPanel = (() => {
     pj.tracks.push(mine);
     st.sig = JSON.stringify([r.style, MUS.map((mu) => r.mus[mu].tok), r.mus.keys2.snd]);
     st.cache.clear();
+    J().partsFor(r, 0, MUS); // parties du Calme calculées d'avance (pas pendant la lecture)
     return pj;
   }
   /** La piste du second clavier s'appelle « Arpège » (sinon « Piano 2 »…). */
