@@ -670,7 +670,10 @@
     if (SS.audio.isPlaying()) return;
     if (SS.audio.isPaused()) SS.audio.stop(); // repartir du curseur
     const opts = { from: Math.min(state.cue, SS.totalSteps(project) - 1), preroll: extra.preroll || 0 };
-    if (!extra.loop && SS.sceneLivePanel.on() && !SS.sceneLivePanel.inWizard()) {
+    if (extra.live) {
+      opts.from = 0;
+      opts.live = extra.live; // Looper : boucles A, B, C, D enchaînées en jouant (js/looperpanel.js)
+    } else if (!extra.loop && SS.sceneLivePanel.on() && !SS.sceneLivePanel.inWizard()) {
       opts.from = 0;
       opts.live = SS.sceneLivePanel.engineOpts(); // mode Direct (js/scenelivepanel.js)
     } else if (!extra.loop && project.playMode === 'song' && project.song.length) {
@@ -1345,6 +1348,7 @@
       SS.ui.renderAll();
       SS.song.render();
     },
+    liveScene: () => sceneUiSoon(),
   });
   $('#looperBtn').addEventListener('click', () => SS.looperPanel.open());
   SS.jamPanel.init({ stop, loadSong: (p) => loadSong(p, { changed: true, origin: { kind: 'session jam' } }) });

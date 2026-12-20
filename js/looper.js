@@ -12,7 +12,8 @@
  * autour d'une hauteur réglable (un renversement par cran) ; la guitare double la basse une octave plus bas.
  *
  * Expose SS.looper : SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, CHORD_COLORS, INV_MIN, INV_MAX, srcOf, isChord, padNotes, gridNotes,
- * chordPads, chordLow, chordPadOfMidi, strumDelays, transposeNote, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize. Utilisé par js/looperpanel.js, js/project.js (normalisation) et les tests.
+ * chordPads, chordLow, chordPadOfMidi, strumDelays, transposeNote, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize,
+ * MAX_LOOPS, LETTERS, setOf, loopsOf, loopName, renameLoops, fitLoop (boucles A, B, C, D). Utilisé par js/looperpanel.js, js/project.js (normalisation) et les tests.
  */
 window.SS = window.SS || {};
 SS.looper = (() => {
@@ -238,6 +239,47 @@ SS.looper = (() => {
     for (let i = 1; ; i++) if (!used.has(`${label} ${i}`)) return `${label} ${i}`;
   }
 
+  /*
+   * Boucles A, B, C, D : plusieurs scènes du Looper qu'on enchaîne en jouant (couplet, refrain…). Elles partagent un
+   * même `set` (nom de la 1re boucle, « Looper 1 ») ; une ancienne scène sans set forme un groupe à elle seule.
+   * Une boucle porte son nom par défaut (« Looper 1 A ») tant qu'on ne l'a pas renommée (named).
+   */
+  const MAX_LOOPS = 4;
+  const LETTERS = 'ABCD';
+  const setOf = (sc) => (sc && sc.looper ? sc.looper.set || '#' + sc.id : null);
+  /** Les boucles du groupe de la scène sc, dans l'ordre des scènes. */
+  const loopsOf = (scenes, sc) => {
+    const k = setOf(sc);
+    return k ? (scenes || []).filter((x) => setOf(x) === k) : [];
+  };
+  /** Nom par défaut de la boucle i sur n : « Looper 1 » seule, « Looper 1 A », « Looper 1 B »… à plusieurs. */
+  const loopName = (base, i, n) => (n > 1 ? `${base} ${LETTERS[i] || i + 1}` : base);
+  /** Redonne leur nom par défaut aux boucles qu'on n'a pas renommées (après un ajout, un retrait, un déplacement). */
+  function renameLoops(loops, base) {
+    loops.forEach((sc, i) => !sc.looper.named && (sc.name = loopName(base, i, loops.length)));
+    return loops;
+  }
+  /**
+   * Contenu d'une piste (scene.data[id] : { steps } ou { events }) ajusté d'une boucle de `from` pas à une de `to` pas :
+   * répété si elle s'allonge (une copie de 2 mesures en 4 rejoue deux fois), coupé si elle raccourcit.
+   */
+  function fitLoop(d, from, to) {
+    if (!d || !(from > 0) || !(to > 0) || from === to) return d;
+    const o = { ...d };
+    if (Array.isArray(d.steps)) o.steps = Array.from({ length: to }, (_, i) => (i < from ? d.steps[i] : d.steps[i % from]) || 0);
+    if (Array.isArray(d.events)) {
+      const ev = [];
+      for (let k = 0; k * from < to; k++)
+        d.events.forEach((e) => {
+          const step = e.step + k * from;
+          if (e.step < from && step < to) ev.push({ ...e, notes: [...e.notes], step, len: Math.min(e.len, to - step) });
+        });
+      o.events = ev;
+    }
+    ['rat', 'cond', 'shf', 'auto', 'autoLen'].forEach((k) => delete o[k]);
+    return o;
+  }
+
   /** scene.looper nettoyé : couches valides dont les pistes existent (ids = Set des pistes du projet), ou null. */
   function normalize(lp, ids) {
     if (!lp || typeof lp !== 'object' || !Array.isArray(lp.layers)) return null;
@@ -250,8 +292,11 @@ SS.looper = (() => {
         tracks: (Array.isArray(l.tracks) ? l.tracks : []).map(String).filter((id) => !ids || ids.has(id)).slice(0, 16),
       }))
       .filter((l) => l.tracks.length);
-    return { layers };
+    const o = { layers };
+    if (typeof lp.set === 'string' && lp.set) o.set = lp.set.slice(0, 40);
+    if (lp.named === true) o.named = true;
+    return o;
   }
 
-  return { SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, FREE_MAX, CHORD_COLORS, INV_MIN, INV_MAX, srcOf, isChord, padNotes, gridNotes, chordPads, chordLow, chordPadOfMidi, strumDelays, transposeNote, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize };
+  return { SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, FREE_MAX, CHORD_COLORS, INV_MIN, INV_MAX, srcOf, isChord, padNotes, gridNotes, chordPads, chordLow, chordPadOfMidi, strumDelays, transposeNote, drumPadOf, roundBars, wrapSteps, wrapEvents, layerName, normalize, MAX_LOOPS, LETTERS, setOf, loopsOf, loopName, renameLoops, fitLoop };
 })();

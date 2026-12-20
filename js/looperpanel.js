@@ -8,10 +8,17 @@
  * entière (voix, guitare), du début de la boucle à sa fin, rangée dans « Mes sons » et jouée par une piste Échantillonneur. Chaque couche est faite de pistes
  * ordinaires (js/looper.js) : M la coupe, le curseur règle son volume, × la retire, ↶ retire la dernière, ↷ la remet.
  * La scène du Looper (« Looper 1 ») est une vraie scène : « → Chanson » l'ajoute à l'arrangement.
+ * Boucles A, B, C, D (rangée au-dessus des couches) : chaque boucle est une scène du même groupe (SS.looper.loopsOf),
+ * avec ses couches et sa longueur ; tempo et tonalité sont communs. Pendant la lecture, toucher une boucle la met en
+ * file : elle part à la fin de la boucle en cours (une 2e fois : au temps suivant). Le moteur joue en mode Direct
+ * (opts.live de SS.audio.start, comme js/scenelive.js). ＋ crée une boucle vide ou la copie de la boucle en cours ;
+ * l'appui long sur une boucle : la renommer, la dupliquer, la déplacer, changer sa longueur, l'effacer.
  * Pads et Guitare : chaque pad joue un accord de la tonalité (SS.looper.chordPads) ; − / ＋ change sa hauteur, ⚙ ouvre
  * leurs réglages (son, couleur des accords du haut, volume ; Pads : tenue, attaque ; Guitare : gratté, rythme, étouffé).
  *
- * SS.looperPanel.init({ project, changed, play, stop, switchScene, setBarsQuiet, removeTracks, renderAll })
+ * SS.looperPanel.init({ project, changed, play, stop, switchScene, setBarsQuiet, removeTracks, renderAll, liveScene? })
+ *   play(extra) reçoit extra.live (mode Direct du moteur) ; liveScene(id) : la scène vient d'être chargée en jouant
+ *   (affichage de la Grille).
  *   options du téléphone (js/phonelooper.js) : toast(msg, ms), songLabel (texte du bouton « → Chanson »),
  *   songToast(scène) (message après ce bouton), onClose() (fenêtre fermée).
  * SS.looperPanel.open() ; close() ; isOpen() ; state() (pour Claude, js/claude-tools.js).
@@ -42,6 +49,9 @@ SS.looperPanel = (() => {
     sceneId: null,
     backTo: null, // scène d'avant l'ouverture (retour si le Looper est fermé sans couche)
     prevMidi: null,
+    next: null, // boucle en file pendant la lecture : { id, now } (now : au temps suivant, sinon en fin de boucle)
+    nextAbs: 0,
+    bases: [{ abs: 0 }], // pas (depuis le début de la lecture) où chaque boucle jouée a commencé
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
@@ -88,8 +98,17 @@ SS.looperPanel = (() => {
   const CHORD_VEL = 0.7;
   const steps = () => SS.totalSteps(P());
   const recording = () => st.mode === 'rec' || st.mode === 'dub';
-  /** Position jouée (en pas, sans revenir à 0 ; négative pendant le décompte), ou null à l'arrêt. */
-  const posNow = () => (SS.audio.isPlaying() ? SS.audio.stepAt(SS.audio.heardTime()) : null);
+  /**
+   * Position jouée dans la boucle en cours (en pas, sans revenir à 0 ; négative pendant le décompte), ou null à
+   * l'arrêt. Après un changement de boucle, comptée depuis le début de la nouvelle boucle.
+   */
+  const posNow = () => {
+    if (!SS.audio.isPlaying()) return null;
+    const r = SS.audio.stepAt(SS.audio.heardTime());
+    let base = 0;
+    st.bases.forEach((b) => r >= b.abs && (base = b.abs));
+    return r - base;
+  };
 
   /* ---------------- Sons ---------------- */
   const COLOR = { drums: SS.COLORS[5], bass: SS.COLORS[8], keys: SS.COLORS[2], pad: SS.COLORS[6], guitar: SS.COLORS[4], mic: SS.COLORS[0] };
@@ -168,7 +187,7 @@ SS.looperPanel = (() => {
     let i = 1;
     while (used.has('Looper ' + i)) i++;
     sc.name = 'Looper ' + i;
-    sc.looper = { layers: [] };
+    sc.looper = { layers: [], set: sc.name };
     // les pistes de la chanson se taisent dans la scène du Looper (pistes qui suivent les accords, génératives…)
     const mute = {};
     p.tracks.forEach((t) => (mute[t.id] = true));
@@ -177,8 +196,23 @@ SS.looperPanel = (() => {
     st.sceneId = id;
     app.switchScene(id);
   }
-  /** Scène encore vide à la fermeture : elle disparaît, on revient à la scène d'avant. */
+  /**
+   * Scène encore vide à la fermeture : elle disparaît, on revient à la scène d'avant. Avec plusieurs boucles, les
+   * boucles vides disparaissent et on reste sur une boucle jouée.
+   */
   function dropEmptyScene() {
+    const ls = loops();
+    const full = ls.filter((x) => x.looper.layers.length);
+    if (full.length && full.length < ls.length) {
+      if (!full.includes(scene())) {
+        app.switchScene(full[0].id);
+        st.sceneId = full[0].id;
+      }
+      ls.filter((x) => !x.looper.layers.length).forEach((x) => SS.deleteScene(P(), x.id));
+      L().renameLoops(full, full[0].looper.set || full[0].name);
+      app.renderAll();
+      return;
+    }
     const sc = scene();
     if (!sc || layers().length) return;
     const back = st.backTo && P().scenes.some((x) => x.id === st.backTo) ? st.backTo : null;
@@ -186,6 +220,197 @@ SS.looperPanel = (() => {
     SS.deleteScene(P(), sc.id);
     app.renderAll();
     st.sceneId = null;
+  }
+
+  /* ---------------- Boucles A, B, C, D ---------------- */
+  /** Les boucles du groupe de la scène du Looper, dans l'ordre. */
+  const loops = () => {
+    const sc = scene();
+    return sc ? L().loopsOf(P().scenes, sc) : [];
+  };
+  const letterOf = (sc) => L().LETTERS[loops().indexOf(sc)] || '';
+  const barsOf = (sc) => (sc.id === P().current ? P().bars : sc.bars || P().bars);
+  /** Nom de base du groupe (« Looper 1 ») ; une ancienne scène sans groupe en reçoit un. */
+  function baseOf() {
+    const ls = loops();
+    const first = ls[0];
+    if (!first) return '';
+    if (!first.looper.set) {
+      const base = first.looper.named ? first.name : first.name.replace(/ [A-D]$/, '');
+      ls.forEach((x) => (x.looper.set = base));
+    }
+    return first.looper.set;
+  }
+  const busyWhy = () => (st.mode === 'rec' ? 'Ferme d’abord la boucle en cours.' : st.mic ? 'Attends la fin de la prise au micro.' : '');
+  /** À l'arrêt : la boucle devient la scène en cours (ses couches s'affichent). */
+  function selectLoop(sc) {
+    if (sc.id !== P().current) app.switchScene(sc.id);
+    st.sceneId = sc.id;
+    st.redo = [];
+    $('#lpLoopPop').hidden = true;
+    render();
+  }
+  /** Toucher une boucle : à l'arrêt, on la choisit ; en jouant, elle part à la fin de la boucle (2e toucher : au temps). */
+  function tapLoop(i) {
+    const sc = loops()[i];
+    if (!sc) return;
+    if (st.mode === 'idle') return selectLoop(sc);
+    if (busyWhy()) return toast(busyWhy(), 2500);
+    if (sc.id === P().current) st.next = null;
+    else if (st.next && st.next.id === sc.id) st.next = { id: sc.id, now: true };
+    else {
+      st.next = { id: sc.id, now: false };
+      toast(`${letterOf(sc)} part à la fin de la boucle. Touche-la encore : au prochain temps.`, 2500);
+    }
+    render();
+  }
+  /** Mode Direct du moteur : avant chaque pas, faut-il passer à la boucle en file ? */
+  function liveOpts() {
+    return {
+      pick: (pos) => {
+        const n = st.next;
+        if (!n) return null;
+        if (n.id === P().current || !P().scenes.some((x) => x.id === n.id)) return ((st.next = null), null);
+        if (st.mode === 'rec' || st.mic) return null;
+        if (!(pos.wrap || (n.now && pos.abs > 0 && pos.step % Math.max(1, pos.beat) === 0))) return null;
+        st.nextAbs = pos.abs;
+        return { scene: n.id };
+      },
+      onScene: (id) => {
+        // la couche en cours se termine avec sa boucle
+        if (st.cur && !st.mic) {
+          endLayer();
+          st.mode = 'play';
+        }
+        SS.loadScene(P(), id);
+        st.sceneId = id;
+        st.next = null;
+        st.redo = [];
+        st.bases = st.bases.slice(-3).concat({ abs: st.nextAbs });
+        if (app.liveScene) app.liveScene(id);
+        renderSoon();
+        laneSoon();
+      },
+      onVisible: () => renderSoon(),
+    };
+  }
+  /**
+   * Nouvelle boucle après la dernière du groupe : vide, ou copie de la boucle `from` (ses couches sur de nouvelles
+   * pistes : la copie se change sans toucher l'original), de `bars` mesures. À l'arrêt on y passe ; en jouant, elle
+   * part à la fin de la boucle.
+   */
+  function addLoop(from, copy, bars) {
+    const p = P();
+    const ls = loops();
+    if (!from || ls.length >= L().MAX_LOOPS) return null;
+    if (busyWhy()) return toast(busyWhy(), 2500);
+    const base = baseOf();
+    SS.commitScene(p);
+    const id = SS.addScene(p, { copy: false });
+    const sc = p.scenes.find((x) => x.id === id);
+    p.scenes.splice(p.scenes.indexOf(sc), 1);
+    p.scenes.splice(p.scenes.indexOf(ls[ls.length - 1]) + 1, 0, sc);
+    sc.bars = bars;
+    sc.looper = { layers: [], set: base };
+    if (from.mute) sc.mute = { ...from.mute };
+    if (from.key) sc.key = { ...from.key };
+    if (from.tempo) sc.tempo = from.tempo;
+    const letter = L().LETTERS[ls.length];
+    if (copy) {
+      const spb = SS.stepsPerBar(p);
+      from.looper.layers.forEach((l) => {
+        const nl = { name: l.name, src: l.src, tracks: [] };
+        l.tracks.forEach((tid) => {
+          const t = trackById(tid);
+          if (!t) return;
+          const c = JSON.parse(JSON.stringify(t));
+          c.id = SS.uid();
+          c.name = `${t.name.replace(/ · [A-D]$/, '')} · ${letter}`;
+          // la nouvelle piste ne joue que dans sa boucle : vide dans la scène en cours
+          if (c.type === 'drum') c.steps = new Array(t.steps.length).fill(0);
+          else c.events = [];
+          delete c.auto;
+          delete c.autoLen;
+          p.tracks.push(c);
+          SS.audio.prepareTrack(c);
+          sc.data[c.id] = L().fitLoop(JSON.parse(JSON.stringify((from.data || {})[tid] || {})), barsOf(from) * spb, bars * spb);
+          nl.tracks.push(c.id);
+        });
+        if (nl.tracks.length) sc.looper.layers.push(nl);
+      });
+    }
+    L().renameLoops(loops(), base);
+    if (st.mode === 'idle') selectLoop(sc);
+    else st.next = { id: sc.id, now: false };
+    app.renderAll();
+    app.changed();
+    render();
+    return sc;
+  }
+  /** Efface une boucle (à l'arrêt) avec ses pistes ; la dernière boucle reste (« Tout effacer » vide ses couches). */
+  let delAt = 0;
+  function deleteLoop(sc) {
+    const ls = loops();
+    if (ls.length < 2) return;
+    if (st.mode !== 'idle') return toast('Arrête la boucle (■) pour effacer une boucle.', 2500);
+    if (sc.looper.layers.length && Date.now() - delAt > 2500) {
+      delAt = Date.now();
+      return toast(`Touche encore « Effacer » pour retirer la boucle ${letterOf(sc)} et ses couches.`, 2500);
+    }
+    const i = ls.indexOf(sc);
+    if (sc.id === P().current) selectLoop(ls[i === 0 ? 1 : i - 1]);
+    const ids = new Set(sc.looper.layers.flatMap((l) => l.tracks));
+    app.removeTracks(P().tracks.filter((t) => ids.has(t.id)));
+    SS.deleteScene(P(), sc.id);
+    L().renameLoops(loops(), baseOf());
+    $('#lpLoopPop').hidden = true;
+    app.renderAll();
+    app.changed();
+    render();
+  }
+  /** Déplace une boucle d'un cran (d = -1 : avant, +1 : après) ; les lettres suivent l'ordre. */
+  function moveLoop(sc, d) {
+    const ls = loops();
+    const j = ls.indexOf(sc) + d;
+    if (j < 0 || j >= ls.length) return;
+    const sl = P().scenes;
+    const a = sl.indexOf(sc);
+    const b = sl.indexOf(ls[j]);
+    [sl[a], sl[b]] = [sl[b], sl[a]];
+    L().renameLoops(loops(), baseOf());
+    app.renderAll();
+    app.changed();
+    render();
+    renderLoopPop();
+  }
+  function renameLoop(sc, name) {
+    const v = String(name || '').trim().slice(0, 40);
+    sc.looper.named = !!v;
+    if (v) sc.name = v;
+    L().renameLoops(loops(), baseOf());
+    app.renderAll();
+    app.changed();
+    render();
+  }
+  /** Longueur d'une boucle (à l'arrêt) : ses couches sont répétées ou coupées. */
+  function setLoopBars(sc, bars) {
+    if (st.mode !== 'idle') return toast('Arrête la boucle (■) pour changer sa longueur.', 2500);
+    if (barsOf(sc) === bars) return;
+    if (sc.looper.layers.some((l) => l.src === 'mic')) return toast('Une couche Micro est un enregistrement : sa boucle garde sa longueur.', 3000);
+    selectLoop(sc);
+    const p = P();
+    const spb = SS.stepsPerBar(p);
+    const from = p.bars * spb;
+    SS.commitScene(p);
+    const ids = new Set(sc.looper.layers.flatMap((l) => l.tracks));
+    Object.keys(sc.data || {}).forEach((id) => ids.has(id) && (sc.data[id] = L().fitLoop(sc.data[id], from, bars * spb)));
+    sc.bars = bars;
+    SS.loadScene(p, sc.id, { commit: false });
+    app.setBarsQuiet(bars);
+    app.renderAll();
+    app.changed();
+    render();
+    renderLoopPop();
   }
 
   /* ---------------- Couches ---------------- */
@@ -272,7 +497,7 @@ SS.looperPanel = (() => {
     app.removeTracks(tracks);
     sc.looper.layers.splice(index, 1);
     st.redo.push({ layer, tracks: saved, index });
-    if (!sc.looper.layers.length && st.mode !== 'idle') stopAll();
+    if (!loops().some((x) => x.looper.layers.length) && st.mode !== 'idle') stopAll();
     app.renderAll();
     app.changed();
     render();
@@ -316,7 +541,9 @@ SS.looperPanel = (() => {
   let watch = null;
   function startPlay(preroll) {
     SS.audio.setMetronome(st.click);
-    app.play({ loop: true, preroll });
+    st.next = null;
+    st.bases = [{ abs: 0 }];
+    app.play({ loop: true, preroll, live: liveOpts() });
     clearInterval(watch);
     watch = setInterval(onWatch, 30);
   }
@@ -342,8 +569,10 @@ SS.looperPanel = (() => {
   }
   function startFirst() {
     const p = P();
-    st.free = !st.len;
-    app.setBarsQuiet(st.free ? L().FREE_MAX : st.len);
+    // une boucle ajoutée (B, C, D) a déjà sa longueur ; seule la boucle seule peut être Libre
+    const fixed = loops().length > 1;
+    st.free = !fixed && !st.len;
+    app.setBarsQuiet(fixed ? p.bars : st.free ? L().FREE_MAX : st.len);
     if (st.tempo && st.tempo !== SS.tempoOf(p)) scene().tempo = st.tempo;
     newLayer(true);
     st.mode = st.count ? 'count' : 'rec';
@@ -384,6 +613,7 @@ SS.looperPanel = (() => {
     SS.audio.setMetronome(false);
     st.mode = 'idle';
     st.free = false;
+    st.next = null;
     render();
   }
   function onWatch() {
@@ -749,7 +979,7 @@ SS.looperPanel = (() => {
    * Tempo et tonalité se changent à l'arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes
    * transposées). Une couche Micro est un enregistrement : elle ne suivrait pas, on ne change plus rien.
    */
-  const hasMic = () => layers().some((l) => l.src === 'mic');
+  const hasMic = () => loops().some((x) => x.looper.layers.some((l) => l.src === 'mic'));
   const lockWhy = () =>
     st.mode !== 'idle'
       ? 'Arrête la boucle (■) pour changer le tempo ou la tonalité.'
@@ -766,7 +996,17 @@ SS.looperPanel = (() => {
       .flatMap(layerTracks)
       .filter((t) => t.events && t.events.length);
     moved.forEach((t) => t.events.forEach((e) => (e.notes = e.notes.map((m) => L().transposeNote(m, from, k)))));
-    scene().key = k;
+    // les autres boucles : leurs notes sont rangées dans leur scène
+    loops().forEach((x) => {
+      if (x !== scene())
+        x.looper.layers
+          .filter((l) => l.src !== 'drums' && l.src !== 'mic')
+          .forEach((l) => l.tracks.forEach((id) => {
+            const d = x.data && x.data[id];
+            if (d && d.events) d.events.forEach((e) => (e.notes = e.notes.map((m) => L().transposeNote(m, from, k))));
+          }));
+      x.key = k;
+    });
     if (moved.length) {
       renderLanes();
       gridSoon();
@@ -799,8 +1039,8 @@ SS.looperPanel = (() => {
     if (tempoLocked() || !(v > 0)) return;
     st.tempo = Math.max(40, Math.min(240, Math.round(v)));
     // couches déjà là : la scène prend le nouveau tempo tout de suite (les notes sont en pas, elles suivent)
-    if (layers().length && scene() && scene().tempo !== st.tempo) {
-      scene().tempo = st.tempo;
+    if (loops().some((x) => x.looper.layers.length) && scene() && scene().tempo !== st.tempo) {
+      loops().forEach((x) => (x.tempo = st.tempo));
       gridSoon();
       app.changed();
     }
@@ -948,6 +1188,7 @@ SS.looperPanel = (() => {
       <div class="lp-keypop" id="lpKeyPop" hidden></div>
       <div class="lp-keypop lp-volpop" id="lpVolPop" hidden><div class="lp-volname" id="lpVolName"></div><div class="lp-volrow"><button type="button" class="btn" data-dv="-10" aria-label="Moins fort">−</button><input type="range" id="lpVolIn" min="0" max="150" step="1" aria-label="Volume"><button type="button" class="btn" data-dv="10" aria-label="Plus fort">＋</button><b id="lpVolV"></b></div></div>
       <div class="lp-keypop lp-chpop" id="lpChPop" hidden></div>
+      <div class="lp-keypop lp-looppop" id="lpLoopPop" hidden></div>
       <div class="lp-keypop lp-tempop" id="lpTempoPop" hidden>
         <div class="lp-tempo-row"><button type="button" class="btn" data-d="-1" aria-label="Tempo moins un">−</button><input id="lpTempoIn" type="number" min="40" max="240" step="1" inputmode="numeric" aria-label="Tempo"><button type="button" class="btn" data-d="1" aria-label="Tempo plus un">＋</button></div>
         <button type="button" class="btn lp-tap" id="lpTap">Tap tempo</button>
@@ -965,13 +1206,14 @@ SS.looperPanel = (() => {
           </div>
         </div>
         <div class="lp-main">
+          <div class="lp-loops" id="lpLoops"></div>
           <div class="lp-layers" id="lpLayers"></div>
           <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span><span class="lp-kb lp-ch" id="lpCh"><button type="button" class="btn" id="lpChSet" aria-haspopup="true" aria-label="Réglages">⚙</button><button type="button" class="btn" id="lpInvDn" aria-label="Accords plus graves">−</button><span class="lp-oct lp-low" id="lpLow" title="Note la plus grave des accords"></span><button type="button" class="btn" id="lpInvUp" aria-label="Accords plus aigus">＋</button></span></div>
           <div class="lp-pads" id="lpPads"></div>
         </div>
       </div>`;
     document.body.append(dlg);
-    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, appui long pour son volume, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement.', 'Looper'));
+    $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, appui long pour son volume, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement. Boucles A, B, C, D : ＋ en crée une (vide ou copie de la boucle en cours) ; en jouant, toucher une boucle la fait partir à la fin de la boucle en cours (une 2e fois : au temps suivant ; touches F1 à F4) ; appui long : renommer, dupliquer, déplacer, longueur, effacer. Chaque boucle est une scène.', 'Looper'));
     $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Pads et Guitare : chaque pad joue un accord de la tonalité ; − et ＋ changent sa hauteur, ⚙ ouvre les réglages. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
@@ -993,6 +1235,40 @@ SS.looperPanel = (() => {
       if (t && !t.closest('#lpTempoPop, #lpTempo')) $('#lpTempoPop').hidden = true;
       if (t && !t.closest('#lpVolPop')) $('#lpVolPop').hidden = true;
       if (t && !t.closest('#lpChPop, #lpChSet')) $('#lpChPop').hidden = true;
+      if (t && !t.closest('#lpLoopPop, #lpLoops')) $('#lpLoopPop').hidden = true;
+    });
+    // boucles : toucher = choisir / mettre en file ; appui long = menu de la boucle ; ＋ = nouvelle boucle
+    let lpLoop = null;
+    $('#lpLoops').addEventListener('pointerdown', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('.lp-loop') : null;
+      if (lpLoop) clearTimeout(lpLoop.timer);
+      lpLoop = null;
+      if (!b || b.dataset.l === '+') return;
+      const o = { x: e.clientX, y: e.clientY, fired: false, timer: 0 };
+      o.timer = setTimeout(() => {
+        o.fired = true;
+        if (navigator.vibrate) navigator.vibrate(10);
+        openLoopPop(loops()[+(/** @type {HTMLElement} */ (b)).dataset.l]);
+      }, 450);
+      lpLoop = o;
+    });
+    $('#lpLoops').addEventListener('pointermove', (e) => {
+      if (lpLoop && !lpLoop.fired && Math.hypot(e.clientX - lpLoop.x, e.clientY - lpLoop.y) > 10) clearTimeout(lpLoop.timer);
+    });
+    $('#lpLoops').addEventListener('pointercancel', () => lpLoop && clearTimeout(lpLoop.timer));
+    $('#lpLoops').addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('.lp-loop') : null;
+      const held = lpLoop && lpLoop.fired;
+      if (lpLoop) clearTimeout(lpLoop.timer);
+      lpLoop = null;
+      if (!b || held) return;
+      if (/** @type {HTMLElement} */ (b).dataset.l === '+') return openLoopPop(null);
+      tapLoop(+(/** @type {HTMLElement} */ (b)).dataset.l);
+    });
+    $('#lpLoopPop').addEventListener('click', onLoopPop);
+    $('#lpLoopPop').addEventListener('change', (e) => {
+      const t = /** @type {HTMLInputElement} */ (e.target);
+      if (t.id === 'lpLoopName' && loopPop.sc) renameLoop(loopPop.sc, t.value);
     });
     $('#lpTempo').addEventListener('click', () => {
       if (tempoLocked()) return toast(lockWhy(), 3500);
@@ -1257,6 +1533,12 @@ SS.looperPanel = (() => {
       return e.shiftKey ? restoreLayer() : undo();
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const f = /^F([1-4])$/.exec(e.key);
+    if (f && !(e.target instanceof HTMLInputElement)) {
+      e.preventDefault();
+      if (!e.repeat) tapLoop(+f[1] - 1);
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       if (!e.repeat) press();
@@ -1301,6 +1583,7 @@ SS.looperPanel = (() => {
     $('#lpClear').disabled = !ls.length;
     $('#lpStop').disabled = st.mode === 'idle';
     $('#lpToSong').disabled = !ls.length;
+    renderLoops();
     $('#lpLayers').innerHTML = ls.length
       ? ls
           .map((l, i) => {
@@ -1345,6 +1628,78 @@ SS.looperPanel = (() => {
         return `<button type="button" class="lp-pad ${st.src}${c && c.color ? ' color' : ''}" data-i="${i}">${esc(t)}${num}<kbd>${keys[i]}</kbd></button>`;
       })
       .join('');
+  }
+  /** La rangée des boucles : A B C D et ＋. */
+  function renderLoops() {
+    const ls = loops();
+    const cur = P().current;
+    const playing = st.mode !== 'idle';
+    const sub = (x) => (st.next && st.next.id === x.id ? 'ensuite' : x.looper.named ? x.name : x.looper.layers.length ? `${barsOf(x)} mes.` : 'vide');
+    $('#lpLoops').innerHTML =
+      ls
+        .map((x, i) => {
+          const cls = ['lp-loop', x.id === cur ? 'cur' : '', x.id === cur && playing ? 'play' : '', st.next && st.next.id === x.id ? 'next' : '', x.looper.layers.length ? '' : 'empty'].filter(Boolean).join(' ');
+          return `<button type="button" class="${cls}" data-l="${i}" aria-pressed="${x.id === cur}" aria-label="Boucle ${L().LETTERS[i]}"><b>${L().LETTERS[i]}</b><small>${esc(sub(x))}</small><i class="lp-lbar"></i></button>`;
+        })
+        .join('') + (ls.length < L().MAX_LOOPS ? '<button type="button" class="lp-loop add" data-l="+" aria-label="Nouvelle boucle">＋</button>' : '');
+  }
+  /** Menu d'une boucle (appui long) ou choix d'une nouvelle boucle (＋ : sc = null). */
+  const loopPop = { sc: null, copy: true, bars: 2 };
+  function openLoopPop(sc) {
+    if (!sc && busyWhy()) return toast(busyWhy(), 2500);
+    loopPop.sc = sc || null;
+    if (!sc) {
+      loopPop.copy = layers().length > 0;
+      loopPop.bars = P().bars;
+    }
+    $('#lpLoopPop').hidden = false;
+    renderLoopPop();
+  }
+  function renderLoopPop() {
+    const pop = $('#lpLoopPop');
+    if (!pop || pop.hidden) return;
+    const seg = (k, opts, v) => `<div class="lp-seg">${opts.map(([x, t]) => `<button type="button" class="btn${x === v ? ' on' : ''}" data-${k}="${x}">${t}</button>`).join('')}</div>`;
+    const BARS = [1, 2, 4, 8].map((b) => [b, b === 8 ? '8 mes.' : String(b)]);
+    const sc = loopPop.sc;
+    if (!sc) {
+      const cur = scene();
+      pop.innerHTML =
+        `<div class="lp-volname">Nouvelle boucle ${L().LETTERS[loops().length]}</div>` +
+        `<div class="lp-plbl">Partir de</div>${seg('copy', [[0, 'Vide'], [1, `Copie de ${letterOf(cur)}`]], loopPop.copy ? 1 : 0)}` +
+        `<div class="lp-plbl">Longueur</div>${seg('bars', BARS, loopPop.bars)}` +
+        `<button type="button" class="btn lp-go" data-a="new">${st.mode === 'idle' ? 'Créer' : 'Créer et jouer ensuite'}</button>`;
+      pop.querySelector('[data-copy="1"]').toggleAttribute('disabled', !layers().length);
+      return;
+    }
+    const ls = loops();
+    const i = ls.indexOf(sc);
+    if (i < 0) return void (pop.hidden = true);
+    pop.innerHTML =
+      `<div class="lp-volname">Boucle ${L().LETTERS[i]}</div>` +
+      `<input type="text" id="lpLoopName" maxlength="40" placeholder="Nom (Couplet, Refrain…)" aria-label="Nom de la boucle" value="${sc.looper.named ? esc(sc.name) : ''}">` +
+      `<div class="lp-seg"><button type="button" class="btn" data-a="dup"${ls.length >= L().MAX_LOOPS ? ' disabled' : ''}>⧉ Dupliquer</button><button type="button" class="btn" data-a="left"${i ? '' : ' disabled'} aria-label="Avant">←</button><button type="button" class="btn" data-a="right"${i < ls.length - 1 ? '' : ' disabled'} aria-label="Après">→</button></div>` +
+      `<div class="lp-plbl">Longueur</div>${seg('lbars', BARS, barsOf(sc))}` +
+      `<button type="button" class="btn lp-del" data-a="del"${ls.length < 2 ? ' disabled' : ''}>🗑 Effacer la boucle</button>`;
+  }
+  function onLoopPop(e) {
+    const b = e.target instanceof Element ? e.target.closest('button') : null;
+    if (!b || /** @type {HTMLButtonElement} */ (b).disabled) return;
+    const d = /** @type {HTMLElement} */ (b).dataset;
+    const sc = loopPop.sc;
+    if (d.copy != null) loopPop.copy = d.copy === '1';
+    if (d.bars) loopPop.bars = +d.bars;
+    if (d.a === 'new') {
+      $('#lpLoopPop').hidden = true;
+      return void addLoop(scene(), loopPop.copy && layers().length > 0, loopPop.bars);
+    }
+    if (sc && d.a === 'dup') {
+      $('#lpLoopPop').hidden = true;
+      return void addLoop(sc, true, barsOf(sc));
+    }
+    if (sc && (d.a === 'left' || d.a === 'right')) return moveLoop(sc, d.a === 'left' ? -1 : 1);
+    if (sc && d.lbars) return setLoopBars(sc, +d.lbars);
+    if (sc && d.a === 'del') return deleteLoop(sc);
+    renderLoopPop();
   }
   let soundSrc = '';
   function renderSound() {
@@ -1432,6 +1787,8 @@ SS.looperPanel = (() => {
     const vu = dlg.querySelector('#lpVu');
     if (vu) vu.style.width = Math.min(100, meterLevel() * 140).toFixed(0) + '%';
     if (st.mic && st.mode === 'dub') $('#lpBigS').textContent = BIG.dub()[1];
+    const lb = dlg.querySelector('.lp-loop.play .lp-lbar');
+    if (lb) /** @type {HTMLElement} */ (lb).style.width = (pos != null && pos >= 0 ? (((pos % n) + n) % n) / n : 0) * 100 + '%';
     const ph = pos != null && pos >= 0 ? ((((pos % n) + n) % n) / n) * 100 : -10;
     dlg.querySelectorAll('.lp-ph').forEach((x) => (x.style.left = ph + '%'));
     raf = requestAnimationFrame(frame);
@@ -1442,7 +1799,10 @@ SS.looperPanel = (() => {
     const p = P();
     const sc = scene();
     if (!sc || !layers().length) return;
-    if (!p.song.some((b) => b.scene === sc.id)) p.song.push({ scene: sc.id, repeat: 1 });
+    // toutes les boucles jouées, dans l'ordre A, B, C, D
+    loops()
+      .filter((x) => x.looper.layers.length)
+      .forEach((x) => !p.song.some((b) => b.scene === x.id) && p.song.push({ scene: x.id, repeat: 1 }));
     app.changed();
     if (SS.song && SS.song.render) SS.song.render();
     dlg.close();
@@ -1522,6 +1882,30 @@ SS.looperPanel = (() => {
       setKey(k);
       return true;
     },
+    /**
+     * Boucles A, B, C, D (Claude, tests) : lettre → la toucher (à l'arrêt : la choisir ; en jouant : en file, deux fois :
+     * au temps) ; { nouvelle: 'vide'|'copie', mesures } → ＋ ; { effacer: lettre }.
+     */
+    loop: (arg) => {
+      const ls = loops();
+      if (typeof arg === 'string') {
+        const i = L().LETTERS.indexOf(arg.toUpperCase());
+        if (i < 0 || !ls[i]) throw new Error(`boucle inconnue : ${ls.map((_, j) => L().LETTERS[j]).join(', ')}`);
+        return tapLoop(i);
+      }
+      if (arg && arg.effacer) {
+        const sc = ls[L().LETTERS.indexOf(String(arg.effacer).toUpperCase())];
+        if (!sc) throw new Error('boucle inconnue');
+        delAt = Date.now();
+        return deleteLoop(sc);
+      }
+      if (arg && arg.nouvelle) {
+        if (ls.length >= L().MAX_LOOPS) throw new Error(`${L().MAX_LOOPS} boucles au plus`);
+        const bars = [1, 2, 4, 8].includes(+arg.mesures) ? +arg.mesures : P().bars;
+        return addLoop(scene(), arg.nouvelle === 'copie' && layers().length > 0, bars) ? true : false;
+      }
+      throw new Error('boucle : une lettre, { nouvelle: \'vide\'|\'copie\', mesures } ou { effacer: lettre }');
+    },
     /** État lisible (Claude) : scène, mode, couches. */
     state: () => ({
       ouvert: !!(dlg && dlg.open),
@@ -1532,6 +1916,7 @@ SS.looperPanel = (() => {
       tonalite: SS.harmony.label(curKey()),
       editeur: SS.looperEdit.isOpen() ? SS.looperEdit.layer().name : null,
       couches: layers().map((l) => ({ nom: l.name, source: l.src, pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),
+      boucles: loops().map((x, i) => ({ lettre: L().LETTERS[i], nom: x.name, mesures: barsOf(x), couches: x.looper.layers.length, joue: x.id === P().current, ensuite: !!(st.next && st.next.id === x.id) })),
     }),
   };
 })();
