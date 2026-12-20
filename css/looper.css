@@ -201,6 +201,12 @@
 .le-ed .spacer { flex: 1; }
 .le-sq { width: 38px; height: 34px; padding: 0; justify-content: center; }
 .le-ok { height: 34px; color: var(--c-green); border-color: var(--c-green); font-weight: 700; }
+.le-mode { display: inline-flex; gap: 4px; }
+.le-ed .le-mode .le-sq { width: 34px; padding: 0; justify-content: center; font-size: var(--fs-lg); }
+.le-ed .le-mode .le-w.on { color: var(--c-blue-soft); border-color: var(--c-blue); background: var(--c-blue-bg); }
+.le-ed .le-mode .le-e.on { color: var(--c-red); border-color: var(--c-red); background: var(--c-red-bg); }
+.le-ed.erase .le-grid { box-shadow: inset 0 0 0 2px var(--c-red); }
+.le-ed.erase .le-note, .le-ed.erase .le-cell { cursor: crosshair; }
 .le-lbl { color: var(--c-muted); font-size: var(--fs-sm); margin-right: 2px; }
 .le-pages { display: flex; gap: 4px; overflow-x: auto; min-width: 0; }
 .le-pages .btn { min-width: 32px; justify-content: center; }

@@ -1,12 +1,15 @@
 /*
  * Éditeur d'une couche du Looper : à l'arrêt, un double toucher sur une couche ouvre ses notes en plein écran.
- * Batterie : une ligne par élément (toucher = coup ou silence, tenir = force fort → moyen → léger ; « Les 16 » montre
- * aussi les éléments pas encore joués). Basse / Clavier : rouleau de notes sur la gamme de la scène (toucher une case =
- * note de la durée choisie, toucher une note = la retirer, glisser sa poignée = durée, tenir puis glisser = la déplacer ;
- * « Toutes » ajoute les notes hors gamme). Une page par mesure, ▶ écoute en boucle (couche seule ou avec tout),
+ * Deux petits boutons ✏ Écrire / ⌫ Effacer (ligne « Mesure », touche E, rouvre toujours sur Écrire) : en Écrire,
+ * toucher une case vide pose, glisser le long d'une ligne pose à chaque case ; en Effacer, toucher ou glisser efface
+ * ce que le doigt touche. Un clic droit efface quel que soit le mode. Chaque geste = un seul ↶.
+ * Batterie : une ligne par élément (tenir un coup = force fort → moyen → léger ; « Les 16 » montre aussi les éléments
+ * pas encore joués). Basse / Clavier : rouleau de notes sur la gamme de la scène (note de la durée choisie, glisser sa
+ * poignée = durée, tenir puis glisser = la déplacer ; « Toutes » ajoute les notes hors gamme). Une page par mesure, ▶ écoute en boucle (couche seule ou avec tout),
  * ↶ ↷ pour les retouches, ✓ OK revient au Looper. Les notes restent celles des pistes de la couche (Grille).
  *
- * Expose SS.looperEdit : open(opts), close(), isOpen(), undo(), redo(), layer().
+ * Expose SS.looperEdit : open(opts), close(), isOpen(), undo(), redo(), layer(), erase(on) (mode ⌫ Effacer : true/false
+ *   le règle, 'bascule' l'inverse, sans argument le lit).
  *   opts : { host (élément où poser le panneau), layer ({ name, src }), tracks() (pistes de la couche),
  *   addPiece(piece) (piste d'un élément de batterie pas encore joué), others() (pistes des autres couches),
  *   scale() ({ notes: notes des pads, pcs: gamme, tonic }), label(midi) (nom de note), steps() (pas de la boucle),
@@ -47,6 +50,7 @@ SS.looperEdit = (() => {
   };
 
   let o = null; // options de l'éditeur ouvert
+  let erasing = false; // mode ⌫ Effacer (pas retenu : l'éditeur rouvre sur ✏ Écrire)
   let el = null;
   let page = 0;
   let hist = [];
@@ -187,6 +191,7 @@ SS.looperEdit = (() => {
         <button type="button" class="btn le-ok" data-a="ok">✓ OK</button>
       </div>
       <div class="le-bars"><span class="le-lbl">Mesure</span><span class="le-pages"></span><span class="spacer"></span>
+        <span class="le-mode"><button type="button" class="btn le-sq le-w" data-a="write" aria-label="Écrire" title="Écrire (E)">✏</button><button type="button" class="btn le-sq le-e" data-a="erase" aria-label="Effacer" title="Effacer (E)">⌫</button></span>
         <select class="le-solo" aria-label="Écoute"><option value="1">Seule</option><option value="0">Avec tout</option></select></div>
       <div class="le-ruler"></div>
       <div class="le-grid"></div>
@@ -206,6 +211,7 @@ SS.looperEdit = (() => {
     grid.addEventListener('pointermove', onMove);
     grid.addEventListener('pointerup', onUp);
     grid.addEventListener('pointercancel', onCancel);
+    grid.addEventListener('contextmenu', onContext);
   }
   function renderHead() {
     if (!el) return;
@@ -215,6 +221,16 @@ SS.looperEdit = (() => {
     play.setAttribute('aria-label', o.playing() ? 'Arrêter' : 'Écouter');
     $('[data-a="undo"]').disabled = !hist.length;
     $('[data-a="redo"]').disabled = !fut.length;
+    $('[data-a="write"]').classList.toggle('on', !erasing);
+    $('[data-a="erase"]').classList.toggle('on', erasing);
+    $('[data-a="write"]').setAttribute('aria-pressed', String(!erasing));
+    $('[data-a="erase"]').setAttribute('aria-pressed', String(erasing));
+    el.classList.toggle('erase', erasing);
+  }
+  function setErase(on) {
+    erasing = !!on;
+    if (drag) onCancel();
+    renderHead();
   }
   function render() {
     if (!el) return;
@@ -286,6 +302,7 @@ SS.looperEdit = (() => {
     if (a === 'undo') return undo();
     if (a === 'redo') return redo();
     if (a === 'ok') return close();
+    if (a === 'write' || a === 'erase') return setErase(a === 'erase');
     if (b.dataset.page != null) {
       page = +b.dataset.page;
       return render();
@@ -298,7 +315,7 @@ SS.looperEdit = (() => {
   }
 
   /* ---------- Gestes sur la grille ---------- */
-  let drag = null; // { kind: 'cell'|'note', mode: 'tap'|'hold'|'resize'|'move', … }
+  let drag = null; // { kind: 'cell'|'note', mode: 'tap'|'paint'|'resize'|'move'|'none'|'done', … }
   const HOLD = 380;
   function stepAt(cells, x) {
     // l'élément du geste peut avoir été redessiné : toutes les rangées ont les mêmes colonnes
@@ -310,27 +327,30 @@ SS.looperEdit = (() => {
   }
   function onDown(e) {
     const t = e.target instanceof Element ? e.target : null;
-    if (!t || drag) return;
+    if (!t || drag || e.button > 0) return;
     const note = t.closest('.le-note');
     const cell = t.closest('.le-cell');
     const cells = t.closest('.le-cells');
     if (!cells) return;
+    const base = { k: cells.dataset.k, x0: e.clientX, y0: e.clientY, cells, saved: false, pid: e.pointerId };
     if (note) {
       const tr = noteTrack();
       const ev = tr && tr.events[+note.dataset.ev];
       if (!ev) return;
-      drag = { kind: 'note', mode: t.classList.contains('le-handle') ? 'resize' : 'tap', ev, midi: +note.dataset.m, x0: e.clientX, y0: e.clientY, cells, s0: stepAt(cells, e.clientX), saved: false };
+      const s0 = stepAt(cells, e.clientX);
+      drag = { ...base, kind: 'note', mode: !erasing && t.classList.contains('le-handle') ? 'resize' : 'tap', ev, midi: +note.dataset.m, s0, last: s0 };
       if (drag.mode === 'resize') begin();
-      else drag.timer = setTimeout(() => drag && drag.mode === 'tap' && ((drag.mode = 'move'), begin(), render()), HOLD);
+      else if (!erasing) drag.timer = setTimeout(() => drag && drag.mode === 'tap' && ((drag.mode = 'move'), begin(), render()), HOLD);
       el.querySelector('.le-grid').setPointerCapture(e.pointerId);
       e.preventDefault();
       return;
     }
     if (!cell) return;
-    drag = { kind: 'cell', mode: 'tap', s: +cell.dataset.s, k: cells.dataset.k, x0: e.clientX, y0: e.clientY };
-    if (drums()) drag.timer = setTimeout(() => drag && drag.mode === 'tap' && holdDrum(), HOLD);
+    const s = +cell.dataset.s;
+    drag = { ...base, kind: 'cell', mode: 'tap', s, last: s };
+    if (drums() && !erasing) drag.timer = setTimeout(() => drag && drag.mode === 'tap' && holdDrum(), HOLD);
   }
-  /** Une seule étape d'annulation par geste (glisser une note, la déplacer). */
+  /** Une seule étape d'annulation par geste (glisser une note, la déplacer, peindre une ligne). */
   function begin() {
     if (drag.saved) return;
     drag.saved = true;
@@ -339,13 +359,80 @@ SS.looperEdit = (() => {
   function moved(e) {
     return Math.abs(e.clientX - drag.x0) > 8 || Math.abs(e.clientY - drag.y0) > 8;
   }
+  /** Écrit (✏) ou efface (⌫) à un pas de la ligne du geste ; rend vrai si quelque chose a changé. */
+  function paintAt(k, s) {
+    if (drums()) {
+      if (erasing) {
+        const t = drumTrack(k, false);
+        if (!t || !(t.steps[s] > 0)) return false;
+        begin();
+        t.steps[s] = 0;
+        return true;
+      }
+      const had = drumTrack(k, false);
+      if (had && had.steps[s] > 0) return false;
+      begin();
+      const t = had || drumTrack(k, true);
+      if (!t) return false;
+      t.steps[s] = velOf(ui.force);
+      hear(t, null, t.steps[s]);
+      return true;
+    }
+    const t = noteTrack();
+    if (!t) return false;
+    const midi = +k;
+    const mine = t.events.filter((x) => x.notes.includes(midi));
+    if (erasing) {
+      const ev = mine.find((x) => s >= x.step && s < x.step + x.len);
+      if (!ev) return false;
+      begin();
+      takeOut(t, ev, midi);
+      return true;
+    }
+    const len = Math.min(ui.len, o.steps() - s);
+    if (len < 1 || mine.some((x) => x.step < s + len && s < x.step + x.len)) return false;
+    begin();
+    const vel = velOf(ui.force) * 0.85;
+    SS.live.writeNote(t, { step: s, len, midi, vel });
+    hear(t, midi, vel);
+    return true;
+  }
+  /** Peint du dernier pas touché jusqu'au pas sous le doigt (un doigt rapide saute des cases). */
+  function paintTo(s) {
+    const d = drag;
+    const a = Math.min(s, d.last);
+    const b = Math.max(s, d.last);
+    let ch = false;
+    if (s >= d.last) for (let i = a; i <= b; i++) ch = paintAt(d.k, i) || ch;
+    else for (let i = b; i >= a; i--) ch = paintAt(d.k, i) || ch;
+    d.last = s;
+    if (ch) render();
+  }
   function onMove(e) {
     if (!drag) return;
     if (drag.mode === 'tap') {
-      if (moved(e)) {
-        clearTimeout(drag.timer);
-        drag.mode = 'none'; // le doigt fait défiler : pas de note
+      if (!moved(e)) return;
+      clearTimeout(drag.timer);
+      const across = Math.abs(e.clientX - drag.x0) > Math.abs(e.clientY - drag.y0);
+      // glisser le long de la ligne : écrire (case vide) ou effacer ; en travers : le rouleau défile
+      if (across && (drag.kind === 'cell' || erasing)) {
+        drag.mode = 'paint';
+        try {
+          el.querySelector('.le-grid').setPointerCapture(drag.pid);
+        } catch (err) {
+          /* pointeur déjà relâché */
+        }
+        if (drag.kind === 'note') {
+          drag.kind = 'cell';
+          removeNoteIn(drag.ev, drag.midi);
+        } else paintAt(drag.k, drag.s);
+      } else {
+        drag.mode = 'none';
+        return;
       }
+    }
+    if (drag.mode === 'paint') {
+      paintTo(stepAt(drag.cells, e.clientX));
       return;
     }
     if (drag.kind !== 'note') return;
@@ -373,24 +460,53 @@ SS.looperEdit = (() => {
       }
     }
   }
+  /** Efface une note précise (même décalée hors des cases) dans le geste en cours. */
+  function removeNoteIn(ev, midi) {
+    const t = noteTrack();
+    if (!t || !t.events.includes(ev)) return;
+    begin();
+    takeOut(t, ev, midi);
+    render();
+  }
   function onUp(e) {
     if (!drag) return;
     const d = drag;
     clearTimeout(d.timer);
-    drag = null;
     if (d.mode === 'tap') {
-      if (d.kind === 'note') removeNote(d.ev, d.midi);
-      else if (drums()) toggleDrum(d.k, d.s);
-      else addNote(+d.k, d.s);
-    } else if (d.mode === 'resize' || d.mode === 'move') {
-      render();
-      o.changed();
+      // toucher sans glisser : ✏ pose sur une case vide (une note déjà là reste), ⌫ efface
+      if (d.kind === 'note') {
+        if (erasing) removeNoteIn(d.ev, d.midi);
+      } else paintAt(d.k, d.s);
     }
+    drag = null;
+    if (d.saved) after();
+    else if (d.mode !== 'tap' && d.mode !== 'none') render();
     e.preventDefault();
   }
   function onCancel() {
     if (!drag) return;
     clearTimeout(drag.timer);
+    const d = drag;
+    drag = null;
+    if (d.saved) after();
+  }
+  /** Clic droit (ordinateur) : efface le coup ou la note, quel que soit le mode. */
+  function onContext(e) {
+    e.preventDefault();
+    if (drag) return;
+    const t = e.target instanceof Element ? e.target : null;
+    const cells = t && t.closest('.le-cells');
+    if (!cells) return;
+    const note = t.closest('.le-note');
+    const was = erasing;
+    erasing = true;
+    drag = { k: cells.dataset.k, saved: false };
+    if (note) {
+      const tr = noteTrack();
+      const ev = tr && tr.events[+note.dataset.ev];
+      if (ev) removeNoteIn(ev, +note.dataset.m);
+    } else paintAt(cells.dataset.k, stepAt(cells, e.clientX));
+    erasing = was;
     const d = drag;
     drag = null;
     if (d.saved) after();
@@ -441,13 +557,6 @@ SS.looperEdit = (() => {
     SS.live.writeNote(t, note);
     return t.events.find((x) => x.step === note.step && x.notes.includes(note.midi));
   }
-  function removeNote(ev, midi) {
-    const t = noteTrack();
-    if (!t) return;
-    before();
-    takeOut(t, ev, midi);
-    after();
-  }
   function addNote(midi, s) {
     const t = noteTrack();
     if (!t) return;
@@ -463,6 +572,7 @@ SS.looperEdit = (() => {
     if (el) close();
     o = opts;
     page = 0;
+    erasing = false;
     hist = [];
     fut = [];
     build();
@@ -487,6 +597,10 @@ SS.looperEdit = (() => {
     undo: () => el && undo(),
     redo: () => el && redo(),
     layer: () => (o ? o.layer : null),
+    erase: (on) => {
+      if (el && on !== undefined) setErase(on === 'bascule' ? !erasing : !!on);
+      return erasing;
+    },
     /** Pour les tests : poser ou retirer un coup / une note comme au doigt. */
     _tap: (k, s) => (drums() ? toggleDrum(k, s) : addNote(+k, s)),
   };
