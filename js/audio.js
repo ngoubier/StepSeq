@@ -44,6 +44,18 @@ SS.audio = (() => {
     }
   }
   let ctxLatency = null; // latence demandée à la création du contexte actuel
+  // Page qui fait jouer tout un groupe en direct (Session jam, jam.html) : sur appareil tactile, sans choix enregistré,
+  // « Lecture sûre » par défaut (le tampon de 10 ms décroche et grésille sur un téléphone, Samsung A55 le 2026-12-20).
+  let touchLatency = null;
+  function wantedLatency() {
+    let stored = null;
+    try {
+      stored = localStorage.getItem(LATENCY_KEY);
+    } catch (e) {
+      stored = null;
+    }
+    return !LATENCIES.includes(stored) && touchLatency && isTouch() ? touchLatency : latencyPref();
+  }
 
   /*
    * Échantillonnage de la lecture (fenêtre Options › Son), appliqué à la création du moteur, donc au chargement.
@@ -65,20 +77,21 @@ SS.audio = (() => {
   // fréquence de la carte son : sans rééchantillonnage, Android peut lui donner sa sortie à faible latence.
   let touchRate = TOUCH_RATE;
   /** Fréquence choisie par « auto » : 24 kHz sur un appareil tactile (téléphone, tablette), sinon null (carte son). */
-  function autoRate() {
+  function isTouch() {
     try {
-      return window.matchMedia && matchMedia('(pointer: coarse)').matches ? touchRate : null;
+      return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
     } catch (e) {
-      return null;
+      return false;
     }
   }
+  const autoRate = () => (isTouch() ? touchRate : null);
   const wantedRate = () => (ratePref() === 'auto' ? autoRate() : ratePref());
   let ctxRate; // fréquence demandée à la création du contexte actuel (null : celle de la carte son)
 
   function ensureCtx() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      ctxLatency = latencyPref();
+      ctxLatency = wantedLatency();
       ctxRate = wantedRate();
       const sr = ctxRate ? { sampleRate: ctxRate } : {};
       // « Lecture sûre » : 0,1 s de tampon demandé en chiffres. Le mot « playback » ne donne que 1024 images
@@ -4138,6 +4151,8 @@ SS.audio = (() => {
     latency: () => ({ pref: latencyPref(), active: ctxLatency }),
     /** Fréquence d'« auto » sur appareil tactile (null : celle de la carte son), avant la création du moteur. */
     setTouchRate: (r) => (touchRate = r),
+    /** Latence par défaut sur appareil tactile ('playback' : Lecture sûre), avant la création du moteur. */
+    setTouchLatency: (v) => (touchLatency = LATENCIES.includes(v) ? v : null),
     /** Échantillonnage de lecture : préférence ('auto' ou Hz), valeur d'auto (Hz ou null), fréquence du moteur en cours. */
     rate: () => ({ pref: ratePref(), auto: autoRate(), wanted: wantedRate(), active: ctx ? ctx.sampleRate : null, pending: !!ctx && ctxRate !== wantedRate() }),
     rates: RATES,

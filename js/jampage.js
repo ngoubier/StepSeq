@@ -8,6 +8,9 @@ window.SS = window.SS || {};
 
 SS.jamPage = (() => {
   const AUTOSAVE_KEY = 'stepseq.autosave'; // chanson en cours de StepSeq (js/main.js)
+  // Tout un groupe joue en direct : sur téléphone, un tampon audio de 0,1 s (Lecture sûre, sauf choix enregistré
+  // dans Options), sinon la sortie décroche et grésille (Samsung A55, 2026-12-20). Les accords tombent sur le temps.
+  if (SS.audio && SS.audio.setTouchLatency) SS.audio.setTouchLatency('playback');
   let leaving = false;
   let toastT = null;
 
@@ -39,7 +42,24 @@ SS.jamPage = (() => {
     }
     location.href = 'index.html';
   }
+  /**
+   * Décrochages de la sortie pendant le jeu (compteur du navigateur) : le moteur passe en mode allégé (effets,
+   * tranches et mastering contournés), comme la surveillance de la page principale (js/audiowatch.js).
+   */
+  const LIGHT_AFTER = 3; // décrochages en 2 s
+  let lastUnder = null;
+  function watchUnderruns() {
+    const p = SS.audio.isPlaying() && !SS.audio.isLight() ? SS.audio.probe() : null;
+    const n = p && p.stats ? p.stats.underrunEvents : null;
+    if (n == null) return void (lastUnder = null);
+    if (lastUnder != null && n - lastUnder >= LIGHT_AFTER) {
+      SS.audio.setLight(true);
+      toast('Son allégé : l’appareil n’arrivait pas à tout calculer', 4000);
+    }
+    lastUnder = n;
+  }
   function open() {
+    setInterval(watchUnderruns, 2000);
     SS.jamPanel.init({ stop: () => {}, loadSong, toast });
     SS.jamPanel.open();
     const dlg = document.querySelector('.jm-dialog');

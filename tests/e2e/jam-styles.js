@@ -3,7 +3,7 @@
  * Reggaeton, Techno mélodique, Drum & bass, Hip-hop lo-fi, Orchestre. La feuille
  * Style en tuiles (⚙ Paramètres › Style), le style choisi donne son tempo, sa tonalité, ses musiciens allumés et ses sons
  * (sous le nom de chaque musicien) ; ▶ d'une tuile fait entendre deux mesures puis revient ; ★ des grilles du style ;
- * chaque nouveau style sonne. Captures : node tests/e2e/jam-styles.js <dossier>
+ * chaque nouveau style sonne, sans saturer l'entrée du Master. Captures : node tests/e2e/jam-styles.js <dossier>
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -65,6 +65,9 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     await page.waitForFunction(() => !SS.jamPanel.state().joue, null, { timeout: 8000 });
     s = await S();
     ok(s.style === 'reggae' && s.tonalite.tonic === 'G', 'après deux mesures : retour au Reggae');
+    // téléphone : tampon audio de Lecture sûre (sinon le groupe en direct décroche et grésille)
+    const lat = await page.evaluate(() => SS.audio.latency());
+    ok(lat.active === 'playback', `téléphone : latence ${lat.active} (Lecture sûre)`);
     // chaque nouveau style sonne
     for (const id of ['rock', 'ballade', 'soul', 'funk', 'reggae', 'synthwave', 'reggaeton', 'techno', 'dnb', 'hiphop', 'orchestre']) {
       await page.evaluate((id) => SS.jamPanel.set({ style: id }), id);
@@ -77,6 +80,8 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
       }
       const st = await S();
       ok(pk > 0.05, `${id} : ${st.tempo} BPM, le groupe sonne (crête ${pk.toFixed(2)})`);
+      // le volume de mixage des pistes est gardé : le groupe n'arrive pas saturé au Master (crêtes de 1,2 à 2,7 avant)
+      ok(pk < 0.9, `${id} : pas de saturation à l'entrée du Master (crête ${pk.toFixed(2)} < 0,9)`);
       if (OUT && id === 'reggae') await page.screenshot({ path: path.join(OUT, 'reggae-joue.png') });
       await page.evaluate(() => SS.jamPanel.stop());
       await page.waitForTimeout(200);
