@@ -4082,7 +4082,47 @@ SS.audio = (() => {
     };
   }
 
+  /*
+   * Effets de jeu (js/perffx.js) : un module inséré entre la sortie de pistes (après leur tranche, avant le Master)
+   * ou la sortie de la tranche Master (avant le fader), et la suite. ids : liste d'id de pistes, ou null = Master.
+   * Rend false si une piste n'a pas encore de son (rien n'est branché).
+   */
+  function fxInsert(ids, inNode, outNode) {
+    if (!ctx) return false;
+    if (!ids) {
+      masterStrip.out.disconnect(masterFader);
+      masterStrip.out.connect(inNode);
+      outNode.connect(masterFader);
+      return true;
+    }
+    const bs = ids.map((id) => buses.get(id));
+    if (!bs.length || bs.some((b) => !b)) return false;
+    bs.forEach((b) => {
+      link(b.duck, master, false);
+      b.duck.connect(inNode);
+    });
+    outNode.connect(ids ? master : masterFader);
+    return true;
+  }
+  function fxRemove(ids, inNode, outNode) {
+    if (!ctx) return;
+    link(outNode, ids ? master : masterFader, false);
+    if (!ids) {
+      link(masterStrip.out, inNode, false);
+      masterStrip.out.connect(masterFader);
+      return;
+    }
+    ids.forEach((id) => {
+      const b = buses.get(id);
+      if (!b) return;
+      link(b.duck, inNode, false);
+      b.duck.connect(master);
+    });
+  }
+
   return {
+    fxInsert,
+    fxRemove,
     setMonitor,
     monitorState: () => ({ ...monitor }),
     diagnostics,

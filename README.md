@@ -1671,6 +1671,14 @@ F1 à F4). La boucle qui joue est en vert. **Appui long** sur une boucle : la re
 dupliquer, la déplacer (← →), changer sa longueur, l'effacer. **→ Chanson** et **✓ Garder** ajoutent toutes les boucles
 jouées, dans l'ordre A, B, C, D.
 
+**Effets au doigt** (bouton **✦** au bout de la ligne du son, `js/perffx.js`) : une surface remplace les pads pendant que
+la boucle tourne. Glisser à gauche étouffe le son (filtre qui garde le grave), à droite l'affine (filtre qui garde
+l'aigu) ; plus haut, plus d'écho et de résonance. Quatre boutons à tenir : **Répéter** (un ¼, ⅛ ou 1/16 de temps
+rejoué en boucle, calé sur la double croche), **Ralenti** (le son freine comme un disque), **Coupures** (le son coupé en
+rythme), **Écho** (lance un écho qui s'éteint). On lâche, tout revient ; **🔒 Tenir** garde l'effet (un toucher le
+relâche). **Tout** agit sur tout le Looper ; toucher une couche ne vise qu'elle. Rien n'est enregistré : c'est pour
+jouer en direct. Outil Claude : `looper({ effets })`.
+
 Sur le téléphone, le bouton **Looper** de l'accueil ouvre la même fenêtre en plein écran (`js/phonelooper.js`), sur une
 chanson à part : **✓ Garder** la range dans **Mes chansons** (chaque boucle répétée sur 8 mesures environ), où
 **Modifier** la rouvre dans le Looper. La lecture passe par le moteur complet, en direct.
