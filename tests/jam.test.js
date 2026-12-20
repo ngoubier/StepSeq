@@ -218,3 +218,28 @@ test('accords conseillés : suites courantes et fin d’une grille connue', () =
   assert.equal(c.next && c.next.rootPc, 0, 'Dm G7 → C (cadence)');
   assert.equal(J.advice(am, [ch(1, 'maj')]).degree, -1, 'accord emprunté : pas de conseil');
 });
+
+test('parties touchées en jouant : scènes nommées Couplet, Refrain, Couplet 2…', () => {
+  const am = ch(9, 'min'), f = ch(5, 'maj'), c = ch(0, 'maj'), g = ch(7, 'maj');
+  const changes = [];
+  const seq = [am, f, c, g, f, g, c, am, am, f, c, g, f, g, c, am];
+  seq.forEach((x, i) => changes.push({ abs: i * 16, chord: x }));
+  const take = { start: 0, end: 16 * 16, spb: 16, beat: 4, key: { tonic: 'A', mode: 'minor' }, changes, energy: [], sections: [{ abs: 0, id: 'verse' }, { abs: 64, id: 'chorus' }, { abs: 128, id: 'verse' }, { abs: 192, id: 'chorus' }] };
+  const pl = J.plan(take);
+  assert.deepEqual(pl.scenes.map((s) => s.name), ['Couplet', 'Refrain', 'Couplet 2', 'Refrain 2']);
+  assert.deepEqual(pl.scenes.map((s) => s.type), ['verse', 'chorus', 'verse2', 'chorus2']);
+  assert.equal(pl.scenes[1].phrase.bars.map((b) => b.names[0]).join(' '), 'F G C Am');
+  const long = J.plan({ ...take, sections: [{ abs: 0, id: 'verse' }, { abs: 128, id: 'chorus' }] });
+  assert.deepEqual(long.scenes.map((s) => s.name), ['Couplet', 'Couplet 2', 'Refrain', 'Refrain 2'], '8 mesures de couplet : deux scènes de 4');
+  assert.deepEqual(J.summary(long).map((x) => `${x.name}×${x.n}`), ['Couplet×2', 'Refrain×2']);
+});
+
+test('parties : la mesure où l’accord d’avant continue reste avec la partie d’avant ; Finir = Fin', () => {
+  const am = ch(9, 'min'), f = ch(5, 'maj'), c = ch(0, 'maj'), g = ch(7, 'maj');
+  const seq = [am, f, f, g, c, am, am];
+  const take = { start: 0, end: seq.length * 16, spb: 16, beat: 4, key: { tonic: 'A', mode: 'minor' }, changes: seq.map((x, i) => ({ abs: i * 16, chord: x })), energy: [], sections: [{ abs: 0, id: 'verse' }, { abs: 32, id: 'chorus' }] };
+  const pl = J.plan(take);
+  assert.deepEqual(pl.scenes.map((s) => `${s.name}:${s.bars}`), ['Couplet:3', 'Refrain:4'], 'F tenu au passage : reste au Couplet');
+  const t2 = { ...take, end: 8 * 16, changes: [...take.changes, { abs: 112, chord: am }], sections: [{ abs: 0, id: 'verse' }, { abs: 48, id: 'chorus' }] };
+  assert.equal(J.plan(t2).scenes.at(-1).name, 'Fin');
+});
