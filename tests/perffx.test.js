@@ -1,0 +1,28 @@
+// Effets de jeu au doigt du Looper (js/perffx.js) : calculs purs.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+globalThis.window = globalThis;
+require('../js/perffx.js');
+const F = SS.perfFx;
+
+test('surface : filtre DJ et écho', () => {
+  assert.deepEqual(F.djHz(0), { lp: 20000, hp: 20 }, 'au milieu, rien n’est filtré');
+  assert.deepEqual(F.djHz(0.03), { lp: 20000, hp: 20 }, 'petite zone morte au milieu');
+  assert.ok(Math.abs(F.djHz(-1).lp - 200) < 1e-6, 'tout à gauche : passe-bas à 200 Hz');
+  assert.ok(Math.abs(F.djHz(1).hp - 4000) < 1e-6, 'tout à droite : passe-haut à 4 kHz');
+  assert.ok(F.djHz(-0.5).lp < 20000 && F.djHz(-0.5).lp > 200);
+  assert.equal(F.echoOf(0).send, 0);
+  assert.ok(F.echoOf(1).send > F.echoOf(0.5).send && F.echoOf(1).fb < 0.7, 'plus haut : plus d’écho, jamais sans fin');
+});
+
+test('Répéter, Ralenti, Coupures', () => {
+  assert.equal(F.sliceSec(120, '1/4'), 0.5);
+  assert.equal(F.sliceSec(120, '1/16'), 0.125);
+  const c = F.brakeCurve(1.4, 8);
+  assert.equal(c[0], 0);
+  assert.ok(Math.abs(c[7] - 0.7) < 1e-6, 'retard final T/2 (le module garde 1 s de retard au plus)');
+  assert.ok(c[2] - c[1] > c[1] - c[0], 'le retard s’allonge de plus en plus vite : le son freine');
+  const g = F.gateTimes(10, 0.125, 10.5);
+  assert.deepEqual(g.map((x) => x[1]), [1, 0, 1, 0]);
+  assert.equal(g[1][0], 10.125);
+});
