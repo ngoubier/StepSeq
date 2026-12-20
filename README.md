@@ -1689,7 +1689,7 @@ Menu principal ▸ **Session jam…** ouvre une fenêtre simple : au centre, l'a
 à sa gauche l'énergie du groupe (**Calme**, **Normal**, **Énergique** ; en Calme, tout le groupe joue moins fort et chacun prend sa partie la plus tranquille : basse en rondes, clavier et nappe tenus, guitare en arpège), à sa droite **Roulement**, **Break** et **Finir**
 (le groupe conclut au temps 1 suivant). Dessous, **16 pavés d'accords** rangés comme ceux du Looper : en bas les 7
 accords de la tonalité et la tonique à l'octave, en haut les mêmes avec une couleur (7e par défaut : Cmaj7, Dm7, G7… ;
-touches 1 2 3 4 / A Z E R / Q S D F / W X C V). À l'arrêt, un toucher choisit l'accord de départ et ▶ (ou Espace, ou deux touchers rapides) lance le groupe ;
+touches 1 2 3 4 / A Z E R / Q S D F / W X C V). À l'arrêt, un toucher choisit l'accord de départ et ▶ (ou Espace) lance le groupe, même deux touchers rapides ne le lancent pas ;
 ensuite, un toucher et le groupe suit, dans un style (Pop rock, Dance, Latino, **Ambient** : nappes lentes, piano épars,
 cloches, sans batterie en Calme ; **Rock** : guitare saturée, orgue ; **Ballade piano** : piano à queue, violons, balais
 seulement en Énergique ; **Soul & Jazz** : Rhodes, contrebasse, orgue, balais ; **Funk & Disco** : clavinet, slap, guitare

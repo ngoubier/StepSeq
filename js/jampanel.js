@@ -65,7 +65,7 @@ SS.jamPanel = (() => {
     starting: false,
     chord: null,
     pending: null, // { chord, when }
-    first: null, // groupe arrêté : accord de départ choisi d'un toucher (▶ ou deux touchers rapides lancent le groupe)
+    first: null, // groupe arrêté : accord de départ choisi d'un toucher (seuls ▶ et Espace lancent le groupe)
     gsel: null, // case de la Grille choisie (n°, depuis 0) : le prochain pavé remplace son accord
     gUndo: [], // remplacements de cases : { arr, bar, old } (↶)
     gNew: null, // case remplacée à l'instant (verte un moment)
@@ -508,11 +508,9 @@ SS.jamPanel = (() => {
     }
     return true;
   }
-  /** Deux touchers rapides à l'arrêt lancent le groupe ; false : seul ▶ le lance. */
-  const DOUBLE_START = true;
   /**
    * Toucher un pavé (doigt ou clavier d'ordinateur). Groupe arrêté : le pavé choisit l'accord de départ sans lancer
-   * (▶, ou deux touchers rapides, lancent) ; en jeu, ou une case de la Grille choisie : pickPad.
+   * (seuls ▶ et Espace lancent, même deux touchers rapides ne lancent pas) ; en jeu, ou une case de la Grille choisie : pickPad.
    */
   function tapPad(i) {
     if (st.playing || st.starting || st.gsel != null) return pickPad(i);
@@ -520,11 +518,8 @@ SS.jamPanel = (() => {
     if (!c) return false;
     SS.audio.ensureCtx();
     if (!st.proj) st.proj = makeProject();
-    const t = performance.now();
-    const again = lastPad && lastPad.i === i && t - lastPad.t < DOUBLE_MS;
-    lastPad = again ? null : { i, t };
+    lastPad = null;
     st.first = c;
-    if (again && DOUBLE_START) return startFirst();
     renderChord(c);
     const pad = dlg && dlg.querySelector(`.jm-cpad[data-i="${i}"]`);
     if (pad) {
@@ -920,7 +915,7 @@ SS.jamPanel = (() => {
         <div class="jm-cards" id="jmCards"></div>
       </div>`;
     document.body.append(dlg);
-    $('#jmHelpTop').append(SS.helpTip('Touche un accord (ou les touches 1 2 3 4 / A Z E R / Q S D F / W X C V) : le groupe te suit en direct. À l’arrêt, un toucher choisit l’accord de départ ; ▶ (ou Espace, ou deux touchers rapides) lance le groupe. En bas, les accords de la tonalité ; en haut, les mêmes avec une couleur (7e…). À gauche, l’énergie du groupe ; à droite, Roulement, Break et Finir. Style, tempo, tonalité, micro et clavier MIDI sont dans ⚙ Paramètres. Espace lance ou arrête le groupe ; ● Enregistrer garde la jam pour en faire une chanson.', 'Session jam'));
+    $('#jmHelpTop').append(SS.helpTip('Touche un accord (ou les touches 1 2 3 4 / A Z E R / Q S D F / W X C V) : le groupe te suit en direct. À l’arrêt, un toucher choisit l’accord de départ ; ▶ (ou Espace) lance le groupe. En bas, les accords de la tonalité ; en haut, les mêmes avec une couleur (7e…). À gauche, l’énergie du groupe ; à droite, Roulement, Break et Finir. Style, tempo, tonalité, micro et clavier MIDI sont dans ⚙ Paramètres. Espace lance ou arrête le groupe ; ● Enregistrer garde la jam pour en faire une chanson.', 'Session jam'));
     $('#jmHelpQ').append(SS.helpTip('Quand le groupe passe au nouvel accord. « Au temps » rattrape un accord joué un peu tôt ou un peu tard. Un accord frappé juste après le temps part tout de suite. Toucher deux fois vite un pavé le fait partir tout de suite.', 'Changement'));
     $('#jmHelpOne').append(SS.helpTip('Au clavier MIDI, une seule note jouée = l’accord de la tonalité sur cette note (La en Do majeur → Am). Une mélodie jouée pendant qu’un accord est tenu ne change pas l’accord.', 'Un doigt'));
     $('#jmHelpAuto').append(SS.helpTip('Au clavier MIDI : plus tu joues fort, plus le groupe joue fort. Toucher Calme, Normal ou Énergique reprend la main.', 'Suit ta force'));

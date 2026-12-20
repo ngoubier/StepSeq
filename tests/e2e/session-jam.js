@@ -95,9 +95,12 @@ const FAKE = () => {
     ok(!s.joue && shown === 'Am', `à l'arrêt, un toucher choisit Am sans lancer (${shown}, joue ${s.joue})`);
     await page.click('.jm-cpad[data-i="12"]');
     await page.click('.jm-cpad[data-i="12"]');
+    await page.waitForTimeout(400);
+    ok(!(await st()).joue, 'à l’arrêt, deux touchers rapides ne lancent pas non plus');
+    await page.click('#jmPlay');
     await page.waitForTimeout(1500);
     s = await st();
-    ok(s.joue && s.accord === 'Am', 'deux touchers rapides sur Am : le groupe démarre sur Am ' + JSON.stringify([s.joue, s.accord]));
+    ok(s.joue && s.accord === 'Am', '▶ : le groupe démarre sur Am ' + JSON.stringify([s.joue, s.accord]));
     ok(/(^|\s)0:(33|45)\b/.test(track(s, 'Basse').evenements) && /57|60|64|69|72|76/.test(track(s, 'Nappe').evenements), 'basse sur La, nappe sur l’accord : ' + track(s, 'Basse').evenements.slice(0, 30));
     if (OUT) await page.screenshot({ path: path.join(OUT, 'session-jam.png') });
 
