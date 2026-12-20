@@ -126,6 +126,24 @@
 .jm-pads .jm-cpad.star::after { content: "★"; position: absolute; top: 3px; right: 6px; color: var(--c-amber); font-size: var(--fs-xs); }
 .jm-pads .jm-cpad.dim { opacity: .45; }
 .jm-gbar.ghost { border-style: dashed; background: none; color: var(--c-amber); }
+/* Parties Couplet · Refrain · ＋ (au-dessus de la Grille) */
+.jm-parts { display: flex; gap: 6px; }
+.jm-part { flex: 1 1 0; min-width: 0; height: 42px; border-radius: 9px; border: 2px solid transparent; background: var(--c-panel-2); color: var(--c-text); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; cursor: pointer; touch-action: manipulation; }
+.jm-part b { font-size: var(--fs-md); }
+.jm-part small { font-size: var(--fs-xs); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 4px; }
+.jm-part.cur { border-color: var(--c-green); }
+.jm-part.cur b { color: var(--c-green-soft); }
+.jm-part.next { border-color: var(--c-amber); animation: jm-next 1s steps(2) infinite; }
+.jm-part.next b, .jm-part.next small { color: var(--c-amber); }
+@keyframes jm-next { 50% { border-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .jm-part.next { animation: none; } }
+.jm-part.add { flex: 0.5 1 0; background: none; border: 2px dashed var(--c-line); color: var(--c-muted); font-size: var(--fs-xl); }
+/* 📱 pencher : jauge de l'inclinaison dans le bouton */
+.jm-dialog .jm-vcol #jmTilt { position: relative; flex: 0.8; }
+.jm-dialog .jm-vcol #jmTilt[hidden] { display: none; }
+.jm-dialog .jm-vcol #jmTilt.on { background: var(--c-amber-bg, var(--c-panel-3)); border-color: var(--c-amber); }
+.jm-tiltg { position: absolute; right: 6px; top: 6px; bottom: 6px; width: 4px; border-radius: 2px; background: color-mix(in srgb, var(--c-bg-deep) 60%, transparent); }
+.jm-tiltg i { position: absolute; left: -3px; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--c-amber); }
 /* Grille qui tourne seule */
 .jm-grid { border-top: 1px solid var(--c-line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .jm-ghd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

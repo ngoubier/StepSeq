@@ -84,11 +84,17 @@ SS.jamPanel = (() => {
     gridBar: null, // mesure de la grille en cours (changements au milieu de la mesure)
     gridIdx: -1, // mesure de la grille programmée (affichage)
     gridPer: 1, // grilles toutes faites : mesures par accord
+    parts: J().PARTS.slice(0, 2).map((x) => ({ ...x, grid: null })), // Couplet, Refrain (＋ : Pont, Intro) : grille et énergie de chacune
+    partNo: 0, // partie en cours
+    partNext: null, // partie demandée en jouant : { i, at } (at : mesures avant le passage)
+    tiltMode: 'energy', // 📱 pencher : 'energy' (Calme / Normal / Énergique) ou 'filter' (son étouffé ou brillant)
+    tiltOn: false,
+    tiltVal: 0,
     advice: 'soft', // accords conseillés : 'off' | 'soft' (contours) | 'strong' (les autres assombris)
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
-    ['style', 'quant', 'start', 'oneFinger', 'energy', 'color', 'mine', 'arpSnd', 'playMode', 'gridLen', 'soloSnd', 'soloOct', 'advice'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
+    ['style', 'quant', 'start', 'oneFinger', 'energy', 'color', 'mine', 'arpSnd', 'playMode', 'gridLen', 'soloSnd', 'soloOct', 'advice', 'tiltMode'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
     if (p.key && SS.harmony.valid(p.key) && ['major', 'minor'].includes(p.key.mode)) st.key = p.key;
     ['on', 'db', 'pick', 'part'].forEach((k) => p[k] && Object.assign(st[k], p[k]));
   } catch (e) {
@@ -96,8 +102,8 @@ SS.jamPanel = (() => {
   }
   const savePrefs = () => {
     try {
-      const { style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice } = st;
-      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice }));
+      const { style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice, tiltMode } = st;
+      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice, tiltMode }));
     } catch (e) {
       /* ignore */
     }
@@ -255,6 +261,10 @@ SS.jamPanel = (() => {
         putEnd();
         return null;
       }
+      if (st.partNext && --st.partNext.at <= 0) {
+        enterPart(st.partNext.i, abs);
+        st.partNext = null;
+      }
       st.e = energyNow();
       if (st.take) st.take.energy.push({ abs, e: st.e });
       // grille qui tourne seule : sa mesure suivante, sauf si un pavé vient d'être touché (joué une fois)
@@ -373,6 +383,7 @@ SS.jamPanel = (() => {
     st.ending = 0;
     st.grid = null;
     st.gridBar = null;
+    st.partNext = null;
     soloAll();
     if (st.take) endTake();
     if (was) render();
@@ -521,13 +532,106 @@ SS.jamPanel = (() => {
     const g = bars || J().gridOf(st.hist, st.gridLen, st.playing);
     if (!g.length) return toast('Joue d’abord quelques accords : la Grille les garde.', 3000);
     st.grid = { bars: g, i: 0 };
+    st.parts[st.partNo].grid = g;
     if (!st.playing) startBand(g[0][0].chord);
     render();
   }
   function stopGrid() {
     st.grid = null;
     st.gridBar = null;
+    st.parts[st.partNo].grid = null;
     render();
+  }
+
+  /* ---------------- Parties : Couplet, Refrain, ＋ Pont, Intro ---------------- */
+  const tiltEnergy = () => st.tiltOn && st.tiltMode === 'energy';
+  /** On passe dans la partie i (au temps 1) : sa grille tourne si elle en a une, son énergie revient ; la prise le note. */
+  function enterPart(i, abs) {
+    const old = st.parts[st.partNo];
+    // la partie quittée garde ses dernières mesures jouées comme grille (elle tournera au retour)
+    if (!st.grid && st.hist.length >= 2) old.grid = J().gridOf(st.hist, st.gridLen);
+    st.partNo = i;
+    const p = st.parts[i];
+    st.hist = [];
+    st.grid = p.grid && st.playing ? { bars: p.grid, i: 0 } : null;
+    st.gridBar = null;
+    if (st.energy !== 'auto' && !tiltEnergy()) st.energy = p.energy;
+    if (st.take && abs != null) st.take.sections.push({ abs, id: p.id });
+  }
+  /** Toucher une partie : à l'arrêt, elle est choisie ; en jouant, le groupe y passe à la fin de la mesure, avec un roulement. */
+  function pickPart(i) {
+    if (!st.parts[i]) return false;
+    if (!st.playing) {
+      enterPart(i, null);
+      st.partNext = null;
+    } else if (i === st.partNo && !st.partNext) return true;
+    else if (st.partNext && st.partNext.i === i) {
+      st.partNext = null; // 2e toucher : on reste
+      st.fill = null;
+    } else {
+      const late = st.heard >= 10;
+      st.partNext = { i, at: late ? 2 : 1 };
+      st.fill = late ? 'next' : 'this';
+    }
+    render();
+    return true;
+  }
+  function addPart() {
+    const next = J().PARTS.find((x) => !st.parts.some((p) => p.id === x.id));
+    if (!next) return false;
+    st.parts.push({ ...next, grid: null });
+    pickPart(st.parts.length - 1);
+    return true;
+  }
+  function renderParts() {
+    const EN = { 0: 'Calme', 1: 'Normal', 2: 'Énergique', auto: 'Ta force' };
+    $('#jmParts').innerHTML =
+      st.parts
+        .map((p, i) => {
+          const cur = i === st.partNo;
+          const next = st.partNext && st.partNext.i === i;
+          const sub = next ? 'ensuite' : p.grid ? `${EN[p.energy] || ''} · ${p.grid.length} mes.` : cur && st.hist.length ? EN[p.energy] : 'vide';
+          return `<button type="button" class="jm-part${cur ? ' cur' : ''}${next ? ' next' : ''}" data-p="${i}"><b>${esc(p.name)}</b><small>${esc(sub)}</small></button>`;
+        })
+        .join('') + (st.parts.length < J().PARTS.length ? '<button type="button" class="jm-part add" data-p="+" aria-label="Ajouter une partie">＋</button>' : '');
+  }
+
+  /* ---------------- 📱 Pencher le téléphone : énergie ou filtre (js/phonetilt.js, js/perffx.js) ---------------- */
+  const tiltOk = () => !!(SS.phoneTilt && SS.phoneTilt.supported());
+  let tiltRaf = 0;
+  function onTilt({ fb }) {
+    st.tiltVal = fb;
+    if (st.tiltMode === 'energy') {
+      // vers soi = Calme, à plat = Normal, vers l'avant = Énergique ; le groupe change au temps 1 suivant
+      const v = fb < -0.35 ? '0' : fb > 0.35 ? '2' : '1';
+      if (v !== st.energy) {
+        st.energy = v;
+        st.parts[st.partNo].energy = v;
+      }
+    } else if (SS.perfFx) {
+      if (!SS.perfFx.attached()) SS.perfFx.attach(null);
+      SS.perfFx.xy(fb < 0 ? fb : fb * 0.5, 0); // vers soi : étouffé ; vers l'avant : plus fin, brillant
+    }
+    if (!tiltRaf)
+      tiltRaf = requestAnimationFrame(() => {
+        tiltRaf = 0;
+        render();
+      });
+  }
+  async function toggleTilt() {
+    if (st.tiltOn) return tiltOff();
+    if (!tiltOk()) return toast('Ce navigateur ne donne pas l’inclinaison du téléphone.', 3000);
+    const ok = await SS.phoneTilt.start(onTilt);
+    if (!ok) return toast('Inclinaison refusée : autorise les capteurs de mouvement pour ce site.', 4000);
+    st.tiltOn = true;
+    render();
+  }
+  function tiltOff() {
+    if (SS.phoneTilt) SS.phoneTilt.stop();
+    st.tiltOn = false;
+    st.tiltVal = 0;
+    if (SS.perfFx && SS.perfFx.attached()) SS.perfFx.detach();
+    if (dlg && dlg.open) render();
   }
 
   /* ---------------- Micro : on gratte ou on plaque un accord devant l'ordinateur (js/micin.js, js/micpitch.js) ---------------- */
@@ -555,7 +659,7 @@ SS.jamPanel = (() => {
 
   /* ---------------- Prise ---------------- */
   function startTake(abs) {
-    st.take = { start: abs, end: abs, spb: SPB, beat: BEAT, key: { ...st.key }, changes: st.chord ? [{ abs, chord: st.chord }] : [], energy: [], notes: [], solo: [] };
+    st.take = { start: abs, end: abs, spb: SPB, beat: BEAT, key: { ...st.key }, changes: st.chord ? [{ abs, chord: st.chord }] : [], energy: [], notes: [], solo: [], sections: [{ abs, id: st.parts[st.partNo].id }] };
     renderTake();
   }
   function endTake() {
@@ -643,7 +747,7 @@ SS.jamPanel = (() => {
       </div>
       <div class="jm-main">
         <div class="jm-stage">
-          ${vcol('jmEnergy', ENERGY, 'jm-en')}
+          ${vcol('jmEnergy', [...ENERGY, [0, '📱', 'jmTilt']], 'jm-en')}
           <div class="jm-chord">
             <span class="jm-pend" id="jmPend"></span>
             <div class="jm-name wait" id="jmName">Touche un accord</div>
@@ -663,6 +767,7 @@ SS.jamPanel = (() => {
         <div class="jm-pads" id="jmPads"></div>
         <div class="jm-row jm-band" id="jmBand"></div>
         <div class="jm-grid" id="jmGrid">
+          <div class="jm-parts" id="jmParts"></div>
           <div class="jm-ghd"><span class="jm-lab">Grille</span><span id="jmHelpGrid"></span><span class="spacer"></span>${seg('jmGridLen', J().GRID_LENS.map((n) => [String(n), String(n)]), String(st.gridLen))}<button type="button" class="btn" id="jmGrids" aria-haspopup="true">Grilles ▾</button><button type="button" class="btn jm-gloop" id="jmLoop">⟳ Faire tourner</button></div>
           <div class="jm-gbars" id="jmGBars"></div>
         </div>
@@ -681,6 +786,7 @@ SS.jamPanel = (() => {
           <div class="jm-row"><span class="jm-lab">Tempo</span><span class="jm-tempo"><button type="button" class="btn" id="jmTm" aria-label="Moins vite">−</button><b id="jmBpm"></b><button type="button" class="btn" id="jmTp" aria-label="Plus vite">＋</button></span></div>
           <div class="jm-row"><span class="jm-lab">Tonalité</span><select class="jm-keysel" id="jmTonic" aria-label="Note de la tonalité"></select>${seg('jmMode', [['major', 'Majeur'], ['minor', 'Mineur']], st.key.mode)}</div>
           <div class="jm-row"><span class="jm-lab">Couleur</span>${seg('jmColor', Object.entries(COLORS_LABEL), st.color)}<span id="jmHelpColor"></span></div>
+          <div class="jm-row" id="jmTiltRow"><span class="jm-lab">Pencher</span>${seg('jmTiltMode', [['energy', 'Énergie'], ['filter', 'Filtre']], st.tiltMode)}<span id="jmHelpTilt"></span></div>
           <div class="jm-row"><span class="jm-lab">Conseils</span>${seg('jmAdvice', [['off', 'Non'], ['soft', 'Discrets'], ['strong', 'Forts']], st.advice)}<span id="jmHelpAdvice"></span></div>
         </div>
         <div class="jm-sec">Jouer aussi avec</div>
@@ -740,6 +846,7 @@ SS.jamPanel = (() => {
       const b = e.target.closest('[data-v]');
       if (!b) return;
       st.energy = b.dataset.v;
+      st.parts[st.partNo].energy = st.energy;
       savePrefs();
       render();
     });
@@ -748,6 +855,21 @@ SS.jamPanel = (() => {
       savePrefs();
       render();
     });
+    segOn('#jmTiltMode', (v) => {
+      const was = st.tiltOn;
+      if (was) tiltOff();
+      st.tiltMode = v;
+      if (was) toggleTilt();
+    });
+    $('#jmTilt').addEventListener('click', toggleTilt);
+    $('#jmParts').addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('[data-p]') : null;
+      if (!b) return;
+      const v = /** @type {HTMLElement} */ (b).dataset.p;
+      if (v === '+') addPart();
+      else pickPart(+v);
+    });
+    $('#jmHelpTilt').append(SS.helpTip('📱 (sous Énergique) : pencher le téléphone. Énergie : vers soi = Calme, à plat = Normal, vers l’avant = Énergique (le groupe change au temps 1 suivant). Filtre : vers soi = son étouffé, vers l’avant = son plus fin, sur tout le groupe. Le zéro est la position du téléphone quand on allume 📱.', 'Pencher'));
     segOn('#jmAdvice', (v) => {
       st.advice = v;
       render();
@@ -1020,6 +1142,7 @@ SS.jamPanel = (() => {
   /** La Grille : la grille qui tourne (mesure jouée en vert), sinon les dernières mesures jouées. */
   function renderGrid() {
     if (!dlg || !dlg.open) return;
+    renderParts();
     const looping = !!st.grid;
     // sans grille : ce que ⟳ fera tourner (la mesure en cours est laissée de côté si l'accord d'avant y continue)
     const held = st.playing && J().gridOf(st.hist, J().HIST_MAX, true).length < st.hist.length;
@@ -1071,6 +1194,11 @@ SS.jamPanel = (() => {
     $('#jmOne').classList.toggle('on', st.oneFinger);
     $('#jmAuto').classList.toggle('on', st.energy === 'auto');
     $('#jmEnergy').querySelectorAll('[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === st.energy));
+    $('#jmTilt').hidden = !tiltOk() && !st.tiltOn;
+    $('#jmTiltRow').hidden = !tiltOk();
+    $('#jmTilt').classList.toggle('on', st.tiltOn);
+    $('#jmTilt').innerHTML = '📱' + (st.tiltOn ? `<span class="jm-tiltg"><i style="top:${Math.round((1 - (st.tiltVal + 1) / 2) * 100)}%"></i></span>` : '');
+    $('#jmTilt').setAttribute('aria-label', st.tiltOn ? 'Arrêter le pencher' : 'Pencher le téléphone');
     $('#jmColor').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === st.color));
     $('#jmKeyInfo').textContent = `${SS.harmony.label(st.key)} · ${(P().STYLES.find((x) => x.id === st.style) || {}).label || ''} · ${curTempo()}`;
     const ton = $('#jmTonic');
@@ -1180,6 +1308,7 @@ SS.jamPanel = (() => {
   }
   function onClose() {
     halt();
+    tiltOff();
     releaseAll();
     if (st.proj) st.proj.tracks.forEach((t) => SS.audio.removeTrack(t.id));
     st.proj = null;
@@ -1223,6 +1352,35 @@ SS.jamPanel = (() => {
       const pr = SS.harmony.progressions(st.key)[+what];
       if (!pr) throw new Error(`grille inconnue : 0 à ${SS.harmony.progressions(st.key).length - 1}`);
       loopGrid(J().gridOfChords(pr.chords, per));
+    },
+    /** Claude, tests : partie (n° ou id : verse, chorus, bridge, intro ; '+' en ajoute une). */
+    part: (p) => {
+      if (!dlg || !dlg.open) return false;
+      if (p === '+') return addPart();
+      const i = typeof p === 'number' ? p : st.parts.findIndex((x) => x.id === p);
+      if (i < 0) {
+        const def = J().PARTS.find((x) => x.id === p);
+        if (!def) throw new Error('partie : couplet, refrain, pont ou intro');
+        st.parts.push({ ...def, grid: null });
+        return pickPart(st.parts.length - 1);
+      }
+      return pickPart(i);
+    },
+    /** Tests : une inclinaison (fb de −1 à 1) comme si 📱 était allumé ; mode 'energy' | 'filter'. */
+    _tilt: (fb, mode) => {
+      if (mode) st.tiltMode = mode;
+      st.tiltOn = true;
+      onTilt({ fb, lr: 0 });
+    },
+    tiltOff: () => tiltOff(),
+    /** Claude : ce que fait 📱 pencher ('energy' | 'filter'), gardé dans les préférences. */
+    tiltMode: (m) => {
+      if (m !== 'energy' && m !== 'filter') return false;
+      if (st.tiltOn && m !== st.tiltMode) tiltOff();
+      st.tiltMode = m;
+      savePrefs();
+      if (dlg && dlg.open) render();
+      return true;
     },
     /** Claude, tests : mode des pavés ('chords' | 'solo') ; note(i, on) : la note n° i du Soliste (0 à 15). */
     setPlayMode: (m) => setPlayMode(m),
@@ -1272,6 +1430,8 @@ SS.jamPanel = (() => {
       })(),
       sonArpege: J().arpSound(st.style, st.arpSnd),
       paves: pads().map((p) => p.name),
+      parties: st.parts.map((p, i) => ({ nom: p.name, id: p.id, energie: p.energy, grille: p.grid ? p.grid.map((b) => J().barName(b)) : null, enCours: i === st.partNo, ensuite: !!(st.partNext && st.partNext.i === i) })),
+      pencher: { allume: st.tiltOn, mode: st.tiltMode, valeur: st.tiltVal },
       pavesMode: st.playMode,
       notesSoliste: soloNotes(),
       grille: st.grid ? { tourne: true, mesures: st.grid.bars.map((b) => J().barName(b)), enCours: st.gridIdx + 1 } : { tourne: false, mesures: J().gridOf(st.hist, st.gridLen, st.playing).map((b) => J().barName(b)) },

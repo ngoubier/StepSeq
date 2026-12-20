@@ -14,6 +14,7 @@
  *   bars(take), phrases(bars), plan(take)   prise → mesures → phrases de 4 → scènes de la chanson
  *   recipe(base, take, opts) recette de la chanson (scènes, accords, parties) ; userEvents(take, from, n) : ta partie
  *   histPush, histChange, gridOf, gridOfChords, barName   grille qui tourne seule (mesures jouées, grilles toutes faites)
+ *   PARTS                    parties choisies en jouant (Couplet, Refrain, Pont, Intro) ; take.sections → scènes nommées
  *   advice(key, played)      accords conseillés après le dernier joué : { strong, weak } (degrés 0-6) et la fin d'une grille connue
  * Utilisé par js/jampanel.js et les tests (tests/jam.test.js).
  */
@@ -237,8 +238,67 @@ SS.jam = (() => {
    * Plan de la chanson : une scène par phrase jouée (ta partie y est gardée telle quelle). Les phrases qui reviennent
    * prennent le nom et les accords de la première (Couplet, Couplet 2…). → { key, scenes: [{ type, base, name, bars, phrase }] }
    */
+  /** Parties qu'on choisit en jouant (Couplet, Refrain, ＋ Pont, Intro) : id = type de scène, énergie de départ. */
+  const PARTS = [
+    { id: 'verse', name: 'Couplet', energy: '1' },
+    { id: 'chorus', name: 'Refrain', energy: '2' },
+    { id: 'bridge', name: 'Pont', energy: '1' },
+    { id: 'intro', name: 'Intro', energy: '0' },
+  ];
+  /**
+   * Plan d'une prise où l'on a touché des parties (take.sections = [{ abs, id }]) : chaque passage dans une partie donne
+   * ses scènes (par 4 mesures), nommées comme elle (Couplet, Refrain, Couplet 2…).
+   */
+  function planParts(take, key) {
+    const bs = bars(take);
+    const secs = [...take.sections].sort((a, b) => a.abs - b.abs);
+    const spb = take.spb || 16;
+    const idAt = (i) => {
+      let id = secs[0].id;
+      for (const x of secs) if (x.abs <= take.start + i * spb + spb / 2) id = x.id;
+      return id;
+    };
+    // passages dans une même partie
+    const segs = [];
+    bs.forEach((b, i) => {
+      const id = idAt(i);
+      const l = segs[segs.length - 1];
+      if (l && l.id === id) l.bars.push(b);
+      else segs.push({ id, from: i, bars: [b] });
+    });
+    // 1re mesure d'une partie où l'accord d'avant continue (le nouvel accord vient à la mesure suivante) : elle reste
+    // avec la partie d'avant s'il y a la place, sinon elle est laissée de côté (pas de scène d'une seule mesure)
+    segs.forEach((g, i) => {
+      const prev = segs[i - 1];
+      if (!prev || g.bars.length % 4 !== 1 || g.bars.length < 2) return;
+      const last = prev.bars[prev.bars.length - 1];
+      if (last.names.join(' ') !== g.bars[0].names.join(' ')) return;
+      const b = g.bars.shift();
+      g.from++;
+      if (prev.bars.length % 4) prev.bars.push(b);
+    });
+    // scènes de 4 mesures au plus
+    const runs = [];
+    segs.forEach((g) => {
+      for (let k = 0; k < g.bars.length; k += 4) runs.push({ id: g.id, from: g.from + k, bars: g.bars.slice(k, k + 4) });
+    });
+    const distinct = [];
+    const num = {};
+    const scenes = runs.slice(0, MAX_SCENES).map((r) => {
+      if (!distinct.includes(r.id)) distinct.push(r.id);
+      const part = PARTS.find((x) => x.id === r.id) || PARTS[0];
+      const n = (num[r.id] = (num[r.id] || 0) + 1);
+      const phrase = { from: r.from, bars: r.bars, key: r.bars.map((b) => b.names.join(' ') || '—').join(' | ') };
+      return { type: n === 1 ? part.id : part.id + n, base: part.id, k: distinct.indexOf(r.id), name: n === 1 ? part.name : `${part.name} ${n}`, bars: r.bars.length, phrase };
+    });
+    // une dernière mesure seule (le coup de Finir) : la fin du morceau
+    const end = scenes[scenes.length - 1];
+    if (scenes.length > 1 && end.bars === 1) Object.assign(end, { type: 'outro', base: 'outro', name: 'Fin' });
+    return { key, scenes, distinct: distinct.length };
+  }
   function plan(take) {
     const key = take.key || guessKey((take.changes || []).map((x) => x.chord).filter(Boolean)) || DEFAULT_KEY;
+    if (take.sections && new Set(take.sections.map((x) => x.id)).size > 1) return planParts(take, key); // parties touchées en jouant
     const ph = phrases(bars(take)).slice(0, MAX_SCENES);
     const distinct = [];
     const count = {}; // fois où la phrase est déjà venue
@@ -471,5 +531,5 @@ SS.jam = (() => {
     return out;
   }
 
-  return { advice, GRID_LENS, HIST_MAX, histPush, histChange, gridOf, gridOfChords, barName, ARP_SOUNDS, ARP_FIRST, arpSound, ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
+  return { PARTS, advice, GRID_LENS, HIST_MAX, histPush, histChange, gridOf, gridOfChords, barName, ARP_SOUNDS, ARP_FIRST, arpSound, ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
 })();

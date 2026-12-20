@@ -1713,7 +1713,13 @@ la grille tourne, un pavé touché joue son accord une seule mesure, puis la gri
 possibles aussi) ; si les derniers accords commencent une grille connue (Am F C…), le pavé qui la termine prend une étoile
 orange et la Grille montre « G ? » en pointillé. ⚙ Paramètres › Conseils : Non, Discrets (par défaut) ou Forts (les autres
 pavés assombris).
-Outil Claude : `sessionJam` (`grille`, `soliste`, `note`, `conseils`).
+**Couplet · Refrain · ＋** au-dessus de la Grille : chaque partie garde sa grille et son énergie (Couplet Normal,
+Refrain Énergique ; ＋ ajoute Pont puis Intro, 4 parties au plus). En jouant, toucher une partie la fait venir à la fin de
+la mesure, avec un roulement (le bouton clignote ; un 2e toucher annule) ; une partie vide garde les mesures qu'on y joue
+et les fait tourner au retour. Dans la prise, les scènes portent le nom des parties jouées (Couplet, Refrain, Couplet 2…).
+Sur téléphone, **📱** sous Énergique : pencher vers soi = Calme, à plat = Normal, vers l'avant = Énergique ; ou, avec
+⚙ Paramètres › Pencher › Filtre, le son s'étouffe ou s'éclaircit.
+Outil Claude : `sessionJam` (`grille`, `soliste`, `note`, `conseils`, `partie`, `pencher`).
 
 ### Console Live : jouer les réglages pendant la lecture
 
