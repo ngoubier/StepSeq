@@ -84,10 +84,11 @@ SS.jamPanel = (() => {
     gridBar: null, // mesure de la grille en cours (changements au milieu de la mesure)
     gridIdx: -1, // mesure de la grille programmée (affichage)
     gridPer: 1, // grilles toutes faites : mesures par accord
+    advice: 'soft', // accords conseillés : 'off' | 'soft' (contours) | 'strong' (les autres assombris)
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
-    ['style', 'quant', 'start', 'oneFinger', 'energy', 'color', 'mine', 'arpSnd', 'playMode', 'gridLen', 'soloSnd', 'soloOct'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
+    ['style', 'quant', 'start', 'oneFinger', 'energy', 'color', 'mine', 'arpSnd', 'playMode', 'gridLen', 'soloSnd', 'soloOct', 'advice'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
     if (p.key && SS.harmony.valid(p.key) && ['major', 'minor'].includes(p.key.mode)) st.key = p.key;
     ['on', 'db', 'pick', 'part'].forEach((k) => p[k] && Object.assign(st[k], p[k]));
   } catch (e) {
@@ -95,8 +96,8 @@ SS.jamPanel = (() => {
   }
   const savePrefs = () => {
     try {
-      const { style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct } = st;
-      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct }));
+      const { style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice } = st;
+      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice }));
     } catch (e) {
       /* ignore */
     }
@@ -365,7 +366,7 @@ SS.jamPanel = (() => {
   /** Arrêt (■, Espace, fermeture) : la prise en cours est finie. */
   function halt() {
     if (app && app.stop) app.stop(); // arrête le moteur et remet le bouton Lecture de la barre du haut
-    else if (SS.audio.isPlaying()) SS.audio.stop();
+    if (SS.audio.isPlaying()) SS.audio.stop(); // jam.html : sa fonction stop ne fait rien, le moteur s'arrête ici
     const was = st.playing;
     st.playing = false;
     st.pending = null;
@@ -680,6 +681,7 @@ SS.jamPanel = (() => {
           <div class="jm-row"><span class="jm-lab">Tempo</span><span class="jm-tempo"><button type="button" class="btn" id="jmTm" aria-label="Moins vite">−</button><b id="jmBpm"></b><button type="button" class="btn" id="jmTp" aria-label="Plus vite">＋</button></span></div>
           <div class="jm-row"><span class="jm-lab">Tonalité</span><select class="jm-keysel" id="jmTonic" aria-label="Note de la tonalité"></select>${seg('jmMode', [['major', 'Majeur'], ['minor', 'Mineur']], st.key.mode)}</div>
           <div class="jm-row"><span class="jm-lab">Couleur</span>${seg('jmColor', Object.entries(COLORS_LABEL), st.color)}<span id="jmHelpColor"></span></div>
+          <div class="jm-row"><span class="jm-lab">Conseils</span>${seg('jmAdvice', [['off', 'Non'], ['soft', 'Discrets'], ['strong', 'Forts']], st.advice)}<span id="jmHelpAdvice"></span></div>
         </div>
         <div class="jm-sec">Jouer aussi avec</div>
         <div class="jm-ctl">
@@ -701,6 +703,7 @@ SS.jamPanel = (() => {
     $('#jmHelpQ').append(SS.helpTip('Quand le groupe passe au nouvel accord. « Au temps » rattrape un accord joué un peu tôt ou un peu tard. Un accord frappé juste après le temps part tout de suite.', 'Changement'));
     $('#jmHelpOne').append(SS.helpTip('Au clavier MIDI, une seule note jouée = l’accord de la tonalité sur cette note (La en Do majeur → Am). Une mélodie jouée pendant qu’un accord est tenu ne change pas l’accord.', 'Un doigt'));
     $('#jmHelpAuto').append(SS.helpTip('Au clavier MIDI : plus tu joues fort, plus le groupe joue fort. Toucher Calme, Normal ou Énergique reprend la main.', 'Suit ta force'));
+    $('#jmHelpAdvice').append(SS.helpTip('Accords conseillés : après l’accord joué, les pavés qui vont bien ensuite s’entourent de vert (vert pâle : possibles aussi). Une étoile orange : l’accord qui termine une grille connue que tu as commencée. Forts : les autres pavés sont assombris.', 'Accords conseillés'));
     $('#jmHelpColor').append(SS.helpTip('Les deux rangées du haut : les accords de la tonalité avec cette couleur (7e : Cmaj7, Dm7, G7…). Quand la couleur ne va pas sur un accord, il reste à trois sons.', 'Couleur'));
     // style
     $('#jmStyle').innerHTML = P().STYLES.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('');
@@ -743,6 +746,10 @@ SS.jamPanel = (() => {
     $('#jmAuto').addEventListener('click', () => {
       st.energy = st.energy === 'auto' ? '1' : 'auto';
       savePrefs();
+      render();
+    });
+    segOn('#jmAdvice', (v) => {
+      st.advice = v;
       render();
     });
     segOn('#jmColor', (v) => {
@@ -972,11 +979,30 @@ SS.jamPanel = (() => {
     const pend = st.pending && st.pending.chord;
     const AZ = { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q', KeyZ: 'W' }; // lettres d'un clavier AZERTY (touches physiques du Looper)
     const keys = SS.looper.PAD_KEYS.map((c) => AZ[c] || c.replace(/^(Key|Digit)/, ''));
+    const adv = advice();
     $('#jmPads').innerHTML = pads().map((p, i) => {
       const c = p.chord;
-      const cls = (c && cur && J().same(c, cur) ? ' on' : '') + (c && pend && J().same(c, pend) ? ' next' : '') + (p.color ? ' col' : '');
+      const cls = (c && cur && J().same(c, cur) ? ' on' : '') + (c && pend && J().same(c, pend) ? ' next' : '') + (p.color ? ' col' : '') + adviceCls(adv, p);
       return `<button type="button" class="jm-cpad${cls}" data-i="${i}" aria-label="Accord ${esc(p.name)}"><b>${esc(p.name)}</b><small>${esc(p.num)}${p.deg === 7 ? ' ↑' : ''}</small><kbd>${esc(keys[i])}</kbd></button>`;
     }).join('');
+  }
+  /** Accords conseillés après le dernier accord entendu (ou celui qui attend), d'après les mesures jouées. */
+  function advice() {
+    if (st.advice === 'off' || !st.chord) return null;
+    const played = st.hist.flat().map((x) => x.chord);
+    if (!played.length || !J().same(played[played.length - 1], st.chord)) played.push(st.chord);
+    if (st.pending) played.push(st.pending.chord);
+    return J().advice(st.key, played);
+  }
+  /** Classe d'un pavé : adv1 (suite courante), adv2 (possible), star (termine une grille connue), dim (Forts : le reste). */
+  function adviceCls(adv, p) {
+    if (!adv || adv.degree < 0 || !p.chord) return '';
+    const d = p.deg % 7;
+    if (d === adv.degree) return '';
+    if (adv.next && adv.next.rootPc === p.chord.rootPc) return ' star';
+    if (adv.strong.includes(d)) return ' adv1';
+    if (adv.weak.includes(d)) return ' adv2';
+    return st.advice === 'strong' ? ' dim' : '';
   }
   /** Pavés du Soliste : les notes de la gamme ; celles de l'accord en cours entourées. */
   function renderSoloPads() {
@@ -1005,8 +1031,14 @@ SS.jamPanel = (() => {
     $('#jmLoop').disabled = !looping && !st.hist.length;
     $('#jmGridLen').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.v === st.gridLen));
     $('#jmGBars').innerHTML = bars.length
-      ? bars.map((b, i) => `<div class="jm-gbar${i === now ? ' now' : ''}"><b>${esc(J().barName(b, st.key))}</b><small>${i + 1}</small></div>`).join('')
+      ? bars.map((b, i) => `<div class="jm-gbar${i === now ? ' now' : ''}"><b>${esc(J().barName(b, st.key))}</b><small>${i + 1}</small></div>`).join('') + ghost(bars)
       : '<div class="jm-gempty">—</div>';
+  }
+  /** Grille connue commencée : son accord suivant en pointillé après les mesures jouées (« G ? »). */
+  function ghost(bars) {
+    if (st.grid || bars.length >= st.gridLen) return '';
+    const adv = advice();
+    return adv && adv.next ? `<div class="jm-gbar ghost"><b>${esc(J().name(adv.next, st.key))} ?</b></div>` : '';
   }
   /** « Grilles ▾ » : les grilles toutes faites de la tonalité. */
   function renderGSheet() {
@@ -1210,6 +1242,7 @@ SS.jamPanel = (() => {
       if (typeof ms.arp === 'boolean') ms.keys2 = ms.arp; // l'Arpège
       MUS.forEach((mu) => typeof ms[mu] === 'boolean' && (st.on[mu] = ms[mu]));
       if (SS.looper.CHORD_COLORS.some((c) => c.id === o.couleur)) st.color = o.couleur;
+      if (['off', 'soft', 'strong'].includes(o.conseils)) st.advice = o.conseils;
       if (o.sonArpege && J().arpSound(st.style, o.sonArpege) === o.sonArpege && o.sonArpege !== J().arpSound(st.style, st.arpSnd)) {
         st.arpSnd = o.sonArpege;
         rebuild();
@@ -1233,6 +1266,10 @@ SS.jamPanel = (() => {
       enAttente: st.pending ? J().name(st.pending.chord) : null,
       tonalite: st.key,
       couleur: st.color,
+      conseils: (() => {
+        const a = advice();
+        return a ? { mode: st.advice, forts: pads().filter((p) => adviceCls(a, p) === ' adv1').map((p) => p.name), possibles: pads().filter((p) => adviceCls(a, p) === ' adv2').map((p) => p.name), grilleConnue: a.grid, ensuite: a.next ? J().name(a.next, st.key) : null } : { mode: st.advice };
+      })(),
       sonArpege: J().arpSound(st.style, st.arpSnd),
       paves: pads().map((p) => p.name),
       pavesMode: st.playMode,

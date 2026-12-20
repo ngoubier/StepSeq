@@ -203,3 +203,18 @@ test('grille qui tourne seule : historique des mesures, n dernières, grilles to
   assert.equal(g2.length, 8);
   assert.deepEqual(g2.filter((_, i) => i % 2 === 0).map((b) => J.barName(b)), ['C', 'G', 'Am', 'F']);
 });
+
+test('accords conseillés : suites courantes et fin d’une grille connue', () => {
+  const am = { tonic: 'A', mode: 'minor' };
+  const a = J.advice(am, [ch(9, 'min')]);
+  assert.equal(a.degree, 0);
+  assert.deepEqual(a.strong.sort(), [3, 5, 6], 'après Am : Dm, F, G');
+  assert.equal(a.next, null, 'un seul accord : pas encore de grille');
+  const g = J.advice(am, [ch(9, 'min'), ch(9, 'min'), ch(5, 'maj'), ch(0, 'maj')]);
+  assert.equal(g.next && g.next.rootPc, 7, 'Am F C → G (Am F C G)');
+  assert.equal(g.grid, 'Am F C G');
+  const c = J.advice({ tonic: 'C', mode: 'major' }, [ch(2, 'min'), ch(7, '7')]);
+  assert.deepEqual(c.strong, [0, 5], 'après G7 en Do : C, Am');
+  assert.equal(c.next && c.next.rootPc, 0, 'Dm G7 → C (cadence)');
+  assert.equal(J.advice(am, [ch(1, 'maj')]).degree, -1, 'accord emprunté : pas de conseil');
+});
