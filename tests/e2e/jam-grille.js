@@ -3,6 +3,7 @@
  * ⏱ lecture en temps réel (≈ 30 s).
  *   node tests/e2e/jam-grille.js [dossier des captures]
  * 1. jam.html (390 × 844), La mineur, 160 BPM : quatre pavés Am F C G, un par mesure ; la Grille garde les 4 mesures.
+ *    Accords conseillés : après Am, F G Dm entourés ; après Am F C, étoile sur G et « G ? » dans la Grille.
  * 2. ⟳ Faire tourner : le groupe rejoue Am F C G tout seul.
  * 3. Un pavé (Dm) touché pendant que la grille tourne : joué une seule mesure, puis la grille reprend.
  * 4. Grilles ▾ : liste des grilles de la tonalité ; une grille toute faite remplace la grille.
@@ -51,6 +52,17 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
       const p = await padOf(c);
       await page.evaluate((p) => SS.jamPanel.pickPad(p), p);
       await waitBar(i + 1);
+      if (i === 0) {
+        const a = (await S()).conseils;
+        ok(a.mode === 'soft' && ['F', 'G', 'Dm'].every((x) => a.forts.includes(x)) && a.possibles.includes('C'), `accords conseillés après Am : ${a.forts.join(' ')} (possibles ${a.possibles.join(' ')})`);
+      }
+      if (i === 2) {
+        await page.waitForTimeout(200);
+        const a = (await S()).conseils;
+        const ui = await page.evaluate(() => ({ star: [...document.querySelectorAll('.jm-cpad.star b')].map((b) => b.textContent), ghost: (document.querySelector('.jm-gbar.ghost') || {}).textContent || '' }));
+        ok(a.ensuite === 'G' && a.grilleConnue === 'Am F C G' && ui.star.includes('G') && /G/.test(ui.ghost), `grille connue Am F C G : étoile sur ${ui.star.join(' ')}, case « ${ui.ghost} »`);
+        if (OUT) await page.screenshot({ path: path.join(OUT, 'conseils-grille-connue.png') });
+      }
     }
     await waitBar(5);
     let s = await S();

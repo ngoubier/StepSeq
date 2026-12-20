@@ -14,6 +14,7 @@
  *   bars(take), phrases(bars), plan(take)   prise → mesures → phrases de 4 → scènes de la chanson
  *   recipe(base, take, opts) recette de la chanson (scènes, accords, parties) ; userEvents(take, from, n) : ta partie
  *   histPush, histChange, gridOf, gridOfChords, barName   grille qui tourne seule (mesures jouées, grilles toutes faites)
+ *   advice(key, played)      accords conseillés après le dernier joué : { strong, weak } (degrés 0-6) et la fin d'une grille connue
  * Utilisé par js/jampanel.js et les tests (tests/jam.test.js).
  */
 window.SS = window.SS || {};
@@ -428,5 +429,47 @@ SS.jam = (() => {
   /** Nom court d'une mesure de grille : « F G » si deux accords. */
   const barName = (bar, key) => bar.map((x) => name(x.chord, key)).join(' ');
 
-  return { GRID_LENS, HIST_MAX, histPush, histChange, gridOf, gridOfChords, barName, ARP_SOUNDS, ARP_FIRST, arpSound, ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
+  /*
+   * Accords conseillés : après le dernier accord joué, les degrés qui le suivent souvent (strong) ou bien aussi (weak),
+   * dans la gamme majeure ou mineure naturelle de la tonalité. Et si les derniers accords sont le début d'une grille
+   * toute faite (SS.harmony.progressions), l'accord qui la continue (next).
+   */
+  const NEXT = {
+    major: [[[3, 4, 5], [1, 2]], [[4], [0, 3, 6]], [[5], [1, 3]], [[4, 0], [1, 5]], [[0, 5], [3]], [[3, 1], [2, 4]], [[0], [2, 5]]],
+    minor: [[[3, 5, 6], [2, 4]], [[4], [0]], [[5, 6], [0, 3]], [[0, 4], [5, 6]], [[0], [5]], [[2, 3, 6], [0, 4]], [[0, 2, 5], [4]]],
+  };
+  /** Degré (0-6) d'une fondamentale dans la gamme de la tonalité, ou -1 (accord emprunté). */
+  const degreeOf = (key, rootPc) => SS.harmony.scale(key).findIndex((d) => d.pc === pcOf(rootPc));
+  /**
+   * played : accords joués, du plus ancien au plus récent (les répétitions comptent une fois).
+   * → { degree, strong: number[], weak: number[], next: { rootPc, type } | null, grid: string | null }
+   */
+  function advice(key, played) {
+    const seq = [];
+    (played || []).forEach((c) => c && !(seq.length && seq[seq.length - 1].rootPc === c.rootPc) && seq.push(c));
+    const last = seq[seq.length - 1];
+    const out = { degree: -1, strong: [], weak: [], next: null, grid: null };
+    if (!last || !key || !SS.harmony.valid(key)) return out;
+    const minor = ['minor', 'aeolian', 'harmonic', 'melodic', 'dorian', 'phrygian'].includes(key.mode);
+    const d = degreeOf(key, last.rootPc);
+    out.degree = d;
+    if (d >= 0) [out.strong, out.weak] = NEXT[minor ? 'minor' : 'major'][d].map((x) => [...x]);
+    // grille connue : les 3 (ou 2) derniers accords = le début d'une grille toute faite
+    const prog = SS.harmony.progressions(key);
+    for (let k = Math.min(3, seq.length); k >= 2 && !out.next; k--) {
+      const tail = seq.slice(-k).map((c) => c.rootPc);
+      for (const pr of prog) {
+        const roots = [];
+        pr.chords.forEach((c) => roots[roots.length - 1] !== c.rootPc && roots.push(c.rootPc));
+        if (roots.length <= k || !tail.every((r, i) => r === roots[i])) continue;
+        const c = pr.chords.find((x) => x.rootPc === roots[k]);
+        out.next = { rootPc: c.rootPc, type: c.type };
+        out.grid = pr.chords.map((x) => x.name).join(' ');
+        break;
+      }
+    }
+    return out;
+  }
+
+  return { advice, GRID_LENS, HIST_MAX, histPush, histChange, gridOf, gridOfChords, barName, ARP_SOUNDS, ARP_FIRST, arpSound, ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
 })();
