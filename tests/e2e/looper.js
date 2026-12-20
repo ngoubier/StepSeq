@@ -6,6 +6,8 @@
  *    boucle se ferme seule au bout d'une mesure : couche « Batterie 1 » (une piste par élément frappé, notes écrites).
  * 3. Basse : ＋ Ajouter, quelques notes, garder : couche « Basse 1 ». ↶ la retire, ↷ la remet, M la coupe.
  * 4. → Chanson : la scène entre dans l'arrangement ; fermer puis rouvrir depuis cette scène retrouve les couches.
+ * 4 bis. Éditeur de la couche de basse : ✏ glisser pose des notes, toucher une note la garde, ⌫ (touche E) l'efface,
+ *    clic droit efface.
  * 5. Micro (micro factice de Chromium) : ▶ puis ＋ Ajouter enregistre une boucle entière au micro : couche « Micro 1 »
  *    = une piste Échantillonneur (une seule tranche jouée au début de la boucle, seulement dans cette scène).
  */
@@ -121,6 +123,32 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     await page.click('#looperBtn');
     const s5 = await proj(() => SS.looperPanel.state());
     ok(s5.scene === 'Looper 1' && s5.couches.length === 2 && /Lecture/.test(await page.textContent('#lpBigT')), 'rouvert depuis sa scène : mêmes couches, ▶ Lecture');
+
+    // 4 bis. éditeur de la couche de basse : ✏ glisser pose des notes, toucher une note la garde ; ⌫ (touche E) l'efface ; clic droit efface
+    await proj(() => SS.looperPanel.edit('Basse 1'));
+    await page.waitForSelector('.le-ed');
+    const notes = () => proj(() => SS.looperPanel.tracksOf('Basse 1')[0].events.length);
+    const n0 = await notes();
+    const row = page.locator('.le-row:not(:has(.le-note)) >> nth=0 >> .le-cells');
+    const box = await row.boundingBox();
+    const x = (i) => box.x + (box.width * (i + 0.5)) / 16;
+    await page.mouse.move(x(0), box.y + box.height / 2);
+    await page.mouse.down();
+    for (let i = 0; i < 16; i++) await page.mouse.move(x(i), box.y + box.height / 2, { steps: 2 });
+    await page.mouse.up();
+    const n1 = await notes();
+    await page.click('.le-note >> nth=0');
+    const n2 = await notes();
+    await page.keyboard.press('e');
+    const er = await proj(() => SS.looperPanel.state().crayon);
+    await page.click('.le-note >> nth=0');
+    const n3 = await notes();
+    await page.keyboard.press('e');
+    await page.click('.le-note >> nth=0', { button: 'right' });
+    const n4 = await notes();
+    if (OUT) await page.screenshot({ path: path.join(OUT, 'looper-editer-basse.png') });
+    ok(n1 > n0 && n2 === n1 && er === 'effacer' && n3 === n1 - 1 && n4 === n3 - 1, `éditeur ✏ ⌫ (basse) : glisser pose ${n0}→${n1}, toucher garde, ⌫ efface ${n3}, clic droit ${n4}`);
+    await page.click('.le-ok');
 
     // 5. couche au micro
     await page.click('#lpTabs [data-s="mic"]');

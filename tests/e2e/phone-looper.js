@@ -6,7 +6,8 @@
  * 2 bis. Page bloquée 3 s (retour d'une autre application) : les pas manqués sont sautés, pas joués en paquet.
  * 2 ter. Page cachée 1 s puis revenue : sortie audio rouverte et moteur réparé, la boucle continue.
  * 3. ✓ Garder : la chanson « Looper 1 » est dans Mes chansons (avec sa scène et ses pistes).
- * 4. Modifier sur cette chanson rouvre le Looper avec sa couche ; le bouton Retour du téléphone le ferme.
+ * 4. Modifier sur cette chanson rouvre le Looper avec sa couche ; double toucher = éditeur (✏ toucher un coup le garde,
+ *    glisser le long d’une ligne pose, ⌫ glisser efface, un seul ↶) ; le bouton Retour du téléphone le ferme.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -128,6 +129,32 @@ const ok = (c, m) => {
     await page.tap('.le-head [data-a="undo"]');
     const h2 = await hits();
     ok(h0 > 0 && h1 === h0 + 1 && h2 === h0, `éditeur de couche : ${h0} coups, +1 au toucher, ↶ le retire (${h0}/${h1}/${h2})`);
+
+    // 4 ter. ✏ Écrire / ⌫ Effacer : toucher un coup en ✏ le garde, glisser le long d'une ligne pose ou efface, un seul ↶ par geste
+    const firstHit = await page.evaluate(() => [...document.querySelectorAll('.le-row .le-cell')].findIndex((c) => / (x|o|d)\b/.test(c.className)));
+    await page.tap(`.le-row .le-cell >> nth=${firstHit}`);
+    ok((await hits()) === h0, '✏ : toucher un coup existant ne l’efface plus');
+    const swipe = async (row, from, to) => {
+      const box = await page.locator(`.le-row >> nth=${row} >> .le-cells`).boundingBox();
+      const x = (i) => box.x + (box.width * (i + 0.5)) / 16;
+      const y = box.y + box.height / 2;
+      await page.mouse.move(x(from), y);
+      await page.mouse.down();
+      for (let i = from; i <= to; i++) await page.mouse.move(x(i), y, { steps: 2 });
+      await page.mouse.up();
+    };
+    const rows = await page.evaluate(() => document.querySelectorAll('.le-row').length);
+    await swipe(rows - 1, 0, 15);
+    const h3 = await hits();
+    await page.tap('.le-bars [data-a="erase"]');
+    const erasing = await page.evaluate(() => SS.looperPanel.state().crayon === 'effacer' && document.querySelector('.le-ed').classList.contains('erase'));
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'looper-effacer.png') });
+    await swipe(rows - 1, 0, 15);
+    const h4 = await hits();
+    await page.tap('.le-head [data-a="undo"]');
+    const h5 = await hits();
+    ok(h3 > h0 && erasing && h4 < h3 && h5 === h3, `glisser : ✏ pose (${h0}→${h3}), ⌫ efface (${h4}), un seul ↶ (${h5})`);
+    await page.tap('.le-bars [data-a="write"]');
     await page.tap('.le-ok');
     ok(!(await page.evaluate(() => !!document.querySelector('.le-ed'))) && (await page.evaluate(() => SS.looperPanel.isOpen())), '✓ OK revient au Looper');
     await page.goBack();

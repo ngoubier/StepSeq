@@ -1525,7 +1525,7 @@ SS.looperPanel = (() => {
         e.preventDefault();
         if (e.shiftKey) SS.looperEdit.redo();
         else SS.looperEdit.undo();
-      }
+      } else if (e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) SS.looperEdit.erase('bascule'); // ✏ ⌫
       return;
     }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -1915,6 +1915,7 @@ SS.looperPanel = (() => {
       accords: L().isChord(st.src) ? { ...chOf(st.src), pads: chordsOf(st.src).map((c) => c.name) } : null,
       tonalite: SS.harmony.label(curKey()),
       editeur: SS.looperEdit.isOpen() ? SS.looperEdit.layer().name : null,
+      crayon: SS.looperEdit.isOpen() ? (SS.looperEdit.erase() ? 'effacer' : 'ecrire') : null,
       couches: layers().map((l) => ({ nom: l.name, source: l.src, pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),
       boucles: loops().map((x, i) => ({ lettre: L().LETTERS[i], nom: x.name, mesures: barsOf(x), couches: x.looper.layers.length, joue: x.id === P().current, ensuite: !!(st.next && st.next.id === x.id) })),
     }),
