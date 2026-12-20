@@ -89,9 +89,15 @@ const FAKE = () => {
     const pads = await page.$$eval('.jm-cpad b', (els) => els.map((e) => e.textContent).join(' '));
     ok(pads === 'Em7 Fmaj7 G7 Am7 Am7 Bm7♭5 Cmaj7 Dm7 Em F G Am Am B° C Dm', 'pavés de La mineur (comme le Looper) : ' + pads);
     await page.click('.jm-cpad[data-i="12"]');
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(500);
     let s = await st();
-    ok(s.joue && s.accord === 'Am', 'pavé Am : le groupe démarre sur Am ' + JSON.stringify([s.joue, s.accord]));
+    const shown = await page.$eval('#jmName', (e) => e.textContent);
+    ok(!s.joue && shown === 'Am', `à l'arrêt, un toucher choisit Am sans lancer (${shown}, joue ${s.joue})`);
+    await page.click('.jm-cpad[data-i="12"]');
+    await page.click('.jm-cpad[data-i="12"]');
+    await page.waitForTimeout(1500);
+    s = await st();
+    ok(s.joue && s.accord === 'Am', 'deux touchers rapides sur Am : le groupe démarre sur Am ' + JSON.stringify([s.joue, s.accord]));
     ok(/(^|\s)0:(33|45)\b/.test(track(s, 'Basse').evenements) && /57|60|64|69|72|76/.test(track(s, 'Nappe').evenements), 'basse sur La, nappe sur l’accord : ' + track(s, 'Basse').evenements.slice(0, 30));
     if (OUT) await page.screenshot({ path: path.join(OUT, 'session-jam.png') });
 
@@ -201,6 +207,7 @@ const FAKE = () => {
     await jp.waitForSelector('.jm-dialog[open]');
     const full = await jp.$eval('.jm-dialog', (d) => d.getBoundingClientRect().width);
     await jp.click('.jm-cpad[data-i="12"]');
+    await jp.click('#jmPlay'); // ▶ lance le groupe sur l'accord choisi
     await jp.waitForFunction(() => SS.jamPanel.state().joue, null, { timeout: 8000 });
     const js = await jp.evaluate(() => SS.jamPanel.state());
     ok(full >= 389 && js.accord && !jerr.length, `jam.html : plein écran (${full} px), le groupe joue ${js.accord} ` + jerr.join(' | '));
