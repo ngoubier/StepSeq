@@ -260,6 +260,7 @@ SS.BAND_LEVELS = {
     "keys|vcsl_vibraphone|chord": [-27, -11.2],
     "keys|vsco_glockenspiel|chord": [-45.7, -28.5],
     "keys|vsco_harp|chord": [-38.1, -21.7],
+    "keys|vsco_horn|chord": [-26.2, -16.2],
     "keys|vsco_marimba|chord": [-40.5, -24],
     "keys|vsco_xylophone|chord": [-29, -7.4],
     "lead|gm_accordion|mono": [-10.8, -5.9],

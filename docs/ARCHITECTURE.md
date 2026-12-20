@@ -342,7 +342,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | Fichier | Objet | Rôle |
 |---------|-------|------|
 | `js/phone.js` | — | les écrans du téléphone |
-| `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet (chargé aussi par `index.html` pour la Session jam) ; STYLES (14 styles : modèle de l'assistant, sons de départ `first`, musiciens de la jam `jamOn`, jeux par scène `sec`) |
+| `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet (chargé aussi par `index.html` pour la Session jam) ; STYLES (15 styles : modèle de l'assistant, sons de départ `first`, musiciens de la jam `jamOn`, jeux par scène `sec`) |
 | `js/phonereprise.js` | `SS.phoneReprise` | pur : reprendre un MP3 sur téléphone (analyse de `js/audiochords.js` → recette, accords douteux, passage de chaque scène) |
 | `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
 | `js/phonedirect.js` | `SS.phoneDirect` | écran Direct du téléphone (bouton « ▶ Direct » de Scènes) : gros boutons de scène, ■, départ, « Garder l'ordre » |
