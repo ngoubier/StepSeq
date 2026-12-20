@@ -40,6 +40,13 @@ const ok = (c, m) => {
     await page.goto(`http://localhost:${server.address().port}/telephone.html`);
     await page.waitForSelector('[data-act="looper"]');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'telephone-accueil.png') });
+    const jam = await page.evaluate(() => {
+      const a = document.querySelector('[data-act="looper"]').getBoundingClientRect();
+      const b = document.querySelector('[data-act="jam"]');
+      const r = b && b.getBoundingClientRect();
+      return { has: !!b, same: !!r && Math.abs(r.top - a.top) < 2 && r.left > a.right };
+    });
+    ok(jam.has && jam.same, `bouton « Session jam » à côté de « Looper » sur l'accueil : ${JSON.stringify(jam)}`);
 
     // 1. ouvrir
     await page.click('[data-act="looper"]');

@@ -635,6 +635,9 @@ button { cursor: pointer; }
 }
 .ph-loop span { font-size: 24px; line-height: 1; color: var(--c-teal); }
 .ph-loop:active { filter: brightness(0.9); }
+.ph-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ph-two .ph-loop { min-width: 0; padding: 12px 6px; white-space: nowrap; }
+.ph-jam span { color: var(--c-blue); }
 dialog.lp-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; background: var(--c-panel); color: var(--c-text); }
 dialog.lp-dialog::backdrop { background: var(--c-bg-deep); }
 .lp-dialog .btn { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--c-panel-3); color: var(--c-text); font: inherit; }
