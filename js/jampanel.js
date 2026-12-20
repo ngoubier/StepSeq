@@ -472,12 +472,21 @@ SS.jamPanel = (() => {
     });
   }
   /** Pavé n° i (0 à 15, de haut en bas) → le groupe suit son accord. */
+  let lastPad = null; // { i, t } : dernier pavé touché (double toucher)
+  /** Double toucher : un accord qui attend la mesure ou le temps part tout de suite (au pas suivant). */
+  const DOUBLE_MS = 400;
   function pickPad(i) {
     const c = (pads()[i] || {}).chord;
     if (!c) return false;
     SS.audio.ensureCtx();
     if (!st.proj) st.proj = makeProject();
-    useChord(c);
+    const t = performance.now();
+    const again = lastPad && lastPad.i === i && t - lastPad.t < DOUBLE_MS;
+    lastPad = { i, t };
+    if (again && st.pending && J().same(c, st.pending.chord)) {
+      st.pending.when = 'now';
+      lastPad = null;
+    } else useChord(c);
     const pad = dlg && dlg.querySelector(`.jm-cpad[data-i="${i}"]`);
     if (pad) {
       pad.classList.add('hit');
@@ -810,7 +819,7 @@ SS.jamPanel = (() => {
       </div>`;
     document.body.append(dlg);
     $('#jmHelpTop').append(SS.helpTip('Touche un accord (ou les touches 1 2 3 4 / A Z E R / Q S D F / W X C V) : le groupe te suit en direct. En bas, les accords de la tonalité ; en haut, les mêmes avec une couleur (7e…). À gauche, l’énergie du groupe ; à droite, Roulement, Break et Finir. Style, tempo, tonalité, micro et clavier MIDI sont dans ⚙ Paramètres. Espace arrête le groupe ; ● Enregistrer garde la jam pour en faire une chanson.', 'Session jam'));
-    $('#jmHelpQ').append(SS.helpTip('Quand le groupe passe au nouvel accord. « Au temps » rattrape un accord joué un peu tôt ou un peu tard. Un accord frappé juste après le temps part tout de suite.', 'Changement'));
+    $('#jmHelpQ').append(SS.helpTip('Quand le groupe passe au nouvel accord. « Au temps » rattrape un accord joué un peu tôt ou un peu tard. Un accord frappé juste après le temps part tout de suite. Toucher deux fois vite un pavé le fait partir tout de suite.', 'Changement'));
     $('#jmHelpOne').append(SS.helpTip('Au clavier MIDI, une seule note jouée = l’accord de la tonalité sur cette note (La en Do majeur → Am). Une mélodie jouée pendant qu’un accord est tenu ne change pas l’accord.', 'Un doigt'));
     $('#jmHelpAuto').append(SS.helpTip('Au clavier MIDI : plus tu joues fort, plus le groupe joue fort. Toucher Calme, Normal ou Énergique reprend la main.', 'Suit ta force'));
     $('#jmHelpAdvice').append(SS.helpTip('Accords conseillés : après l’accord joué, les pavés qui vont bien ensuite s’entourent de vert (vert pâle : possibles aussi). Une étoile orange : l’accord qui termine une grille connue que tu as commencée. Forts : les autres pavés sont assombris.', 'Accords conseillés'));

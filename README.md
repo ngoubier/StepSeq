@@ -1704,7 +1704,7 @@ ne joue que des arpèges, avec ses 20 sons à lui : synthés d'arpège, plucks, 
 au départ Arpège années 80 en Pop rock, Arpège trance en Dance, Pluck tropical en Latino, Célesta en Ambient). **⚙ Paramètres** regroupe le reste : style, tempo, tonalité, couleur des accords, **🎤 Micro**
 et **clavier MIDI** (StepSeq reconnaît l'accord joué : renversements, basse à part = C/E, **Un doigt** = une note donne
 l'accord de la tonalité ; **Suit ta force** : l'énergie suit la force du jeu), Mon son, Changement (tout de suite, au
-temps, à la mesure), Départ, et le son, la partie et le volume de chaque musicien. **● Enregistrer** garde la prise ; à
+temps, à la mesure ; deux touchers rapides sur un pavé le font partir tout de suite), Départ, et le son, la partie et le volume de chaque musicien. **● Enregistrer** garde la prise ; à
 la fin, elle est découpée en phrases de 4 mesures rangées en scènes (Couplet ×2, Refrain…) et **✓ Créer la chanson** en
 fait une nouvelle chanson de la Grille dans la tonalité choisie, avec les notes jouées au clavier MIDI sur la piste
 « Mon jeu ». La Session jam existe aussi en **page à part**, `jam.html`, plein écran sur ordinateur comme sur téléphone : la
