@@ -72,8 +72,10 @@ const FAKE = () => {
     await page.click('#appMenuBtn');
     await page.click('#jamBtn');
     await page.waitForSelector('.jm-dialog[open]');
-    const cards = await page.$$eval('.jm-chip', (els) => els.map((e) => e.textContent + (e.classList.contains('on') ? '' : ' (coupé)')));
+    const cards = await page.$$eval('.jm-chip', (els) => els.map((e) => e.firstChild.nextSibling.firstChild.textContent + (e.classList.contains('on') ? '' : ' (coupé)')));
     ok(cards.join(', ') === 'Batterie, Basse, Nappe, Clavier (coupé), Guitariste (coupé), Arpège (coupé)', 'six musiciens : ' + cards.join(', '));
+    const subs = await page.$$eval('.jm-chip small', (els) => els.map((e) => e.textContent));
+    ok(subs.length === 6 && subs.every(Boolean), 'le son de chacun sous son nom : ' + subs.join(', '));
     ok(!(await page.$('.jm-kb')) && (await page.isHidden('#jmSheet')) && (await page.isHidden('#jmQuant')), 'pas de clavier dessiné, réglages cachés');
     await page.click('#jmGear');
     ok((await page.isVisible('#jmQuant')) && (await page.isVisible('#jmStyle')) && (await page.$$('.jm-mus select')).length === 12, '⚙ Paramètres : style, changement, sons et jeux des six musiciens');

@@ -437,6 +437,7 @@ SS.phoneSong = (() => {
     const first = styleOf(x).guitar;
     const list = GUITARS.map(([tok, label]) => ({ tok, label }));
     const old = list.slice(0, 6);
+    if (!old.some((o) => o.tok === first)) return [...list.filter((o) => o.tok === first), ...list.filter((o) => o.tok !== first)]; // ex. guitare étouffée du Funk
     return [...old.filter((o) => o.tok === first), ...old.filter((o) => o.tok !== first), ...list.slice(6)];
   }
   /** Guitare d'un Guitariste de la recette : { tok, electric, arpOnly }. */
@@ -579,6 +580,101 @@ SS.phoneSong = (() => {
         minor: { intro: 'i | VI | i | VI', verse: 'i | VI | III | VII', chorus: 'VI | III | VII | i', bridge: 'iv | VI | i | VII', outro: 'i | VI | i | i' },
       },
     },
+    /*
+     * Styles ajoutés pour la Session jam (aussi sur l'écran Style du téléphone). first : le son de départ d'un musicien
+     * (mis en tête de sa liste, ajouté s'il n'y est pas) ; jamOn : musiciens allumés au départ dans la Session jam ;
+     * grids : mots du style des grilles toutes faites (SS.harmony.progressions) marquées ★ dans « Grilles ▾ ».
+     */
+    {
+      id: 'rock', label: 'Rock', icon: '🔥', color: 'var(--c-red)', band: 'pop', preset: 'brightside', drums: 'pop', horns: 'rock', guitar: 'gm_overdriven_guitar', solo: 'syn_screamer', gtrStyle: ['folk', 'rock'], tempo: 140, tonic: 4, mode: 'minor', info: 'guitare saturée, batterie live',
+      first: { keys: 'gm_rock_organ' }, jamOn: ['drums', 'bass', 'keys', 'guitar'], grids: ['Rock'],
+      sec: {
+        intro: { drums: 'light', bass: 'quarter', keys: 'sustain', pad: 'swell' },
+        verse: { drums: 'main', bass: 'rock8', keys: 'k:rocktenu', pad: 'sustain' },
+        chorus: { drums: 'full', bass: 'rock8', keys: 'k:rockh', pad: 'sustain' },
+        bridge: { drums: 'break', bass: 'ballade', keys: 'sustain', pad: 'swell' },
+        outro: { drums: 'main', bass: 'rootfifth', keys: 'k:rocktenu', pad: 'sustain' },
+      },
+      chords: {
+        major: { intro: 'I | VII | IV | I', verse: 'I | VII | IV | I', chorus: 'IV | I | V | vi', bridge: 'vi | IV | I | V', outro: 'I | VII | IV | I' },
+        minor: { intro: 'i | VII | VI | VII', verse: 'i | VII | VI | VII', chorus: 'VI | VII | i | i', bridge: 'iv | VI | III | VII', outro: 'i | VII | VI | i' },
+      },
+    },
+    {
+      id: 'ballade', label: 'Ballade piano', icon: '🎹', color: 'var(--c-blue)', band: 'pop', preset: 'lettre', drums: 'pop', horns: 'rock', guitar: 'gm_acoustic_guitar_steel', solo: 'vsco_flute', gtrStyle: ['ballade', 'pop'], tempo: 70, tonic: 9, mode: 'major', padOn: true, info: 'piano à queue, cordes, balais',
+      first: { pad: 'vsco_violins' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['Pop lumineuse', 'cinématique'],
+      sec: {
+        intro: { drums: null, bass: 'ballade', keys: 'ballad', pad: 'swell' },
+        verse: { drums: null, bass: 'ballade', keys: 'ballad', pad: 'sustain' },
+        chorus: { drums: 'main', bass: 'quarter', keys: 'block4', pad: 'sustain' },
+        bridge: { drums: null, bass: 'ballade', keys: 'ballad', pad: 'swell' },
+        outro: { drums: null, bass: 'ballade', keys: 'ballad', pad: 'sustain' },
+      },
+      chords: {
+        major: { intro: 'I | iii | vi | IV', verse: 'I | iii | vi | IV', chorus: 'IV | V | vi | I', bridge: 'vi | IV | I | V', outro: 'IV | iv | I | I' },
+        minor: { intro: 'i | VI | III | VII', verse: 'i | VI | III | VII', chorus: 'VI | VII | III | i', bridge: 'iv | VI | i | V', outro: 'iv | V | i | i' },
+      },
+    },
+    {
+      id: 'soul', label: 'Soul & Jazz', icon: '🎷', color: 'var(--c-amber)', band: 'soul', preset: 'lovely', drums: 'soul', horns: 'soul', guitar: 'gm_electric_guitar_jazz', solo: 'libre_sax_tenor', gtrStyle: ['folk', 'blues'], tempo: 90, tonic: 3, mode: 'major', padOn: true, info: 'Rhodes, contrebasse, balais',
+      first: { drums: 'liveRods', bass: 'gm_acoustic_bass', pad: 'gm_drawbar_organ', keys: 'gm_epiano1' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['soul', 'jazz'],
+      sec: {
+        intro: { drums: 'light', bass: 'ballade', keys: 'rhodes', pad: 'sustain', guitar: 'sustain' },
+        verse: { drums: 'main', bass: 'motown', keys: 'k:soulc', pad: 'sustain', guitar: 'chop' },
+        chorus: { drums: 'full', bass: 'walking', keys: 'k:gospelp', pad: 'gospel', guitar: 'chop' },
+        bridge: { drums: 'main', bass: 'walkskip', keys: 'rhodes', pad: 'swell', guitar: 'chop' },
+        outro: { drums: 'light', bass: 'ballade', keys: 'rhodes', pad: 'sustain', guitar: 'sustain' },
+      },
+      chords: {
+        major: { intro: 'Imaj7 | vi7 | ii7 | V7', verse: 'Imaj7 | vi7 | ii7 | V7', chorus: 'IVmaj7 | iii7 | ii7 | V7', bridge: 'iii7 | vi7 | ii7 | V7', outro: 'IVmaj7 | iv | Imaj7 | Imaj7' },
+        minor: { intro: 'i7 | iv7 | VII7 | IIImaj7', verse: 'i7 | iv7 | VII7 | IIImaj7', chorus: 'VImaj7 | ii | V7 | i7', bridge: 'iv7 | VII7 | IIImaj7 | V7', outro: 'iv7 | V7 | i7 | i7' },
+      },
+    },
+    {
+      id: 'funk', label: 'Funk & Disco', icon: '🕺', color: 'var(--c-yellow)', band: 'funk', preset: 'getlucky', drums: 'funk', horns: 'disco', guitar: 'gm_electric_guitar_muted', solo: 'syn_luckyman', gtrStyle: ['pop', 'funk'], tempo: 116, tonic: 11, mode: 'minor', padOn: true, info: 'clavinet, slap, cordes synthé',
+      first: { bass: 'gm_slap_bass_1', pad: 'gm_synth_strings_1', keys: 'gm_clavinet' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['soul', 'Pop-rock'],
+      sec: {
+        intro: { drums: 'hats', bass: 'oct', keys: 'clav', pad: 'swell', guitar: 'chop' },
+        verse: { drums: 'main', bass: 'disco16', keys: 'k:clavi', pad: 'sustain', guitar: 'g:funk' },
+        chorus: { drums: 'full', bass: 'slap', keys: 'k:funkstab', pad: 'disco', guitar: 'g:disco' },
+        bridge: { drums: 'break', bass: 'oct', keys: 'clav', pad: 'swell', guitar: 'r:funk1' },
+        outro: { drums: 'main', bass: 'disco16', keys: 'k:clavi', pad: 'sustain', guitar: 'g:funk' },
+      },
+      chords: {
+        major: { intro: 'I7 | IV7 | I7 | IV7', verse: 'I7 | IV7 | I7 | IV7', chorus: 'ii7 | V7 | Imaj7 | vi7', bridge: 'IV7 | IV7 | I7 | V7', outro: 'I7 | IV7 | I7 | I7' },
+        minor: { intro: 'i7 | III | v | IV', verse: 'i7 | III | v | IV', chorus: 'i7 | III | v | IV', bridge: 'iv7 | VII | i7 | i7', outro: 'i7 | III | v | i7' },
+      },
+    },
+    {
+      id: 'reggae', label: 'Reggae', icon: '🇯🇲', color: 'var(--c-green)', band: 'latin', preset: 'kingston', drums: 'latin', horns: 'rock', guitar: 'gm_electric_guitar_clean', solo: 'vcsl_harmonica', gtrStyle: ['folk', 'reggae'], tempo: 76, tonic: 7, mode: 'minor', padOn: true, info: 'one drop, skank, orgue',
+      first: { pad: 'vcsl_steinway', keys: 'vcsl_organ_full' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['Reggae'],
+      sec: {
+        intro: { drums: null, bass: 'roots', keys: 'bubble', pad: 'skank', guitar: 'g:skank2' },
+        verse: { drums: 'main', bass: 'onedrop', keys: 'bubble', pad: 'skank', guitar: 'g:reggae' },
+        chorus: { drums: 'full', bass: 'roots', keys: 'bubble', pad: 'skank2', guitar: 'g:roots' },
+        bridge: { drums: 'main', bass: 'onedrop', keys: 'sustain', pad: 'skank', guitar: 'g:reggae' },
+        outro: { drums: 'light', bass: 'roots', keys: 'bubble', pad: 'skank', guitar: 'g:reggae' },
+      },
+      chords: {
+        major: { intro: 'I | IV | I | IV', verse: 'I | iii | IV | V', chorus: 'IV | I | V | vi', bridge: 'vi | iii | IV | V', outro: 'I | IV | I | I' },
+        minor: { intro: 'i | iv | i | iv', verse: 'i | VII | VI | VII', chorus: 'iv | i | VII | i', bridge: 'VI | VII | i | i', outro: 'i | iv | i | i' },
+      },
+    },
+    {
+      id: 'synthwave', label: 'Synthwave', icon: '🌆', color: 'var(--c-pink-soft)', band: 'synthwave', preset: 'smalltown', drums: 'synthwave', horns: 'rock', guitar: 'gm_electric_guitar_clean', solo: 'syn_monolead', gtrStyle: ['pop', 'synth'], tempo: 108, tonic: 9, mode: 'minor', padOn: true, info: 'LinnDrum, basse Moog, arpège 80',
+      first: { drums: 'LinnDrum', bass: 'syn_moogbass', pad: 'syn_superpad', keys: 'gm_epiano2' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2'], grids: ['synthwave'],
+      sec: {
+        intro: { drums: 'light', bass: 'whole', keys: 'sustain', pad: 'swell', guitar: 'sustain' },
+        verse: { drums: 'main', bass: 'pulse8', keys: 'pulse8', pad: 'sustain', guitar: 'g:palm' },
+        chorus: { drums: 'full', bass: 'oct', keys: 'block4', pad: 'sustain', guitar: 'pulse8' },
+        bridge: { drums: 'break', bass: 'whole', keys: 'sustain', pad: 'float', guitar: 'sustain' },
+        outro: { drums: 'light', bass: 'pulse8', keys: 'pulse8', pad: 'swell', guitar: 'g:palm' },
+      },
+      chords: {
+        major: { intro: 'I | V | vi | IV', verse: 'vi | IV | I | V', chorus: 'IV | V | vi | I', bridge: 'ii | IV | vi | V', outro: 'I | V | IV | I' },
+        minor: { intro: 'i | VI | III | VII', verse: 'i | VI | III | VII', chorus: 'VI | VII | i | i', bridge: 'iv | VI | III | VII', outro: 'i | VI | VII | i' },
+      },
+    },
   ];
   /** Style d'une recette (ou d'un identifiant) ; Pop rock par défaut (chansons faites avant les styles). */
   const styleOf = (x) => STYLES.find((st) => st.id === (typeof x === 'string' ? x : x && x.style)) || STYLES[0];
@@ -626,13 +722,16 @@ SS.phoneSong = (() => {
     if (id === 'solo') return [{ tok: styleOf(x).solo, label: soundLabel(styleOf(x).solo, 'mono', id) }]; // le son du style d'abord
     const mu = musician(id, x);
     if (!mu) return [];
-    if (id === 'pad') {
-      const first = styleOf(x).padFirst;
-      const list = PAD_SOUNDS.map(([tok, label]) => ({ tok, label }));
-      return first ? [...list.filter((o) => o.tok === first), ...list.filter((o) => o.tok !== first)] : list;
-    }
-    if (mu.kits) return mu.kits.map((k) => ({ tok: k, label: soundLabel(k, null, 'drums') }));
-    return mu.pick.filter((tok) => !tok.startsWith('j:')).map((tok) => ({ tok, label: soundLabel(tok, catOf(mu), id) }));
+    const st = styleOf(x);
+    const first = (st.first && st.first[id]) || (id === 'pad' && st.padFirst) || null;
+    let list;
+    if (id === 'pad') list = PAD_SOUNDS.map(([tok, label]) => ({ tok, label }));
+    else if (mu.kits) list = mu.kits.map((k) => ({ tok: k, label: soundLabel(k, null, 'drums') }));
+    else list = mu.pick.filter((tok) => !tok.startsWith('j:')).map((tok) => ({ tok, label: soundLabel(tok, catOf(mu), id) }));
+    if (!first) return list;
+    // le son de départ du style en tête (ajouté s'il manque à la liste : orgue du Rock, piano « skank » du Reggae…)
+    const own = list.find((o) => o.tok === first) || { tok: first, label: soundLabel(first, id === 'drums' ? null : catOf(mu), id) };
+    return [own, ...list.filter((o) => o.tok !== first)];
   }
   /** Détail (bibliothèque, ★ morceau) et pastille (rec | syn | gm) d'un son. */
   function soundMeta(tok, id) {
@@ -1443,6 +1542,9 @@ SS.phoneSong = (() => {
       return id ? { id, name: motifName(mu0, id, x) } : { id: null, name: 'Ne joue pas' };
     }
     if (mu === 'guitar') {
+      // le jeu écrit par le style pour cette scène (skank du Reggae…), s'il va avec la guitare choisie
+      const fix = !isSecond(mu0) && ((styleOf(x).sec[baseOf(sc) || sc] || {}).guitar);
+      if (fix && guitarMotifs(mu0, x).includes(fix)) return { id: fix, name: motifName(mu0, fix, x) };
       // le premier ★ de la scène ; le second Guitariste évite de doubler le premier
       const st = guitarStars(mu0, sc, x);
       const main = isSecond(mu0) && x && x.mus && x.mus.guitar && x.mus.guitar.on ? planPart('guitar', sc, x).id : null;

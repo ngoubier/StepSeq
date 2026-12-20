@@ -127,7 +127,8 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     // 4 bis. éditeur de la couche de basse : ✏ glisser pose des notes, toucher une note la garde ; ⌫ (touche E) l'efface ; clic droit efface
     await proj(() => SS.looperPanel.edit('Basse 1'));
     await page.waitForSelector('.le-ed');
-    const notes = () => proj(() => SS.looperPanel.tracksOf('Basse 1')[0].events.length);
+    // on compte les notes, pas les événements : une note effacée d'un accord laisse son événement
+    const notes = () => proj(() => SS.looperPanel.tracksOf('Basse 1')[0].events.reduce((a, e) => a + e.notes.length, 0));
     const n0 = await notes();
     const row = page.locator('.le-row:not(:has(.le-note)) >> nth=0 >> .le-cells');
     const box = await row.boundingBox();

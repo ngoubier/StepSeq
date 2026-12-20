@@ -776,6 +776,7 @@ SS.jamPanel = (() => {
         </div>
       </div>
       <div class="jm-gsheet" id="jmGSheet" hidden></div>
+      <div class="jm-gsheet jm-ssheet" id="jmSSheet" hidden></div>
       <div class="jm-take">
         <div class="jm-row"><span class="jm-lab">Prise</span><span class="jm-info" id="jmTakeInfo"></span></div>
         <div class="jm-strip" id="jmStrip"></div>
@@ -785,7 +786,7 @@ SS.jamPanel = (() => {
         <div class="jm-sheet-hd"><b>Paramètres</b><button type="button" class="btn btn-icon" id="jmSheetX" aria-label="Fermer les paramètres">✕</button></div>
         <div class="jm-sec">Morceau</div>
         <div class="jm-ctl">
-          <div class="jm-row"><span class="jm-lab">Style</span><select id="jmStyle" aria-label="Style"></select></div>
+          <div class="jm-row"><span class="jm-lab">Style</span><button type="button" class="jm-stylebtn" id="jmStyle" aria-label="Style"></button></div>
           <div class="jm-row"><span class="jm-lab">Tempo</span><span class="jm-tempo"><button type="button" class="btn" id="jmTm" aria-label="Moins vite">−</button><b id="jmBpm"></b><button type="button" class="btn" id="jmTp" aria-label="Plus vite">＋</button></span></div>
           <div class="jm-row"><span class="jm-lab">Tonalité</span><select class="jm-keysel" id="jmTonic" aria-label="Note de la tonalité"></select>${seg('jmMode', [['major', 'Majeur'], ['minor', 'Mineur']], st.key.mode)}</div>
           <div class="jm-row"><span class="jm-lab">Couleur</span>${seg('jmColor', Object.entries(COLORS_LABEL), st.color)}<span id="jmHelpColor"></span></div>
@@ -815,17 +816,18 @@ SS.jamPanel = (() => {
     $('#jmHelpAdvice').append(SS.helpTip('Accords conseillés : après l’accord joué, les pavés qui vont bien ensuite s’entourent de vert (vert pâle : possibles aussi). Une étoile orange : l’accord qui termine une grille connue que tu as commencée. Forts : les autres pavés sont assombris.', 'Accords conseillés'));
     $('#jmHelpColor').append(SS.helpTip('Les deux rangées du haut : les accords de la tonalité avec cette couleur (7e : Cmaj7, Dm7, G7…). Quand la couleur ne va pas sur un accord, il reste à trois sons.', 'Couleur'));
     // style
-    $('#jmStyle').innerHTML = P().STYLES.map((s) => `<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('');
-    $('#jmStyle').addEventListener('change', (e) => {
-      st.style = e.target.value;
-      st.tempo = null;
-      MUS.forEach((mu) => {
-        st.pick[mu] = 0;
-        st.part[mu] = '';
-      });
-      savePrefs();
-      rebuild();
-      render();
+    $('#jmStyle').addEventListener('click', () => {
+      const sh = $('#jmSSheet');
+      sh.hidden = !sh.hidden;
+      renderSSheet();
+    });
+    $('#jmSSheet').addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('[data-s], [data-prev], [data-a]') : null;
+      if (!b) return;
+      if (b.dataset.a === 'x') return void ($('#jmSSheet').hidden = true);
+      if (b.dataset.prev) return void preview(b.dataset.prev);
+      $('#jmSSheet').hidden = true;
+      if (b.dataset.s !== st.style) setStyle(b.dataset.s);
     });
     const tempo = (d) => {
       st.tempo = Math.max(P().TEMPO_MIN, Math.min(P().TEMPO_MAX, curTempo() + d));
@@ -1166,6 +1168,67 @@ SS.jamPanel = (() => {
     const adv = advice();
     return adv && adv.next ? `<div class="jm-gbar ghost"><b>${esc(J().name(adv.next, st.key))} ?</b></div>` : '';
   }
+  /**
+   * Change de style : tempo, tonalité, sons, parties et musiciens allumés de ce style (jamOn de js/phonesong.js) ;
+   * l'Arpège reprend le son du style.
+   */
+  function setStyle(id) {
+    const sty = P().STYLES.find((x) => x.id === id);
+    if (!sty) return false;
+    stopPreview();
+    st.style = id;
+    st.tempo = null;
+    st.arpSnd = '';
+    MUS.forEach((mu) => {
+      st.pick[mu] = 0;
+      st.part[mu] = '';
+      if (sty.jamOn) st.on[mu] = sty.jamOn.includes(mu);
+    });
+    if (sty.jamOn && !st.take && !st.grid) st.key = { tonic: SS.TONIC_NAMES[sty.mode][sty.tonic], mode: sty.mode };
+    savePrefs();
+    rebuild();
+    render();
+    return true;
+  }
+  /*
+   * ▶ d'une tuile Style : deux mesures du groupe dans ce style, sur l'accord de la tonique, puis le style d'avant revient.
+   * Seulement groupe arrêté (pendant le jeu, la tuile se choisit directement).
+   */
+  let prev = null; // { style, on, key, timer }
+  function preview(id) {
+    if (st.playing && !prev) return;
+    const back = prev ? { style: prev.style, on: prev.on, key: prev.key } : { style: st.style, on: { ...st.on }, key: { ...st.key } };
+    stopPreview();
+    const sty = P().STYLES.find((x) => x.id === id);
+    if (!sty) return;
+    st.style = id;
+    if (sty.jamOn) MUS.forEach((mu) => (st.on[mu] = sty.jamOn.includes(mu)));
+    rebuild();
+    pickPad(12); // la tonique (rangée du bas, à gauche)
+    prev = { ...back, timer: setTimeout(stopPreview, (8 * 60000) / (sty.tempo || 100)) };
+    renderSSheet();
+  }
+  function stopPreview() {
+    if (!prev) return;
+    clearTimeout(prev.timer);
+    const p = prev;
+    prev = null;
+    if (st.playing) halt();
+    st.style = p.style;
+    st.on = p.on;
+    st.key = p.key;
+    rebuild();
+    render();
+  }
+  /** Feuille Style : une tuile par style (icône, couleur, instruments, tempo), ▶ pour l'entendre. */
+  function renderSSheet() {
+    const sh = $('#jmSSheet');
+    if (!sh || sh.hidden) return;
+    sh.innerHTML =
+      `<div class="jm-sheet-hd"><b>Style</b><button type="button" class="btn btn-icon" data-a="x" aria-label="Fermer">✕</button></div><div class="jm-tiles">` +
+      P().STYLES.map((x) => `<div class="jm-tile${x.id === st.style ? ' on' : ''}" style="--tc:${x.color}"><button type="button" class="jm-tile-b" data-s="${esc(x.id)}"><b>${x.icon} ${esc(x.label)}</b><small>${esc(x.info)} · ${x.tempo}</small></button><button type="button" class="jm-tile-p${prev && st.style === x.id ? ' on' : ''}" data-prev="${esc(x.id)}" aria-label="Écouter ${esc(x.label)}"${st.playing && !prev ? ' disabled' : ''}>${prev && st.style === x.id ? '■' : '▶'}</button></div>`).join('') +
+      '</div>';
+  }
   /** « Grilles ▾ » : les grilles toutes faites de la tonalité. */
   function renderGSheet() {
     const sh = $('#jmGSheet');
@@ -1173,9 +1236,11 @@ SS.jamPanel = (() => {
     const list = SS.harmony.progressions(st.key);
     sh.innerHTML =
       `<div class="jm-sheet-hd"><b>Grilles en ${esc(SS.harmony.label(st.key))}</b><button type="button" class="btn btn-icon" data-a="x" aria-label="Fermer">✕</button></div>` +
-      list.map((pr, i) => `<button type="button" class="jm-prog" data-g="${i}"><b>${esc(pr.chords.map((c) => J().name({ rootPc: c.rootPc, type: c.type, bassPc: c.rootPc }, st.key)).join(' '))}</b><small>${esc(pr.label)} · ${esc(pr.style)}</small><i>⟳</i></button>`).join('') +
+      list.map((pr, i) => `<button type="button" class="jm-prog${styleGrid(pr) ? ' star' : ''}" data-g="${i}"><b>${styleGrid(pr) ? '★ ' : ''}${esc(pr.chords.map((c) => J().name({ rootPc: c.rootPc, type: c.type, bassPc: c.rootPc }, st.key)).join(' '))}</b><small>${esc(pr.label)} · ${esc(pr.style)}</small><i>⟳</i></button>`).join('') +
       `<div class="jm-row"><span class="jm-lab">Un accord dure</span><div class="jm-seg">${[[1, '1 mesure'], [2, '2 mesures']].map(([v, l]) => `<button type="button" data-per="${v}"${v === st.gridPer ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`;
   }
+  /** Grille toute faite qui va avec le style (mots de grids dans son style). */
+  const styleGrid = (pr) => ((P().STYLES.find((x) => x.id === st.style) || {}).grids || []).some((w) => String(pr.style || '').toLowerCase().includes(w.toLowerCase()));
   let shownChord = null;
   function renderPos() {
     // accord changé par la grille qui tourne : nom, notes et pavés suivent ce qu'on entend
@@ -1189,7 +1254,10 @@ SS.jamPanel = (() => {
   }
   function render() {
     if (!dlg || !dlg.open) return;
-    $('#jmStyle').value = st.style;
+    const sty = P().STYLES.find((x) => x.id === st.style) || P().STYLES[0];
+    $('#jmStyle').innerHTML = `${sty.icon} ${esc(sty.label)} <i>▸</i>`;
+    $('#jmStyle').style.setProperty('--tc', sty.color);
+    renderSSheet();
     $('#jmBpm').textContent = curTempo();
     $('#jmPlay').textContent = st.playing ? '■' : '▶';
     $('#jmPlay').classList.toggle('on', st.playing);
@@ -1242,9 +1310,19 @@ SS.jamPanel = (() => {
     renderGrid();
     renderGSheet();
   }
+  /** Son d'un musicien en quelques mots (sous son nom) : « Orgue rock », « Basse dub »… */
+  function soundName(mu, r) {
+    if (mu === 'keys2') {
+      const tok = J().arpSound(st.style, st.arpSnd);
+      const hit = J().ARP_SOUNDS.flatMap(([, l]) => l).find(([t]) => t === tok);
+      return hit ? hit[1] : '';
+    }
+    const o = P().sounds(mu, r)[st.pick[mu] || 0];
+    return o ? o.label : '';
+  }
   function renderBand() {
     const r = base();
-    $('#jmBand').innerHTML = MUS.map((mu) => `<button type="button" class="jm-chip jm-${mu}${st.on[mu] ? ' on' : ''}" data-on="${mu}" data-mu="${mu}" aria-pressed="${st.on[mu]}"><i class="jm-led"></i>${LABEL[mu]}</button>`).join('');
+    $('#jmBand').innerHTML = MUS.map((mu) => `<button type="button" class="jm-chip jm-${mu}${st.on[mu] ? ' on' : ''}" data-on="${mu}" data-mu="${mu}" aria-pressed="${st.on[mu]}"><i class="jm-led"></i><span class="jm-chip-t">${LABEL[mu]}<small>${esc(soundName(mu, r))}</small></span></button>`).join('');
     $('#jmCards').innerHTML = MUS.map((mu) => {
       const arp = J().arpSound(st.style, st.arpSnd);
       const snd = mu === 'keys2'
@@ -1376,6 +1454,8 @@ SS.jamPanel = (() => {
       onTilt({ fb, lr: 0 });
     },
     tiltOff: () => tiltOff(),
+    /** Claude, tests : ▶ d'une tuile Style (deux mesures dans ce style, puis retour) ; null : arrête l'écoute. */
+    preview: (id) => (id ? preview(id) : stopPreview()),
     /** Claude : ce que fait 📱 pencher ('energy' | 'filter'), gardé dans les préférences. */
     tiltMode: (m) => {
       if (m !== 'energy' && m !== 'filter') return false;
@@ -1391,11 +1471,7 @@ SS.jamPanel = (() => {
     finish: () => st.playing && (st.ending = 1),
     createSong: () => (st.result ? (createSong(), true) : false),
     set: (o = {}) => {
-      if (o.style && P().STYLES.some((s) => s.id === o.style) && o.style !== st.style) {
-        st.style = o.style;
-        st.tempo = null;
-        rebuild();
-      }
+      if (o.style && P().STYLES.some((s) => s.id === o.style) && o.style !== st.style) setStyle(o.style); // tempo, tonalité, sons, musiciens du style
       if (o.tempo) st.tempo = Math.max(P().TEMPO_MIN, Math.min(P().TEMPO_MAX, Math.round(o.tempo)));
       if (['now', 'beat', 'bar'].includes(o.changement)) st.quant = o.changement;
       if (['0', '1', '2', 'auto'].includes(String(o.energie))) st.energy = String(o.energie);
