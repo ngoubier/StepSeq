@@ -13,6 +13,7 @@
  *   retrigger(events, step)  la mesure d'une piste à partir du pas `step` (notes en cours rejouées à ce pas)
  *   bars(take), phrases(bars), plan(take)   prise → mesures → phrases de 4 → scènes de la chanson
  *   recipe(base, take, opts) recette de la chanson (scènes, accords, parties) ; userEvents(take, from, n) : ta partie
+ *   histPush, histChange, gridOf, gridOfChords, barName   grille qui tourne seule (mesures jouées, grilles toutes faites)
  * Utilisé par js/jampanel.js et les tests (tests/jam.test.js).
  */
 window.SS = window.SS || {};
@@ -390,5 +391,42 @@ SS.jam = (() => {
     return notes;
   }
 
-  return { ARP_SOUNDS, ARP_FIRST, arpSound, ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
+  /*
+   * Grille qui tourne seule : une mesure = liste [{ at (pas dans la mesure), chord }], le 1er à at 0.
+   * L'historique garde les dernières mesures jouées ; « ⟳ Faire tourner » boucle les n dernières.
+   */
+  const GRID_LENS = [4, 8];
+  const HIST_MAX = 8;
+  /** Ajoute une mesure à l'historique (accord en cours au temps 1) ; garde les HIST_MAX dernières. */
+  function histPush(hist, chord) {
+    if (!chord) return hist;
+    hist.push([{ at: 0, chord }]);
+    if (hist.length > HIST_MAX) hist.splice(0, hist.length - HIST_MAX);
+    return hist;
+  }
+  /** Accord changé au pas `at` de la dernière mesure de l'historique. */
+  function histChange(hist, at, chord) {
+    const bar = hist[hist.length - 1];
+    if (!bar || !chord || at <= 0) return hist;
+    if (!same(bar[bar.length - 1].chord, chord)) bar.push({ at, chord });
+    return hist;
+  }
+  /** Les n dernières mesures de l'historique, copiées : la grille à faire tourner. */
+  /**
+   * Les n dernières mesures. open : la dernière mesure est encore en train de jouer ; si on n'y a rien joué (l'accord
+   * d'avant continue), elle est laissée de côté (Am F C G puis ⟳ pendant que G continue = Am F C G, pas F C G G).
+   */
+  function gridOf(hist, n, open = false) {
+    let h = hist;
+    const last = h[h.length - 1];
+    const prev = h[h.length - 2];
+    if (open && last && prev && last.length === 1 && same(last[0].chord, prev[prev.length - 1].chord)) h = h.slice(0, -1);
+    return h.slice(-n).map((bar) => bar.map((x) => ({ ...x })));
+  }
+  /** Grille toute faite : chaque accord ({ rootPc, type }) sur `per` mesures. */
+  const gridOfChords = (chords, per = 1) => chords.flatMap((c) => Array.from({ length: Math.max(1, per) }, () => [{ at: 0, chord: { rootPc: c.rootPc, type: c.type, bassPc: c.rootPc } }]));
+  /** Nom court d'une mesure de grille : « F G » si deux accords. */
+  const barName = (bar, key) => bar.map((x) => name(x.chord, key)).join(' ');
+
+  return { GRID_LENS, HIST_MAX, histPush, histChange, gridOf, gridOfChords, barName, ARP_SOUNDS, ARP_FIRST, arpSound, ENERGY_SCENE, STRIKE_MS, strike, notesOfName, detect, same, name, notesOf, guessKey, roman, when, retrigger, bars, phrases, plan, summary, partsFor, recipe, userEvents, playable };
 })();

@@ -53,6 +53,10 @@ SS.jamPanel = (() => {
     part: { drums: '', bass: '', pad: '', keys: '', guitar: '', keys2: '' }, // '' : selon l'énergie
     mine: MY_SOUNDS[0],
     arpSnd: '', // son de l'Arpège choisi ('' : celui du style, SS.jam.arpSound)
+    playMode: 'chords', // pavés : 'chords' (accords) ou 'solo' (Soliste : notes de la gamme)
+    gridLen: 4, // mesures de la Grille (4 ou 8)
+    soloSnd: 'syn_swlead', // son du Soliste
+    soloOct: 1, // octave du Soliste (-1 à 2) : 1 = la note la plus grave à l'octave 4
     // en jeu
     proj: null,
     sig: '', // empreinte de la recette du projet joué (sons, style)
@@ -75,10 +79,15 @@ SS.jamPanel = (() => {
     take: null,
     result: null,
     heard: 0,
+    hist: [], // dernières mesures jouées : [[{ at, chord }]] (js/jam.js histPush)
+    grid: null, // grille qui tourne seule : { bars, i } (i : prochaine mesure à jouer)
+    gridBar: null, // mesure de la grille en cours (changements au milieu de la mesure)
+    gridIdx: -1, // mesure de la grille programmée (affichage)
+    gridPer: 1, // grilles toutes faites : mesures par accord
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
-    ['style', 'quant', 'start', 'oneFinger', 'energy', 'color', 'mine', 'arpSnd'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
+    ['style', 'quant', 'start', 'oneFinger', 'energy', 'color', 'mine', 'arpSnd', 'playMode', 'gridLen', 'soloSnd', 'soloOct'].forEach((k) => p[k] !== undefined && (st[k] = p[k]));
     if (p.key && SS.harmony.valid(p.key) && ['major', 'minor'].includes(p.key.mode)) st.key = p.key;
     ['on', 'db', 'pick', 'part'].forEach((k) => p[k] && Object.assign(st[k], p[k]));
   } catch (e) {
@@ -86,8 +95,8 @@ SS.jamPanel = (() => {
   }
   const savePrefs = () => {
     try {
-      const { style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part } = st;
-      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part }));
+      const { style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct } = st;
+      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct }));
     } catch (e) {
       /* ignore */
     }
@@ -155,6 +164,8 @@ SS.jamPanel = (() => {
     pj.title = 'Session jam';
     pj.playMode = 'scene';
     nameArp(pj);
+    const solo = SS.newTrack({ ...SS.Band.choiceOpts(st.soloSnd), name: 'Solo', color: 'var(--c-pink)' }, pj);
+    pj.tracks.push(solo); // le Soliste (pavés en mode Soliste), avant ton clavier MIDI
     const mine = SS.newTrack({ ...SS.Band.choiceOpts(st.mine), name: 'Mon jeu', color: 'var(--c-amber)' }, pj);
     pj.tracks.push(mine);
     st.sig = JSON.stringify([r.style, MUS.map((mu) => r.mus[mu].tok), r.mus.keys2.snd]);
@@ -164,6 +175,7 @@ SS.jamPanel = (() => {
   /** La piste du second clavier s'appelle « Arpège » (sinon « Piano 2 »…). */
   const nameArp = (pj) => pj.tracks.forEach((t) => P().playerOfTrack(t) === 'keys2' && (t.name = 'Arpège'));
   const mineTrack = () => st.proj && st.proj.tracks[st.proj.tracks.length - 1];
+  const soloTrack = () => st.proj && st.proj.tracks[st.proj.tracks.length - 2];
   const muOf = (t) => P().playerOfTrack(t);
   /** Volume et coupure des musiciens (cartes). */
   function applyMix() {
@@ -183,7 +195,7 @@ SS.jamPanel = (() => {
     st.proj.tracks.forEach((t) => {
       if (t.type === 'drum') return void SS.audio.prepareTrack(t);
       const mu = muOf(t);
-      const notes = t === mineTrack() ? range(36, 96) : mu === 'bass' ? range(28, 60) : range(43, 84);
+      const notes = t === mineTrack() || t === soloTrack() ? range(36, 96) : mu === 'bass' ? range(28, 60) : range(43, 84);
       SS.audio.preparePreview(t, notes).catch(() => {});
     });
   }
@@ -230,6 +242,7 @@ SS.jamPanel = (() => {
   /* ---------------- Moteur : avant chaque pas ---------------- */
   const energyNow = () => (st.energy === 'auto' ? (st.velAvg < 0.45 ? 0 : st.velAvg > 0.8 ? 2 : 1) : +st.energy);
   function pick({ step, abs, wrap }) {
+    if (!st.proj) return { stop: true }; // fenêtre fermée ou chanson créée : le moteur peut encore demander un pas
     if (step === 0) {
       st.barAbs = abs;
       if (wrap || st.bar < 0) st.bar++;
@@ -243,7 +256,16 @@ SS.jamPanel = (() => {
       }
       st.e = energyNow();
       if (st.take) st.take.energy.push({ abs, e: st.e });
+      // grille qui tourne seule : sa mesure suivante, sauf si un pavé vient d'être touché (joué une fois)
+      st.gridBar = null;
+      if (st.grid && st.grid.bars.length) {
+        st.gridIdx = st.grid.i % st.grid.bars.length;
+        st.gridBar = st.grid.bars[st.gridIdx];
+        st.grid.i++;
+        if (!st.pending) commitChord(st.gridBar[0].chord, abs);
+      }
       if (st.pending) commitChord(st.pending.chord, abs);
+      J().histPush(st.hist, st.chord);
       const silent = st.brk;
       st.brk = false;
       const fill = st.fill === 'next';
@@ -252,6 +274,11 @@ SS.jamPanel = (() => {
       st.crash = silent; // après un break, le groupe repart avec une crash
       st.inBreak = silent;
       return null;
+    }
+    const g = st.gridBar && !st.pending ? st.gridBar.find((x) => x.at === step) : null;
+    if (g && !J().same(g.chord, st.chord)) {
+      commitChord(g.chord, abs);
+      put(measure(st.chord, st.e), step, { silent: st.inBreak });
     }
     if (st.pending && (st.pending.when === 'now' || (st.pending.when === 'beat' && step % BEAT === 0))) {
       commitChord(st.pending.chord, abs);
@@ -270,6 +297,7 @@ SS.jamPanel = (() => {
     st.pending = null;
     if (!J().same(c, st.chord) && st.take) st.take.changes.push({ abs, chord: c });
     st.chord = c;
+    J().histChange(st.hist, abs - st.barAbs, c);
   }
 
   function onStep(step) {
@@ -279,7 +307,10 @@ SS.jamPanel = (() => {
     dlg.querySelectorAll('#jmBeats i').forEach((el, i) => el.classList.toggle('on', i === b));
     if (step % BEAT === 0) {
       renderPos();
-      if (step === 0) renderTake();
+      if (step === 0) {
+        renderTake();
+        renderGrid();
+      }
     }
     flash(step);
   }
@@ -313,6 +344,8 @@ SS.jamPanel = (() => {
     st.brk = false;
     st.crash = false;
     st.inBreak = false;
+    st.hist = [];
+    st.gridIdx = -1;
     st.e = energyNow();
     put(measure(first, st.e), 0);
     st.starting = true;
@@ -337,6 +370,9 @@ SS.jamPanel = (() => {
     st.playing = false;
     st.pending = null;
     st.ending = 0;
+    st.grid = null;
+    st.gridBar = null;
+    soloAll();
     if (st.take) endTake();
     if (was) render();
   }
@@ -441,6 +477,58 @@ SS.jamPanel = (() => {
     if (dlg && dlg.open) render();
   }
 
+  /* ---------------- Soliste : les pavés jouent les notes de la gamme ---------------- */
+  /** Les 16 notes du Soliste, dans l'ordre de l'écran (grave en bas, comme le Looper) : la gamme de la tonalité. */
+  const soloNotes = () => SS.looper.gridNotes(st.key, 'keys', { oct: st.soloOct });
+  const soloHeld = new Map(); // source (« pad:1 », « key:KeyA ») -> { midi, handle, pos, vel }
+  function soloOn(src, i, vel = 0.85) {
+    const midi = soloNotes()[i];
+    if (midi == null) return;
+    if (soloHeld.has(src)) soloOff(src);
+    SS.audio.ensureCtx();
+    if (!st.proj) st.proj = makeProject();
+    const handle = SS.audio.liveNoteOn(soloTrack(), midi, vel);
+    const pos = st.playing ? SS.audio.stepAt(SS.audio.heardTime()) : null;
+    soloHeld.set(src, { midi, handle, pos, vel });
+    const pad = dlg && dlg.querySelector(`.jm-cpad[data-i="${i}"]`);
+    if (pad) pad.classList.add('hit');
+  }
+  function soloOff(src) {
+    const h = soloHeld.get(src);
+    if (!h) return;
+    soloHeld.delete(src);
+    SS.audio.liveNoteOff(soloTrack(), h.handle);
+    const i = soloNotes().indexOf(h.midi);
+    const pad = dlg && dlg.querySelector(`.jm-cpad[data-i="${i}"]`);
+    if (pad && ![...soloHeld.values()].some((x) => x.midi === h.midi)) setTimeout(() => pad.classList.remove('hit'), 60);
+    if (st.take && h.pos != null && h.pos >= st.take.start - 0.5) {
+      const end = st.playing ? SS.audio.stepAt(SS.audio.heardTime()) : null;
+      st.take.solo.push({ s: h.pos, e: end == null ? h.pos + 1 : Math.max(end, h.pos + 0.25), midi: h.midi, vel: h.vel });
+    }
+  }
+  const soloAll = () => [...soloHeld.keys()].forEach(soloOff);
+  function setPlayMode(m) {
+    soloAll();
+    st.playMode = m === 'solo' ? 'solo' : 'chords';
+    savePrefs();
+    render();
+  }
+
+  /* ---------------- Grille qui tourne seule ---------------- */
+  /** ⟳ : les dernières mesures jouées (4 ou 8) tournent en boucle à partir du prochain temps 1. */
+  function loopGrid(bars) {
+    const g = bars || J().gridOf(st.hist, st.gridLen, st.playing);
+    if (!g.length) return toast('Joue d’abord quelques accords : la Grille les garde.', 3000);
+    st.grid = { bars: g, i: 0 };
+    if (!st.playing) startBand(g[0][0].chord);
+    render();
+  }
+  function stopGrid() {
+    st.grid = null;
+    st.gridBar = null;
+    render();
+  }
+
   /* ---------------- Micro : on gratte ou on plaque un accord devant l'ordinateur (js/micin.js, js/micpitch.js) ---------------- */
   const mic = { off: true, fol: null };
   async function micStart() {
@@ -466,7 +554,7 @@ SS.jamPanel = (() => {
 
   /* ---------------- Prise ---------------- */
   function startTake(abs) {
-    st.take = { start: abs, end: abs, spb: SPB, beat: BEAT, key: { ...st.key }, changes: st.chord ? [{ abs, chord: st.chord }] : [], energy: [], notes: [] };
+    st.take = { start: abs, end: abs, spb: SPB, beat: BEAT, key: { ...st.key }, changes: st.chord ? [{ abs, chord: st.chord }] : [], energy: [], notes: [], solo: [] };
     renderTake();
   }
   function endTake() {
@@ -477,6 +565,7 @@ SS.jamPanel = (() => {
       const h = held.get(m);
       if (h.pos != null && h.pos >= t.start) t.notes.push({ s: h.pos, e: h.pos + 4, midi: m, vel: h.vel });
     });
+    soloHeld.forEach((h) => h.pos != null && h.pos >= t.start && t.solo.push({ s: h.pos, e: h.pos + 4, midi: h.midi, vel: h.vel }));
     const now = SS.audio.stepAt(SS.audio.heardTime());
     t.end = st.ending === 2 ? st.barAbs + SPB : now != null ? now : st.barAbs + SPB;
     const pl = J().plan(t);
@@ -516,12 +605,26 @@ SS.jamPanel = (() => {
       const cur = pj.scenes.find((sc) => sc.id === pj.current) || pj.scenes[0];
       mine.events = (cur && cur.data[mine.id].events) || [];
     }
+    // le Soliste : sa piste « Solo », scène par scène
+    const soloed = (res.take.solo || []).length > 0;
+    if (soloed) {
+      const solo = SS.newTrack({ ...SS.Band.choiceOpts(st.soloSnd), name: 'Solo', color: 'var(--c-pink)' }, pj);
+      pj.tracks.push(solo);
+      const take = { ...res.take, notes: res.take.solo };
+      pj.scenes.forEach((sc, i) => {
+        const s = plan.scenes[i];
+        const from = res.take.start + (s ? s.phrase.from : 0) * SPB;
+        sc.data[solo.id] = { events: J().userEvents(take, from, (sc.bars || 4) * SPB) };
+      });
+      const cur = pj.scenes.find((sc) => sc.id === pj.current) || pj.scenes[0];
+      solo.events = (cur && cur.data[solo.id].events) || [];
+    }
     const d = new Date();
     pj.title = `Jam du ${d.getDate()} ${d.toLocaleDateString('fr-FR', { month: 'short' })}`;
     st.result = null;
     dlg.close();
     app.loadSong(pj);
-    toast(`« ${pj.title} » : ${pj.scenes.length} scène${pj.scenes.length > 1 ? 's' : ''} dans la Grille${played ? ', avec ta partie sur la piste « Mon jeu »' : ''}.`, 5000);
+    toast(`« ${pj.title} » : ${pj.scenes.length} scène${pj.scenes.length > 1 ? 's' : ''} dans la Grille${played ? ', avec ta partie sur la piste « Mon jeu »' : ''}${soloed ? ', ton solo sur la piste « Solo »' : ''}.`, 5000);
   }
 
   /* ---------------- Fenêtre ---------------- */
@@ -554,9 +657,16 @@ SS.jamPanel = (() => {
           </div>
           ${vcol('jmActs', [[0, 'Roulement', 'jmFill'], [0, 'Break', 'jmBreak'], [0, 'Finir', 'jmEnd']], 'jm-big')}
         </div>
+        <div class="jm-modes">${seg('jmPlayMode', [['chords', 'Accords'], ['solo', 'Soliste']], st.playMode)}</div>
+        <div class="jm-solobar" id="jmSoloBar"><select id="jmSoloSnd" aria-label="Son du Soliste"></select><span class="jm-oct"><button type="button" class="btn" id="jmOctDn" aria-label="Octave plus grave">−</button><b id="jmOct"></b><button type="button" class="btn" id="jmOctUp" aria-label="Octave plus aiguë">＋</button></span><span id="jmHelpSolo"></span></div>
         <div class="jm-pads" id="jmPads"></div>
         <div class="jm-row jm-band" id="jmBand"></div>
+        <div class="jm-grid" id="jmGrid">
+          <div class="jm-ghd"><span class="jm-lab">Grille</span><span id="jmHelpGrid"></span><span class="spacer"></span>${seg('jmGridLen', J().GRID_LENS.map((n) => [String(n), String(n)]), String(st.gridLen))}<button type="button" class="btn" id="jmGrids" aria-haspopup="true">Grilles ▾</button><button type="button" class="btn jm-gloop" id="jmLoop">⟳ Faire tourner</button></div>
+          <div class="jm-gbars" id="jmGBars"></div>
+        </div>
       </div>
+      <div class="jm-gsheet" id="jmGSheet" hidden></div>
       <div class="jm-take">
         <div class="jm-row"><span class="jm-lab">Prise</span><span class="jm-info" id="jmTakeInfo"></span></div>
         <div class="jm-strip" id="jmStrip"></div>
@@ -649,8 +759,61 @@ SS.jamPanel = (() => {
       const b = e.target.closest('[data-i]');
       if (!b || e.button !== 0) return;
       e.preventDefault();
+      if (st.playMode === 'solo') {
+        $('#jmPads').setPointerCapture(e.pointerId);
+        return soloOn('pad:' + e.pointerId, +b.dataset.i, 0.85);
+      }
       pickPad(+b.dataset.i);
     });
+    const padUp = (e) => soloOff('pad:' + e.pointerId);
+    $('#jmPads').addEventListener('pointerup', padUp);
+    $('#jmPads').addEventListener('pointercancel', padUp);
+    $('#jmPads').addEventListener('touchstart', (e) => e.target.closest('[data-i]') && e.cancelable && e.preventDefault(), { passive: false });
+    segOn('#jmPlayMode', (v) => setPlayMode(v));
+    $('#jmSoloSnd').innerHTML = ((SS.phoneSounds && SS.phoneSounds.FAMS.solo) || [])
+      .map((fm) => `<optgroup label="${esc(fm[1])}">${fm[2].map((tok) => `<option value="${esc(tok)}">${esc(soundLabel(tok, 'solo'))}</option>`).join('')}</optgroup>`)
+      .join('');
+    $('#jmSoloSnd').addEventListener('change', (e) => {
+      st.soloSnd = e.target.value;
+      savePrefs();
+      soloAll();
+      rebuild();
+    });
+    const oct = (d) => {
+      st.soloOct = Math.max(-1, Math.min(2, st.soloOct + d));
+      savePrefs();
+      soloAll();
+      render();
+    };
+    $('#jmOctDn').addEventListener('click', () => oct(-1));
+    $('#jmOctUp').addEventListener('click', () => oct(1));
+    segOn('#jmGridLen', (v) => {
+      st.gridLen = +v;
+      renderGrid();
+    });
+    $('#jmLoop').addEventListener('click', () => (st.grid ? stopGrid() : loopGrid()));
+    $('#jmGrids').addEventListener('click', () => {
+      const sh = $('#jmGSheet');
+      sh.hidden = !sh.hidden;
+      renderGSheet();
+    });
+    $('#jmGSheet').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.per) {
+        st.gridPer = +b.dataset.per;
+        return renderGSheet();
+      }
+      if (b.dataset.a === 'x') return void ($('#jmGSheet').hidden = true);
+      if (b.dataset.g != null) {
+        const pr = SS.harmony.progressions(st.key)[+b.dataset.g];
+        if (!pr) return;
+        $('#jmGSheet').hidden = true;
+        loopGrid(J().gridOfChords(pr.chords, st.gridPer));
+      }
+    });
+    $('#jmHelpSolo').append(SS.helpTip('Soliste : les pavés jouent les notes de la gamme de la tonalité, les graves en bas. Les notes de l’accord en cours sont entourées : les viser sur les temps forts sonne posé. Le son se choisit à gauche, l’octave à droite. Avec ●, ton solo devient la piste « Solo » de la chanson. Tab : Accords ↔ Soliste.', 'Soliste'));
+    $('#jmHelpGrid').append(SS.helpTip('La Grille garde tes dernières mesures (4 ou 8). ⟳ Faire tourner les joue en boucle à partir du prochain temps 1 : tes mains sont libres pour le Soliste, Roulement, Break ou l’énergie. Un pavé touché pendant que la grille tourne joue son accord une fois, puis la grille reprend. « Grilles ▾ » : des grilles toutes faites dans la tonalité. Touche G : ⟳ / ■.', 'Grille'));
     const sheet = (open) => {
       $('#jmSheet').hidden = !open;
       $('#jmGear').setAttribute('aria-expanded', String(open));
@@ -758,14 +921,26 @@ SS.jamPanel = (() => {
       if (!e.repeat && st.playing) halt();
       return;
     }
-    // 1 2 3 4 / A Z E R / Q S D F / W X C V (touches du Looper) : les 16 pavés d'accords
+    if (e.code === 'Tab') {
+      e.preventDefault();
+      return void setPlayMode(st.playMode === 'solo' ? 'chords' : 'solo');
+    }
+    if (e.code === 'KeyG' && e.target.tagName !== 'SELECT') {
+      e.preventDefault();
+      if (!e.repeat) st.grid ? stopGrid() : loopGrid();
+      return;
+    }
+    // 1 2 3 4 / A Z E R / Q S D F / W X C V (touches du Looper) : les 16 pavés d'accords, ou les notes du Soliste
     const i = SS.looper.PAD_KEYS.indexOf(e.code);
     if (i < 0 || e.target.tagName === 'SELECT') return;
     e.preventDefault();
-    if (!e.repeat) pickPad(i);
+    if (e.repeat) return;
+    if (st.playMode === 'solo') soloOn('key:' + e.code, i, 0.85);
+    else pickPad(i);
   }
   function onKeyUp(e) {
     e.stopPropagation();
+    if (SS.looper.PAD_KEYS.includes(e.code)) soloOff('key:' + e.code);
     if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.preventDefault();
   }
   function onMidi(m) {
@@ -792,6 +967,7 @@ SS.jamPanel = (() => {
   }
   /** Les 16 pavés (ordre du Looper) : l'accord entendu en bleu, celui qui attend le temps en ambre, couleur en violet. */
   function renderPads() {
+    if (st.playMode === 'solo') return renderSoloPads();
     const cur = st.chord;
     const pend = st.pending && st.pending.chord;
     const AZ = { KeyQ: 'A', KeyW: 'Z', KeyA: 'Q', KeyZ: 'W' }; // lettres d'un clavier AZERTY (touches physiques du Looper)
@@ -802,7 +978,53 @@ SS.jamPanel = (() => {
       return `<button type="button" class="jm-cpad${cls}" data-i="${i}" aria-label="Accord ${esc(p.name)}"><b>${esc(p.name)}</b><small>${esc(p.num)}${p.deg === 7 ? ' ↑' : ''}</small><kbd>${esc(keys[i])}</kbd></button>`;
     }).join('');
   }
+  /** Pavés du Soliste : les notes de la gamme ; celles de l'accord en cours entourées. */
+  function renderSoloPads() {
+    const pcs = new Set(st.chord ? J().notesOf(st.chord) : []);
+    const held = new Set([...soloHeld.values()].map((h) => h.midi));
+    const name = (m) => SS.harmony.french(SS.harmony.spell(st.key, m)) + (Math.floor(m / 12) - 1);
+    const sig = 'solo|' + soloNotes().join(',') + '|' + [...pcs].join(',');
+    const el = $('#jmPads');
+    if (el.dataset.sig === sig) return;
+    el.dataset.sig = sig;
+    el.innerHTML = soloNotes()
+      .map((m, i) => `<button type="button" class="jm-cpad jm-note${pcs.has(m % 12) ? ' ct' : ''}${held.has(m) ? ' hit' : ''}" data-i="${i}" aria-label="Note ${esc(name(m))}"><b>${esc(name(m))}</b></button>`)
+      .join('');
+  }
+  /** La Grille : la grille qui tourne (mesure jouée en vert), sinon les dernières mesures jouées. */
+  function renderGrid() {
+    if (!dlg || !dlg.open) return;
+    const looping = !!st.grid;
+    // sans grille : ce que ⟳ fera tourner (la mesure en cours est laissée de côté si l'accord d'avant y continue)
+    const held = st.playing && J().gridOf(st.hist, J().HIST_MAX, true).length < st.hist.length;
+    const bars = looping ? st.grid.bars : J().gridOf(st.hist, st.gridLen, st.playing);
+    const now = looping ? st.gridIdx : st.playing && !held ? bars.length - 1 : -1;
+    $('#jmGrid').classList.toggle('on', looping);
+    $('#jmLoop').textContent = looping ? '■ Grille' : '⟳ Faire tourner';
+    $('#jmLoop').classList.toggle('stop', looping);
+    $('#jmLoop').disabled = !looping && !st.hist.length;
+    $('#jmGridLen').querySelectorAll('button').forEach((b) => b.classList.toggle('on', +b.dataset.v === st.gridLen));
+    $('#jmGBars').innerHTML = bars.length
+      ? bars.map((b, i) => `<div class="jm-gbar${i === now ? ' now' : ''}"><b>${esc(J().barName(b, st.key))}</b><small>${i + 1}</small></div>`).join('')
+      : '<div class="jm-gempty">—</div>';
+  }
+  /** « Grilles ▾ » : les grilles toutes faites de la tonalité. */
+  function renderGSheet() {
+    const sh = $('#jmGSheet');
+    if (sh.hidden) return;
+    const list = SS.harmony.progressions(st.key);
+    sh.innerHTML =
+      `<div class="jm-sheet-hd"><b>Grilles en ${esc(SS.harmony.label(st.key))}</b><button type="button" class="btn btn-icon" data-a="x" aria-label="Fermer">✕</button></div>` +
+      list.map((pr, i) => `<button type="button" class="jm-prog" data-g="${i}"><b>${esc(pr.chords.map((c) => J().name({ rootPc: c.rootPc, type: c.type, bassPc: c.rootPc }, st.key)).join(' '))}</b><small>${esc(pr.label)} · ${esc(pr.style)}</small><i>⟳</i></button>`).join('') +
+      `<div class="jm-row"><span class="jm-lab">Un accord dure</span><div class="jm-seg">${[[1, '1 mesure'], [2, '2 mesures']].map(([v, l]) => `<button type="button" data-per="${v}"${v === st.gridPer ? ' class="on"' : ''}>${l}</button>`).join('')}</div></div>`;
+  }
+  let shownChord = null;
   function renderPos() {
+    // accord changé par la grille qui tourne : nom, notes et pavés suivent ce qu'on entend
+    if (st.chord && !J().same(st.chord, shownChord)) {
+      shownChord = st.chord;
+      renderChord();
+    }
     $('#jmPos').textContent = st.playing && st.bar >= 0 ? `Mesure ${st.bar + 1} · temps ${Math.floor(st.heard / BEAT) + 1}` : '—';
     if (st.pending === null) $('#jmPend').textContent = '';
     $('#jmName').textContent = st.chord ? J().name(st.chord, st.key) : $('#jmName').textContent;
@@ -841,10 +1063,21 @@ SS.jamPanel = (() => {
     $('#jmMic').setAttribute('aria-pressed', String(hearing));
     $('#jmMic .jm-mled').classList.toggle('on', hearing);
     dlg.querySelector('.jm-mled').classList.toggle('on', !!midi.length);
+    const solo = st.playMode === 'solo';
+    $('#jmPlayMode').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === st.playMode));
+    $('#jmSoloBar').hidden = !solo;
+    $('#jmSoloSnd').value = st.soloSnd;
+    $('#jmOct').textContent = String(Math.floor(Math.min(...soloNotes()) / 12) - 1);
+    $('#jmOctDn').disabled = st.soloOct <= -1;
+    $('#jmOctUp').disabled = st.soloOct >= 2;
+    $('#jmPads').classList.toggle('solo', solo);
+    if (!solo) delete $('#jmPads').dataset.sig;
     renderBand();
     renderChord();
     renderPos();
     renderTake();
+    renderGrid();
+    renderGSheet();
   }
   function renderBand() {
     const r = base();
@@ -878,7 +1111,7 @@ SS.jamPanel = (() => {
       const keys = [...new Set(ph.map((p) => p.key))];
       strip.innerHTML = bs.length ? bs.map((b, i) => `<div class="jm-bar c-${COLORS[keys.indexOf(ph[Math.floor(i / 4)].key) % COLORS.length]}${i === bs.length - 1 ? ' now' : ''}"><b>${esc(b.names.join(' ') || '—')}</b><small>${i + 1}</small></div>`).join('') : '';
       strip.scrollLeft = strip.scrollWidth;
-      info.textContent = `● ${bs.length} mesure${bs.length > 1 ? 's' : ''} · ${t.notes.length} note${t.notes.length > 1 ? 's' : ''}`;
+      info.textContent = `● ${bs.length} mesure${bs.length > 1 ? 's' : ''} · ${t.notes.length + t.solo.length} note${t.notes.length + t.solo.length > 1 ? 's' : ''}`;
     } else {
       info.textContent = st.rec ? '● prête : la prise commence au prochain temps 1' : '';
       if (!st.result) strip.innerHTML = '';
@@ -950,6 +1183,18 @@ SS.jamPanel = (() => {
       micFrame(f);
     },
     record: () => dlg && dlg.open && toggleRec(),
+    /** Claude, tests : grille qui tourne. 'boucle' : les dernières mesures ; un n° de grille toute faite (0…) ; null : arrêt. */
+    grid: (what, per = 1) => {
+      if (!dlg || !dlg.open) return false;
+      if (what == null || what === false) return void stopGrid();
+      if (what === 'boucle' || what === true) return loopGrid();
+      const pr = SS.harmony.progressions(st.key)[+what];
+      if (!pr) throw new Error(`grille inconnue : 0 à ${SS.harmony.progressions(st.key).length - 1}`);
+      loopGrid(J().gridOfChords(pr.chords, per));
+    },
+    /** Claude, tests : mode des pavés ('chords' | 'solo') ; note(i, on) : la note n° i du Soliste (0 à 15). */
+    setPlayMode: (m) => setPlayMode(m),
+    note: (i, on = true) => (on ? soloOn('claude:' + i, i, 0.85) : soloOff('claude:' + i)),
     finish: () => st.playing && (st.ending = 1),
     createSong: () => (st.result ? (createSong(), true) : false),
     set: (o = {}) => {
@@ -990,6 +1235,10 @@ SS.jamPanel = (() => {
       couleur: st.color,
       sonArpege: J().arpSound(st.style, st.arpSnd),
       paves: pads().map((p) => p.name),
+      pavesMode: st.playMode,
+      notesSoliste: soloNotes(),
+      grille: st.grid ? { tourne: true, mesures: st.grid.bars.map((b) => J().barName(b)), enCours: st.gridIdx + 1 } : { tourne: false, mesures: J().gridOf(st.hist, st.gridLen, st.playing).map((b) => J().barName(b)) },
+      grillesToutesFaites: SS.harmony.progressions(st.key).map((pr, i) => `${i} : ${pr.chords.map((c) => J().name({ rootPc: c.rootPc, type: c.type, bassPc: c.rootPc })).join(' ')}`),
       mesure: st.bar + 1,
       enregistre: !!st.take || st.rec,
       prise: st.result ? { mesures: st.result.plan.scenes.reduce((a, s) => a + s.phrase.bars.length, 0), scenes: st.result.sum.map((s) => `${s.name}${s.n > 1 ? ' ×' + s.n : ''} (${s.chords.join(' ')})`) } : null,

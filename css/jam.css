@@ -102,6 +102,41 @@
 .jm-dialog .c-amber { --sc: var(--c-amber); }
 .jm-dialog .c-violet { --sc: var(--c-violet); }
 .jm-dialog .c-cyan { --sc: var(--c-cyan); }
+/* Accords | Soliste, notes du Soliste */
+.jm-modes { display: flex; align-items: center; gap: 8px; }
+.jm-modes .jm-seg { flex: 1; }
+.jm-modes .jm-seg button { flex: 1; padding: 6px 9px; }
+.jm-solobar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.jm-solobar[hidden] { display: none; }
+.jm-solobar select { flex: 1; min-width: 0; height: 34px; background: var(--c-panel-2); color: var(--c-text); border: 1px solid var(--c-line); border-radius: 6px; padding: 0 8px; font: inherit; font-size: var(--fs-md); }
+.jm-oct { display: inline-flex; align-items: center; gap: 4px; }
+.jm-oct b { min-width: 18px; text-align: center; }
+.jm-oct .btn { width: 34px; height: 34px; padding: 0; justify-content: center; font-size: var(--fs-lg); }
+.jm-dialog .jm-pads .jm-cpad.jm-note { justify-content: center; min-height: 48px; }
+.jm-pads .jm-cpad.jm-note b { font-size: var(--fs-lg); }
+.jm-dialog .jm-pads .jm-cpad.jm-note.ct { border-color: var(--c-green); box-shadow: inset 0 0 0 1px var(--c-green); }
+.jm-pads .jm-cpad.jm-note.ct b { color: var(--c-green-soft); }
+.jm-dialog .jm-pads .jm-cpad.jm-note.hit { background: var(--c-pink); border-color: var(--c-pink); }
+.jm-pads .jm-cpad.jm-note.hit b { color: var(--c-text); }
+/* Grille qui tourne seule */
+.jm-grid { border-top: 1px solid var(--c-line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.jm-ghd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.jm-ghd .spacer { flex: 1; }
+.jm-gbars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.jm-gbar { background: var(--c-panel-2); border: 1px solid var(--c-line); border-radius: 8px; padding: 6px 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 4px; min-width: 0; }
+.jm-gbar b { font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jm-gbar small { color: var(--c-muted); font-size: var(--fs-xs); }
+.jm-grid.on .jm-gbar { border-color: var(--c-blue); }
+.jm-grid.on .jm-gbar.now { background: var(--c-blue-bg); box-shadow: inset 0 0 0 1px var(--c-blue-soft); }
+.jm-gempty { color: var(--c-muted); grid-column: 1 / -1; text-align: center; padding: 6px; }
+.jm-dialog .jm-gloop.stop { border-color: var(--c-red); color: var(--c-red); }
+.jm-gsheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 70%; overflow: auto; background: var(--c-panel); border-top: 1px solid var(--c-line); box-shadow: 0 -10px 30px color-mix(in srgb, var(--c-bg-deep) 70%, transparent); padding: 14px; display: flex; flex-direction: column; gap: 8px; z-index: 6; }
+.jm-gsheet[hidden] { display: none; }
+.jm-prog { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; column-gap: 8px; text-align: left; background: var(--c-panel-2); border: 1px solid var(--c-line); border-radius: 8px; padding: 8px 10px; color: var(--c-text); font: inherit; cursor: pointer; }
+.jm-prog:hover { background: var(--c-panel-3); }
+.jm-prog b { font-size: var(--fs-md); }
+.jm-prog small { color: var(--c-muted); font-size: var(--fs-xs); grid-row: 2; }
+.jm-prog i { grid-row: 1 / 3; grid-column: 2; font-style: normal; color: var(--c-blue-soft); font-size: var(--fs-lg); }
 @media (max-width: 860px) {
   .jm-stage { grid-template-columns: 86px minmax(0, 1fr) 86px; gap: 6px; }
   .jm-vcol .btn { font-size: var(--fs-sm); padding: 6px 2px; }
