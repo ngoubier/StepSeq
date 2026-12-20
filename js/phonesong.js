@@ -735,6 +735,22 @@ SS.phoneSong = (() => {
         minor: { intro: 'i7 | iv7 | VII7 | IIImaj7', verse: 'i7 | iv7 | VII7 | IIImaj7', chorus: 'VImaj7 | ii | V7 | i7', bridge: 'iv7 | VII7 | IIImaj7 | V7', outro: 'iv7 | V7 | i7 | i7' },
       },
     },
+    {
+      // orchestre VSCO : percussions d'orchestre, violoncelles, violons, cors, harpe (le Guitariste), glockenspiel (l'Arpège)
+      id: 'orchestre', label: 'Orchestre', icon: '🎻', color: 'var(--c-orange-soft)', band: 'pop', preset: 'phares', drums: 'ambient', horns: 'rock', guitar: 'vsco_harp', solo: 'vsco_flute', gtrStyle: ['ballade', 'pop'], tempo: 90, tonic: 2, mode: 'minor', padOn: true, info: 'cordes, cors, harpe, timbales',
+      first: { drums: 'orchperc', bass: 'vsco_cellos', pad: 'vsco_violins', keys: 'vsco_horn' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['cinématique', 'dramatique'],
+      sec: {
+        intro: { drums: null, bass: 'ballade', keys: 'sustain', pad: 'swell' },
+        verse: { drums: null, bass: 'ballade', keys: 'sustain', pad: 'sustain' },
+        chorus: { drums: 'full', bass: 'quarter', keys: 'block4', pad: 'spicc' },
+        bridge: { drums: null, bass: 'ballade', keys: 'sustain', pad: 'trem' },
+        outro: { drums: 'light', bass: 'ballade', keys: 'sustain', pad: 'swell' },
+      },
+      chords: {
+        major: { intro: 'I | IV | vi | V', verse: 'I | vi | IV | V', chorus: 'IV | V | iii | vi', bridge: 'vi | IV | I | V', outro: 'IV | iv | I | I' },
+        minor: { intro: 'i | VI | III | VII', verse: 'i | iv | VI | V', chorus: 'VI | VII | III | i', bridge: 'iv | VI | i | V', outro: 'iv | V | i | i' },
+      },
+    },
   ];
   /** Style d'une recette (ou d'un identifiant) ; Pop rock par défaut (chansons faites avant les styles). */
   const styleOf = (x) => STYLES.find((st) => st.id === (typeof x === 'string' ? x : x && x.style)) || STYLES[0];

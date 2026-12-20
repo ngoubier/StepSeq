@@ -265,9 +265,9 @@ test('Calme : chaque musicien prend sa partie la plus clairsemée du style, et j
   assert.equal(SS.jam.partsFor(r, 0, mus, { bass: '8' }).bass, '8');
 });
 
-test('nouveaux styles (Rock, Ballade, Soul, Funk, Reggae, Synthwave, Reggaeton, Techno, Drum & bass, Hip-hop) : leurs musiciens, leurs sons, et chacun joue en Calme, Normal, Énergique', () => {
+test('nouveaux styles (Rock, Ballade, Soul, Funk, Reggae, Synthwave, Reggaeton, Techno, Drum & bass, Hip-hop, Orchestre) : leurs musiciens, leurs sons, et chacun joue en Calme, Normal, Énergique', () => {
   const MUS = ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2'];
-  const want = { rock: ['gm_rock_organ', 'gm_overdriven_guitar'], ballade: ['vcsl_steinway', 'gm_acoustic_guitar_steel'], soul: ['gm_epiano1', 'gm_electric_guitar_jazz'], funk: ['gm_clavinet', 'gm_electric_guitar_muted'], reggae: ['vcsl_organ_full', 'gm_electric_guitar_clean'], synthwave: ['gm_epiano2', 'gm_electric_guitar_clean'], reggaeton: ['piano', 'gm_acoustic_guitar_nylon'], techno: ['piano', 'gm_electric_guitar_clean'], dnb: ['gm_epiano1', 'gm_electric_guitar_clean'], hiphop: ['gm_epiano1', 'gm_electric_guitar_jazz'] };
+  const want = { rock: ['gm_rock_organ', 'gm_overdriven_guitar'], ballade: ['vcsl_steinway', 'gm_acoustic_guitar_steel'], soul: ['gm_epiano1', 'gm_electric_guitar_jazz'], funk: ['gm_clavinet', 'gm_electric_guitar_muted'], reggae: ['vcsl_organ_full', 'gm_electric_guitar_clean'], synthwave: ['gm_epiano2', 'gm_electric_guitar_clean'], reggaeton: ['piano', 'gm_acoustic_guitar_nylon'], techno: ['piano', 'gm_electric_guitar_clean'], dnb: ['gm_epiano1', 'gm_electric_guitar_clean'], hiphop: ['gm_epiano1', 'gm_electric_guitar_jazz'], orchestre: ['vsco_horn', 'vsco_harp'] };
   Object.entries(want).forEach(([id, [keys, guitar]]) => {
     const sty = P.STYLES.find((s) => s.id === id);
     assert.ok(sty && sty.jamOn && sty.jamOn.every((mu) => MUS.includes(mu)), id);
@@ -296,7 +296,7 @@ test('nouveaux styles (Rock, Ballade, Soul, Funk, Reggae, Synthwave, Reggaeton, 
       const n = notes(e);
       sty.jamOn.filter((mu) => mu !== 'drums' && mu !== 'keys2').forEach((mu) => assert.ok(n[mu] > 0, `${id} énergie ${e} : ${mu} joue`));
     });
-    if (id === 'ballade') assert.ok(!notes(1).drums && notes(2).drums > 0, 'Ballade : balais seulement en Énergique');
+    if (id === 'ballade' || id === 'orchestre') assert.ok(!notes(1).drums && notes(2).drums > 0, `${id} : batterie seulement en Énergique`);
     else assert.ok(notes(2).drums > 0, `${id} : batterie en Énergique`);
   });
 });
