@@ -1686,7 +1686,7 @@ chanson à part : **✓ Garder** la range dans **Mes chansons** (chaque boucle r
 ### Session jam : un groupe suit tes accords (`js/jam.js`, `js/jampanel.js`)
 
 Menu principal ▸ **Session jam…** ouvre une fenêtre simple : au centre, l'accord entendu avec **▶** et **● Enregistrer** ;
-à sa gauche l'énergie du groupe (**Calme**, **Normal**, **Énergique**), à sa droite **Roulement**, **Break** et **Finir**
+à sa gauche l'énergie du groupe (**Calme**, **Normal**, **Énergique** ; en Calme, tout le groupe joue moins fort et chacun prend sa partie la plus tranquille : basse en rondes, clavier et nappe tenus, guitare en arpège), à sa droite **Roulement**, **Break** et **Finir**
 (le groupe conclut au temps 1 suivant). Dessous, **16 pavés d'accords** rangés comme ceux du Looper : en bas les 7
 accords de la tonalité et la tonique à l'octave, en haut les mêmes avec une couleur (7e par défaut : Cmaj7, Dm7, G7… ;
 touches 1 2 3 4 / A Z E R / Q S D F / W X C V). Un toucher et le groupe suit, dans un style (Pop rock, Dance, Latino, ou **Ambient** : nappes lentes, piano épars,
