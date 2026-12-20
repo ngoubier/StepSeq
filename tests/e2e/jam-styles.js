@@ -65,9 +65,9 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     await page.waitForFunction(() => !SS.jamPanel.state().joue, null, { timeout: 8000 });
     s = await S();
     ok(s.style === 'reggae' && s.tonalite.tonic === 'G', 'après deux mesures : retour au Reggae');
-    // téléphone : tampon audio de Lecture sûre (sinon le groupe en direct décroche et grésille)
-    const lat = await page.evaluate(() => SS.audio.latency());
-    ok(lat.active === 'playback', `téléphone : latence ${lat.active} (Lecture sûre)`);
+    // téléphone : tampon audio de 40 ms (10 ms décrochent, 0,1 s retarde le Soliste)
+    const lat = await page.evaluate(() => ({ ...SS.audio.latency(), base: SS.audio.probe().baseLatency }));
+    ok(lat.active === 0.04 && lat.base < 0.06, `téléphone : latence ${lat.active} s (tampon ${Math.round(lat.base * 1000)} ms)`);
     // chaque nouveau style sonne
     for (const id of ['rock', 'ballade', 'soul', 'funk', 'reggae', 'synthwave', 'reggaeton', 'techno', 'dnb', 'hiphop', 'orchestre']) {
       await page.evaluate((id) => SS.jamPanel.set({ style: id }), id);

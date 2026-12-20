@@ -8,9 +8,10 @@ window.SS = window.SS || {};
 
 SS.jamPage = (() => {
   const AUTOSAVE_KEY = 'stepseq.autosave'; // chanson en cours de StepSeq (js/main.js)
-  // Tout un groupe joue en direct : sur téléphone, un tampon audio de 0,1 s (Lecture sûre, sauf choix enregistré
-  // dans Options), sinon la sortie décroche et grésille (Samsung A55, 2026-12-20). Les accords tombent sur le temps.
-  if (SS.audio && SS.audio.setTouchLatency) SS.audio.setTouchLatency('playback');
+  // Tout un groupe joue en direct : sur téléphone (sauf choix de latence enregistré dans Options), un tampon audio de
+  // 40 ms. 10 ms décrochent ; 0,1 s (Lecture sûre) retardait le Soliste de 0,2 s au doigt (Samsung A55, 2026-12-20).
+  // Si la sortie décroche quand même, le mode allégé prend le relais (watchUnderruns).
+  if (SS.audio && SS.audio.setTouchLatency) SS.audio.setTouchLatency(0.04);
   let leaving = false;
   let toastT = null;
 

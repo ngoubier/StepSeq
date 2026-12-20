@@ -45,7 +45,8 @@ SS.audio = (() => {
   }
   let ctxLatency = null; // latence demandée à la création du contexte actuel
   // Page qui fait jouer tout un groupe en direct (Session jam, jam.html) : sur appareil tactile, sans choix enregistré,
-  // « Lecture sûre » par défaut (le tampon de 10 ms décroche et grésille sur un téléphone, Samsung A55 le 2026-12-20).
+  // un tampon plus long que « interactive » (10 ms, qui décroche sur un téléphone) : 'playback' ou des secondes.
+  /** @type {string|number|null} */
   let touchLatency = null;
   function wantedLatency() {
     let stored = null;
@@ -4151,8 +4152,8 @@ SS.audio = (() => {
     latency: () => ({ pref: latencyPref(), active: ctxLatency }),
     /** Fréquence d'« auto » sur appareil tactile (null : celle de la carte son), avant la création du moteur. */
     setTouchRate: (r) => (touchRate = r),
-    /** Latence par défaut sur appareil tactile ('playback' : Lecture sûre), avant la création du moteur. */
-    setTouchLatency: (v) => (touchLatency = LATENCIES.includes(v) ? v : null),
+    /** Latence par défaut sur appareil tactile ('playback' : Lecture sûre, ou un tampon en secondes), avant la création du moteur. */
+    setTouchLatency: (v) => (touchLatency = LATENCIES.includes(v) || (typeof v === 'number' && v > 0) ? v : null),
     /** Échantillonnage de lecture : préférence ('auto' ou Hz), valeur d'auto (Hz ou null), fréquence du moteur en cours. */
     rate: () => ({ pref: ratePref(), auto: autoRate(), wanted: wantedRate(), active: ctx ? ctx.sampleRate : null, pending: !!ctx && ctxRate !== wantedRate() }),
     rates: RATES,
