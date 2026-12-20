@@ -648,6 +648,15 @@
       ],
       "additionalProperties": false,
       "properties": {
+       "set": {
+        "type": "string",
+        "maxLength": 40,
+        "description": "Groupe de boucles A, B, C, D du Looper (nom de la 1re boucle) ; absent : la scène est une boucle seule."
+       },
+       "named": {
+        "type": "boolean",
+        "description": "Boucle renommée : elle garde son nom quand on ajoute, retire ou déplace une boucle."
+       },
        "layers": {
         "type": "array",
         "maxItems": 64,

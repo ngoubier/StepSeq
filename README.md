@@ -1663,8 +1663,16 @@ Grille, rangées dans une scène « Looper 1 » où les autres pistes se taisent
 cette scène à l'arrangement. Rouvrir le Looper depuis cette scène reprend ses couches ; fermé sans couche, la scène
 disparaît. Outil Claude : `looper`.
 
+**Boucles A, B, C, D** : une rangée au-dessus des couches. Chaque boucle est une scène avec ses couches et sa longueur
+(tempo et tonalité communs). **＋** crée une boucle vide ou la copie de la boucle en cours (ses couches sur de nouvelles
+pistes, répétées si la boucle est plus longue), de 1, 2, 4 ou 8 mesures. À l'arrêt, toucher une boucle la choisit ; en
+jouant, elle clignote et part à la fin de la boucle en cours, sans arrêt (un 2e toucher : au temps suivant ; touches
+F1 à F4). La boucle qui joue est en vert. **Appui long** sur une boucle : la renommer (Couplet, Refrain…), la
+dupliquer, la déplacer (← →), changer sa longueur, l'effacer. **→ Chanson** et **✓ Garder** ajoutent toutes les boucles
+jouées, dans l'ordre A, B, C, D.
+
 Sur le téléphone, le bouton **Looper** de l'accueil ouvre la même fenêtre en plein écran (`js/phonelooper.js`), sur une
-chanson à part : **✓ Garder** la range dans **Mes chansons** (scène du Looper répétée sur 8 mesures environ), où
+chanson à part : **✓ Garder** la range dans **Mes chansons** (chaque boucle répétée sur 8 mesures environ), où
 **Modifier** la rouvre dans le Looper. La lecture passe par le moteur complet, en direct.
 
 ### Session jam : un groupe suit tes accords (`js/jam.js`, `js/jampanel.js`)

@@ -1054,7 +1054,8 @@ SS.trackLen = (p, t) => {
  *                   energy, tension : 1 à 5, voulues pour la scène (facultatif, fiche Scène)
  *                   film    : { emo, ene, ten, at, sync, dlg, hold, harm, dyn, art } passage de l'assistant Musique de film
  *                             dont vient la scène (js/film.js spec, montré dans la fiche Scène)
- *                   looper  : { layers: [{ name, src, tracks: [idPiste] }] } couches enregistrées au Looper (js/looper.js)
+ *                   looper  : { layers: [{ name, src, tracks: [idPiste] }], set?, named? } couches enregistrées au Looper
+ *                             (js/looper.js) ; set : groupe des boucles A, B, C, D ; named : boucle renommée
  *                   tempo   : BPM propre à la scène (facultatif ; absent = tempo de la chanson, project.tempo). Le tempo
  *                             change net au début de la scène (SS.tempoOf, lu à chaque pas par js/audio.js)
  * project.current : id de la scène en cours d'édition (son contenu vit dans les pistes)

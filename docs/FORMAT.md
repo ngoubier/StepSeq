@@ -83,7 +83,7 @@ recopie le reste.
 
 `{ id, name, bars, data, key?, sec?, emotion?, mute?, energy?, tension?, tempo?, film?, grid?, looper?, lyrics? }` : tonalité ou mode
 (`key`), section de l'Assistant (`sec`), émotion, pistes muettes dans la scène, énergie et tension (1 à 5), tempo
-propre, passage de film, piste Accords (`grid`), couches du Looper (`looper` : `{ layers: [{ name, src, tracks }] }`,
+propre, passage de film, piste Accords (`grid`), couches du Looper (`looper` : `{ layers: [{ name, src, tracks }], set?, named? }`, `set` = groupe des boucles A, B, C, D qu'on enchaîne (nom de la 1re boucle), `named` = boucle renommée,
 `src` = `drums`, `bass`, `keys`, `pad`, `guitar` (accords de la tonalité) ou `mic` (prise au micro : une piste Échantillonneur), `tracks` = ids des pistes de la couche ; `js/looper.js`), paroles (`lyrics` : `{ lines, sung?, track? }`, un vers par phrase de la mélodie, `track` = la piste qui les chante, dont les notes portent les syllabes `lyric`). Les anciens fichiers avec `key` ou `emotion` au niveau du projet
 sont convertis scène par scène.
 

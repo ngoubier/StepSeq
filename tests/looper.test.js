@@ -150,3 +150,32 @@ test('couches Pads et Guitare gardées par la normalisation', () => {
   assert.deepEqual(lp.layers.map((l) => l.src), ['pad', 'guitar']);
   assert.equal(L.layerName(lp.layers, 'guitar'), 'Guitare 2');
 });
+
+test('boucles A, B, C, D : groupe, noms par défaut, renommée gardée', () => {
+  const mk = (id, name, lp) => ({ id, name, bars: 2, data: {}, looper: lp });
+  const a = mk('a', 'Looper 1', { layers: [], set: 'Looper 1' });
+  const b = mk('b', 'x', { layers: [], set: 'Looper 1' });
+  const c = mk('c', 'Refrain', { layers: [], set: 'Looper 1', named: true });
+  const other = mk('o', 'Looper 2', { layers: [] });
+  const scenes = [a, other, b, c, { id: 'z', name: 'Couplet', bars: 2, data: {} }];
+  assert.deepEqual(L.loopsOf(scenes, b).map((s) => s.id), ['a', 'b', 'c']);
+  assert.deepEqual(L.loopsOf(scenes, other).map((s) => s.id), ['o'], 'ancienne scène sans groupe : seule');
+  L.renameLoops(L.loopsOf(scenes, a), 'Looper 1');
+  assert.deepEqual([a.name, b.name, c.name], ['Looper 1 A', 'Looper 1 B', 'Refrain']);
+  L.renameLoops([a], 'Looper 1');
+  assert.equal(a.name, 'Looper 1', 'une seule boucle : sans lettre');
+});
+
+test('boucle copiée sur une autre longueur : répétée si plus longue, coupée si plus courte', () => {
+  assert.deepEqual(L.fitLoop({ steps: [1, 0, 0, 0.5] }, 4, 8).steps, [1, 0, 0, 0.5, 1, 0, 0, 0.5]);
+  assert.deepEqual(L.fitLoop({ steps: [1, 0, 0, 0.5] }, 4, 2).steps, [1, 0]);
+  const ev = L.fitLoop({ events: [{ step: 1, len: 4, notes: [60], vel: 1 }] }, 4, 8).events;
+  assert.deepEqual(ev.map((e) => [e.step, e.len]), [[1, 4], [5, 3]]);
+  const d = { steps: [1, 0] };
+  assert.equal(L.fitLoop(d, 2, 2), d, 'même longueur : rien ne change');
+});
+
+test('scene.looper : groupe et nom gardés à l’ouverture', () => {
+  assert.deepEqual(L.normalize({ layers: [], set: 'Looper 1', named: true }, new Set()), { layers: [], set: 'Looper 1', named: true });
+  assert.deepEqual(L.normalize({ layers: [], set: 3, named: 'oui' }, new Set()), { layers: [] });
+});

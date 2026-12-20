@@ -31,12 +31,16 @@ SS.phoneLooper = (() => {
     return p;
   }
 
-  /** L'arrangement d'une chanson du Looper : sa scène, répétée sur 8 mesures environ. */
+  /**
+   * L'arrangement d'une chanson du Looper : ses boucles jouées (A, B, C, D) dans l'ordre, chacune répétée sur
+   * 8 mesures environ.
+   */
   function arrange(p) {
-    const sc = looperScene(p);
-    if (!sc) return;
-    if (p.scenes.length === 1) p.song = [{ scene: sc.id, repeat: Math.max(1, Math.round(8 / Math.max(1, p.bars))) }];
-    else if (!p.song.some((b) => b.scene === sc.id)) p.song.push({ scene: sc.id, repeat: 1 });
+    const full = p.scenes.filter((sc) => sc.looper && sc.looper.layers && sc.looper.layers.length);
+    if (!full.length) return;
+    const rep = (sc) => Math.max(1, Math.round(8 / Math.max(1, sc.id === p.current ? p.bars : sc.bars || p.bars)));
+    if (p.scenes.every((sc) => sc.looper)) p.song = full.map((sc) => ({ scene: sc.id, repeat: rep(sc) }));
+    else full.forEach((sc) => !p.song.some((b) => b.scene === sc.id) && p.song.push({ scene: sc.id, repeat: 1 }));
   }
   async function save() {
     clearTimeout(saveT);
@@ -60,7 +64,7 @@ SS.phoneLooper = (() => {
       changed: saveSoon,
       play: (extra = {}) => {
         if (SS.audio.isPlaying()) return;
-        SS.audio.start(() => proj, () => {}, { from: 0, preroll: extra.preroll || 0 });
+        SS.audio.start(() => proj, () => {}, { from: 0, preroll: extra.preroll || 0, live: extra.live });
       },
       stop: () => {
         if (SS.audio.isPlaying() || SS.audio.isPaused()) SS.audio.stop();

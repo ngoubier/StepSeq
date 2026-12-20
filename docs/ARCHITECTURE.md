@@ -319,7 +319,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/livemidi.js` | `SS.liveMidi` | Console Live au contrôleur MIDI : liens potard → réglage (Apprendre, colonnes du Launch Control XL), rattrapage |
 | `js/looper.js` | `SS.looper` | pur : Looper façon pédale (notes des pads, boucle libre, couches de `scene.looper`) |
 | `js/looperedit.js` | `SS.looperEdit` | éditeur d'une couche du Looper (double toucher à l'arrêt) : batterie en lignes par élément, basse/clavier en rouleau de notes sur la gamme |
-| `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads |
+| `js/looperpanel.js` | `SS.looperPanel` | fenêtre du Looper (menu principal → Looper…) : gros bouton, couches, pads, boucles A, B, C, D (une scène par boucle, enchaînées en jouant par le mode Direct du moteur) |
 | `js/jam.js` | `SS.jam` | pur : Session jam, accord reconnu dans les notes frappées (un doigt, quinte, renversement), tonalité devinée, prise → mesures → phrases de 4 → scènes, recette de la chanson |
 | `js/jampanel.js` | `SS.jamPanel` | fenêtre Session jam (menu principal → Session jam…) : le groupe (recette de `phonesong.js`, une mesure à la fois) suit en direct les 16 pavés d'accords (ceux du Looper, `SS.looper.chordPads`), le clavier MIDI ou le micro ; six musiciens (dont Guitariste et Arpège = second clavier `keys2`) ; énergie, Roulement/Break/Finir autour de l'accord ; style, tempo, tonalité et réglages dans ⚙ Paramètres ; prise → chanson de la Grille |
 | `js/jampage.js` | `SS.jamPage` | page à part `jam.html` : ouvre la Session jam en plein écran ; la chanson créée va dans « Mes chansons » et s'ouvre dans StepSeq ; ✕ revient à StepSeq |
