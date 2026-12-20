@@ -675,6 +675,66 @@ SS.phoneSong = (() => {
         minor: { intro: 'i | VI | III | VII', verse: 'i | VI | III | VII', chorus: 'VI | VII | i | i', bridge: 'iv | VI | III | VII', outro: 'i | VI | VII | i' },
       },
     },
+    {
+      id: 'reggaeton', label: 'Reggaeton', icon: '💃', color: 'var(--c-pink-deep)', band: 'latin', preset: 'despacito', drums: 'latin', horns: 'rock', guitar: 'gm_acoustic_guitar_nylon', solo: 'gm_lead_6_voice', gtrStyle: ['bossa', 'pop'], tempo: 92, tonic: 11, mode: 'minor', padOn: true, info: 'dembow 808, guitare nylon',
+      first: { pad: 'syn_softpad' }, jamOn: ['drums', 'bass', 'pad', 'guitar', 'keys2'], grids: ['Mineur'],
+      sec: {
+        intro: { drums: null, bass: 'bossa', keys: 'sustain', pad: 'swell', guitar: 'g:pince' },
+        verse: { drums: 'main', bass: 'dembow', keys: 'sustain', pad: 'sustain', guitar: 'g:pince' },
+        chorus: { drums: 'full', bass: 'dembow', keys: 'sustain', pad: 'sustain', guitar: 'g:batida' },
+        bridge: { drums: 'break', bass: 'bossa', keys: 'sustain', pad: 'swell', guitar: 'g:pince' },
+        outro: { drums: 'light', bass: 'dembow', keys: 'sustain', pad: 'swell', guitar: 'g:pince' },
+      },
+      chords: {
+        major: { intro: 'vi | IV | I | V', verse: 'vi | IV | I | V', chorus: 'IV | V | vi | vi', bridge: 'ii | IV | I | V', outro: 'vi | IV | I | V' },
+        minor: { intro: 'i | VI | III | VII', verse: 'i | VI | III | VII', chorus: 'VI | VII | i | i', bridge: 'iv | VI | III | VII', outro: 'i | VI | III | VII' },
+      },
+    },
+    {
+      id: 'techno', label: 'Techno mélodique', icon: '🌑', color: 'var(--c-blue-soft)', band: 'techno', preset: 'monolithe', drums: 'techno', horns: 'rock', guitar: 'gm_electric_guitar_clean', solo: 'syn_sine', gtrStyle: ['folk', 'synth'], tempo: 122, tonic: 9, mode: 'minor', padOn: true, info: '909, basse ronde, arpège',
+      first: { drums: 'RolandTR909', pad: 'syn_superpad', keys: 'piano' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'keys2'], grids: ['Mineur'],
+      sec: {
+        intro: { drums: 'light', bass: 'dc_respire', keys: 'sustain', pad: 'float' },
+        verse: { drums: 'main', bass: 'off16', keys: 'ballad', pad: 'sustain' },
+        chorus: { drums: 'full', bass: 'off16', keys: 'ballad', pad: 'stabs' },
+        bridge: { drums: 'break', bass: 'dc_respire', keys: 'sustain', pad: 'float' },
+        outro: { drums: 'light', bass: 'off16', keys: 'ballad', pad: 'swell' },
+      },
+      chords: {
+        major: { intro: 'vi | IV | I | V', verse: 'vi | IV | I | V', chorus: 'IV | V | vi | vi', bridge: 'ii | IV | vi | V', outro: 'vi | IV | I | I' },
+        minor: { intro: 'i | VI | III | VII', verse: 'i | VI | III | VII', chorus: 'VI | VII | i | i', bridge: 'iv | VI | i | VII', outro: 'i | VI | i | i' },
+      },
+    },
+    {
+      id: 'dnb', label: 'Drum & bass', icon: '⚡', color: 'var(--c-cyan)', band: 'dnb', preset: 'lk', drums: 'dnb', horns: 'rock', guitar: 'gm_electric_guitar_clean', solo: 'syn_sqlead', gtrStyle: ['folk', 'synth'], tempo: 172, tonic: 5, mode: 'minor', padOn: true, info: 'breakbeat, basse Reese',
+      first: { bass: 'syn_reese', pad: 'gm_pad_warm', keys: 'gm_epiano1' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'keys2'], grids: ['Drum & bass'],
+      sec: {
+        intro: { drums: 'light', bass: 'reese', keys: 'ballad', pad: 'float' },
+        verse: { drums: 'main', bass: 'reese', keys: 'pluck', pad: 'sustain' },
+        chorus: { drums: 'full', bass: 'dnbroll', keys: 'block4', pad: 'sustain' },
+        bridge: { drums: 'break', bass: 'reese', keys: 'ballad', pad: 'float' },
+        outro: { drums: 'light', bass: 'reese', keys: 'ballad', pad: 'swell' },
+      },
+      chords: {
+        major: { intro: 'Imaj7 | iii7 | vi7 | IVmaj7', verse: 'Imaj7 | iii7 | vi7 | IVmaj7', chorus: 'IVmaj7 | V | iii7 | vi7', bridge: 'ii7 | V | Imaj7 | vi7', outro: 'IVmaj7 | iv | Imaj7 | Imaj7' },
+        minor: { intro: 'i7 | VImaj7 | III | VII', verse: 'i7 | VImaj7 | III | VII', chorus: 'iv7 | VII | IIImaj7 | VImaj7', bridge: 'VImaj7 | VII | i7 | i7', outro: 'i7 | VImaj7 | i7 | i7' },
+      },
+    },
+    {
+      id: 'hiphop', label: 'Hip-hop lo-fi', icon: '🎧', color: 'var(--c-green-soft)', band: 'hiphop', preset: 'feather', drums: 'hiphop', horns: 'soul', guitar: 'gm_electric_guitar_jazz', solo: 'vsco_flute', gtrStyle: ['folk', 'blues'], tempo: 84, tonic: 5, mode: 'major', padOn: true, info: 'boom bap, Rhodes, contrebasse',
+      first: { drums: 'AkaiMPC60', bass: 'gm_acoustic_bass', pad: 'gm_pad_warm', keys: 'gm_epiano1' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['lo-fi', 'soul'],
+      sec: {
+        intro: { drums: 'light', bass: 'boombap', keys: 'ballad', pad: 'swell', guitar: 'pluck' },
+        verse: { drums: 'main', bass: 'boombap', keys: 'lofi', pad: 'sustain', guitar: 'pluck' },
+        chorus: { drums: 'full', bass: 'boombap', keys: 'block4', pad: 'sustain', guitar: 'chop' },
+        bridge: { drums: 'light', bass: 'boombap', keys: 'ballad', pad: 'swell', guitar: 'pluck' },
+        outro: { drums: 'light', bass: 'boombap', keys: 'lofi', pad: 'sustain', guitar: 'pluck' },
+      },
+      chords: {
+        major: { intro: 'IVmaj7 | iii7 | ii7 | Imaj7', verse: 'ii7 | V7 | Imaj7 | vi7', chorus: 'IVmaj7 | iii7 | ii7 | Imaj7', bridge: 'iii7 | vi7 | ii7 | V7', outro: 'IVmaj7 | iv | Imaj7 | Imaj7' },
+        minor: { intro: 'i7 | iv7 | VII7 | IIImaj7', verse: 'i7 | iv7 | VII7 | IIImaj7', chorus: 'VImaj7 | ii | V7 | i7', bridge: 'iv7 | VII7 | IIImaj7 | V7', outro: 'iv7 | V7 | i7 | i7' },
+      },
+    },
   ];
   /** Style d'une recette (ou d'un identifiant) ; Pop rock par défaut (chansons faites avant les styles). */
   const styleOf = (x) => STYLES.find((st) => st.id === (typeof x === 'string' ? x : x && x.style)) || STYLES[0];
