@@ -1693,7 +1693,15 @@ la fin, elle est découpée en phrases de 4 mesures rangées en scènes (Couplet
 fait une nouvelle chanson de la Grille dans la tonalité choisie, avec les notes jouées au clavier MIDI sur la piste
 « Mon jeu ». La Session jam existe aussi en **page à part**, `jam.html`, plein écran sur ordinateur comme sur téléphone : la
 chanson créée y est rangée dans « Mes chansons » puis ouverte dans StepSeq. Sur le téléphone, le bouton **Session jam**
-de l'accueil (à côté de **Looper**) ouvre cette page. Outil Claude : `sessionJam`.
+de l'accueil (à côté de **Looper**) ouvre cette page.
+
+**Accords | Soliste** au-dessus des pavés : en **Soliste**, les 16 pavés jouent les notes de la gamme complète de la
+tonalité (le grave en bas, la tonique en bas à gauche), et les notes de l'accord en cours sont entourées en vert ; on
+choisit le son (Lead…) et l'octave (− 4 ＋). Tab passe d'un mode à l'autre. Le solo enregistré devient la piste « Solo ».
+En bas, la **Grille** garde les 4 (ou 8) dernières mesures jouées : **⟳ Faire tourner** les fait boucler seules (touche G),
+**Grilles ▾** propose des grilles toutes faites de la tonalité (un accord par mesure ou toutes les 2 mesures). Pendant que
+la grille tourne, un pavé touché joue son accord une seule mesure, puis la grille reprend ; **■ Grille** l'arrête.
+Outil Claude : `sessionJam` (`grille`, `soliste`, `note`).
 
 ### Console Live : jouer les réglages pendant la lecture
 

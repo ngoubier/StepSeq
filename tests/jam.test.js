@@ -181,3 +181,25 @@ test('style Ambient : sans batterie en Calme, Célesta à l’Arpège', () => {
   assert.ok(hits(1).drums > 0, 'Normal : percussions');
   [0, 1, 2].forEach((e) => assert.equal(hits(e).mel, 5, `énergie ${e} : basse, piano, arpège, nappe, guitare jouent`));
 });
+
+test('grille qui tourne seule : historique des mesures, n dernières, grilles toutes faites', () => {
+  const h = [];
+  for (let i = 0; i < 10; i++) J.histPush(h, ch(i % 12, 'maj'));
+  assert.equal(h.length, J.HIST_MAX, 'les 8 dernières mesures seulement');
+  J.histChange(h, 8, ch(7, 'maj'));
+  J.histChange(h, 12, ch(7, 'maj'));
+  assert.deepEqual(h[7].map((x) => x.at), [0, 8], 'un changement au temps 3, pas deux fois le même accord');
+  assert.equal(J.barName(h[7]), 'A G');
+  const g = J.gridOf(h, 4);
+  assert.equal(g.length, 4);
+  g[3].push({ at: 4, chord: ch(0, 'maj') });
+  assert.equal(h[7].length, 2, 'la grille est une copie');
+  const h2 = [];
+  [ch(9, 'min'), ch(5, 'maj'), ch(0, 'maj'), ch(7, 'maj'), ch(7, 'maj')].forEach((c) => J.histPush(h2, c));
+  assert.deepEqual(J.gridOf(h2, 4, true).map((b) => J.barName(b)), ['Am', 'F', 'C', 'G'], 'mesure en cours où G continue : laissée de côté');
+  assert.deepEqual(J.gridOf(h2, 4).map((b) => J.barName(b)), ['F', 'C', 'G', 'G'], 'mesure finie : gardée');
+  const prog = SS.harmony.progressions({ tonic: 'C', mode: 'major' })[0];
+  const g2 = J.gridOfChords(prog.chords, 2);
+  assert.equal(g2.length, 8);
+  assert.deepEqual(g2.filter((_, i) => i % 2 === 0).map((b) => J.barName(b)), ['C', 'G', 'Am', 'F']);
+});

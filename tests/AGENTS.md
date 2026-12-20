@@ -72,7 +72,7 @@ complet avant la PR ; un test e2e seulement s'il touche à la fenêtre changée,
 | Fichiers, export, Drive | `autosave.js`, `songs-tidy.js`, `close-project.js`, `midi-ui.js`, `score-read.js`, `audio-export.js`, `gdrive.js` (avec `fake-google.js`) |
 | Jouer au clavier, clavier MIDI et micro | `live-keyboard.js`, `live-midi.js`, `live-mic.js` (faux micro : oscillateurs) |
 | Looper (menu principal → Looper… ; téléphone : bouton Looper) | `looper.js`, `phone-looper.js`, `looper-accords.js` (Pads et Guitare), `looper-boucles.js` (boucles A, B, C) |
-| Session jam (menu principal → Session jam…) | `session-jam.js` ⏱ |
+| Session jam (menu principal → Session jam…) | `session-jam.js` ⏱ ; grille qui tourne et Soliste (jam.html) : `jam-grille.js` ⏱ |
 | Téléphone (`telephone.html`) | `phone-pads.js`, `jeu-direct.js` (retard du son au toucher), `phone-midi.js`, `phone-sampler.js`, `phone-sampler-instrument.js`, `phone-rogner.js`, `phone-video.js`, `phone-reprise.js`, `gdrive-phone.js` |
 | Claude dans Chrome (`window.StepSeq`) | `claude-tools.js` |
 
