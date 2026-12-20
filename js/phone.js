@@ -8,6 +8,7 @@
  *               (dossier StepSeq de Google Drive, js/gdrive.js)), Supprimer (après confirmation) ; « Ouvrir depuis
  *               Drive » range une chanson du Drive dans « Mes chansons » ; un nuage dit ce qui est à jour sur Drive ;
  *               « Looper » ouvre le Looper (js/phonelooper.js), et Modifier rouvre là une chanson faite au Looper
+ *               « Session jam » ouvre la page jam.html (js/jampage.js)
  *   #tempo      tempo (− / ＋, curseur, « Taper ») et tonalité (12 notes, Majeur | Mineur)
  *   #musiciens  Batterie, Basse, Clavier : présents ou non, et leur son
  *   #scenes     les scènes dans l'ordre (ajouter, monter, retirer)
@@ -123,7 +124,7 @@
       }).join('')
       : '<div class="ph-empty">Aucune chanson</div>';
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
-    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button>${drive}<div class="ph-lbl">Mes chansons</div>${list}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
+    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><div class="ph-two"><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button><button class="ph-loop ph-jam" data-act="jam"><span>♫</span>Session jam</button></div>${drive}<div class="ph-lbl">Mes chansons</div>${list}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
   }
 
   /* ---------- Google Drive (js/gdrive.js) ---------- */
@@ -4171,6 +4172,7 @@
       return go('style');
     }
     if (act === 'looper') return openLooper(null);
+    if (act === 'jam') return void (location.href = 'jam.html'); // page à part (js/jampage.js) ; ✕ ramène ici par index.html
     if (act === 'edit' || act === 'editok') {
       const s = S.songs.find((x) => x.id === b.dataset.id);
       closeSheet();
