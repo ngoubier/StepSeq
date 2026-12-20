@@ -187,14 +187,17 @@ SS.jamPanel = (() => {
   const mineTrack = () => st.proj && st.proj.tracks[st.proj.tracks.length - 1];
   const soloTrack = () => st.proj && st.proj.tracks[st.proj.tracks.length - 2];
   const muOf = (t) => P().playerOfTrack(t);
-  /** Volume et coupure des musiciens (cartes). */
+  /**
+   * Volume et coupure des musiciens (cartes). Le curseur s'ajoute au volume de mixage de la piste (js/bandmix.js) :
+   * le remplacer (gain 1) faisait entrer le groupe 10 à 15 dB trop fort dans le limiteur du mastering, qui saturait.
+   */
   function applyMix() {
     if (!st.proj) return;
     st.proj.tracks.forEach((t) => {
       const mu = muOf(t);
       if (!MUS.includes(mu)) return;
       t.mute = !st.on[mu];
-      SS.audio.setTrackGain(t, P().dbGain(st.db[mu]));
+      SS.audio.setTrackGain(t, (typeof t.volume === 'number' ? t.volume : 0.8) * P().dbGain(st.db[mu]));
     });
     SS.audio.applyMutes(st.proj);
   }
