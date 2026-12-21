@@ -24,6 +24,7 @@ un nouveau script reçoit sa ligne ci-dessous (`tests/architecture.test.js` le v
 | `horns-motifs.js` | `js/horns-motifs.js` | `docs/reference/cuivres-50-motifs.md` (fichier de Nicolas) |
 | `rimes.js` | `js/rimes.js` | Lexique 3.83 (CC BY-SA 4.0, `licenses/Lexique383.txt`) : `node tools/rimes.js <Lexique383.tsv>` ; le fichier vient de lexique.org ou du paquet Python `pylexique` (voir l'en-tête) |
 | `sample-pitch.py` | `js/sample-tuning.js` | Python, numpy, ffmpeg, node, réseau : accordage mesuré (YIN) des soundfonts et banques multi |
+| `sources_figees.py` | | Python : adresse d'une banque de sons au commit figé dans `SS.SOUND_PINS` (`js/sounds.js`), utilisée par les scripts qui téléchargent. Après un changement de commit, relancer `sample-pitch.py` et `dirt-pitch.py` |
 | `dirt-pitch.py` | `js/dirt-tuning.js` | Python, numpy, ffmpeg, node, réseau : hauteur des banques Dirt-Samples |
 | `vsco-local.py` | `js/vsco.js`, `samples/vsco/` | Python, numpy, ffmpeg, git : orchestre VSCO 2 (CC0) |
 | `libre-local.py` | `js/libre.js`, `samples/libre/` | Python, numpy, ffmpeg, git, git-lfs, curl, 7z, réseau : instruments libres hors VSCO (licences dans `samples/libre/LICENSE.txt`) |

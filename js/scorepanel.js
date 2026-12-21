@@ -11,7 +11,7 @@ window.SS = window.SS || {};
 SS.scorePanel = (() => {
   const $ = (q) => document.querySelector(q);
   const R = () => SS.scoreRead;
-  const PDF_JS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  const PDF_JS = 'vendor/pdfjs/'; // pdf.js 3.11.174 (Mozilla, Apache 2.0), copié du paquet npm pdfjs-dist : voir vendor/README.md
   const MAX_PAGES = 20;
   const st = {
     step: 1,
@@ -63,7 +63,8 @@ SS.scorePanel = (() => {
   }
   async function pdfPages(buf) {
     const lib = await loadPdfJs();
-    const pdf = await lib.getDocument({ data: buf }).promise;
+    // isEvalSupported : un PDF piégé ne peut pas faire exécuter de code (faille connue de cette version, CVE-2024-4367)
+    const pdf = await lib.getDocument({ data: buf, isEvalSupported: false }).promise;
     const out = [];
     for (let i = 1; i <= Math.min(pdf.numPages, MAX_PAGES); i++) {
       const page = await pdf.getPage(i);

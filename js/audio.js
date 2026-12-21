@@ -215,6 +215,8 @@ SS.audio = (() => {
           if (!r.ok) throw new Error(r.status + ' ' + url);
           return r.json();
         })
+        // l'adresse des sons écrite dans la banque suit la branche en cours : la figer aussi (SS.SOUND_PINS)
+        .then((json) => (json && json._base ? { ...json, _base: SS.pinUrl(json._base) } : json))
         .catch((e) => {
           jsonCache.delete(url);
           throw e;

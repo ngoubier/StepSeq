@@ -35,16 +35,17 @@ Nécessite ffmpeg, curl et git (christmas : aussi 7z, paquet p7zip-full).
 """
 import json, os, re, subprocess, sys, tarfile, tempfile, glob
 from concurrent.futures import ThreadPoolExecutor
+from sources_figees import figer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'samples', 'live')
 URL = 'https://sourceforge.net/projects/hydrogen/files/Sound%20Libraries/Main%20sound%20libraries/{}.h2drumkit/download'
-VCSL_URL = 'https://raw.githubusercontent.com/sgossner/VCSL/master/'
+VCSL_URL = figer('https://raw.githubusercontent.com/sgossner/VCSL/master/')
 RUSTY = 'https://github.com/sfzinstruments/karoryfer.big-rusty-drums'
 CONGA = 'Membranophones/Struck Membranophones/Conga/'  # dossiers VCSL du kit salsa
 BONGO = 'Membranophones/Struck Membranophones/Bongos/'
 IDIO = 'Idiophones/Struck Idiophones/'
-GM_URL = 'https://raw.githubusercontent.com/felixroos/webaudiofontdata/master/sound/128{}_0_FluidR3_GM_sf2_file.js'
+GM_URL = figer('https://raw.githubusercontent.com/felixroos/webaudiofontdata/master/sound/128{}_0_FluidR3_GM_sf2_file.js')
 FREEPATS_PERC = 'https://github.com/freepats/world-percussion/releases/download/2020-09-05/WorldPercussion-SFZ+FLAC-20200905.7z'
 RUSTY_LAYERS = 5  # niveaux de frappe gardés, répartis du plus doux au plus fort
 MAX_S = 4.0

@@ -13,13 +13,36 @@
  */
 window.SS = window.SS || {};
 
+/**
+ * Dépôts GitHub des banques de sons, figés à une version précise (commit) : ces dépôts ne sont pas à nous, un fichier
+ * renommé ou remplacé là-bas ferait taire ou changer des chansons. Clé = « auteur/dépôt/branche » telle qu'écrite dans
+ * les banques. Pour passer à une version plus récente : changer le commit ici, puis relancer les mesures de hauteur
+ * (tools/AGENTS.md).
+ */
+SS.SOUND_PINS = {
+  'felixroos/dough-samples/main': '9eacfc86ec4393e68a463ff52b01c19cfaa77f38',
+  'felixroos/webaudiofontdata/master': '23ca907d4370a04fd89ca483a92915e4d6159ab9',
+  'ritchse/tidal-drum-machines/main': '6577395a4d05031728ced2ec3e5637fa89d8be48',
+  'sgossner/VCSL/master': 'c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e',
+  'tidalcycles/dirt-samples/main': 'e6f801712fe7f4753ebedc04afa544e34c2f9501',
+  'tidalcycles/Dirt-Samples/master': 'c74fc80f8db8038f6a33648ffef5ac00a07ad402',
+  'yaxu/mrid/main': '5ba409cabb2893e6e8a52a15a2812c35585cdadb',
+};
+
+/** Adresse GitHub « branche en cours » -> la même à la version figée (toute autre adresse est rendue telle quelle). */
+SS.pinUrl = (url) =>
+  String(url).replace(/^(https:\/\/raw\.githubusercontent\.com\/)([^/]+\/[^/]+)\/([^/]+)\//, (m, host, repo, branch) => {
+    const sha = SS.SOUND_PINS[repo + '/' + branch];
+    return sha ? `${host}${repo}/${sha}/` : m;
+  });
+
 SS.SOURCES = {
-  tdm: 'https://raw.githubusercontent.com/felixroos/dough-samples/main/tidal-drum-machines.json',
-  vcsl: 'https://raw.githubusercontent.com/felixroos/dough-samples/main/vcsl.json',
-  piano: 'https://raw.githubusercontent.com/felixroos/dough-samples/main/piano.json',
-  soundfont: 'https://raw.githubusercontent.com/felixroos/webaudiofontdata/master/sound/',
-  dirt: 'https://raw.githubusercontent.com/tidalcycles/dirt-samples/main/strudel.json',
-  mrid: 'https://raw.githubusercontent.com/felixroos/dough-samples/main/mridangam.json',
+  tdm: SS.pinUrl('https://raw.githubusercontent.com/felixroos/dough-samples/main/tidal-drum-machines.json'),
+  vcsl: SS.pinUrl('https://raw.githubusercontent.com/felixroos/dough-samples/main/vcsl.json'),
+  piano: SS.pinUrl('https://raw.githubusercontent.com/felixroos/dough-samples/main/piano.json'),
+  soundfont: SS.pinUrl('https://raw.githubusercontent.com/felixroos/webaudiofontdata/master/sound/'),
+  dirt: SS.pinUrl('https://raw.githubusercontent.com/tidalcycles/dirt-samples/main/strudel.json'),
+  mrid: SS.pinUrl('https://raw.githubusercontent.com/felixroos/dough-samples/main/mridangam.json'),
   vsco: 'samples/vsco/vsco.json', // orchestre VSCO 2 (CC0), hébergé avec l'app : tools/vsco-local.py
   libre: 'samples/libre/libre.json', // instruments libres (CC0) : célesta, basse, guitare jazz, chœur, crash inversée : tools/libre-local.py
   live: 'samples/live/live.json', // batteries enregistrées (licences libres, samples/live/LICENSE.txt), hébergées avec l'app : tools/live-drums.py

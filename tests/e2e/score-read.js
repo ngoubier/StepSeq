@@ -2,8 +2,7 @@
  * Test de bout en bout de « Lire une partition » (js/score-read.js, js/scorepanel.js) :
  *   node tests/e2e/score-read.js [dossier-captures]
  * MusicXML et .mxl → résultat (mesure à vérifier, mains droite/gauche, accords) → .mid enregistré → Importer MIDI ;
- * image → lecture par Claude (StepSeq.partitionPage / lirePartition) ; PDF → pages (pdf.js : dossier local
- * PDFJS_DIR=…/pdfjs-dist/build si le CDN n'est pas joignable, sinon test sauté).
+ * image → lecture par Claude (StepSeq.partitionPage / lirePartition) ; PDF → pages (vendor/pdfjs/).
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -82,9 +81,6 @@ function mxl(xml) {
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   page.on('dialog', (d) => d.accept());
-  if (process.env.PDFJS_DIR) {
-    await page.route('**/ajax/libs/pdf.js/**', (route) => route.fulfill({ path: path.join(process.env.PDFJS_DIR, path.basename(new URL(route.request().url()).pathname)), contentType: 'text/javascript' }));
-  }
   await page.goto(`http://localhost:${server.address().port}/index.html`);
   await page.waitForTimeout(1000);
   const ev = (fn, arg) => page.evaluate(fn, arg);
@@ -162,10 +158,10 @@ function mxl(xml) {
   await ev(() => SS.scorePanel.open());
   while (!(await page.$('#scBody .sc-drop .btn'))) await page.click('#scBack');
   await choose(() => page.click('#scBody .sc-drop .btn'), 'deux-pages.pdf', pdf, 'application/pdf');
-  // sans pdf.js (CDN injoignable), le PDF n'est pas découpé en pages : test sauté
-  const got = (await page.waitForSelector('.sc-th img', { timeout: 15000 }).then(() => true).catch(() => false)) && (await ev(() => !!window.pdfjsLib));
-  if (got) { await page.waitForTimeout(1500); const nth = await ev(() => document.querySelectorAll('.sc-th').length); ok(nth === 2, 'PDF : 2 pages affichées (' + nth + ')'); }
-  else console.log('SKIP PDF : pdf.js injoignable (donner PDFJS_DIR)');
+  const got = await page.waitForSelector('.sc-th img', { timeout: 15000 }).then(() => true).catch(() => false);
+  await page.waitForFunction(() => document.querySelectorAll('.sc-th').length > 1, null, { timeout: 5000 }).catch(() => {});
+  const nth = await ev(() => document.querySelectorAll('.sc-th').length);
+  ok(got && nth === 2, 'PDF : 2 pages affichées (' + nth + ')');
   if (SHOTS && got) await page.locator('#scoreDialog').screenshot({ path: path.join(SHOTS, 'partition-1-pdf.png') });
 
   ok(!errs.length, `aucune erreur de page${errs.length ? ' : ' + errs.join(' | ') : ''}`);
