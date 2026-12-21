@@ -18,17 +18,7 @@ SS.drivePanel = (() => {
   let files = []; // chansons du dossier (fenêtre Ouvrir)
   let pick = null; // id du fichier choisi
 
-  function h(tag, attrs = {}, ...kids) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (k === 'class') e.className = v;
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(String(c))));
-    return e;
-  }
+  const h = SS.h;
   const toast = (msg, ms, action) => SS.ui.toast(msg, ms, action);
 
   /** Pastille du compte : initiale (ou photo) et prénom. */

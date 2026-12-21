@@ -31,18 +31,7 @@ SS.coverAudio = (() => {
   let audio = null;
   let raf = 0;
 
-  function h(tag, attrs = {}, ...kids) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (k === 'class') e.className = v;
-      else if (k === 'style') e.style.cssText = v;
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(String(c))));
-    return e;
-  }
+  const h = SS.h;
   const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const isAudio = (f) => !!f && (/^audio\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|webm)$/i.test(f.name || ''));
 

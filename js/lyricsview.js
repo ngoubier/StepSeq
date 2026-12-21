@@ -30,19 +30,7 @@ SS.lyricsView = (a) => {
     return b ? [...b.querySelectorAll(sel)] : [];
   };
   const id = (x) => (a.idp || 'ly') + x;
-  const h = (tag, attrs = {}, ...children) => {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') el.className = v;
-      else if (k === 'style') el.style.cssText = v;
-      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else if (k === 'value') el.value = v;
-      else el.setAttribute(k, v === true ? '' : v);
-    }
-    children.flat().forEach((c) => c != null && c !== false && el.append(c));
-    return el;
-  };
+  const h = SS.h;
   let focus = 0; // vers choisi
   let hear = null; // { timers, line } pendant l'écoute d'un vers
 

@@ -14,18 +14,7 @@ SS.song = (() => {
   let playing = -1; // bloc en cours de lecture
   let playingRep = 0;
 
-  const h = (tag, attrs = {}, ...children) => {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') el.className = v;
-      else if (k === 'style') el.style.cssText = v;
-      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else el.setAttribute(k, v === true ? '' : v);
-    }
-    children.flat().forEach((c) => c != null && el.append(c));
-    return el;
-  };
+  const h = SS.h;
 
   const p = () => app.project();
   const sceneOf = (id) => p().scenes.find((sc) => sc.id === id);

@@ -26,17 +26,7 @@ SS.scorePanel = (() => {
   };
   let playing = null;
 
-  function h(tag, attrs = {}, ...kids) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') e.className = v;
-      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(String(c))));
-    return e;
-  }
+  const h = SS.h;
   const isScoreFile = (name) => /\.(pdf|png|jpe?g|gif|webp|bmp|musicxml|xml|mxl)$/i.test(name || '');
   const isXml = (name) => /\.(musicxml|xml|mxl)$/i.test(name || '');
   const titleOf = (name) => String(name || 'Partition').replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim();

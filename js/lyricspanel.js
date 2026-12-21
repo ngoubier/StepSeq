@@ -18,17 +18,7 @@ SS.lyricsPanel = (() => {
   let timer = null;
   let sig = '';
 
-  const h = (tag, attrs = {}, ...children) => {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') el.className = v;
-      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else el.setAttribute(k, v === true ? '' : v);
-    }
-    children.flat().forEach((c) => c != null && el.append(c));
-    return el;
-  };
+  const h = SS.h;
   const P = () => app.project();
   const scene = () => SS.currentScene(P());
   const hasNotes = (t) => t && t.type === 'instrument' && Array.isArray(t.events) && t.events.some((e) => e && e.notes && e.notes.length);

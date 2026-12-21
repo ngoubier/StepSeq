@@ -21,18 +21,7 @@ SS.emotionArcPanel = (() => {
   const KIND_ROLE = { drums: 'drums', bass: 'bass', keys: 'keys', chords: 'pad', arp: 'arp', guitar: 'guitar', melody: 'lead', orch: 'orch', horns: 'horns', ambient: 'ambient' };
   const KIND_ORDER = ['drums', 'bass', 'keys', 'chords', 'arp', 'guitar', 'melody', 'orch', 'horns', 'ambient'];
 
-  function h(tag, attrs = {}, ...kids) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') e.className = v;
-      else if (k === 'style') e.style.cssText = v;
-      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(String(c))));
-    return e;
-  }
+  const h = SS.h;
   const keyText = (k) => H().label(k);
   const shortKey = (k) =>
     keyText(k).replace(' mineur harmonique', 'm harm.').replace(' majeur', '').replace(' mineur', 'm').replace(' dorien', ' dor.').replace(' lydien', ' lyd.').replace(' mixolydien', ' mixo.').replace(' phrygien', ' phr.');

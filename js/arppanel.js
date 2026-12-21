@@ -40,19 +40,7 @@ SS.arpPanel = (() => {
   let hostAt = -1; // pas joué dans la boucle (accord en cours)
   const ctl = () => host || app;
 
-  const h = (tag, attrs = {}, ...children) => {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') el.className = v;
-      else if (k === 'html') el.innerHTML = v;
-      else if (k === 'style') el.style.cssText = v;
-      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else el.setAttribute(k, v === true ? '' : v);
-    }
-    children.flat().forEach((c) => c != null && el.append(c));
-    return el;
-  };
+  const h = SS.h;
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const NOTES = SS.NOTE_NAMES;
   const NOTES_FR = SS.NOTE_NAMES_FR;

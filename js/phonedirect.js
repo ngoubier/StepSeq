@@ -18,7 +18,7 @@ SS.phoneDirect = (() => {
   let o = null;
   let raf = 0;
   let midiPrev = null;
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const esc = SS.esc;
 
   function savedQuant() {
     try {

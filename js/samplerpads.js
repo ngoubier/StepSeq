@@ -21,18 +21,7 @@ window.SS = window.SS || {};
 
 SS.samplerPads = (() => {
   const SM = () => SS.sampler;
-  const el = (tag, cls, attrs = {}, ...kids) => {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null) continue;
-      if (k === 'text') n.textContent = v;
-      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-      else n.setAttribute(k, v);
-    }
-    kids.flat().forEach((k) => k != null && n.append(k));
-    return n;
-  };
+  const el = SS.hc;
   // clavier : rangées du haut vers le bas (pads 13–16, 9–12, 5–8, 1–4), lettres d'un clavier AZERTY
   const KEYS = ['1', '2', '3', '4', 'a', 'z', 'e', 'r', 'q', 's', 'd', 'f', 'w', 'x', 'c', 'v'];
   const keyPad = (k) => {

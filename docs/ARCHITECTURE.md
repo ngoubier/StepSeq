@@ -294,6 +294,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 
 | Fichier | Objet | Rôle |
 |---------|-------|------|
+| `js/dom.js` | `SS.esc`, `SS.h`, `SS.hc` | outils communs pour écrire dans la page : texte protégé, création d’éléments (ne pas les recopier dans une fenêtre) |
 | `js/ui.js` | `SS.ui` | la Grille : pistes, grille de pas, piano roll, fenêtre « Nouvelle piste », toasts |
 | `js/song.js` | `SS.song` | scènes et arrangement dans la Grille (frise, fenêtre Arrangement) |
 | `js/scenelive.js` | `SS.sceneLive` | pur : lancer les scènes en direct (départs au temps, à la mesure…, arrêt, ordre joué → arrangement) |

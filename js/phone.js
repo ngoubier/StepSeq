@@ -33,7 +33,7 @@
   // Le moteur complet ne sert qu'au jeu en direct : il garde la fréquence de la carte son (sortie rapide d'Android)
   if (SS.audio && SS.audio.setTouchRate) SS.audio.setTouchRate(null);
   const $ = (q) => document.querySelector(q);
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const esc = SS.esc;
   const STEPS = ['style', 'tempo', 'musiciens', 'scenes', 'parties', 'mix'];
   const COVERS = ['var(--c-violet)', 'var(--c-cyan)', 'var(--c-amber)', 'var(--c-green)', 'var(--c-pink)', 'var(--c-orange)', 'var(--c-blue)', 'var(--c-teal)'];
 

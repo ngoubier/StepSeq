@@ -30,7 +30,7 @@ SS.looperPanel = (() => {
   let app = null;
   let dlg = null;
   const $ = (q) => dlg.querySelector(q);
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const esc = SS.esc;
   const PREFS = 'stepseq.looper';
   const toast = (msg, ms) => (app && app.toast ? app.toast(msg, ms) : SS.ui.toast(msg, ms));
   const st = {

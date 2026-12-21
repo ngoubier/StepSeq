@@ -10,18 +10,7 @@
 window.SS = window.SS || {};
 
 (() => {
-  const el = (tag, cls, attrs = {}, ...kids) => {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null) continue;
-      if (k === 'text') n.textContent = v;
-      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-      else n.setAttribute(k, v);
-    }
-    kids.flat().forEach((k) => k != null && n.append(k));
-    return n;
-  };
+  const el = SS.hc;
   const SM = () => SS.sampler;
   const cssVar = (name, dflt = '#e8b04a') => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || dflt;
   const fr = (x, d = 1) => String(Math.round(x * 10 ** d) / 10 ** d).replace('.', ',');

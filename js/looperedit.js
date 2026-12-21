@@ -33,7 +33,7 @@ SS.looperEdit = (() => {
   ];
   const levelOf = (v) => (v > 0.8 ? 'x' : v > 0.55 ? 'o' : v > 0 ? 'd' : '');
   const velOf = (k) => (FORCES.find((f) => f[0] === k) || FORCES[0])[2];
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const esc = SS.esc;
   const PREFS = 'stepseq.looperedit';
   const ui = { force: 'x', len: 2, all: false, solo: true };
   try {
