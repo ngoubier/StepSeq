@@ -99,7 +99,8 @@ scène et les accords encore douteux.
 ## Ajouter un champ
 
 1. Le nettoyer dans `SS.normalizeProject` (ou la fonction `clean…` du module) : type, bornes, absent si vide.
-2. Si l'ancien format doit changer, une migration `SS.migrate…` et `version` + 1.
+2. Si l'ancien format doit changer, une migration `SS.migrate…` et `SS.FORMAT_VERSION` + 1. Une application plus ancienne prévient
+   alors en ouvrant le fichier (`p.newer`), ne le réécrit pas et garde l'original dans les versions de la chanson.
 3. Le déclarer dans `docs/stepseq.schema.json` et dans ce fichier : `tests/format.test.js` échoue sinon.
 4. Si Claude doit le voir ou le régler : `StepSeq.etat()` et l'outil qui le pilote (`js/claude-tools.js`).
 5. Si c'est un champ important du projet, d'une piste ou d'une scène : l'ajouter aussi à `types/stepseq.d.ts` (types vérifiés par `tsc`).

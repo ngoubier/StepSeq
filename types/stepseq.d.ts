@@ -68,6 +68,8 @@ interface StepSeqSongBlock {
 interface StepSeqProject {
   format: 'stepseq';
   version: number;
+  /** Lu dans un fichier d'une version plus récente (non énumérable, jamais enregistré). */
+  newer?: boolean;
   id?: string;
   title: string;
   tempo: number;

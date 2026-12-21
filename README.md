@@ -1889,6 +1889,8 @@ premier enregistrement ; les autres navigateurs téléchargent le fichier.
   un clic propose **Enregistrer un fichier**, **Libérer de la place** et **Réessayer** ; chaque modification réessaie,
   et quitter la chanson demande confirmation. Sur le téléphone, la chanson reste ouverte, et l'accueil propose de la
   **Reprendre** une fois la place faite (`js/savepanel.js`, `js/phoneunsaved.js`).
+- Un fichier abîmé s'ouvre avec ce qui est lisible. Un fichier fait par une version plus récente de StepSeq s'ouvre avec un
+  avertissement ; il n'est pas réécrit.
 - La même chanson ouverte dans **deux onglets** : dès que l'un l'enregistre, l'autre affiche « **Modifiée ailleurs** » et
   propose de **Recharger** ou de **Garder celle-ci**. La version écartée reste dans les versions de la chanson. Sur le
   téléphone, la question vient au moment de créer : **Garder les deux** ou **Remplacer**. Les données restent dans ce navigateur : pour changer d'appareil, passe par le fichier.
