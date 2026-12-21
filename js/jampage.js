@@ -26,14 +26,26 @@ SS.jamPage = (() => {
     leaving = true;
     location.href = 'index.html';
   }
+  function download(json, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
   /** La chanson créée de la prise : rangée dans « Mes chansons », puis ouverte dans StepSeq. */
   async function loadSong(p) {
     leaving = true;
     const json = SS.serialize(p);
     try {
-      if (SS.store && (await SS.store.available())) await SS.store.put(p, json);
+      await SS.store.put(p, json);
     } catch (e) {
-      /* Mes chansons indisponible : la chanson reste la chanson en cours */
+      // Mes chansons indisponible ou pleine : la chanson part aussi dans un fichier (sur téléphone, rien d'autre ne la garde)
+      console.warn('Session jam : enregistrement', e);
+      download(json, SS.fileName(p));
+      toast(`Pas enregistrée${SS.store.isFull(e) ? ' : stockage plein' : ''}. Chanson téléchargée dans un fichier.`, 5000);
+      await new Promise((r) => setTimeout(r, 3500));
     }
     // chanson en cours de StepSeq (js/store.js) ; stockage plein : StepSeq la retrouve dans « Mes chansons »
     if (!SS.localSong.write(p.id, json)) await SS.store.setMeta('last', { id: p.id, at: Date.now(), uncopied: true }).catch(() => {});

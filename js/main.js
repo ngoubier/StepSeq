@@ -464,9 +464,8 @@
     $('#stop').addEventListener('click', () => (SS.band.active() ? SS.band.stopListen() : stop()));
 
     $('#newProject').addEventListener('click', async () => {
-      // la chanson en cours est déjà dans « Mes chansons » : pas besoin de confirmation
-      if (!SS.autosave.libraryAvailable() && project.tracks.length && !confirm('Créer un nouveau projet ? Les modifications non enregistrées seront perdues.')) return;
       await SS.autosave.saveNow();
+      if (!leaveOk('Créer un nouveau projet ?')) return;
       SS.files.reset();
       const fresh = SS.newProject();
       fresh.bars = 4; // nouvelle chanson : 4 mesures par défaut
@@ -1166,7 +1165,8 @@
    * Renvoie false si l'utilisateur annule.
    */
   async function closeProject({ ask = true } = {}) {
-    if (ask && !SS.autosave.libraryAvailable() && dirty && project.tracks.length) {
+    await SS.autosave.saveNow();
+    if (ask && !SS.autosave.safe() && dirty && !isEmptySong(project)) {
       const choice = await askClose();
       if (choice === 'cancel') return false;
       if (choice === 'save') {
@@ -1176,6 +1176,7 @@
     }
     if (SS.band.active()) SS.band.close();
     await SS.autosave.saveNow();
+    dirty = false; // la question vient d'être posée (ou Claude a forcé)
     SS.files.reset();
     const fresh = SS.newProject();
     fresh.bars = 4;
@@ -1186,10 +1187,21 @@
     return true;
   }
 
+  /**
+   * Quitter la chanson en cours : on ne demande que si rien ne la garde (bibliothèque indisponible, ou dernier
+   * enregistrement refusé car le stockage est plein). false : on y reste. Après un oui, la question ne revient pas.
+   */
+  function leaveOk(question) {
+    if (SS.autosave.safe() || !dirty || isEmptySong(project)) return true;
+    if (!confirm(`${question} « ${project.title} » n’est pas enregistrée : ses modifications seront perdues.`)) return false;
+    dirty = false;
+    return true;
+  }
+
   async function openProject() {
-    if (!SS.autosave.libraryAvailable() && dirty && project.tracks.length && !confirm('Ouvrir un autre projet ? Les modifications non enregistrées seront perdues.')) return;
+    await SS.autosave.saveNow();
+    if (!leaveOk('Ouvrir un autre projet ?')) return;
     try {
-      await SS.autosave.saveNow();
       const p = await SS.files.open();
       if (!p) return;
       if (p.midi && /\.zip$/i.test(p.midi.name) && (await openZipKit(p.midi.name, p.midi.buf))) return; // un kit de sons
@@ -1212,6 +1224,7 @@
   /** Charge une chanson (Nouveau, Ouvrir, Mes chansons) et la range tout de suite dans la bibliothèque. */
   async function loadSong(p, { changed: mark = false, handle = null, origin = null } = {}) {
     const prev = project;
+    if (prev && prev.id !== p.id && !leaveOk('Quitter la chanson en cours ?')) return;
     // quittée vide et jamais renommée : elle ne reste pas dans « Mes chansons »
     const untouched = prev && (prev.title === 'Nouveau projet' || (autoNamed && autoNamed.id === prev.id && autoNamed.title === prev.title));
     const dropPrev = untouched && prev.id !== p.id && isEmptySong(prev) && !SS.autosave.fileName();
@@ -1221,6 +1234,7 @@
     dirty = false;
     if (handle) await SS.autosave.linkFile(handle);
     await SS.autosave.songChanged();
+    if (mark && !handle && SS.autosave.failure()) dirty = true; // importée ou créée, et gardée nulle part encore
     // sons de « Mes sons » absents de ce navigateur : « Son absent », Retrouver…
     if (SS.songSoundsUi) setTimeout(() => project === p && SS.songSoundsUi.afterOpen(p, soundsRelinked), 600);
     if (dropPrev && SS.autosave.libraryAvailable()) await SS.store.remove(prev.id).catch(() => {});
@@ -1292,8 +1306,8 @@
       }
     });
     window.addEventListener('beforeunload', (e) => {
-      // avec la bibliothèque, rien ne se perd : pas d'avertissement en quittant
-      if (!SS.autosave.libraryAvailable() && dirty && project.tracks.length) {
+      // enregistrée dans la bibliothèque, rien ne se perd : pas d'avertissement en quittant
+      if (!SS.autosave.safe() && dirty && !isEmptySong(project)) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -1401,6 +1415,7 @@
   SS.mySongs.init({ project: () => project, loadSong, flush: () => SS.autosave.saveNow() });
   SS.midiPanel.init({ project: () => project, loadSong: (p, opts) => loadSong(p, { changed: true, ...(opts || {}) }), flush: () => SS.autosave.saveNow() });
   SS.scorePanel.init();
+  SS.savePanel.init({ saveFile: () => saveProject(false), freeSpace: () => SS.mySongs.open(), retry: () => SS.autosave.saveNow() });
   SS.audioExport.init({ project: () => project, stop });
   SS.drivePanel.init({ project: () => project, loadSong, flush: () => SS.autosave.saveNow(), stop });
   initHeader();
@@ -1416,7 +1431,10 @@
       resumeWizardIfOnly(); // dernière chanson, seulement dans l'assistant : on l'y retrouve
       return SS.autosave.songChanged();
     })
-    .then(() => saved && persist()); // copie datée, qui part de l'enregistrement qu'on vient de lire
+    .then(() => {
+      if (saved && SS.autosave.failure()) dirty = true; // seule la copie locale la garde
+      if (saved) persist();
+    }); // copie datée, qui part de l'enregistrement qu'on vient de lire
   // L'audio ne peut démarrer qu'après un geste de l'utilisateur : on précharge les sons à ce moment-là.
   const unlock = () => {
     SS.audio.ensureCtx();

@@ -51,9 +51,14 @@ SS.phoneLooper = (() => {
     await SS.store.put(proj, SS.serialize(proj));
     return proj.id;
   }
+  let failed = false; // on ne prévient qu'une fois, jusqu'au prochain enregistrement réussi
   const saveSoon = () => {
     clearTimeout(saveT);
-    saveT = setTimeout(save, 400);
+    saveT = setTimeout(() => save().then(() => (failed = false), (e) => {
+      console.warn('Looper', e);
+      if (!failed) SS.phoneLooper.toast(`Pas enregistré : ${SS.phoneUnsaved.why(e).toLowerCase()}`);
+      failed = true;
+    }), 400);
   };
 
   function init() {
@@ -86,7 +91,16 @@ SS.phoneLooper = (() => {
       songLabel: '✓ Garder',
       songToast: () => `« ${proj.title} » est dans Mes chansons.`,
       onClose: async () => {
-        const id = await save().catch((e) => (console.warn('Looper', e), null));
+        const p = proj;
+        const id = await save().then((x) => {
+          if (x) SS.phoneUnsaved.drop(x);
+          return x;
+        }, (e) => {
+          // pas enregistrée : gardée à part, l'accueil propose de la reprendre
+          console.warn('Looper', e);
+          SS.phoneUnsaved.keep({ id: p.id, title: p.title, looper: JSON.parse(SS.serialize(p)) });
+          return null;
+        });
         const cb = done;
         proj = null;
         done = null;

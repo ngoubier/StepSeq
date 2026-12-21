@@ -29,6 +29,7 @@
  */
 (() => {
   const P = SS.phoneSong;
+  const U = SS.phoneUnsaved;
   // Le moteur complet ne sert qu'au jeu en direct : il garde la fréquence de la carte son (sortie rapide d'Android)
   if (SS.audio && SS.audio.setTouchRate) SS.audio.setTouchRate(null);
   const $ = (q) => document.querySelector(q);
@@ -95,8 +96,10 @@
       pedalUp(true);
       tiltOff();
     }
-    if (v === 'home') renderHome();
-    else if (v === 'style') renderStyle();
+    if (v === 'home') {
+      parkAgain();
+      renderHome();
+    } else if (v === 'style') renderStyle();
     else if (v === 'tempo') renderTempo();
     else if (v === 'musiciens') renderMus();
     else if (v === 'scenes') renderScenes();
@@ -124,7 +127,7 @@
       }).join('')
       : '<div class="ph-empty">Aucune chanson</div>';
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
-    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><div class="ph-two"><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button><button class="ph-loop ph-jam" data-act="jam"><span>♫</span>Session jam</button></div>${drive}<div class="ph-lbl">Mes chansons</div>${list}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
+    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><div class="ph-two"><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button><button class="ph-loop ph-jam" data-act="jam"><span>♫</span>Session jam</button></div>${drive}<div class="ph-lbl">Mes chansons</div>${list}${unsavedHtml()}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
   }
 
   /* ---------- Google Drive (js/gdrive.js) ---------- */
@@ -3277,6 +3280,7 @@
   let hist = H.create(null, HIST_NAMES);
   function histReset() {
     hist = H.create(S.recipe, HIST_NAMES);
+    S.parkId = null; // une autre chanson s'ouvre (resumeUnsaved le remet)
     S.recTook = false;
     hideToast();
     updateUR();
@@ -3449,12 +3453,12 @@
     renderFoot();
     toast(`« ${s.title} » supprimée`, 'delundo');
   }
-  function delNow() {
+  async function delNow() {
     const d = S.delPending;
     if (!d) return;
     clearTimeout(d.timer);
     S.delPending = null;
-    SS.store.remove(d.id).catch((e) => console.warn('suppression', e));
+    await SS.store.remove(d.id).catch((e) => console.warn('suppression', e));
   }
   function delUndo() {
     const d = S.delPending;
@@ -3466,6 +3470,7 @@
     loadSongs();
   }
   window.addEventListener('pagehide', delNow);
+  window.addEventListener('pagehide', parkAgain);
   function closeSheet() {
     if (S.exp) S.exp.abort(); // un calcul d'audio en cours s'arrête avec sa feuille
     S.exp = null;
@@ -3474,17 +3479,26 @@
 
   async function create() {
     const r = S.recipe;
-    const back = STEPS.indexOf(view()) - STEPS.indexOf(S.entry) + 1; // une entrée par étape depuis la première ouverte
+    const back = stepsBack();
+    const parked = S.parkId ? U.get(S.parkId) : null; // déjà refusée une fois : même nom, même identifiant
     const old = S.editId ? S.songs.find((s) => s.id === S.editId) : null;
-    const title = old ? old.title : r.cover && r.cover.name ? r.cover.name : SS.songName.invent(S.songs.map((s) => s.title));
-    const proj = P.build(r, old ? { id: old.id, title } : { id: SS.uid(), title });
+    const title = old ? old.title : parked ? parked.title : r.cover && r.cover.name ? r.cover.name : SS.songName.invent(S.songs.map((s) => s.title));
+    const proj = P.build(r, { id: old ? old.id : parked ? parked.id : SS.uid(), title });
     if (!proj) return;
     try {
+      await delNow(); // une suppression en attente libère sa place tout de suite
+      hideToast();
       if (old) await SS.store.keepVersion(old.id);
       await SS.store.put(proj, SS.serialize(proj));
     } catch (e) {
       console.warn('enregistrement', e);
+      S.parkId = proj.id;
+      U.keep({ id: proj.id, title, recipe: r, editId: old ? old.id : null, entry: S.entry, view: view(), mix: S.mix });
+      return failSheet(proj, e);
     }
+    closeSheet();
+    U.drop(proj.id);
+    S.parkId = null;
     stopPlay();
     S.recipe = null;
     S.editId = null;
@@ -3494,6 +3508,60 @@
     await loadSongs();
     S.sel = proj.id; // la chanson créée est sélectionnée (après la liste : sinon la première l'est)
     startPlay(proj.id, proj);
+  }
+
+  /* ---------- Chanson pas enregistrée (js/phoneunsaved.js) ---------- */
+  /** Écrans à remonter jusqu'à l'accueil : une entrée par étape depuis la première ouverte. */
+  const stepsBack = () => STEPS.indexOf(view()) - STEPS.indexOf(S.entry) + 1;
+  /** L'enregistrement a échoué : on reste sur l'écran, avec la chanson. */
+  function failSheet(proj, e) {
+    closeSheet();
+    S.failProj = proj;
+    const full = SS.store.isFull(e);
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    el.innerHTML = `<div class="ph-sheet ph-failsheet" role="alertdialog" aria-label="Chanson pas enregistrée"><h3>Chanson pas enregistrée</h3><div class="ph-meta">${esc(U.why(e))}.</div>
+      ${full ? '<button class="ph-next" data-act="unfree">Libérer de la place</button>' : ''}<button class="ph-more" data-act="unfile">Enregistrer un fichier</button><button class="ph-more" data-act="create">Réessayer</button></div>`;
+    el.addEventListener('click', (ev) => ev.target === el && closeSheet());
+    document.body.appendChild(el);
+  }
+  /** Retour à l'accueil avec la chanson pas enregistrée : ce qui a changé depuis l'échec est gardé aussi. */
+  function parkAgain() {
+    const it = S.parkId && S.recipe ? U.get(S.parkId) : null;
+    if (it) U.keep({ ...it, recipe: S.recipe, mix: S.mix });
+  }
+  /** Bandeaux de l'accueil : une chanson en attente chacun. */
+  function unsavedHtml() {
+    const l = U.list();
+    if (!l.length) return '';
+    return `<div class="ph-unsaved">${l.map((x) => `<div role="status"><span><b>${esc(x.title)}</b><small>Pas enregistrée</small></span><button data-act="unresume" data-id="${esc(x.id)}">Reprendre</button><button class="x" data-act="undrop" data-id="${esc(x.id)}" aria-label="Abandonner « ${esc(x.title)} »">✕</button></div>`).join('')}</div>`;
+  }
+  /** Rouvre une chanson en attente, à l'écran où l'enregistrement a échoué. */
+  async function resumeUnsaved(id) {
+    const it = U.get(id);
+    if (!it) return renderHome();
+    await delNow();
+    hideToast();
+    if (it.looper) return openLooper(null, it.looper);
+    stopPlay();
+    S.recipe = JSON.parse(JSON.stringify(it.recipe));
+    S.editId = it.editId && S.songs.some((s) => s.id === it.editId) ? it.editId : null;
+    S.entry = STEPS.includes(it.entry) ? it.entry : 'style';
+    S.scSel = null;
+    S.muSel = null;
+    S.mix = it.mix || { mute: [], solo: [] };
+    histReset();
+    S.parkId = id;
+    // les étapes d'avant restent derrière : Retour passe par elles
+    const to = STEPS.includes(it.view) ? it.view : 'mix';
+    STEPS.slice(STEPS.indexOf(S.entry), STEPS.indexOf(to) + 1).forEach((s) => history.pushState(null, '', '#' + s));
+    render();
+  }
+  function dropUnsaved(id) {
+    S.dropped = U.drop(id);
+    if (S.parkId === id) S.parkId = null;
+    renderHome();
+    if (S.dropped) toast(`« ${S.dropped.title} » abandonnée`, 'undropundo');
   }
 
   /**
@@ -3709,7 +3777,7 @@
       await SS.store.put(data, json, { touch: false }); // la chanson garde sa place dans la liste
     } catch (e) {
       console.warn('renommer', e);
-      return;
+      return toast(`Pas renommée : ${U.why(e).toLowerCase()}`);
     }
     if (play && play.id === id) play.title = title;
     await loadSongs();
@@ -3757,10 +3825,10 @@
   });
   /* ---------- Looper (js/phonelooper.js) ---------- */
   /** Ouvre le Looper : une nouvelle chanson (id null) ou une chanson du Looper de « Mes chansons ». */
-  async function openLooper(id) {
+  async function openLooper(id, unsaved = null) {
     stopPlay();
     clearTimeout(quietTimer); // pas de mise en veille du moteur pendant qu'on joue au Looper
-    let project = null;
+    let project = unsaved; // pas enregistrée la dernière fois (js/phoneunsaved.js)
     if (id) {
       project = await projectOf(id);
       if (!project) return toast('Chanson introuvable');
@@ -4186,6 +4254,22 @@
       S.editId = s.id;
       histReset();
       return go('tempo');
+    }
+    if (act === 'unfree') {
+      closeSheet();
+      return history.go(-stepsBack());
+    }
+    if (act === 'unfile') {
+      const pj = S.failProj;
+      return void (pj && shareFile(new Blob([SS.serialize(pj)], { type: 'application/json' }), SS.fileName(pj), pj.title));
+    }
+    if (act === 'unresume') return void resumeUnsaved(b.dataset.id);
+    if (act === 'undrop') return dropUnsaved(b.dataset.id);
+    if (act === 'undropundo') {
+      if (S.dropped) U.keep(S.dropped);
+      S.dropped = null;
+      hideToast();
+      return renderHome();
     }
     if (act === 'sheetno') return closeSheet();
     if (act === 'padmenu') {
@@ -4663,7 +4747,7 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     const act = b ? b.dataset.act : '';
-    if (['undo', 'redo', 'histgo', 'copyundo', 'delundo'].includes(act)) return;
+    if (['undo', 'redo', 'histgo', 'copyundo', 'delundo', 'undropundo'].includes(act)) return;
     checkpoint(act);
   });
   document.addEventListener('change', (e) => checkpoint(e.target.id === 'phTempo' ? 'slider' : ''));

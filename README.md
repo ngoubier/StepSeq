@@ -1883,7 +1883,10 @@ premier enregistrement ; les autres navigateurs téléchargent le fichier.
   l'indicateur affiche « Reprendre *fichier* » : un clic redonne l'autorisation d'écrire. Placé dans un dossier
   Dropbox / OneDrive / Google Drive, le fichier est aussi sauvegardé sur le web.
 - L'indicateur d'enregistrement (barre du haut) montre l'état (« Enregistré · chanson.stepseq.json ») ; un clic ouvre
-  « Mes chansons ». Les données restent dans ce navigateur : pour changer d'appareil, passe par le fichier.
+  « Mes chansons ». Si le navigateur refuse l'enregistrement (stockage plein), il devient rouge, « **Pas enregistré** » :
+  un clic propose **Enregistrer un fichier**, **Libérer de la place** et **Réessayer** ; chaque modification réessaie,
+  et quitter la chanson demande confirmation. Sur le téléphone, la chanson reste ouverte, et l'accueil propose de la
+  **Reprendre** une fois la place faite (`js/savepanel.js`, `js/phoneunsaved.js`). Les données restent dans ce navigateur : pour changer d'appareil, passe par le fichier.
 - **Google Drive** (`js/gdrive.js`, `js/drivepanel.js`) : menu ▸ **Enregistrer sur Drive** range la chanson
   (fichier `.stepseq.json`, remplacé à chaque envoi) dans un dossier **StepSeq** du Drive, avec son audio `.wav`
   (16 bits, 44,1 kHz) si on le veut ; menu ▸ **Ouvrir depuis Drive…** liste ce dossier (♪ audio) et ouvre une chanson.

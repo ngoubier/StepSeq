@@ -31,6 +31,15 @@ button { cursor: pointer; }
 }
 .ph-lbl { display: flex; align-items: center; font-size: var(--fs-sm); color: var(--c-muted); margin-top: 4px; }
 .ph-empty { color: var(--c-faint); font-size: var(--fs-md); padding: 8px 2px; }
+/* Chansons pas enregistrées (stockage plein) : collées en bas de l'accueil, toujours visibles */
+.ph-unsaved { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.ph-unsaved > div { display: flex; align-items: center; gap: 4px; padding: 8px 6px 8px 14px; border: 1px solid var(--c-red-deep); border-radius: 12px; background: var(--c-red-bg); }
+.ph-unsaved span { flex: 1; min-width: 0; font-size: var(--fs-md); }
+.ph-unsaved b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-unsaved small { color: var(--c-red-soft); font-size: var(--fs-sm); }
+.ph-unsaved button { min-height: 44px; min-width: 44px; padding: 8px 10px; border: 0; background: none; color: var(--c-amber); font-weight: 700; font-size: var(--fs-md); }
+.ph-unsaved button.x { color: var(--c-muted); font-weight: 400; }
+.ph-unsaved + .ph-version { margin-top: 0; }
 .ph-version { margin-top: auto; padding: 16px 2px 2px; text-align: center; font-size: var(--fs-xs); color: var(--c-faint); }
 .ph-new {
   border: 0; border-radius: 18px; background: var(--c-amber); color: var(--c-bg-deep); font-size: var(--fs-xl); font-weight: 800;
@@ -471,6 +480,7 @@ button { cursor: pointer; }
 .ph-cpsc.on .ck::after { content: "✓"; }
 .ph-cpsc.me { opacity: 0.45; }
 .ph-toast { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 19; display: flex; align-items: center; gap: 10px; background: var(--c-panel-3); color: var(--c-text); border-radius: 12px; padding: 8px 8px 8px 14px; font-size: var(--fs-md); box-shadow: 0 6px 20px color-mix(in srgb, var(--c-bg-deep) 60%, transparent); }
+body:has(.ph-unsaved) > .ph-toast { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; } /* en haut : « Reprendre » reste libre en bas */
 .ph-toast button { margin-left: auto; border: none; background: none; color: var(--c-amber); font-weight: 700; font-size: var(--fs-md); padding: 8px 10px; }
 .ph-toast .ph-toastt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ph-toast small { margin-left: auto; color: var(--c-muted); font-size: var(--fs-sm); white-space: nowrap; padding-right: 6px; }
