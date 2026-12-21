@@ -3,10 +3,13 @@
  *
  *  1. Bibliothèque « Mes chansons » dans le navigateur (IndexedDB) : chaque chanson est enregistrée
  *     sous son identifiant (project.id) peu après chaque modification, avec un historique de versions
- *     (un instantané au plus toutes les 10 minutes, 40 par chanson).
+ *     (un instantané au plus toutes les 10 minutes, 40 par chanson). Un contenu écrit ailleurs (autre onglet, page
+ *     téléphone) est gardé dans les versions avant d'être remplacé.
  *  2. Fichier lié (Chrome / Edge, File System Access) : une fois la chanson enregistrée ou ouverte depuis
  *     un fichier, chaque modification réécrit ce fichier. Le lien est gardé d'une session à l'autre ;
  *     après un redémarrage du navigateur, un clic sur l'indicateur redonne l'autorisation d'écrire.
+ *  3. Copie locale (SS.localSong, localStorage) : la chanson en cours, relue tout de suite au démarrage. Elle est datée :
+ *     si « Mes chansons » a un contenu plus récent, c'est lui qui s'ouvre (SS.localSong.newest, js/main.js).
  *
  * Un petit indicateur (#saveStatus) dit où en est l'enregistrement ; il n'y a ni fenêtre ni toast.
  */
@@ -72,27 +75,49 @@ SS.store = (() => {
     return { step: Number.isFinite(w.step) ? w.step : 1, label: typeof d.stepLabel === 'string' ? d.stepLabel : null };
   }
 
-  async function versionsOf(d, songId) {
-    const tx = d.transaction('versions');
+  const versionsOf = (d, songId) => versionsIn(d.transaction('versions'), songId);
+  /** Versions d'une chanson, de la plus récente à la plus ancienne. */
+  async function versionsIn(tx, songId) {
     const list = await req(tx.objectStore('versions').index('song').getAll(songId));
     return list.sort((a, b) => b.at - a.at);
   }
 
-  /** Enregistre la chanson. `json` = SS.serialize(project). touch: false garde sa date (et sa place dans la liste). */
+  // contenu de chaque chanson connu de cette page (id → date d'écriture) : une autre date = écrit ailleurs entre-temps
+  const seen = new Map();
+  /** Date de la dernière écriture (`updated` est la date affichée : renommer sur le téléphone ne la change pas). */
+  const stampOf = (s) => (s && (s.saved || s.updated)) || 0;
+
+  /** Ajoute des versions (`at` : leur date) et retire les plus anciennes au-delà du maximum. */
+  function addVersions(tx, versions, songId, added) {
+    const st = tx.objectStore('versions');
+    added.forEach((v) => st.add({ songId, at: v.at, title: v.title, tracks: v.tracks, data: v.data }));
+    versions.slice(Math.max(0, MAX_VERSIONS - added.length)).forEach((v) => st.delete(v.vid));
+  }
+
+  /**
+   * Enregistre la chanson. `json` = SS.serialize(project). touch: false garde sa date (et sa place dans la liste).
+   * Contenu remplacé que cette page ne connaissait pas (autre onglet, téléphone) : il est d'abord gardé dans les versions.
+   * Lecture et écriture dans une seule transaction : deux onglets ne peuvent pas s'intercaler.
+   */
   async function put(project, json, { touch = true } = {}) {
     const d = await db();
-    const now = Date.now();
-    const old = await req(d.transaction('songs').objectStore('songs').get(project.id));
-    if (old && old.data === json) return old;
-    const song = { ...summary(project, json), created: old ? old.created : now, updated: touch || !old ? now : old.updated, data: json };
-    const versions = await versionsOf(d, project.id);
+    const id = project.id;
     const tx = d.transaction(['songs', 'versions'], 'readwrite');
-    tx.objectStore('songs').put(song);
-    if (!versions.length || now - versions[0].at >= VERSION_EVERY) {
-      tx.objectStore('versions').add({ songId: project.id, at: now, title: song.title, tracks: song.tracks, data: json });
-      versions.slice(MAX_VERSIONS - 1).forEach((v) => tx.objectStore('versions').delete(v.vid));
+    const old = await req(tx.objectStore('songs').get(id));
+    if (old && old.data === json) {
+      seen.set(id, stampOf(old));
+      return old;
     }
+    const versions = await versionsIn(tx, id);
+    const now = Math.max(Date.now(), stampOf(old) + 1); // toujours après la précédente, même dans la même milliseconde
+    const song = { ...summary(project, json), created: old ? old.created : now, updated: touch || !old ? now : old.updated, saved: now, data: json };
+    const added = [];
+    if (old && seen.get(id) !== stampOf(old) && !versions.some((v) => v.data === old.data)) added.push({ ...old, at: stampOf(old) });
+    if (!versions.length || now - versions[0].at >= VERSION_EVERY) added.push({ ...song, at: now });
+    tx.objectStore('songs').put(song);
+    if (added.length) addVersions(tx, versions, id, added);
     await done(tx);
+    seen.set(id, now);
     return song;
   }
 
@@ -100,13 +125,29 @@ SS.store = (() => {
   async function keepVersion(songId) {
     const d = await db();
     const old = await req(d.transaction('songs').objectStore('songs').get(songId));
-    if (!old) return;
+    if (old) await addVersion(songId, old, Date.now());
+  }
+
+  /** Ajoute aux versions un contenu qui n'y est pas déjà (`s` : { title, tracks, data }, `at` : sa date). */
+  async function addVersion(songId, s, at) {
+    const d = await db();
     const versions = await versionsOf(d, songId);
-    if (versions.length && versions[0].data === old.data) return;
+    if (versions.some((v) => v.data === s.data)) return;
     const tx = d.transaction('versions', 'readwrite');
-    tx.objectStore('versions').add({ songId, at: Date.now(), title: old.title, tracks: old.tracks, data: old.data });
+    addVersions(tx, versions, songId, [{ ...s, at }]);
     await done(tx);
   }
+
+  /** La chanson enregistrée : { data, title, saved (date d'écriture) }, ou null. */
+  async function peek(id) {
+    const d = await db();
+    const s = await req(d.transaction('songs').objectStore('songs').get(id));
+    return s ? { data: s.data, title: s.title, saved: stampOf(s) } : null;
+  }
+  /** Date de l'enregistrement que cette page connaît (0 : aucun). */
+  const known = (id) => seen.get(id) || 0;
+  /** Cette page part de l'enregistrement daté `saved` : le remplacer n'est pas un conflit. */
+  const adopt = (id, saved) => void seen.set(id, saved);
 
   async function list() {
     const d = await db();
@@ -181,7 +222,82 @@ SS.store = (() => {
     }
   }
 
-  return { available, put, keepVersion, list, get, versions, getVersion, remove, removeMany, setMeta, getMeta, persist };
+  return { available, put, keepVersion, addVersion, peek, known, adopt, list, get, versions, getVersion, remove, removeMany, setMeta, getMeta, persist };
+})();
+
+/* ------------------------------------------------------------------ */
+/* Copie locale de la chanson en cours (localStorage), datée.           */
+SS.localSong = (() => {
+  const KEY = 'stepseq.autosave';
+  /** { id, at, size, base } : date et taille du texte, et date de l'enregistrement de « Mes chansons » dont il part. */
+  const INFO = 'stepseq.autosave.info';
+  let failed = false;
+
+  /** Écrit la copie. false : stockage plein ou indisponible (l'ancienne copie et sa date restent). */
+  function write(id, json) {
+    try {
+      localStorage.setItem(KEY, json);
+      localStorage.setItem(INFO, JSON.stringify({ id, at: Date.now(), size: json.length, base: SS.store.known(id) }));
+      failed = false;
+    } catch (e) {
+      failed = true;
+    }
+    return !failed;
+  }
+
+  /** La copie : { id, json, at, base } ou null. at: 0 si sa date est inconnue (écrite par une ancienne version de l'appli). */
+  function read() {
+    try {
+      const json = localStorage.getItem(KEY);
+      if (!json) return null;
+      const id = JSON.parse(json).id;
+      let i = null;
+      try {
+        i = JSON.parse(localStorage.getItem(INFO) || 'null');
+      } catch (e) {
+        /* date illisible : inconnue */
+      }
+      const dated = i && i.id === id && i.size === json.length;
+      return { id, json, at: (dated && Number(i.at)) || 0, base: (dated && Number(i.base)) || 0 };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /**
+   * Faut-il ouvrir l'enregistrement de « Mes chansons » plutôt que la copie de la même chanson ? (fonction pure)
+   *  - la copie part de cet enregistrement (base) : elle est au moins aussi récente ;
+   *  - date de la copie inconnue : on la garde, comme avant (l'enregistrement remplacé va dans les versions).
+   */
+  function libraryWins(local, lib) {
+    if (!lib || lib.data === local.json) return false;
+    if (!local.at || local.base === lib.saved) return false;
+    return lib.saved > local.at;
+  }
+
+  /**
+   * Au démarrage : { id, data, saved } à ouvrir à la place de la copie `local` (ou null), et dit à la bibliothèque de
+   * quel enregistrement part la copie gardée. La copie écartée est rangée dans les versions.
+   */
+  async function newest(local) {
+    // la dernière chanson n'avait pas pu être copiée ici (stockage plein) : la copie en est une autre, ou n'existe pas
+    const last = await SS.store.getMeta('last');
+    if (last && last.uncopied && last.at > (local ? local.at : 0) && !(local && local.id === last.id)) {
+      const s = await SS.store.peek(last.id);
+      if (s) return { id: last.id, ...s };
+    }
+    if (!local || !local.id) return null;
+    const lib = await SS.store.peek(local.id);
+    if (!libraryWins(local, lib)) {
+      if (lib && local.base === lib.saved) SS.store.adopt(local.id, lib.saved);
+      return null;
+    }
+    const p = JSON.parse(local.json);
+    await SS.store.addVersion(local.id, { title: p.title || 'Sans titre', tracks: (p.tracks || []).length, data: local.json }, local.at);
+    return { id: local.id, ...lib };
+  }
+
+  return { write, read, libraryWins, newest, failed: () => failed };
 })();
 
 /* ------------------------------------------------------------------ */
@@ -256,7 +372,7 @@ SS.autosave = (() => {
     render();
     try {
       await SS.store.put(p, SS.serialize(p));
-      await SS.store.setMeta('last', { id: p.id });
+      await SS.store.setMeta('last', { id: p.id, at: Date.now(), uncopied: SS.localSong.failed() });
       lastSaved = Date.now();
     } catch (e) {
       console.warn('Enregistrement automatique impossible', e);

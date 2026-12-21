@@ -3,7 +3,6 @@
  */
 (() => {
   const $ = (s) => document.querySelector(s);
-  const AUTOSAVE_KEY = 'stepseq.autosave';
 
   let project;
   let dirty = false;
@@ -90,12 +89,9 @@
 
   /* ---------- Sauvegarde automatique (confort, dans le navigateur) ---------- */
   let autosaveTimer;
+  /** Copie locale de la chanson en cours, datée (js/store.js). */
   function saveLocal() {
-    try {
-      localStorage.setItem(AUTOSAVE_KEY, SS.serialize(project));
-    } catch (e) {
-      /* stockage indisponible : on ignore */
-    }
+    SS.localSong.write(project.id, SS.serialize(project));
   }
   function changed() {
     dirty = true;
@@ -110,13 +106,7 @@
     if (SS.song && !document.querySelector('.scene-rename')) SS.song.render();
     SS.autosave.schedule(); // bibliothèque « Mes chansons » et fichier lié, sans message (js/store.js)
     clearTimeout(autosaveTimer);
-    autosaveTimer = setTimeout(() => {
-      try {
-        localStorage.setItem(AUTOSAVE_KEY, SS.serialize(project));
-      } catch (e) {
-        /* stockage indisponible : on ignore */
-      }
-    }, 400);
+    autosaveTimer = setTimeout(saveLocal, 400);
   }
 
   /**
@@ -134,14 +124,29 @@
     autosaveTimer = setTimeout(saveLocal, 400);
   }
 
-  function loadAutosave() {
+  function loadAutosave(local) {
     try {
-      const raw = localStorage.getItem(AUTOSAVE_KEY);
-      if (raw) return SS.normalizeProject(JSON.parse(raw));
+      if (local) return SS.normalizeProject(JSON.parse(local.json));
     } catch (e) {
       /* ignore */
     }
     return null;
+  }
+  /**
+   * Juste après le démarrage : « Mes chansons » a un contenu plus récent que la copie locale (chanson modifiée sur la page
+   * téléphone, copie impossible car le stockage était plein) : il s'ouvre à sa place (js/store.js, SS.localSong).
+   */
+  async function openNewest(local, started) {
+    if (!SS.autosave.libraryAvailable()) return;
+    try {
+      const s = await SS.localSong.newest(local);
+      if (!s || project !== started || dirty || SS.band.active()) return; // déjà touchée : la version remplacée est gardée
+      const p = SS.normalizeProject(JSON.parse(s.data));
+      setProject(p, { kind: 'démarrage : « Mes chansons » plus récent que la copie locale', detail: { titre: p.title } });
+      persist();
+    } catch (e) {
+      console.warn('Version la plus récente illisible : la copie locale reste ouverte', e);
+    }
   }
 
   /* ---------- Projet de démonstration ---------- */
@@ -740,11 +745,7 @@
   }
   /** Sauvegarde automatique sans marquer le projet comme modifié (changer de scène n'est pas une modification). */
   function persist() {
-    try {
-      localStorage.setItem(AUTOSAVE_KEY, SS.serialize(project));
-    } catch (e) {
-      /* ignore */
-    }
+    saveLocal();
   }
 
   /* ---------- Pistes ---------- */
@@ -1404,12 +1405,18 @@
   SS.drivePanel.init({ project: () => project, loadSong, flush: () => SS.autosave.saveNow(), stop });
   initHeader();
   initKeys();
-  {
-    const saved = loadAutosave();
-    setProject(saved || demoProject(), saved ? { kind: 'démarrage : dernière chanson (sauvegarde locale)', detail: { titre: saved.title } } : { kind: 'démarrage : projet de démonstration (aucune sauvegarde locale)' });
-  }
-  SS.autosave.init({ project: () => project, openLibrary: () => SS.mySongs.open() }).then(() => SS.autosave.songChanged());
-  resumeWizardIfOnly(); // dernière chanson ouverte, seulement dans l'assistant : on la retrouve dans l'assistant
+  const local = SS.localSong.read();
+  const saved = loadAutosave(local);
+  setProject(saved || demoProject(), saved ? { kind: 'démarrage : dernière chanson (sauvegarde locale)', detail: { titre: saved.title } } : { kind: 'démarrage : projet de démonstration (aucune sauvegarde locale)' });
+  const started = project;
+  SS.autosave
+    .init({ project: () => project, openLibrary: () => SS.mySongs.open() })
+    .then(() => openNewest(local, started))
+    .then(() => {
+      resumeWizardIfOnly(); // dernière chanson, seulement dans l'assistant : on l'y retrouve
+      return SS.autosave.songChanged();
+    })
+    .then(() => saved && persist()); // copie datée, qui part de l'enregistrement qu'on vient de lire
   // L'audio ne peut démarrer qu'après un geste de l'utilisateur : on précharge les sons à ce moment-là.
   const unlock = () => {
     SS.audio.ensureCtx();

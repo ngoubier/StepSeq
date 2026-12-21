@@ -66,9 +66,12 @@ d'instrument = `{ step, len, notes: [midi], vel, shift?, acc?, rat?, cond? }`.
 par `changed()` ; les changements rapprochés (350 ms) forment une seule étape Ctrl+Z. Le téléphone a son propre
 historique de recettes (`js/phonehist.js`).
 
-**Enregistrement** : automatique dans le navigateur (`js/store.js`, IndexedDB « Mes chansons »), fichiers
-(`js/project.js`), Google Drive (`js/gdrive.js`). Les sons importés (« Mes sons ») sont dans une autre base
-IndexedDB (`js/usersamples.js`) et ne sont pas dans le JSON du projet.
+**Enregistrement** : automatique dans le navigateur (`js/store.js`, IndexedDB « Mes chansons »). La chanson en cours a
+aussi une copie locale datée (`SS.localSong`, localStorage `stepseq.autosave`), relue tout de suite au démarrage ;
+si « Mes chansons » est plus récente, elle s'ouvre à sa place (`openNewest`, `js/main.js`). `SS.store.put` garde dans
+les versions tout contenu écrit ailleurs avant de le remplacer. Une chanson va aussi dans un fichier (`js/project.js`)
+ou sur Google Drive (`js/gdrive.js`). Les sons importés (« Mes sons ») sont dans une autre base IndexedDB
+(`js/usersamples.js`) et ne sont pas dans le JSON du projet.
 
 ## 3. Les grands parcours
 
@@ -176,7 +179,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | Fichier | Objet | Rôle |
 |---------|-------|------|
 | `js/project.js` | `SS.serialize`, `SS.loadScene`… | **format du projet**, scènes et arrangement, migrations des anciens fichiers |
-| `js/store.js` | `SS.store`, `SS.autosave` | enregistrement automatique (IndexedDB « Mes chansons », versions) |
+| `js/store.js` | `SS.store`, `SS.localSong`, `SS.autosave` | enregistrement automatique (IndexedDB « Mes chansons », versions ; copie locale datée de la chanson en cours) |
 | `js/songname.js` | `SS.songName` | pur : nom inventé d'une nouvelle chanson |
 | `js/mysongs.js` | `SS.mySongs` | fenêtre « Mes chansons » |
 | `js/songsounds.js` | `SS.songSounds` | chanson avec ses sons (`.stepseq.zip`) |

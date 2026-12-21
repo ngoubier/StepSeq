@@ -1875,7 +1875,9 @@ premier enregistrement ; les autres navigateurs téléchargent le fichier.
   (IndexedDB), environ une seconde après chaque modification, sous son identifiant. **Nouvelle chanson** et **Ouvrir**
   n'écrasent plus rien, et il n'y a plus d'avertissement en quittant la page. La fenêtre liste les chansons
   (ouvrir, dupliquer, supprimer) et leurs **versions** : un instantané au plus toutes les 10 minutes de travail,
-  40 par chanson ; **Restaurer** garde l'état actuel dans les versions.
+  40 par chanson ; **Restaurer** garde l'état actuel dans les versions. Au démarrage, c'est la version la plus récente
+  qui s'ouvre (par exemple après une retouche sur la page téléphone), et un contenu enregistré par un autre onglet
+  est gardé dans les versions avant d'être remplacé.
 - **Fichier lié** (Chrome / Edge) : après un premier **Enregistrer** (ou un **Ouvrir**), chaque modification
   réécrit ce fichier. Le lien est gardé d'une session à l'autre ; après un redémarrage du navigateur,
   l'indicateur affiche « Reprendre *fichier* » : un clic redonne l'autorisation d'écrire. Placé dans un dossier
