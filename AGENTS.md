@@ -58,13 +58,15 @@ son rôle, ce qu'il expose et qui l'utilise.
 - `js/band.js` fait environ 8 700 lignes (les étapes des musiciens et le pont pour Claude sont déjà dans `js/banddrums.js`, `js/bandclaude.js`…) : y ajouter le moins possible, préférer un nouveau fichier pour un nouveau sujet.
   Pour en sortir une partie : modèle `js/bandfilm.js` (`SS.bandFilm(ctx)` reçoit au premier usage les outils de
   band.js et rend les fonctions appelées ; vérifier avec `eslint` règle `no-undef` qu'aucune variable ne manque).
-- Réutiliser ce qui existe avant d'écrire une nouvelle table ou fonction : noms de notes (table unique en tête de la
+- Réutiliser ce qui existe avant d'écrire une nouvelle table ou fonction : écrire dans la page (`SS.esc`, `SS.h`, `SS.hc`,
+  dans `js/dom.js`), noms de notes (table unique en tête de la
   partie « Notes » de `js/sounds.js` : `SS.NOTE_NAMES`, `SS.NOTE_NAMES_FR`, `SS.CHORD_ROOTS`, `SS.TONIC_NAMES`,
   `SS.LETTER_PC`…), émotions (`SS.EMOTIONS` avec leur couleur, `SS.emotionColor`, `SS.FILM_EMOTIONS`, dans
   `js/emotions.js`), grilles d'accords (`js/harmony.js`). Ne jamais recopier une de ces listes dans un autre fichier.
 - **Types** : `tsconfig.json` vérifie sans compilation (`checkJs`) les fichiers de sa liste `files` ; les types du format
   (`StepSeqProject`, `StepSeqTrack`, `StepSeqScene`, `StepSeqNote`) sont dans `types/stepseq.d.ts`, à poser en JSDoc
-  (`@param {StepSeqProject} p`). Un fichier qui passe sans erreur entre dans la liste ; une fois dedans, il y reste.
+  (`@param {StepSeqProject} p`). Ce qu'exposent les dix modules les plus utilisés (`SS.audio`, `SS.ui`, `SS.harmony`…) est
+  décrit dans `types/ss.d.ts`, **généré** : après un nom ajouté ou retiré, `npx -p typescript@6.0.2 node tools/types-ss.js`. Un fichier qui passe sans erreur entre dans la liste ; une fois dedans, il y reste.
 - **Format d'une chanson** : [docs/FORMAT.md](docs/FORMAT.md) et [docs/stepseq.schema.json](docs/stepseq.schema.json).
   Un nouveau champ se nettoie dans `SS.normalizeProject` et se déclare dans le schéma (`tests/format.test.js`).
 - **La scène en cours vit dans les pistes** (`track.steps` / `track.events`), pas dans `project.scenes` :
