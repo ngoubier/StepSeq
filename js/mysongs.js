@@ -17,17 +17,7 @@ SS.mySongs = (() => {
   let order = []; // ids affichés, dans l'ordre
   let pending = null; // ids à supprimer, en attente de confirmation
 
-  function h(tag, attrs = {}, ...kids) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (k === 'class') e.className = v;
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(String(c))));
-    return e;
-  }
+  const h = SS.h;
 
   /** « à l'instant », « il y a 5 min », « hier à 21:04 », « 3 nov. à 10:12 » */
   function when(t) {

@@ -50,17 +50,7 @@ SS.motifPicker = (() => {
     return [...list.filter((id) => stars.includes(id)), ...list.filter((id) => !stars.includes(id))];
   }
 
-  function el(tag, attrs, ...kids) {
-    const n = document.createElement(tag);
-    Object.entries(attrs || {}).forEach(([k, v]) => {
-      if (v == null || v === false) return;
-      if (k === 'html') n.innerHTML = v;
-      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-      else n.setAttribute(k, v);
-    });
-    kids.flat().forEach((c) => c != null && n.append(c.nodeType ? c : document.createTextNode(c)));
-    return n;
-  }
+  const el = SS.h;
   const chip = (cls, id, on, label, onclick, extra = {}) =>
     el('button', { type: 'button', role: 'radio', 'aria-checked': String(on), class: cls + (on ? ' on' : ''), onclick, ...extra }, ...[].concat(label));
 

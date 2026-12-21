@@ -12,7 +12,7 @@ SS.samplerKitUi = (() => {
   let host = null;
   let dlg = null;
   let st = null; // { kit, by, slots, bank, done, keep }
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const esc = SS.esc;
   const mb = (n) => `${(n / 1048576).toFixed(1).replace('.', ',')} Mo`;
 
   function build() {

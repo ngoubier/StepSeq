@@ -24,18 +24,7 @@ SS.sceneLivePanel = (() => {
   let shownScene = null; // scène qu'on entend (l'affichage suit le son, pas la programmation)
   let midiPrev = null;
 
-  const h = (tag, attrs = {}, ...children) => {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') el.className = v;
-      else if (k === 'style') el.style.cssText = v;
-      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else el.setAttribute(k, v === true ? '' : v);
-    }
-    children.flat().forEach((c) => c != null && el.append(c));
-    return el;
-  };
+  const h = SS.h;
   const p = () => host.project();
   const colorOf = (sc) => SS.wizPlayBar.colorOf(String(sc.sec || sc.name || '').replace(/\s*\d+$/, ''));
   const sceneOf = (id) => p().scenes.find((s) => s.id === id);

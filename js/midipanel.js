@@ -14,16 +14,7 @@ SS.midiPanel = (() => {
   const isAls = (name) => /\.(als|zip)$/i.test(name || ''); // projet Ableton, seul ou dans son dossier compressé
   const isZip = (name) => /\.zip$/i.test(name || '');
 
-  function h(tag, attrs = {}, ...kids) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') e.className = v;
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    kids.flat().forEach((c) => c != null && e.append(c.nodeType ? c : document.createTextNode(String(c))));
-    return e;
-  }
+  const h = SS.h;
   const pct = (x) => `${(Math.floor(x * 1000) / 10).toLocaleString('fr-FR')} %`;
   const duration = (s) => `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s`;
   const segment = (el, value) => el.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === String(value)));

@@ -19,18 +19,7 @@ SS.filmEmotionPanel = (() => {
   const DYN_TXT = { pp: 'pianissimo', p: 'piano', mf: 'mezzo-forte', f: 'forte', ff: 'fortissimo' };
   const ART = { trem: 'trémolo', pizz: 'pizzicato', glock: 'glockenspiel', marimba: 'marimba', bells: 'cloches' };
 
-  function h(tag, attrs = {}, ...kids) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') e.className = v;
-      else if (k === 'style') e.style.cssText = v;
-      else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(String(c))));
-    return e;
-  }
+  const h = SS.h;
   const copy = (x) => JSON.parse(JSON.stringify(x));
   const ensOf = (id) => (SS.orchestra && SS.orchestra.ENS[id]) || { id, label: id, parts: [] };
   const ensParts = (id) => ensOf(id).parts.map((p) => (SS.orchestra.PART[p] || { label: p }).label).join(', ');

@@ -31,18 +31,7 @@ SS.sceneSheet = (() => {
     film: 'Le passage de l’assistant Musique de film dont vient cette scène : son repère dans l’image, l’harmonie, la nuance et les articulations choisies.',
   };
 
-  const h = (tag, attrs = {}, ...children) => {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') el.className = v;
-      else if (k === 'style') el.style.cssText = v;
-      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else el.setAttribute(k, v === true ? '' : v);
-    }
-    children.flat().forEach((c) => c != null && c !== false && el.append(c));
-    return el;
-  };
+  const h = SS.h;
   const tip = (k, title) => (SS.helpTip ? SS.helpTip(HELP[k], title) : null);
   const p = () => app.project();
   const sceneOf = (id) => p().scenes.find((sc) => sc.id === id);

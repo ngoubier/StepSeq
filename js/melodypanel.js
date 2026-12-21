@@ -48,18 +48,7 @@ SS.melodyPanel = (() => {
   };
 
   const $ = (q, root) => root ? root.querySelector(q) : (box?.querySelector(q) || ctx?.transportBox?.querySelector(q));
-  function h(tag, attrs = {}, ...kids) {
-    const e = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (k === 'class') e.className = v;
-      else if (k === 'value') e.value = v;
-      else e.setAttribute(k, v === true ? '' : v);
-    }
-    kids.flat().forEach((c) => c != null && c !== false && e.append(c.nodeType ? c : document.createTextNode(String(c))));
-    return e;
-  }
+  const h = SS.h;
   const opt = (value, label, sel) => h('option', { value, selected: sel ? true : null }, label);
 
   /* ---------- Contexte du projet ---------- */

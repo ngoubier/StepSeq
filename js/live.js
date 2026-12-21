@@ -501,18 +501,7 @@ SS.live = (() => {
 
   /* ---------------- Bandeau du bas ---------------- */
 
-  function h(tag, attrs = {}, ...kids) {
-    const el = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k === 'class') el.className = v;
-      else if (k === 'text') el.textContent = v;
-      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-      else el.setAttribute(k, v === true ? '' : v);
-    }
-    kids.flat().forEach((c) => c != null && el.append(c.nodeType ? c : document.createTextNode(String(c))));
-    return el;
-  }
+  const h = SS.h;
   const keyEls = new Map(); // demi-ton (0..24) -> touche
   function keyLight(midi, on) {
     const k = keyEls.get(midi - (st.oct + 1) * 12);

@@ -11,7 +11,7 @@ window.SS = window.SS || {};
 SS.songSoundsUi = (() => {
   const SD = () => SS.songSounds;
   let dlg = null;
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const esc = SS.esc;
 
   function build() {
     dlg = document.createElement('dialog');

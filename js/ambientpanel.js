@@ -18,18 +18,7 @@ SS.ambientPanel = (() => {
   let raf = 0;
   const draws = []; // fonctions de dessin de la fenêtre ouverte
 
-  const el = (tag, cls, attrs = {}, ...kids) => {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    for (const [k, v] of Object.entries(attrs)) {
-      if (k === 'text') n.textContent = v;
-      else if (k === 'html') n.innerHTML = v;
-      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-      else n.setAttribute(k, v);
-    }
-    kids.flat().forEach((k) => k != null && n.append(k));
-    return n;
-  };
+  const el = SS.hc;
   const AM = () => SS.ambient;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const cssVar = (name) => (name && name.startsWith('--') ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888' : name);

@@ -768,17 +768,7 @@ SS.tutorial = (() => {
   ];
 
   /* ---------- le coach ---------- */
-  const el = (tag, attrs = {}, ...kids) => {
-    const e = document.createElement(tag);
-    Object.entries(attrs).forEach(([k, v]) => {
-      if (v == null || v === false) return;
-      if (k === 'onclick') e.addEventListener('click', v);
-      else if (k === 'html') e.innerHTML = v;
-      else e.setAttribute(k, v === true ? '' : v);
-    });
-    kids.flat().forEach((c) => c != null && e.append(c));
-    return e;
-  };
+  const el = SS.h;
   const lesson = () => LESSONS[mem.les] || LESSONS[0];
   const stepKey = (k = mem.step) => lesson().id + ':' + k;
 

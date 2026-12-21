@@ -21,16 +21,7 @@ SS.playFeel = (() => {
   let snap = null;
   let raf = 0;
 
-  function el(tag, attrs, ...kids) {
-    const e = document.createElement(tag);
-    Object.entries(attrs || {}).forEach(([k, v]) => {
-      if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (k === 'class') e.className = v;
-      else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v);
-    });
-    kids.flat().forEach((k) => k != null && e.append(k));
-    return e;
-  }
+  const el = SS.h;
 
   function feelName(p) {
     const id = p && p.groove && p.groove.feel;
