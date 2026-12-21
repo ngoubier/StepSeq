@@ -3477,20 +3477,22 @@
     document.querySelectorAll('.ph-veil').forEach((x) => x.remove());
   }
 
-  async function create() {
+  /** how : 'both' (nouvelle chanson à côté) ou 'replace', quand la chanson a été modifiée ailleurs entre-temps. */
+  async function create(how) {
     const r = S.recipe;
     const back = stepsBack();
     const parked = S.parkId ? U.get(S.parkId) : null; // déjà refusée une fois : même nom, même identifiant
-    const old = S.editId ? S.songs.find((s) => s.id === S.editId) : null;
-    const title = old ? old.title : parked ? parked.title : r.cover && r.cover.name ? r.cover.name : SS.songName.invent(S.songs.map((s) => s.title));
-    const proj = P.build(r, { id: old ? old.id : parked ? parked.id : SS.uid(), title });
+    const old = S.editId && how !== 'both' ? S.songs.find((s) => s.id === S.editId) : null;
+    const title = how === 'both' ? copyTitle() : old ? old.title : parked ? parked.title : r.cover && r.cover.name ? r.cover.name : SS.songName.invent(S.songs.map((s) => s.title));
+    const proj = P.build(r, { id: old ? old.id : parked && how !== 'both' ? parked.id : SS.uid(), title });
     if (!proj) return;
     try {
       await delNow(); // une suppression en attente libère sa place tout de suite
       hideToast();
       if (old) await SS.store.keepVersion(old.id);
-      await SS.store.put(proj, SS.serialize(proj));
+      await SS.store.put(proj, SS.serialize(proj), { guard: how !== 'replace' });
     } catch (e) {
+      if (e && e.elsewhere) return elsewhereSheet(title);
       console.warn('enregistrement', e);
       S.parkId = proj.id;
       U.keep({ id: proj.id, title, recipe: r, editId: old ? old.id : null, entry: S.entry, view: view(), mix: S.mix });
@@ -3498,6 +3500,7 @@
     }
     closeSheet();
     U.drop(proj.id);
+    if (parked) U.drop(parked.id);
     S.parkId = null;
     stopPlay();
     S.recipe = null;
@@ -3522,6 +3525,24 @@
     el.className = 'ph-veil';
     el.innerHTML = `<div class="ph-sheet ph-failsheet" role="alertdialog" aria-label="Chanson pas enregistrée"><h3>Chanson pas enregistrée</h3><div class="ph-meta">${esc(U.why(e))}.</div>
       ${full ? '<button class="ph-next" data-act="unfree">Libérer de la place</button>' : ''}<button class="ph-more" data-act="unfile">Enregistrer un fichier</button><button class="ph-more" data-act="create">Réessayer</button></div>`;
+    el.addEventListener('click', (ev) => ev.target === el && closeSheet());
+    document.body.appendChild(el);
+  }
+  /** « Titre (2) », ou le premier numéro libre. */
+  function copyTitle() {
+    const s = S.songs.find((x) => x.id === S.editId);
+    const base = (s ? s.title : 'Chanson').replace(/ \(\d+\)$/, '');
+    let n = 2;
+    while (S.songs.some((x) => x.title === `${base} (${n})`)) n++;
+    return `${base} (${n})`;
+  }
+  /** La chanson modifiée ici a aussi été enregistrée par une autre page (ordinateur) depuis qu'on l'a ouverte. */
+  function elsewhereSheet(title) {
+    closeSheet();
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    el.innerHTML = `<div class="ph-sheet ph-elsesheet" role="alertdialog" aria-label="Chanson modifiée ailleurs"><h3>Chanson modifiée ailleurs</h3><div class="ph-meta">« ${esc(title)} » a changé dans un autre onglet.</div>
+      <button class="ph-next" data-act="createboth">Garder les deux</button><button class="ph-more" data-act="createreplace">Remplacer</button></div>`;
     el.addEventListener('click', (ev) => ev.target === el && closeSheet());
     document.body.appendChild(el);
   }
@@ -4252,9 +4273,12 @@
       S.entry = 'tempo';
       S.mix = { mute: [], solo: [] };
       S.editId = s.id;
+      SS.store.adopt(s.id, s.saved || s.updated); // la recette vient de cet enregistrement
       histReset();
       return go('tempo');
     }
+    if (act === 'createboth') return void create('both');
+    if (act === 'createreplace') return void create('replace');
     if (act === 'unfree') {
       closeSheet();
       return history.go(-stepsBack());

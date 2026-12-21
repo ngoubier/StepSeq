@@ -1415,7 +1415,7 @@
   SS.mySongs.init({ project: () => project, loadSong, flush: () => SS.autosave.saveNow() });
   SS.midiPanel.init({ project: () => project, loadSong: (p, opts) => loadSong(p, { changed: true, ...(opts || {}) }), flush: () => SS.autosave.saveNow() });
   SS.scorePanel.init();
-  SS.savePanel.init({ saveFile: () => saveProject(false), freeSpace: () => SS.mySongs.open(), retry: () => SS.autosave.saveNow() });
+  SS.savePanel.init({ saveFile: () => saveProject(false), freeSpace: () => SS.mySongs.open(), retry: () => SS.autosave.saveNow(), reload: () => SS.autosave.takeElsewhere(), keepMine: () => SS.autosave.keepMine() });
   SS.audioExport.init({ project: () => project, stop });
   SS.drivePanel.init({ project: () => project, loadSong, flush: () => SS.autosave.saveNow(), stop });
   initHeader();
@@ -1425,7 +1425,16 @@
   setProject(saved || demoProject(), saved ? { kind: 'démarrage : dernière chanson (sauvegarde locale)', detail: { titre: saved.title } } : { kind: 'démarrage : projet de démonstration (aucune sauvegarde locale)' });
   const started = project;
   SS.autosave
-    .init({ project: () => project, openLibrary: () => SS.mySongs.open() })
+    .init({
+      project: () => project,
+      openLibrary: () => SS.mySongs.open(),
+      // la version enregistrée par un autre onglet remplace celle-ci
+      reload: async (json) => {
+        const p = SS.normalizeProject(JSON.parse(json));
+        if (SS.band.active()) SS.band.close();
+        await loadSong(p, { origin: { kind: 'version d’un autre onglet', detail: { titre: p.title } } });
+      },
+    })
     .then(() => openNewest(local, started))
     .then(() => {
       resumeWizardIfOnly(); // dernière chanson, seulement dans l'assistant : on l'y retrouve

@@ -129,6 +129,9 @@ const SONG = JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(ROOT, 'dem
       ok((await saved(a)).tempo === 77, 'deux onglets : le second enregistre le tempo 77');
       await setTitle(a, 'Onglet A');
       await wait(1700);
+      ok((await saved(a)).title === 'Départ', '… le premier, en retard, n’écrit plus (suite : save-tabs.js)');
+      await a.click('.save-pop >> text=Garder celle-ci');
+      await wait(500);
       const v = await versions(a);
       ok((await saved(a)).title === 'Onglet A' && v.includes('Départ/77'), `… remplacé par le premier, il reste dans les versions (${v.join(', ')})`);
       const n = v.length;
