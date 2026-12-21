@@ -20,14 +20,15 @@ Nécessite numpy, ffmpeg et node.
 import base64, json, os, re, subprocess, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
+from sources_figees import figer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SR = 44100
-SF_BASE = 'https://raw.githubusercontent.com/felixroos/webaudiofontdata/master/sound/'
+SF_BASE = figer('https://raw.githubusercontent.com/felixroos/webaudiofontdata/master/sound/')
 MULTI_SOURCES = {
-    'piano': 'https://raw.githubusercontent.com/felixroos/dough-samples/main/piano.json',
-    'vcsl': 'https://raw.githubusercontent.com/felixroos/dough-samples/main/vcsl.json',
-    'dirt': 'https://raw.githubusercontent.com/tidalcycles/dirt-samples/main/strudel.json',
+    'piano': figer('https://raw.githubusercontent.com/felixroos/dough-samples/main/piano.json'),
+    'vcsl': figer('https://raw.githubusercontent.com/felixroos/dough-samples/main/vcsl.json'),
+    'dirt': figer('https://raw.githubusercontent.com/tidalcycles/dirt-samples/main/strudel.json'),
 }
 # Instruments dont la mesure d'octave est ambiguë (sons riches en harmoniques, trop peu d'échantillons nets) : même
 # convention de nommage que l'instrument indiqué, enregistré dans les mêmes conditions.
@@ -231,7 +232,7 @@ def main():
             j = json.loads(get(MULTI_SOURCES[bank], cache))
             for key in keys:
                 entries = multi_entries(j.get(key, {}))
-                raws = list(ex.map(lambda e: multi_sample((bank, j['_base'], e[0], e[1]), cache), entries))
+                raws = list(ex.map(lambda e: multi_sample((bank, figer(j['_base']), e[0], e[1]), cache), entries))
                 octs[bank + ':' + key] = octave(raws)
                 cents = [round(c) for c in settle([None if r is None else fine(r) for r in raws])]
                 print(bank, key, octs[bank + ':' + key], cents, flush=True)

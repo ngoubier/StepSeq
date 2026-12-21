@@ -64,6 +64,20 @@ test('fichiers VCSL à virgule servis depuis samples/vcsl/ (Chrome refuse la ver
   assert.equal(SS.vcslLocal(base, 'Idiophones/Struck%20Idiophones/Glockenspiel/x.wav'), null, 'sans virgule : GitHub');
 });
 
+test('banques de sons : toutes les adresses GitHub sont figées à un commit', () => {
+  const raw = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/([^/]+)\//;
+  for (const [k, url] of Object.entries(SS.SOURCES)) {
+    const m = raw.exec(url);
+    if (m) assert.match(m[1], /^[0-9a-f]{40}$/, k);
+    else assert.match(url, /^samples\//, k);
+  }
+  // l'adresse écrite dans une banque est figée au chargement, et la copie locale VCSL reste reconnue
+  const base = SS.pinUrl('https://raw.githubusercontent.com/sgossner/VCSL/master/');
+  assert.equal(base, `https://raw.githubusercontent.com/sgossner/VCSL/${SS.SOUND_PINS['sgossner/VCSL/master']}/`);
+  assert.ok(SS.vcslLocal(base, 'a/Kalimba,%20Kenya/x.wav').startsWith('samples/vcsl/'));
+  assert.equal(SS.pinUrl('samples/vsco/'), 'samples/vsco/');
+});
+
 test('orchestre VSCO 2 : instruments rangés par rôle, fichiers présents, programme General MIDI', () => {
   const fs = require('node:fs');
   const path = require('node:path');

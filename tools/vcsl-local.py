@@ -15,9 +15,10 @@ Nécessite ffmpeg.
 """
 import json, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from sources_figees import figer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = 'https://raw.githubusercontent.com/felixroos/dough-samples/main/vcsl.json'
+SRC = figer('https://raw.githubusercontent.com/felixroos/dough-samples/main/vcsl.json')
 OUT = os.path.join(ROOT, 'samples', 'vcsl')
 MAX_S = 10  # au-delà, la note est tenue très longtemps : on coupe avec un fondu
 FADE_S = 0.5
@@ -40,7 +41,7 @@ def main():
     dl = sys.argv[1] if len(sys.argv) > 1 else tempfile.mkdtemp(prefix='vcsl-')
     os.makedirs(dl, exist_ok=True)
     j = json.load(urllib.request.urlopen(SRC))
-    base = j['_base']
+    base = figer(j['_base'])
     files = set()
     for k in wanted_keys():
         v = j.get(k)

@@ -192,7 +192,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/ableton.js` | `SS.ableton` | lecture d'un projet Ableton Live (`.als`, `.zip`) |
 | `js/midipanel.js` | `SS.midiPanel` | fenêtres « Importer un morceau » et Export MIDI |
 | `js/score-read.js` | `SS.scoreRead` | partition (MusicXML ou lue par Claude) → MIDI |
-| `js/scorepanel.js` | `SS.scorePanel` | fenêtre « Lire une partition » |
+| `js/scorepanel.js` | `SS.scorePanel` | fenêtre « Lire une partition » (PDF : pdf.js, copié dans `vendor/pdfjs/`) |
 | `js/audioexport.js` | `SS.audioExport` | fenêtre Exporter, format Audio |
 
 ### Musique : moteurs purs

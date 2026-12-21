@@ -9,9 +9,10 @@ la hauteur est stable (écart médian <= 0,3 demi-ton) et nette (clarté YIN >= 
 """
 import json, os, subprocess, sys, urllib.parse, urllib.request
 import numpy as np
+from sources_figees import figer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BASE = 'https://raw.githubusercontent.com/tidalcycles/Dirt-Samples/master/'
+BASE = figer('https://raw.githubusercontent.com/tidalcycles/Dirt-Samples/master/')
 SR = 44100
 
 
