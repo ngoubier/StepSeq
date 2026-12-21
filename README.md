@@ -172,6 +172,8 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   (js/gridsync.js) : retouchée dans la grille (notes, son, volume, effets…), elle porte un petit **✎** après son nom. Remettre la
   chanson dans la grille ouvre alors **Mettre la grille à jour ?** : chaque piste retouchée est gardée (par défaut) ou régénérée,
   les pistes ajoutées à la main restent toujours, les autres sont régénérées ; les notes gardées suivent les scènes de même nom.
+  Les réglages de scène posés dans la Grille passent aussi : pistes muettes, tempo, énergie, tension, paroles, couches du
+  Looper et automation par temps.
   Une piste gardée ne suit plus l'assistant (une basse gardée garde ses notes si les accords changent). Ctrl+Z annule la mise à jour.
   À droite : annuler / rétablir, l'indicateur d'enregistrement automatique et **Aide**.
   Le bouton **+ Ajouter une piste** se trouve sous les pistes.

@@ -2880,7 +2880,7 @@ SS.bandSong = (() => {
       if (primaryMel) Object.defineProperty(sc, 'lyricTrack', { value: primaryMel.id, enumerable: false }); // piste qui chante les paroles
       // les vers restent avec la scène (tiroir Paroles de la Grille, js/lyricspanel.js)
       if (ly && primaryMel && Array.isArray(ly.lines) && ly.lines.some((l) => String(l).trim()))
-        sc.lyrics = { lines: ly.lines.map((l) => String(l).slice(0, 200)), ...(ly.sung ? { sung: true } : {}), track: primaryMel.id };
+        sc.lyrics = { lines: ly.lines.map((l) => String(l).slice(0, 200)), ...(ly.sung ? { sung: true } : {}), wiz: true, track: primaryMel.id };
       if (orchMus.length) Object.defineProperty(sc, 'orch', { value: orchOut, enumerable: false }); // rapport de l'étape Orchestration (pas dans le projet)
       if (hornsMus.length) Object.defineProperty(sc, 'horns', { value: hornsOut, enumerable: false }); // rapport de l'étape Cuivres
       if (Object.keys(smpOut).length) Object.defineProperty(sc, 'smp', { value: smpOut, enumerable: false }); // jeux du musicien Sampler
