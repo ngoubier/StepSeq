@@ -549,6 +549,8 @@ SS.autosave = (() => {
   /** La chanson en cours a changé (Nouveau, Ouvrir, Mes chansons) : on la range tout de suite. */
   async function songChanged() {
     elsewhere = null;
+    // faite par une version plus récente : l'original reste dans les versions, avec les réglages que celle-ci ne connaît pas
+    if (libOk && app.project().newer) await SS.store.keepVersion(app.project().id).catch(() => {});
     await loadFile();
     await saveNow({ guard: false });
   }

@@ -562,7 +562,7 @@ SS.uid = () => Math.random().toString(36).slice(2, 10);
 SS.newProject = () => SS.withScenes({
   id: SS.uid(), // identifiant de la chanson (bibliothèque « Mes chansons », js/store.js)
   format: 'stepseq',
-  version: 3,
+  version: SS.FORMAT_VERSION,
   title: 'Nouveau projet',
   tempo: 120,
   timeSig: [4, 4],
@@ -727,8 +727,47 @@ SS.resizeProject = (p) => {
   });
 };
 
+/* ---------- Notes lues dans un fichier : ce qui est abîmé est retiré, le reste ne bouge pas ---------- */
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const unit = (v, def) => (isNum(v) ? Math.min(1, Math.max(0, v)) : def);
+/** Pas d'une batterie : des vélocités de 0 à 1 (illisible : éteint). */
+const cleanSteps = (steps) => (Array.isArray(steps) ? Array.from(steps, (v) => unit(Number(v), 0)) : []);
+/** Notes d'une piste instrument : pas, durée et hauteurs lisibles, champs facultatifs bornés. */
+function cleanEvents(events) {
+  if (!Array.isArray(events)) return [];
+  const out = [];
+  for (const e of events) {
+    if (!e || typeof e !== 'object' || !isNum(e.step) || e.step < 0 || !Array.isArray(e.notes)) continue;
+    const notes = e.notes.every(isNum) ? e.notes : e.notes.filter(isNum);
+    if (!notes.length && e.notes.length) continue;
+    e.notes = notes;
+    e.len = isNum(e.len) && e.len > 0 ? e.len : 1;
+    e.vel = unit(e.vel, 0.8);
+    out.push(SS.cleanLyric(SS.cleanAccent(SS.cleanCond(SS.cleanRatchet(SS.cleanShift(SS.cleanArt ? SS.cleanArt(e) : e))))));
+  }
+  return out;
+}
+/** Contenu d'une piste dans une scène (sc.data[idPiste]) : mêmes règles que la scène en cours. */
+function cleanSceneData(d, type) {
+  const o = { ...d };
+  if (type === 'drum') {
+    if ('steps' in o) o.steps = cleanSteps(o.steps);
+    const t = { steps: o.steps || [], rat: o.rat, cond: o.cond, shf: o.shf };
+    SS.cleanDrumConds(SS.cleanDrumRatchets(t));
+    ['rat', 'cond', 'shf'].forEach((k) => (t[k] ? (o[k] = t[k]) : delete o[k]));
+  } else if ('events' in o) o.events = cleanEvents(o.events);
+  return SS.cleanAuto(o);
+}
+
+/** Version du format écrite par cette application (SS.newProject). */
+SS.FORMAT_VERSION = 3;
+/** Le fichier vient-il d'une version plus récente de StepSeq ? Ses réglages inconnus ne sont pas gardés : on prévient. */
+SS.isNewerFormat = (data) => !!data && Number(data.version) > SS.FORMAT_VERSION;
+SS.NEWER_MESSAGE = 'Chanson faite avec une version plus récente de StepSeq : des réglages peuvent manquer. Recharge la page pour mettre StepSeq à jour.';
+
 /**
- * Valide / normalise un projet chargé depuis un fichier.
+ * Valide / normalise un projet chargé depuis un fichier. Fichier d'une version plus récente : le projet rendu porte
+ * `newer: true` (propriété non énumérable, jamais enregistrée).
  * @param {any} data
  * @returns {StepSeqProject}
  */
@@ -740,7 +779,11 @@ SS.normalizeProject = (data) => {
   if (typeof data.id === 'string' && /^[a-z0-9]{4,24}$/i.test(data.id)) p.id = data.id;
   p.title = String(data.title || p.title);
   p.tempo = Math.min(300, Math.max(20, Number(data.tempo) || 120));
-  if (Array.isArray(data.timeSig) && data.timeSig.length === 2) p.timeSig = data.timeSig.map(Number);
+  if (SS.isNewerFormat(data)) Object.defineProperty(p, 'newer', { value: true, enumerable: false });
+  if (Array.isArray(data.timeSig) && data.timeSig.length === 2) {
+    const [n, d] = data.timeSig.map(Number);
+    if (Number.isInteger(n) && n >= 1 && n <= 32 && [1, 2, 4, 8, 16].includes(d)) p.timeSig = [n, d]; // illisible : 4/4
+  }
   p.bars = Math.min(64, Math.max(1, Math.round(Number(data.bars)) || 1));
   if (data.groove && typeof data.groove === 'object') {
     const g = data.groove;
@@ -752,7 +795,7 @@ SS.normalizeProject = (data) => {
     // jeu des musiciens choisi (js/humanize.js) : un jeu tout prêt ou « perso »
     if (['machine', 'studio', 'live', 'pose', 'presse', 'perso'].includes(g.feel)) p.groove.feel = g.feel;
   }
-  p.tracks = data.tracks.map((t) => {
+  p.tracks = data.tracks.filter((t) => t && typeof t === 'object').map((t) => {
     const track = { ...t, id: t.id || SS.uid() };
     // effets : on ne garde que les clés connues, de type attendu
     if (t.fx && typeof t.fx === 'object') {
@@ -765,7 +808,7 @@ SS.normalizeProject = (data) => {
         if (k === 'distMode' && SS.DIST_MODES.some((d) => d.id === v)) track.fx[k] = v;
       }
     } else delete track.fx;
-    track.volume = typeof t.volume === 'number' ? t.volume : 0.8;
+    track.volume = isNum(t.volume) ? Math.min(4, Math.max(0, t.volume)) : 0.8;
     if (Number.isInteger(t.length) && t.length > 0) track.length = Math.min(t.length, 64 * 32);
     else delete track.length;
     // placement (ms) : décalage de la piste dans le temps
@@ -798,7 +841,7 @@ SS.normalizeProject = (data) => {
     if (t.bautoStep === true) track.bautoStep = true; // automation par temps (js/beatauto.js) : lecture en paliers
     else delete track.bautoStep;
     if (t.type === 'drum') {
-      track.steps = Array.isArray(t.steps) ? t.steps.map(Number) : [];
+      track.steps = cleanSteps(t.steps);
       track.rat = t.rat;
       track.cond = t.cond;
       track.shf = t.shf;
@@ -813,8 +856,7 @@ SS.normalizeProject = (data) => {
       track.family = SS.locateInstrument(track.family, track.instrument).family.id;
       track.sfv = Number.isInteger(t.sfv) && t.sfv >= 0 ? t.sfv : track.sfv || 0;
       track.type = 'instrument';
-      track.events = Array.isArray(t.events) ? t.events : [];
-      track.events.forEach((e) => SS.cleanLyric(SS.cleanAccent(SS.cleanCond(SS.cleanRatchet(SS.cleanShift(SS.cleanArt ? SS.cleanArt(e) : e))))));
+      track.events = cleanEvents(t.events);
       track.arp = SS.Arp.normalize(t.arp); // ARP ONE (js/arp.js) : réglages bornés, anciens projets compris
       SS.migrateCategory(track, t); // catégorie Mono / Arpège / Accord des anciens projets → ARP / ACCORDS
       track.chord = t.chord || 'min';
@@ -1286,6 +1328,13 @@ SS.normalizeGrid = (g) => {
 SS.normalizeScenes = (p, data = {}) => {
   // couches du Looper (js/looper.js) : seulement celles dont les pistes existent encore
   const trackIds = new Set((p.tracks || []).map((t) => t.id));
+  const typeOf = new Map((p.tracks || []).map((t) => [t.id, t.type]));
+  const dataOf = (data) =>
+    Object.fromEntries(
+      Object.entries(data)
+        .filter(([, d]) => d && typeof d === 'object')
+        .map(([id, d]) => [id, typeOf.has(id) ? cleanSceneData(d, typeOf.get(id)) : d]),
+    );
   const looperOf = (lp) => {
     const o = SS.looper.normalize(lp, trackIds);
     return o && o.layers.length ? o : null;
@@ -1298,7 +1347,7 @@ SS.normalizeScenes = (p, data = {}) => {
         id: String(sc.id || SS.uid()),
         name: String(sc.name || 'Scène').slice(0, 40),
         bars: Math.min(64, Math.max(1, Math.round(Number(sc.bars)) || p.bars)),
-        data: sc.data && typeof sc.data === 'object' ? sc.data : {},
+        data: sc.data && typeof sc.data === 'object' ? dataOf(sc.data) : {},
         ...(validKey(sc.key) ? { key: { tonic: sc.key.tonic, mode: sc.key.mode } } : {}),
         ...(typeof sc.sec === 'string' && sc.sec.length < 40 ? { sec: sc.sec } : {}), // section de l'assistant dont vient la scène
         ...(validEmotion(sc.emotion) ? { emotion: sc.emotion } : {}),

@@ -183,6 +183,7 @@
       closeSheet();
       S.sel = p.id;
       await loadSongs();
+      if (p.newer) toast('Version plus récente de StepSeq : recharge la page');
     } catch (e) {
       if (box && box.isConnected) box.innerHTML = `<div class="ph-meta">Ouverture impossible : ${esc(e.message)}</div>`;
     }

@@ -253,7 +253,7 @@ SS.drivePanel = (() => {
     await app.loadSong(p, { changed: true, origin: { kind: 'ouverte depuis Google Drive', detail: { titre: p.title } } });
     await app.flush();
     D().markSent(p.id, null);
-    toast(`« ${p.title || title} » ouverte depuis Drive.`);
+    if (!p.newer) toast(`« ${p.title || title} » ouverte depuis Drive.`);
   }
 
   /** Ouvre une chanson du dossier par son nom ou son id (outil Claude). */

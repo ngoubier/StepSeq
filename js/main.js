@@ -1222,13 +1222,14 @@
       if (p.midi) return SS.midiPanel.openWith(p.midi.name, p.midi.buf); // fichier MIDI : la fenêtre « Importer MIDI »
       if (p.score) return SS.scorePanel.open(p.score); // partition : la fenêtre « Lire une partition »
       if (p.audio) return addLoopTracks([p.audio]); // un son : une piste Boucle dans la chanson en cours
+      if (p.newer) SS.files.reset(); // fait par une version plus récente : son fichier n'est pas réécrit
       const handle = SS.files.current();
       const snd = p.__sounds;
       delete p.__sounds;
       // la même chanson déjà dans la bibliothèque : son état actuel reste dans ses versions
       if (SS.autosave.libraryAvailable()) await SS.store.keepVersion(p.id).catch(() => {});
       await loadSong(p, { changed: true, handle, origin: { kind: 'fichier ouvert', detail: { fichier: handle && handle.name, titre: p.title } } });
-      SS.ui.toast(snd ? `Projet « ${p.title} » ouvert avec ses ${snd.sounds} son${snd.sounds > 1 ? 's' : ''}${snd.added ? ` (${snd.added} ajouté${snd.added > 1 ? 's' : ''} à Mes sons)` : ''}.` : `Projet « ${p.title} » ouvert.`);
+      if (!p.newer) SS.ui.toast(snd ? `Projet « ${p.title} » ouvert avec ses ${snd.sounds} son${snd.sounds > 1 ? 's' : ''}${snd.added ? ` (${snd.added} ajouté${snd.added > 1 ? 's' : ''} à Mes sons)` : ''}.` : `Projet « ${p.title} » ouvert.`);
     } catch (e) {
       console.error(e);
       SS.ui.toast("Ce fichier n'est pas un projet StepSeq valide.");
@@ -1246,6 +1247,7 @@
     if (mark) changed();
     else persist(); // c'est la chanson qu'on retrouvera au prochain démarrage
     dirty = false;
+    if (p.newer) SS.ui.toast(SS.NEWER_MESSAGE, 12000);
     if (handle) await SS.autosave.linkFile(handle);
     await SS.autosave.songChanged();
     if (mark && !handle && SS.autosave.failure()) dirty = true; // importée ou créée, et gardée nulle part encore
@@ -1455,6 +1457,7 @@
       return SS.autosave.songChanged();
     })
     .then(() => {
+      if (project.newer) SS.ui.toast(SS.NEWER_MESSAGE, 12000);
       if (saved && SS.autosave.failure()) dirty = true; // seule la copie locale la garde
       if (saved) persist();
     }); // copie datée, qui part de l'enregistrement qu'on vient de lire

@@ -100,6 +100,35 @@ test('relire une chanson enregistrée la rend à l’identique (SS.normalizeProj
   }
 });
 
+test('fichier abîmé : ce qui est illisible est retiré dans toutes les scènes, le reste est gardé', () => {
+  const good = { step: 4, len: 2, notes: [60, 64], vel: 0.7 };
+  const events = [good, null, 'x', { step: 0 }, { step: 'a', len: 1, notes: [60], vel: 1 }, { step: 2, len: 1, notes: ['do'], vel: 1 }, { step: 8, len: -3, notes: [60, null, 67], vel: 9, cond: 'jamais' }];
+  const drum = { steps: [0.8, 'x', null, 5, -1], rat: { 0: 3, 1: 2 }, cond: { 0: 'p50', 3: 'faux' } };
+  const p = SS.normalizeProject({
+    title: 'Abîmée', timeSig: [0, 4], bars: 1, current: 'a',
+    tracks: [null, { id: 'i', name: 'Basse', color: '#fff', type: 'instrument', family: 'bass', instrument: 'syn_sawbass', volume: 1e9, events: JSON.parse(JSON.stringify(events)) }, { id: 'd', name: 'Kick', color: '#fff', type: 'drum', sound: 'bd', volume: NaN, steps: [1] }],
+    scenes: [{ id: 'a', name: 'A', bars: 1, data: {} }, { id: 'b', name: 'B', bars: 1, data: { i: { events: JSON.parse(JSON.stringify(events)) }, d: drum, z: null } }],
+    song: [{ scene: 'a', repeat: 1 }],
+  });
+  assert.deepEqual(p.timeSig, [4, 4]);
+  assert.deepEqual(p.tracks.map((t) => t.volume), [4, 0.8]);
+  const want = [good, { step: 8, len: 1, notes: [60, 67], vel: 1 }];
+  assert.deepEqual(p.tracks[0].events, want, 'scène en cours');
+  assert.deepEqual(p.scenes[1].data.i.events, want, 'scène pas affichée');
+  assert.deepEqual(p.scenes[1].data.d, { steps: [0.8, 0, 0, 1, 0], rat: { 0: 3 }, cond: { 0: 'p50' } });
+  SS.loadScene(p, 'b');
+  SS.loadScene(p, 'a');
+  assert.deepEqual(validate(asSaved(p), SCHEMA), [], 'la chanson réparée respecte le schéma');
+});
+
+test('fichier d’une version plus récente : signalé, sans que la marque soit enregistrée', () => {
+  const src = JSON.parse(JSON.stringify(SONGS[0][1]));
+  assert.equal(SS.normalizeProject(JSON.parse(JSON.stringify(src))).newer, undefined);
+  const p = SS.normalizeProject({ ...src, version: SS.FORMAT_VERSION + 1 });
+  assert.equal(p.newer, true);
+  assert.equal('newer' in asSaved(p), false);
+});
+
 test('le schéma refuse une chanson abîmée', () => {
   const p = JSON.parse(JSON.stringify(SONGS[0][1]));
   p.tempo = 900;
