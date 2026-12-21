@@ -784,7 +784,7 @@ SS.normalizeProject = (data) => {
       track.band = {};
       ['style', 'preset', 'musician', 'key'].forEach((k) => typeof t.band[k] === 'string' && t.band[k].length < 40 && (track.band[k] = t.band[k]));
       // colonne de l'assistant et empreinte du contenu créé : retouchée ou non (js/gridsync.js)
-      ['col', 'sig', 'nsig', 'ssig'].forEach((k) => typeof t.band[k] === 'string' && t.band[k].length < 80 && (track.band[k] = t.band[k]));
+      ['col', 'sig', 'nsig', 'ssig', 'bsig'].forEach((k) => typeof t.band[k] === 'string' && t.band[k].length < 80 && (track.band[k] = t.band[k]));
       if (t.band.part === true) track.band.part = true; // ne joue que les scènes déverrouillées d'un musicien verrouillé
     } else delete track.band;
     track.mute = !!t.mute;
@@ -1120,7 +1120,8 @@ const level5 = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
 
 /**
  * Paroles d'une scène (étape Paroles de l'Assistant, tiroir Paroles de la Grille) : { lines: [vers], sung?, track? }.
- * track : la piste qui les chante (ses notes portent les syllabes, ev.lyric). Rien d'écrit : null.
+ * track : la piste qui les chante (ses notes portent les syllabes, ev.lyric). wiz : écrites par l'Assistant, pas retouchées
+ * dans la Grille depuis (js/gridsync.js). Rien d'écrit : null.
  */
 SS.cleanSceneLyrics = (ly, trackIds) => {
   if (!ly || typeof ly !== 'object' || !Array.isArray(ly.lines)) return null;
@@ -1129,6 +1130,7 @@ SS.cleanSceneLyrics = (ly, trackIds) => {
   if (!lines.length) return null;
   const o = { lines };
   if (ly.sung) o.sung = true;
+  if (ly.wiz === true) o.wiz = true;
   if (typeof ly.track === 'string' && (!trackIds || trackIds.has(ly.track))) o.track = ly.track;
   return o;
 };

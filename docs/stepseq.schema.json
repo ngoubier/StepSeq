@@ -186,7 +186,7 @@
      },
      "band": {
       "type": "object",
-      "description": "Marque d'une piste créée par l'Assistant : style, preset, musician, key, col, sig, nsig, ssig, part (js/gridsync.js)."
+      "description": "Marque d'une piste créée par l'Assistant : style, preset, musician, key, col, sig, nsig, ssig, bsig, part (js/gridsync.js)."
      },
      "freeze": {
       "type": "object",
@@ -637,6 +637,10 @@
        "track": {
         "type": "string",
         "description": "Id de la piste qui chante les paroles."
+       },
+       "wiz": {
+        "type": "boolean",
+        "description": "Écrites par l'Assistant et pas retouchées dans la Grille depuis (js/gridsync.js)."
        }
       }
      },

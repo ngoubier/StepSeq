@@ -130,6 +130,39 @@ const ok = (c, m) => {
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(800);
   ok((await P()).tracks.some((t) => otherBefore.includes(t.id)), 'Ctrl+Z revient à la grille d’avant');
+
+  // réglages de scène posés dans la grille : la mise à jour les garde, « Reprendre » ou non
+  const o = await P();
+  const other = o.tracks.find((t) => t.band && t.band.col && t.id !== kick);
+  const name = o.scenes[1].name;
+  const block = o.song.findIndex((x) => x.scene === o.scenes[1].id);
+  Object.assign(o.scenes[1], { mute: { [kick]: true, [other.id]: true }, tempo: 95, energy: 5, tension: 2 });
+  o.song[block].bauto = { ...(o.song[block].bauto || {}), [kick]: { vol: [{ 0: 0.5 }] } };
+  await page.evaluate((t) => localStorage.setItem('stepseq.autosave', t), JSON.stringify(o));
+  await page.reload();
+  await page.waitForTimeout(1300);
+  const seen = (p) => {
+    const sc = p.scenes.find((x) => x.name === name);
+    const muted = Object.keys(sc.mute || {}).map((id) => (p.tracks.find((t) => t.id === id) || { band: {} }).band.col).sort();
+    const bl = p.song.find((x) => x.scene === sc.id);
+    return JSON.stringify([muted, sc.tempo, sc.energy, sc.tension, bl && bl.bauto && !!bl.bauto[kick]]);
+  };
+  const want = seen(await P());
+  ok(/95,5,2,true/.test(want), `réglages de scène posés dans la grille : ${want}`);
+  for (const how of ['#brgSkip', '#brgGo']) {
+    const ids = (await P()).tracks.map((t) => t.id).join();
+    await page.click('#viewWiz');
+    await page.waitForTimeout(500);
+    if (await page.isVisible(how)) await page.click(how);
+    await page.waitForTimeout(500);
+    await page.evaluate(() => SS.band.setTempo(SS.band._state.wiz.tempo - 2));
+    await page.click('#viewGrid');
+    await page.waitForTimeout(600);
+    if (await page.isVisible('#bguGo')) await page.click('#bguGo');
+    await page.waitForTimeout(1700);
+    const now = await P();
+    ok(now.tracks.map((t) => t.id).join() !== ids && seen(now) === want, `… toujours là après la mise à jour (${how === '#brgGo' ? 'Reprendre' : 'sans reprendre'}) : ${seen(now)}`);
+  }
   ok(!errs.length, 'aucune erreur JS' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await b.close();
   server.close();

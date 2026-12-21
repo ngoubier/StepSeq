@@ -6,7 +6,9 @@
  * Une piste est « retouchée » quand son empreinte a changé (Annuler jusqu'à l'état créé : elle ne l'est plus).
  * Une piste sans band a été ajoutée à la main : l'assistant n'y touche pas.
  * Mettre la grille à jour depuis l'assistant garde les pistes retouchées choisies et les pistes ajoutées à la main, avec
- * leurs notes, scène par scène (scènes appariées par nom, sinon par position : matchScenes).
+ * leurs notes, scène par scène (scènes appariées par nom, sinon par position : matchScenes). Les réglages que seule la
+ * Grille connaît (pistes muettes, tempo, énergie, tension, paroles et couches du Looper d'une scène, automation par temps)
+ * passent des anciennes scènes aux nouvelles : carryScenes.
  */
 window.SS = window.SS || {};
 SS.gridSync = (() => {
@@ -79,7 +81,9 @@ SS.gridSync = (() => {
     return { notes: notesSig(p, t) !== t.band.nsig, sound: soundSig(t) !== t.band.ssig };
   }
   /** Les trois empreintes d'une piste, rangées dans band à la création. */
-  const stamp = (p, t) => Object.assign(t.band, { sig: trackSig(p, t), nsig: notesSig(p, t), ssig: soundSig(t) });
+  const stamp = (p, t) => Object.assign(t.band, { sig: trackSig(p, t), nsig: notesSig(p, t), ssig: soundSig(t), bsig: beatSig(p.song, t.id) });
+  /** Empreinte de l'automation par temps d'une piste dans l'arrangement (js/beatauto.js) : dessinée à la main ou non. */
+  const beatSig = (song, id) => hash(JSON.stringify((song || []).map((b) => (b.bauto && b.bauto[id]) || null)));
   /**
    * Empreinte de ce que la grille contient (tempo, mesure, groove, scènes, accords, arrangement, pistes et notes), sans le
    * brouillon de l'assistant, le titre ni l'écoute : l'assistant sait si la grille a changé depuis son dernier passage.
@@ -127,6 +131,72 @@ SS.gridSync = (() => {
       newScenes.forEach((sc, i) => !out.has(sc.id) && !used.has(oldScenes[i]) && (used.add(oldScenes[i]), out.set(sc.id, oldScenes[i])));
     return out;
   }
+  /**
+   * Mise à jour de la grille : reporte dans les nouvelles scènes de p les réglages posés à la main dans les anciennes.
+   * L'assistant garde la main sur ce qu'il règle lui-même (tonalité, accords, émotion, longueur, arrangement, passage de film).
+   *  - old : { scenes, song, tracks } d'avant ; idOf(id) → identifiant de la piste qui la remplace (la même si elle est gardée), ou null.
+   */
+  function carryScenes(p, old, idOf) {
+    const match = matchScenes(old.scenes, p.scenes);
+    const same = new Set(); // pistes gardées telles quelles
+    old.tracks.forEach((t) => idOf(t.id) === t.id && same.add(t.id));
+    const copy = (x) => JSON.parse(JSON.stringify(x));
+    p.scenes.forEach((sc) => {
+      const o = match.get(sc.id);
+      if (!o) return;
+      const mute = Object.keys(o.mute || {}).filter((id) => o.mute[id] && idOf(id));
+      if (mute.length) sc.mute = Object.fromEntries(mute.map((id) => [idOf(id), true]));
+      // un passage de film a ses propres valeurs : seules celles changées depuis sont reportées (son tempo suit toujours le film)
+      if (o.tempo && !o.film && !sc.film) sc.tempo = o.tempo;
+      if (o.energy && o.energy !== (o.film && o.film.ene)) sc.energy = o.energy;
+      if (o.tension && o.tension !== (o.film && o.film.ten)) sc.tension = o.tension;
+      if (o.looper) {
+        const layers = (o.looper.layers || []).map((l) => ({ ...copy(l), tracks: (l.tracks || []).map(idOf).filter(Boolean) })).filter((l) => l.tracks.length);
+        if (layers.length) sc.looper = { ...copy(o.looper), layers };
+      }
+      carryLyrics(sc, o, idOf, same, p);
+    });
+    carryBeats(p, old, match, idOf, same);
+  }
+  /**
+   * Paroles : celles d'une piste gardée la suivent (ses notes portent les syllabes) ; écrites dans la Grille (sans la marque
+   * wiz), elles restent si l'assistant n'en a pas pour cette scène, et se posent sur la nouvelle mélodie.
+   */
+  function carryLyrics(sc, o, idOf, same, p) {
+    if (!o.lyrics) return;
+    const kept = same.has(o.lyrics.track);
+    if (!kept && (o.lyrics.wiz || sc.lyrics)) return;
+    const track = o.lyrics.track ? idOf(o.lyrics.track) : null;
+    sc.lyrics = JSON.parse(JSON.stringify(o.lyrics));
+    if (track) sc.lyrics.track = track;
+    else delete sc.lyrics.track;
+    const d = track && !kept && sc.data && sc.data[track];
+    if (d && d.events && SS.lyrics) d.events = SS.lyrics.apply(d.events, sc.lyrics.lines, { sung: !!sc.lyrics.sung, spb: SS.stepsPerBar(p) });
+  }
+  /**
+   * Automation par temps : celle d'une piste gardée la suit ; celle d'une piste régénérée aussi si elle a été dessinée à la
+   * main (bsig changée). Bloc par bloc : le nième passage d'une scène va au nième passage de la scène correspondante.
+   */
+  function carryBeats(p, old, match, idOf, same) {
+    if (!old.song.some((b) => b.bauto)) return;
+    const hand = old.tracks.filter((t) => idOf(t.id) && (same.has(t.id) || !t.band || (t.band.bsig ? t.band.bsig !== beatSig(old.song, t.id) : true)));
+    const nth = new Map();
+    p.song.forEach((b) => {
+      const o = match.get(b.scene);
+      const n = nth.get(b.scene) || 0;
+      nth.set(b.scene, n + 1);
+      const ob = o && old.song.filter((x) => x.scene === o.id)[n];
+      hand.forEach((t) => {
+        const id = idOf(t.id);
+        const lanes = ob && ob.bauto && ob.bauto[t.id];
+        // sans empreinte (chanson d'avant) : on ne sait pas si elle vient de l'assistant, la sienne passe d'abord
+        if (!same.has(t.id) && t.band && !t.band.bsig && b.bauto && b.bauto[id]) return;
+        if (b.bauto) delete b.bauto[id];
+        if (lanes) (b.bauto = b.bauto || {})[id] = Object.fromEntries(Object.entries(lanes).map(([k, reps]) => [k, JSON.parse(JSON.stringify(reps.slice(0, b.repeat)))]));
+        if (b.bauto && !Object.keys(b.bauto).length) delete b.bauto;
+      });
+    });
+  }
   /** Demi-tons de la tonalité a à la tonalité b (−6 à +5) ; 0 si l'une manque. */
   const NAT = SS.LETTER_PC;
   const pc = (t) => (NAT[t[0]] + [...t.slice(1)].reduce((x, c) => x + (c === '♯' || c === '#' ? 1 : c === '♭' || c === 'b' ? -1 : 0), 0) + 12) % 12;
@@ -142,5 +212,5 @@ SS.gridSync = (() => {
     if (n && Array.isArray(o.events)) o.events.forEach((e) => Array.isArray(e.notes) && (e.notes = e.notes.map((x) => Math.min(127, Math.max(0, x + n)))));
     return o;
   }
-  return { trackSig, retouched, managed, plan, matchScenes, soundSig, notesSig, retouch, stamp, projectSig, semis, transposeData };
+  return { trackSig, retouched, managed, plan, matchScenes, carryScenes, beatSig, soundSig, notesSig, retouch, stamp, projectSig, semis, transposeData };
 })();

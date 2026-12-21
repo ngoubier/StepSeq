@@ -855,9 +855,11 @@
     const locks = new Map((lock || []).map((l) => [l.id, l]));
     const dropped = new Set(drop || []);
     let oldScenes = [];
+    let old = null;
     if (keep || locks.size) {
       SS.commitScene(project);
       oldScenes = project.scenes;
+      old = { scenes: oldScenes, song: project.song, tracks: project.tracks.slice() };
       const cols = new Set(list.map((o) => o.band && o.band.col).filter(Boolean));
       project.tracks.forEach((t) => {
         if (locks.has(t.id)) hand.push(t); // verrouillée : à côté des pistes régénérées (qui ne jouent que ses scènes déverrouillées)
@@ -922,6 +924,13 @@
       locks.forEach((l, id) => (l.free || []).includes(sc.sec) && sc.data && sc.data[id] && (sc.data[id] = empty(sc.data[id], sc.bars)));
       (only || []).forEach((o) => created.forEach((t) => t.band && t.band.col === o.col && !o.secs.includes(sc.sec) && sc.data && sc.data[t.id] && (sc.data[t.id] = empty(sc.data[t.id], sc.bars))));
     });
+    // réglages de scène posés dans la grille (pistes muettes, tempo, énergie…) : ils passent aux nouvelles scènes
+    if (old && SS.gridSync) {
+      const ids = new Set(project.tracks.map((t) => t.id));
+      const byCol = new Map(created.filter((t) => ids.has(t.id) && t.band && t.band.col).map((t) => [t.band.col, t.id]));
+      const next = new Map(old.tracks.map((t) => [t.id, ids.has(t.id) ? t.id : (t.band && byCol.get(t.band.col)) || null]));
+      SS.gridSync.carryScenes(project, old, (id) => next.get(id) || null);
+    }
     SS.loadScene(project, project.scenes[0].id, { commit: false });
     // empreinte de chaque piste créée : la grille saura lesquelles on retouche (js/gridsync.js) ; les pistes gardées gardent la leur
     if (SS.gridSync) project.tracks.forEach((t) => t.band && t.band.col && !stay.has(t) && SS.gridSync.stamp(project, t));
