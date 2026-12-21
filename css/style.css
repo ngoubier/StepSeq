@@ -2682,6 +2682,7 @@ svg.g-big { width: 100%; height: auto; background: var(--c-surface-1); border-ra
 .save-status.error { color: var(--c-red-soft); background: rgba(255, 80, 80, .1); }
 .save-pop { position: fixed; z-index: 60; width: 330px; max-width: calc(100vw - 16px); padding: 14px; background: var(--c-panel); border: 1px solid var(--c-line-strong); border-radius: 12px; box-shadow: 0 14px 40px var(--c-bg-deep); }
 .save-pop > b { display: block; font-size: var(--fs-lg); color: var(--c-red-soft); }
+.save-pop.elsewhere > b { color: var(--c-yellow-soft); }
 .save-pop p { margin: 3px 0 12px; font-size: var(--fs-md); color: var(--c-text-2); }
 .save-pop .btn { width: 100%; justify-content: center; }
 .save-pop-row { display: flex; gap: 8px; margin-top: 8px; }

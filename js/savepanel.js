@@ -1,14 +1,16 @@
 /*
  * Panneau « Pas enregistré » (ordinateur) : ouvert par l'indicateur de la barre du haut quand « Mes chansons » refuse
  * l'enregistrement (stockage plein). Enregistrer un fichier, Libérer de la place, Réessayer.
- * Expose SS.savePanel = { init, toggle, close, isOpen }. L'état vient de SS.autosave.failure() (js/store.js), qui ferme
- * le panneau dès que l'enregistrement remarche ; les actions sont données par js/main.js.
+ * Panneau « Modifiée ailleurs » : la même chanson a été enregistrée par un autre onglet. Recharger, Garder celle-ci.
+ * Expose SS.savePanel = { init, open, toggle, close, isOpen }. L'état vient de SS.autosave.failure() et elsewhere()
+ * (js/store.js), qui ouvre ce second panneau et ferme le premier dès que l'enregistrement remarche ; les actions
+ * sont données par js/main.js.
  */
 window.SS = window.SS || {};
 
 SS.savePanel = (() => {
   const $ = (q) => document.querySelector(q);
-  let app = null; // { saveFile, freeSpace, retry }
+  let app = null; // { saveFile, freeSpace, retry, reload, keepMine }
   let el = null;
   let opener = null;
 
@@ -42,17 +44,49 @@ SS.savePanel = (() => {
     return b;
   }
 
-  function open() {
-    const f = SS.autosave.failure();
-    if (!f) return;
+  /** auto: true quand le panneau s'ouvre tout seul : il ne prend pas le clavier à ce qu'on est en train de faire. */
+  function open({ auto = false } = {}) {
+    const e = SS.autosave.elsewhere();
+    const f = e ? null : SS.autosave.failure();
+    if (!e && !f) return;
+    close(false);
     opener = $('#saveStatus');
     el = document.createElement('div');
-    el.className = 'save-pop';
+    const first = e ? fillElsewhere(e) : fillFailure(f);
+    document.body.append(el);
+    if (opener) opener.setAttribute('aria-expanded', 'true');
+    place();
+    if (!auto) first.focus();
+  }
+
+  /** Titre et phrase du panneau ; rend la phrase. */
+  function head(cls, title) {
+    el.className = 'save-pop ' + cls;
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', 'Pas enregistré');
+    el.setAttribute('aria-label', title);
     const t = document.createElement('b');
-    t.textContent = 'Pas enregistré';
+    t.textContent = title;
     const why = document.createElement('p');
+    el.append(t, why);
+    return why;
+  }
+
+  /** Enregistrée par un autre onglet ; rend le bouton principal. */
+  function fillElsewhere(e) {
+    const why = head('elsewhere', 'Modifiée dans un autre onglet');
+    why.textContent = `Enregistrée là-bas à ${e.at}.${e.pending ? ' Tes derniers changements ici ne sont pas enregistrés.' : ''} `;
+    why.append(SS.helpTip('Recharger prend la version de l’autre onglet. Garder celle-ci la remplace par ce que tu vois ici. La version écartée reste dans Mes chansons, sous Versions.', 'Quelle version garder ?'));
+    const again = button('btn-accent', 'Recharger', () => (close(), app.reload()));
+    const row = document.createElement('div');
+    row.className = 'save-pop-row';
+    row.append(button('', 'Garder celle-ci', () => (close(), app.keepMine())));
+    el.append(again, row);
+    return again;
+  }
+
+  /** Enregistrement refusé ; rend le bouton principal. */
+  function fillFailure(f) {
+    const why = head('', 'Pas enregistré');
     why.textContent = f.full ? 'Stockage du navigateur plein.' : 'Le navigateur a refusé l’enregistrement.';
     if (f.last) why.textContent += ` Dernier enregistrement à ${f.last}.`;
     const row = document.createElement('div');
@@ -65,11 +99,8 @@ SS.savePanel = (() => {
     });
     row.append(again);
     const file = button('btn-accent', 'Enregistrer un fichier', () => (close(), app.saveFile()));
-    el.append(t, why, file, row);
-    document.body.append(el);
-    if (opener) opener.setAttribute('aria-expanded', 'true');
-    place();
-    file.focus();
+    el.append(file, row);
+    return file;
   }
 
   function close(refocus = true) {
@@ -83,5 +114,5 @@ SS.savePanel = (() => {
     }
   }
 
-  return { init, toggle: () => (el ? close() : open()), close, isOpen: () => !!el };
+  return { init, open, toggle: () => (el ? close() : open()), close, isOpen: () => !!el };
 })();

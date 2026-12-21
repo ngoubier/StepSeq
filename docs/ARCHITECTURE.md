@@ -180,7 +180,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 |---------|-------|------|
 | `js/project.js` | `SS.serialize`, `SS.loadScene`… | **format du projet**, scènes et arrangement, migrations des anciens fichiers |
 | `js/store.js` | `SS.store`, `SS.localSong`, `SS.autosave` | enregistrement automatique (IndexedDB « Mes chansons », versions ; copie locale datée de la chanson en cours) |
-| `js/savepanel.js` | `SS.savePanel` | ordinateur : panneau « Pas enregistré » de l'indicateur (stockage plein) : fichier, libérer de la place, réessayer |
+| `js/savepanel.js` | `SS.savePanel` | ordinateur : panneaux de l'indicateur : « Pas enregistré » (stockage plein) et « Modifiée ailleurs » (deux onglets) |
 | `js/songname.js` | `SS.songName` | pur : nom inventé d'une nouvelle chanson |
 | `js/mysongs.js` | `SS.mySongs` | fenêtre « Mes chansons » |
 | `js/songsounds.js` | `SS.songSounds` | chanson avec ses sons (`.stepseq.zip`) |
