@@ -347,6 +347,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | Fichier | Objet | Rôle |
 |---------|-------|------|
 | `js/phone.js` | — | les écrans du téléphone |
+| `js/phoneactions.js` | `SS.phoneActions` | téléphone : ce que fait chaque bouton (`data-act`), rangé par écran |
 | `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet (chargé aussi par `index.html` pour la Session jam) ; STYLES (15 styles : modèle de l'assistant, sons de départ `first`, musiciens de la jam `jamOn`, jeux par scène `sec`) |
 | `js/phonereprise.js` | `SS.phoneReprise` | pur : reprendre un MP3 sur téléphone (analyse de `js/audiochords.js` → recette, accords douteux, passage de chaque scène) |
 | `js/phoneunsaved.js` | `SS.phoneUnsaved` | sans DOM : chansons du téléphone que « Mes chansons » a refusées (stockage plein), gardées pour être reprises |
