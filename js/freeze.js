@@ -294,7 +294,7 @@ SS.freeze = (() => {
     } catch (e) {
       ok = false;
       console.warn('Figer : enregistrement impossible', e);
-      if (app && app.toast) app.toast(`« ${t.name} » n’a pas pu être figée : elle joue en direct.`, 4000);
+      if (app && app.toast && !e.unsupported) app.toast(`« ${t.name} » n’a pas pu être figée : elle joue en direct.`, 4000);
     } finally {
       work.delete(t.id);
       refresh(p, { quiet: true });
@@ -419,7 +419,10 @@ SS.freeze = (() => {
 
   function toggle(t) {
     const s = state(t);
-    if (s === 'off' || s === 'retouch') return setOn(t, true);
+    if (s === 'off' || s === 'retouch') {
+      if (SS.render.supported()) return setOn(t, true);
+      return app.toast(`Impossible de figer « ${t.name} » : ${SS.render.UNSUPPORTED}`, 7000);
+    }
     setOn(t, false);
   }
 

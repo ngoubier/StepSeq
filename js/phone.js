@@ -3763,7 +3763,7 @@
     } catch (e) {
       if (e.name !== 'AbortError') console.warn('export audio', e);
       if (S.exp === ctrl) S.exp = null;
-      if (e.name !== 'AbortError' && msg) msg.textContent = 'L’audio n’a pas pu être calculé.';
+      if (e.name !== 'AbortError' && msg) msg.textContent = e.unsupported ? `Pas d’audio : ${e.message}` : 'L’audio n’a pas pu être calculé.';
       return;
     }
     if (S.exp !== ctrl) return;

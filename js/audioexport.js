@@ -66,6 +66,11 @@ SS.audioExport = (() => {
     const s = summary();
     const go = $('#axGo');
     go.disabled = !s.files || !s.plan.bars;
+    if (!SS.render.supported()) {
+      go.disabled = true;
+      box.append(h('p', { class: 'midi-error' }, `Export audio impossible : ${SS.render.UNSUPPORTED} Le MIDI et le fichier StepSeq s’exportent ici.`));
+      return;
+    }
     if (!s.files) {
       box.append(h('p', { class: 'midi-error' }, 'Coche le master ou choisis des stems.'));
       return;

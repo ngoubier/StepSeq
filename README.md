@@ -31,7 +31,8 @@ Pour contribuer (humain ou agent) : lire [`AGENTS.md`](AGENTS.md) avant de touch
 **En ligne : <https://ngoubier.github.io/StepSeq/>** (GitHub Pages)
 
 Ou en local : aucune installation ni compilation : ouvrez `index.html` dans un navigateur récent
-(Chrome, Edge, Firefox, Safari). Une connexion internet est nécessaire pour charger les sons.
+(Chrome, Edge, Safari ; Firefox sans l'export audio, les pistes figées ❄ ni le bilan). Une connexion internet est
+nécessaire pour charger les sons.
 
 Vous pouvez aussi la servir localement :
 

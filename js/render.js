@@ -479,10 +479,18 @@ SS.render = (() => {
 
   /* ================= Rendu dans le cadre invisible ================= */
 
+  /**
+   * Ce navigateur sait-il calculer une chanson ? Le rendu avance par étapes avec OfflineAudioContext.suspend
+   * (js/render-host.js), que Firefox n'a pas. Sans lui : pas d'export audio, de piste figée ni de bilan ; l'écoute est en direct.
+   */
+  const supported = () => typeof OfflineAudioContext === 'function' && typeof OfflineAudioContext.prototype.suspend === 'function';
+  const UNSUPPORTED = 'ce navigateur ne sait pas calculer l’audio d’une chanson. Ouvre StepSeq dans Chrome, Edge ou Safari.';
+
   /** Un rendu : { left, right, sampleRate }. */
   function renderOnce(json, { seconds, sampleRate, seed, tap = null }, { onProgress, onChunk, signal } = {}) {
     return new Promise((resolve, reject) => {
       if (signal && signal.aborted) return reject(new DOMException('Rendu annulé', 'AbortError'));
+      if (!supported()) return reject(Object.assign(new Error(UNSUPPORTED), { unsupported: true }));
       const f = document.createElement('iframe');
       f.name = JSON.stringify({ ssRender: 1, seconds, sampleRate, seed, tap, stream: !!onChunk });
       f.title = 'Rendu audio';
@@ -584,5 +592,5 @@ SS.render = (() => {
     return { files, report };
   }
 
-  return { exportAudio, renderOnce, songPlan, stemGroups, prepare, leadIn, measure, truePeak, bounds, masterDelay, encodeWav, zip, crc32, kWeighting, lastAudible, PREROLL, TAIL };
+  return { exportAudio, renderOnce, supported, UNSUPPORTED, songPlan, stemGroups, prepare, leadIn, measure, truePeak, bounds, masterDelay, encodeWav, zip, crc32, kWeighting, lastAudible, PREROLL, TAIL };
 })();
