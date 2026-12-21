@@ -8078,7 +8078,7 @@ SS.band = (() => {
   const liveOnly = () => mixStep() || !!(SS.wizAutoMix && SS.wizAutoMix.isOpen());
   function startListen(proj, opts, { range, from = 0 }) {
     L.pre = false;
-    if (liveOnly() || prePref() !== '1' || !SS.render || !SS.render.renderOnce) return SS.audio.start(() => proj, onListenStep, opts);
+    if (liveOnly() || prePref() !== '1' || !SS.render || !SS.render.renderOnce || !SS.render.supported()) return SS.audio.start(() => proj, onListenStep, opts);
     L.pre = true;
     const ctrl = new AbortController();
     preJob = ctrl;

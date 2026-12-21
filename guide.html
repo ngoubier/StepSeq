@@ -139,7 +139,7 @@
       <p id="findEmpty" class="empty" hidden>Rien ne correspond dans le guide.</p>
       <section id="commencer">
       <h2><small>Créer</small>Commencer</h2>
-      <p>Ouvre <a href="./">StepSeq</a> dans Chrome, Edge, Firefox ou Safari. Le navigateur n'autorise le son qu'après un premier clic, et la première écoute peut attendre un instant que les sons se chargent. Sur un téléphone, StepSeq ouvre une <a href="#telephone">page légère</a> faite pour créer au doigt.</p>
+      <p>Ouvre <a href="./">StepSeq</a> dans Chrome, Edge ou Safari. Firefox convient pour composer et écouter, mais il ne sait pas calculer l'audio : ni export WAV, ni piste figée ❄, ni bilan. Le navigateur n'autorise le son qu'après un premier clic, et la première écoute peut attendre un instant que les sons se chargent. Sur un téléphone, StepSeq ouvre une <a href="#telephone">page légère</a> faite pour créer au doigt.</p>
       <p>StepSeq a deux façons de travailler sur la même chanson. Le sélecteur <b>✦ Assistant | ▦ Grille</b>, à côté du titre, passe de l'une à l'autre à tout moment, sans rien perdre :</p>
       <ul>
         <li><b>l'Assistant</b> (Nouvelle chanson) : on choisit un style, un groupe, des motifs, et la chanson s'écrit au fil des étapes ;</li>
@@ -759,6 +759,7 @@
       <p>Une chanson s'enregistre dans un fichier <code>.stepseq.json</code> (<b>Enregistrer</b>, <kbd>Ctrl</kbd>+<kbd>S</kbd>).</p>
       <ul>
         <li><b>Chrome et Edge</b> : le premier <b>Enregistrer</b> demande où placer le fichier ; ensuite, chaque modification le réécrit (l'indicateur affiche son nom). Après un redémarrage du navigateur, l'indicateur affiche « Reprendre <i>fichier</i> » : un clic redonne l'autorisation d'écrire. <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> enregistre sous un autre nom.</li>
+        <li><b>Firefox</b> : pas d'export audio (il manque une fonction au navigateur) ; le MIDI et le fichier StepSeq s'exportent. Pour le WAV, ouvre ton fichier StepSeq dans Chrome ou Edge.</li>
         <li><b>Firefox et Safari</b> : chaque <b>Enregistrer</b> télécharge une nouvelle copie.</li>
       </ul>
       <p><b>Ouvrir un fichier…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>) ouvre une chanson StepSeq, un fichier MIDI <code>.mid</code> (voir plus bas), un projet Ableton Live <code>.als</code> ou un dossier <code>.zip</code> avec ses échantillons. La chanson en cours reste dans « Mes chansons ».</p>
