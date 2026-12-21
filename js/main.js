@@ -43,11 +43,15 @@
     clearTimeout(history.timer);
     history.timer = setTimeout(recordHistory, 350);
   }
+  let scenesFollow = false; // la lecture change de scène d'elle-même (chanson, Direct)
   function restoreSnapshot(json) {
     const p = SS.normalizeProject(JSON.parse(json));
     if (project.wizard) p.wizard = project.wizard; // Annuler / Rétablir ne concernent que les pistes
     const o = SS.audioWatch && SS.audioWatch.origin ? SS.audioWatch.origin(project) : null;
     noteOrigin(p, 'Annuler / Rétablir (copie de l\'historique)', { avant: o ? o.kind : 'inconnue' });
+    // lecture de la chanson (ou mode Direct) : on reste sur la scène qui joue, pas sur celle de la copie, sinon ses notes
+    // s'entendraient jusqu'au bloc suivant
+    if (scenesFollow && SS.audio.isPlaying() && p.current !== project.current) SS.loadScene(p, project.current);
     project = p;
     SS.ui.clearSelection();
     syncHeader();
@@ -696,6 +700,7 @@
         onEnd: () => stop(),
       };
     }
+    scenesFollow = !!(opts.song || opts.live);
     SS.audio.start(() => project, (step) => {
       SS.ui.setPlayhead(step);
       SS.song.setStep(step);
