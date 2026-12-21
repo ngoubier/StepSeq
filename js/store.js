@@ -11,7 +11,9 @@
  *  3. Copie locale (SS.localSong, localStorage) : la chanson en cours, relue tout de suite au démarrage. Elle est datée :
  *     si « Mes chansons » a un contenu plus récent, c'est lui qui s'ouvre (SS.localSong.newest, js/main.js).
  *
- * Un petit indicateur (#saveStatus) dit où en est l'enregistrement ; il n'y a ni fenêtre ni toast.
+ * Un petit indicateur (#saveStatus) dit où en est l'enregistrement ; il n'y a ni fenêtre ni toast. Si l'enregistrement
+ * échoue (stockage plein), il devient rouge, « Pas enregistré », et ouvre le panneau de js/savepanel.js ; chaque
+ * modification réessaie.
  */
 window.SS = window.SS || {};
 
@@ -22,7 +24,9 @@ SS.store = (() => {
   let dbp = null;
 
   const req = (r) => new Promise((res, rej) => ((r.onsuccess = () => res(r.result)), (r.onerror = () => rej(r.error))));
-  const done = (tx) => new Promise((res, rej) => ((tx.oncomplete = () => res()), (tx.onerror = tx.onabort = () => rej(tx.error))));
+  const done = (tx) => new Promise((res, rej) => ((tx.oncomplete = () => res()), (tx.onerror = tx.onabort = (e) => rej(tx.error || (e.target && e.target.error) || new Error('écriture refusée')))));
+  /** L'erreur vient d'un stockage plein. */
+  const isFull = (e) => !!e && e.name === 'QuotaExceededError';
 
   function db() {
     if (!dbp) {
@@ -222,7 +226,7 @@ SS.store = (() => {
     }
   }
 
-  return { available, put, keepVersion, addVersion, peek, known, adopt, list, get, versions, getVersion, remove, removeMany, setMeta, getMeta, persist };
+  return { available, isFull, put, keepVersion, addVersion, peek, known, adopt, list, get, versions, getVersion, remove, removeMany, setMeta, getMeta, persist };
 })();
 
 /* ------------------------------------------------------------------ */
@@ -312,6 +316,7 @@ SS.autosave = (() => {
   let fileTimer = null;
   let lastSaved = 0;
   let saving = false;
+  let failure = null; // l'erreur du dernier enregistrement dans la bibliothèque, null s'il a réussi
   // fichier lié à la chanson en cours : { songId, handle, state: 'ok' | 'paused' | 'error' }
   let file = null;
   const memHandles = new Map(); // repli si le lien ne peut pas être rangé dans IndexedDB
@@ -329,6 +334,10 @@ SS.autosave = (() => {
     if (!libOk) {
       text = 'Copie locale';
       title = 'La bibliothèque du navigateur est indisponible : seule la dernière chanson est gardée.';
+    } else if (failure) {
+      cls = 'error';
+      text = 'Pas enregistré';
+      title = 'La chanson n’a pas pu être enregistrée dans « Mes chansons ». Clique pour voir quoi faire.';
     } else if (saving) {
       text = 'Enregistrement…';
       title = 'Enregistrement automatique en cours';
@@ -336,19 +345,24 @@ SS.autosave = (() => {
       text = 'Enregistré';
       title = `Enregistré automatiquement dans le navigateur${lastSaved ? ' à ' + hhmm(lastSaved) : ''} (Mes chansons).`;
     }
-    if (file && file.state === 'ok') {
+    if (failure && file && file.state === 'ok') {
+      cls = 'paused';
+      text = 'Fichier seulement';
+      title = `La chanson est à jour dans « ${file.handle.name} », mais pas dans « Mes chansons ». Clique pour voir quoi faire.`;
+    } else if (file && file.state === 'ok') {
       text += ' · ' + file.handle.name;
       title += `\nLe fichier « ${file.handle.name} » est aussi mis à jour à chaque modification.`;
-    } else if (file && file.state === 'paused') {
+    } else if (!failure && file && file.state === 'paused') {
       cls = 'paused';
       text = `Reprendre ${file.handle.name}`;
       title = `Le navigateur demande l'autorisation de continuer à écrire dans « ${file.handle.name} ». Clique pour la donner.`;
-    } else if (file && file.state === 'error') {
+    } else if (!failure && file && file.state === 'error') {
       cls = 'error';
       text = `${file.handle.name} : non écrit`;
       title = "Le fichier lié n'a pas pu être écrit (déplacé ou supprimé ?). La chanson reste enregistrée dans le navigateur. Clique pour réessayer.";
     }
     el.className = 'save-status ' + cls + (saving ? ' saving' : '');
+    el.querySelector('svg path').setAttribute('d', failure ? 'M12 8v5M12 16.5v.01M12 3l9.5 17h-19z' : 'M20 6L9 17l-5-5');
     el.querySelector('.ss-text').textContent = text;
     el.title = title;
     el.setAttribute('aria-label', title);
@@ -374,11 +388,14 @@ SS.autosave = (() => {
       await SS.store.put(p, SS.serialize(p));
       await SS.store.setMeta('last', { id: p.id, at: Date.now(), uncopied: SS.localSong.failed() });
       lastSaved = Date.now();
+      failure = null;
     } catch (e) {
+      failure = e || new Error('refusé');
       console.warn('Enregistrement automatique impossible', e);
     }
     saving = false;
     render();
+    if (!failure && SS.savePanel) SS.savePanel.close();
   }
 
   /* ---------- Fichier lié ---------- */
@@ -448,6 +465,7 @@ SS.autosave = (() => {
 
   /** Clic sur l'indicateur : redonner l'autorisation, réessayer, ou ouvrir « Mes chansons ». */
   async function onStatusClick() {
+    if (failure && SS.savePanel) return SS.savePanel.toggle();
     if (file && (file.state === 'paused' || file.state === 'error')) {
       if (await permission(file.handle, true)) {
         file.state = 'ok';
@@ -480,6 +498,10 @@ SS.autosave = (() => {
     songChanged,
     linkFile,
     libraryAvailable: () => libOk,
+    /** Rien ne se perd en quittant la chanson : la bibliothèque marche et le dernier enregistrement a réussi. */
+    safe: () => libOk && !failure,
+    /** Échec en cours : { full, last (heure du dernier enregistrement réussi) }, ou null. */
+    failure: () => (failure ? { full: SS.store.isFull(failure), last: lastSaved ? hhmm(lastSaved) : null } : null),
     fileName: () => (file ? file.handle.name : null),
   };
 })();

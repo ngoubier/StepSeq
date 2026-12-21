@@ -1546,9 +1546,10 @@ SS.claudeTools = (() => {
   /** Menu ▸ Fermer : la chanson reste dans « Mes chansons », on repart d’une chanson vide (assistant fermé s’il est ouvert). */
   async function fermer({ forcer } = {}) {
     const avant = app.project().title;
-    if (!SS.autosave.libraryAvailable() && !forcer) throw new Error('« Mes chansons » n’est pas disponible : fermer perdrait les modifications non enregistrées (forcer: true pour fermer quand même)');
+    if (!SS.autosave.safe() && !forcer) throw new Error('la chanson n’est pas enregistrée dans « Mes chansons » (indisponible ou stockage plein) : fermer perdrait les modifications non enregistrées (forcer: true pour fermer quand même)');
+    const garde = SS.autosave.safe();
     await app.closeProject({ ask: false });
-    return { message: `« ${avant} » fermée${SS.autosave.libraryAvailable() ? ' (elle reste dans « Mes chansons »)' : ''} : chanson vide « ${app.project().title} ».` };
+    return { message: `« ${avant} » fermée${garde ? ' (elle reste dans « Mes chansons »)' : ''} : chanson vide « ${app.project().title} ».` };
   }
 
   async function importerMidi({ url, base64, octets, nom, decoupage, batterie, quantize, apercu, fenetre } = {}) {

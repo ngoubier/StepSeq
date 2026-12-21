@@ -194,6 +194,7 @@ SS.mySongs = (() => {
     await SS.store.removeMany(ids);
     ids.forEach((id) => selected.delete(id));
     if (ids.includes(openVersions)) openVersions = null;
+    if (!SS.autosave.safe()) await app.flush(); // stockage plein : la place est peut-être faite
     await refresh();
   }
 
@@ -215,7 +216,12 @@ SS.mySongs = (() => {
     const p = SS.normalizeProject(JSON.parse(json));
     p.id = SS.uid();
     p.title = `${p.title} (copie)`;
-    await SS.store.put(p, SS.serialize(p));
+    try {
+      await SS.store.put(p, SS.serialize(p));
+    } catch (e) {
+      console.warn('duplication', e);
+      SS.ui.toast(SS.store.isFull(e) ? 'Pas dupliquée : stockage du navigateur plein.' : 'Pas dupliquée : le navigateur a refusé l’enregistrement.', 5000);
+    }
     await refresh();
   }
 

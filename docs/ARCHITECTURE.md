@@ -180,6 +180,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 |---------|-------|------|
 | `js/project.js` | `SS.serialize`, `SS.loadScene`… | **format du projet**, scènes et arrangement, migrations des anciens fichiers |
 | `js/store.js` | `SS.store`, `SS.localSong`, `SS.autosave` | enregistrement automatique (IndexedDB « Mes chansons », versions ; copie locale datée de la chanson en cours) |
+| `js/savepanel.js` | `SS.savePanel` | ordinateur : panneau « Pas enregistré » de l'indicateur (stockage plein) : fichier, libérer de la place, réessayer |
 | `js/songname.js` | `SS.songName` | pur : nom inventé d'une nouvelle chanson |
 | `js/mysongs.js` | `SS.mySongs` | fenêtre « Mes chansons » |
 | `js/songsounds.js` | `SS.songSounds` | chanson avec ses sons (`.stepseq.zip`) |
@@ -347,6 +348,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phone.js` | — | les écrans du téléphone |
 | `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet (chargé aussi par `index.html` pour la Session jam) ; STYLES (15 styles : modèle de l'assistant, sons de départ `first`, musiciens de la jam `jamOn`, jeux par scène `sec`) |
 | `js/phonereprise.js` | `SS.phoneReprise` | pur : reprendre un MP3 sur téléphone (analyse de `js/audiochords.js` → recette, accords douteux, passage de chaque scène) |
+| `js/phoneunsaved.js` | `SS.phoneUnsaved` | sans DOM : chansons du téléphone que « Mes chansons » a refusées (stockage plein), gardées pour être reprises |
 | `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
 | `js/phonedirect.js` | `SS.phoneDirect` | écran Direct du téléphone (bouton « ▶ Direct » de Scènes) : gros boutons de scène, ■, départ, « Garder l'ordre » |
 | `js/perffx.js` | `SS.perfFx` | effets de jeu au doigt du Looper (bouton ✦) : module branché entre les couches (ou le Master) et la suite tant que la surface est ouverte ; filtre DJ, écho, Répéter, Ralenti, Coupures |

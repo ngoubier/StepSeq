@@ -60,7 +60,7 @@ const ok = (c, m) => {
 
   // 4. sans bibliothèque, avec des pistes modifiées : la question
   await page.evaluate(() => {
-    SS.autosave.libraryAvailable = () => false;
+    SS.autosave.libraryAvailable = SS.autosave.safe = () => false;
     StepSeq.ajouterPiste({ role: 'basse' });
   });
   const n = (await st()).tracks;
