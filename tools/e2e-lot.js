@@ -25,7 +25,7 @@ const LOT = [
   // Scènes, arrangement, mix
   'song-ui.js', 'scenes-direct.js', 'mix-master-ui.js',
   // Fichiers, clavier, échantillonneur, Looper
-  'autosave.js', 'close-project.js', 'live-keyboard.js', 'sampler.js', 'looper.js',
+  'autosave.js', 'save-newest.js', 'close-project.js', 'live-keyboard.js', 'sampler.js', 'looper.js',
   // Téléphone
   'phone-pads.js', 'phone-sampler-instrument.js',
   // Claude dans Chrome (window.StepSeq) : le plus long, lancé en premier
