@@ -30,7 +30,7 @@ button { cursor: pointer; }
   padding: 14px max(12px, env(safe-area-inset-right, 0px)) 14px max(12px, env(safe-area-inset-left, 0px));
 }
 .ph-lbl { display: flex; align-items: center; font-size: var(--fs-sm); color: var(--c-muted); margin-top: 4px; }
-.ph-empty { color: var(--c-faint); font-size: var(--fs-md); padding: 8px 2px; }
+.ph-empty { color: var(--c-muted); font-size: var(--fs-md); padding: 8px 2px; }
 /* Chansons pas enregistrées (stockage plein) : collées en bas de l'accueil, toujours visibles */
 .ph-unsaved { position: sticky; bottom: 0; margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .ph-unsaved > div { display: flex; align-items: center; gap: 4px; padding: 8px 6px 8px 14px; border: 1px solid var(--c-red-deep); border-radius: 12px; background: var(--c-red-bg); }
@@ -40,7 +40,7 @@ button { cursor: pointer; }
 .ph-unsaved button { min-height: 44px; min-width: 44px; padding: 8px 10px; border: 0; background: none; color: var(--c-amber); font-weight: 700; font-size: var(--fs-md); }
 .ph-unsaved button.x { color: var(--c-muted); font-weight: 400; }
 .ph-unsaved + .ph-version { margin-top: 0; }
-.ph-version { margin-top: auto; padding: 16px 2px 2px; text-align: center; font-size: var(--fs-xs); color: var(--c-faint); }
+.ph-version { margin-top: auto; padding: 16px 2px 2px; text-align: center; font-size: var(--fs-xs); color: var(--c-muted); }
 .ph-new {
   border: 0; border-radius: 18px; background: var(--c-amber); color: var(--c-bg-deep); font-size: var(--fs-xl); font-weight: 800;
   padding: 24px 12px; display: flex; flex-direction: column; align-items: center; gap: 2px;
@@ -169,7 +169,7 @@ button { cursor: pointer; }
 /* nom de la partie : 3 lignes au plus (les motifs des Cuivres ont de longs noms) */
 .ph-mxt { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .ph-mxc.own { background: color-mix(in srgb, var(--mc) 35%, var(--c-panel-2)); color: var(--c-text); font-weight: 600; }
-.ph-mxc.off { color: var(--c-faint); }
+.ph-mxc.off { color: var(--c-muted); }
 
 /* Partie d'un musicien dans une scène */
 .ph-mo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; background: var(--c-panel); text-align: left; }
@@ -192,7 +192,7 @@ button { cursor: pointer; }
 
 /* Pas : une mesure de 16 pas, 8 à l'écran */
 .ph-pas { display: grid; grid-template-columns: 74px repeat(var(--pg, 8), minmax(0, 1fr)); gap: 4px; align-items: center; }
-.ph-pash { text-align: center; font-size: var(--fs-xs); color: var(--c-faint); border-radius: 4px; }
+.ph-pash { text-align: center; font-size: var(--fs-xs); color: var(--c-muted); border-radius: 4px; }
 .ph-pash.beat { color: var(--c-text-2); font-weight: 700; }
 .ph-pash.now { background: var(--c-amber); color: var(--c-bg-deep); }
 .ph-pasl { font-size: var(--fs-xs); color: var(--c-text-2); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
@@ -558,7 +558,7 @@ body:has(.ph-unsaved) > .ph-toast { top: calc(60px + env(safe-area-inset-top, 0p
 .ph-micwave { flex: 1; height: 46px; position: relative; min-width: 0; }
 .ph-micwave canvas { width: 100%; height: 100%; display: block; }
 .ph-michead { display: none; position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-text); }
-.ph-micloop { flex: none; border: 0; border-radius: 10px; padding: 6px 8px; background: var(--c-bg); color: var(--c-faint); font-size: var(--fs-lg); filter: grayscale(1); }
+.ph-micloop { flex: none; border: 0; border-radius: 10px; padding: 6px 8px; background: var(--c-bg); color: var(--c-muted); font-size: var(--fs-lg); filter: grayscale(1); }
 .ph-micloop.on { color: var(--c-amber); background: var(--c-panel-3); filter: none; }
 
 /* Exporter ▸ Fichier StepSeq : joindre les sons de Mes sons */
@@ -572,7 +572,7 @@ body:has(.ph-unsaved) > .ph-toast { top: calc(60px + env(safe-area-inset-top, 0p
 .ph-smptrim span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-trimsheet { gap: 12px; }
 .ph-trimmag { align-items: center; }
-.ph-trimlab { color: var(--c-faint); font-size: var(--fs-sm); margin-right: 2px; }
+.ph-trimlab { color: var(--c-muted); font-size: var(--fs-sm); margin-right: 2px; }
 .ph-trimbox { position: relative; height: 120px; background: var(--c-panel-2); border-radius: 12px; touch-action: none; margin-bottom: 20px; }
 .ph-trimcv { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; }
 .ph-trimsh { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--c-bg-deep) 65%, transparent); pointer-events: none; }
@@ -623,7 +623,7 @@ body:has(.ph-unsaved) > .ph-toast { top: calc(60px + env(safe-area-inset-top, 0p
 .ph-rpfound { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-md); }
 .ph-rpfound div { display: flex; gap: 10px; }
 .ph-rpfound b { width: 80px; color: var(--c-muted); font-weight: 400; }
-.ph-rpfound .wait { color: var(--c-faint); }
+.ph-rpfound .wait { color: var(--c-muted); }
 .ph-rpsheet .ph-mo .e { font-size: 24px; }
 .ph-rpwave { position: relative; height: 54px; border-radius: 10px; background: var(--c-panel-2); overflow: hidden; }
 .ph-rpwave.none { display: none; }

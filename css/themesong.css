@@ -41,9 +41,9 @@ dialog.ts-dialog[open] { display: flex; }
 
 .ts-kb { position: relative; height: 70px; border-radius: 6px; overflow: hidden; touch-action: none; }
 .ts-kb span { position: absolute; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 3px; font-size: var(--fs-xs); cursor: pointer; border: 1px solid var(--c-bg-deep); }
-.ts-kb .ts-w { height: 70px; background: var(--c-text); color: var(--c-faint); border-radius: 0 0 4px 4px; }
+.ts-kb .ts-w { height: 70px; background: var(--c-text); color: var(--c-line-strong); border-radius: 0 0 4px 4px; }
 .ts-kb .ts-b { height: 42px; background: var(--c-bg-deep); color: var(--c-muted); z-index: 1; border-radius: 0 0 3px 3px; }
-.ts-kb small { position: absolute; top: 3px; font-size: 9px; color: var(--c-faint); }
+.ts-kb small { position: absolute; top: 3px; font-size: 9px; color: var(--c-line-strong); }
 .ts-kb .down { background: var(--c-blue-soft); }
 .ts-kb .ts-b.down { background: var(--c-blue); }
 
