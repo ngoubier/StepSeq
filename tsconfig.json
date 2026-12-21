@@ -17,6 +17,8 @@
   "files": [
     "types/globals.d.ts",
     "types/stepseq.d.ts",
+    "types/ss.d.ts",
+    "js/dom.js",
     "js/ambient.js",
     "js/appversion.js",
     "js/version.js",

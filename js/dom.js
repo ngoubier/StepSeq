@@ -13,7 +13,7 @@ window.SS = window.SS || {};
   SS.esc = (s) => String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
   SS.h = (tag, attrs, ...kids) => {
-    const e = document.createElement(tag);
+    const e = /** @type {any} */ (document.createElement(tag));
     for (const [k, v] of Object.entries(attrs || {})) {
       if (v == null || v === false) continue;
       if (k === 'class') e.className = v;

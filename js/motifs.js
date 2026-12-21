@@ -4,7 +4,7 @@
  * en degrés (d1 fondamentale, d3 tierce, d5 quinte, d7 septième ; + / − octave ; . silence),
  * éventuellement avec un rythme. Ils suivent donc l'accord joué.
  */
-(function (root) {
+(function (/** @type {any} */ root) {
   root.SS = root.SS || {};
 })(typeof window !== 'undefined' ? window : globalThis);
 var SS = (typeof window !== 'undefined' ? window : globalThis).SS;
