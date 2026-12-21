@@ -1002,6 +1002,11 @@ SS.repeatBars = (p, oldBars) => {
     if (t.type === 'drum') {
       for (let s = oldLen; s < total; s++) {
         t.steps[s] = t.steps[s % oldLen] || 0;
+        if (t.shf) {
+          // micro-décalage du pas recopié (js/humanize.js, décalage à la main)
+          if (t.shf[s % oldLen]) t.shf[s] = t.shf[s % oldLen];
+          else delete t.shf[s];
+        }
         SS.setDrumRatchet(t, s, SS.drumRatchet(t, s % oldLen));
         SS.setDrumCond(t, s, SS.drumCond(t, s % oldLen));
       }
