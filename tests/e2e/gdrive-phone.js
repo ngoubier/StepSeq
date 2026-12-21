@@ -78,6 +78,7 @@ const { drive, install } = require('./fake-google');
   const other = await ev(() => {
     const p = SS.newProject();
     p.title = 'Faite sur l’ordinateur';
+    p.wizard = { v: 5, savedAt: 1, state: { mode: 'create', styleId: 'synthwave', w: { step: 3 } }, stepLabel: 'Accords' };
     return { id: p.id, json: SS.serialize(p) };
   });
   drive.files.push({ id: 'autre', name: 'Faite sur l’ordinateur.stepseq.json', mimeType: 'application/json', parents: [drive.files[0].id], modifiedTime: new Date(Date.now() + 99e6).toISOString(), appProperties: { stepseqId: other.id, kind: 'song' }, data: Buffer.from(other.json) });
@@ -90,6 +91,8 @@ const { drive, install } = require('./fake-google');
   await page.click('#phDrList [data-act="drget"]');
   await page.waitForFunction(() => [...document.querySelectorAll('.ph-song.on .t')].some((t) => t.textContent === 'Faite sur l’ordinateur'), null, { timeout: 5000 });
   ok(true, 'la chanson du Drive est rangée dans « Mes chansons » et sélectionnée');
+  const wiz = await ev(async (i) => JSON.parse(await SS.store.get(i)).wizard, other.id);
+  ok(wiz && wiz.state.styleId === 'synthwave', 'elle garde le travail de l’Assistant (project.wizard)');
   ok(await page.isVisible('.ph-song.on .ph-cloud.ok'), 'elle a son nuage vert');
   await shot('11-telephone-accueil.png');
   ok(!errs.length, `pas d’erreur JavaScript${errs.length ? ' : ' + errs.join(' | ') : ''}`);
