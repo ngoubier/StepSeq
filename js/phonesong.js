@@ -254,6 +254,7 @@ SS.phoneSong = (() => {
     ['gm_banjo', 'Banjo', false],
     ['gm_sitar', 'Sitar', false, false, true],
     ['gm_koto', 'Koto', false, false, true],
+    ['libre_guitar_clean', 'Strat funk', true], // claire et compressée, branchée sans ampli (STRAT_MIX)
   ];
   /* Style Funk & Disco, « Basse électrique aux doigts » : le son disco funk, rond, peu d'aigu, l'attaque des doigts
    * gardée (haut-médium) et les notes égalisées (le compresseur du mix). */
@@ -262,6 +263,23 @@ SS.phoneSong = (() => {
     if (sty.id !== 'funk') return;
     proj.tracks.forEach((t) => {
       if (t.instrument === 'libre_bass_finger' && kindOf(playerOfTrack(t) || '') === 'bass') t.mix = { ...t.mix, eq: JSON.parse(JSON.stringify(FUNK_BASS_EQ)) };
+    });
+  }
+
+  /* La « Strat funk » : branchée droit dans la console, comme en studio disco funk : grave coupé, brillance,
+   * compresseur rapide qui égalise les coups, ni chorus ni écho. */
+  const STRAT_MIX = {
+    eq: { on: true, hp: { on: true, f: 220 }, low: { f: 100, g: 0 }, lm: { f: 500, g: -4, q: 0.9 }, hm: { f: 3200, g: 4, q: 0.9 }, high: { f: 7000, g: 3 } },
+    comp: { on: true, th: -28, ratio: 4, att: 0.006, rel: 0.09, knee: 6, makeup: 0 },
+    trim: 0.25, // l'échantillon est fort : ramené au niveau des autres guitares
+  };
+  function stratTone(proj) {
+    proj.tracks.forEach((t) => {
+      if (t.instrument !== 'libre_guitar_clean' || kindOf(playerOfTrack(t) || '') !== 'guitar') return;
+      const { eq, comp, trim } = JSON.parse(JSON.stringify(STRAT_MIX));
+      t.mix = { ...t.mix, eq, comp };
+      t.volume = Math.round(t.volume * trim * 1000) / 1000;
+      t.fx = { ...(t.fx || {}), chorus: 0, sendEcho: 0, sendHall: 0.08 };
     });
   }
 
@@ -1485,6 +1503,7 @@ SS.phoneSong = (() => {
     SS.bandMix.mixTracks(proj.tracks, levelKeys, sty.band);
     SS.bandMix.mixMaster(proj, sty.band, SS.bandMix.driveFor(sty.preset, sty.band));
     funkBass(proj, sty);
+    stratTone(proj);
     shiftSolo(proj, r);
     applyBends(proj, r);
     applyAbs(proj, r);

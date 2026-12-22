@@ -26,7 +26,7 @@ SS.guitarist = (() => {
   const RF = () => SS.GuitarRiffs;
   const riffOf = (mode) => (/^r:/.test(mode || '') && RF() ? RF().byId(mode.slice(2)) : null);
   /** Grattages joués étouffés (main droite sur les cordes, skank). */
-  const MUTED = ['palm', 'funk', 'reggae', 'roots', 'boomchick', 'disco', 'funkcourt', 'skank2', 'pmdoubles'];
+  const MUTED = ['palm', 'funk', 'reggae', 'roots', 'boomchick', 'disco', 'funkcourt', 'skank2', 'pmdoubles', 'chic'];
   /** Accords plaqués (modes du moteur de nappe, js/bandsong.js chordEvents) : ceux que jouent les guitaristes des inspirations. */
   const PLAQUES = ['strum', 'pluck', 'chop', 'pulse8', 'sustain'];
   /** Styles des puces (maquette validée le 2026-11-24). */
@@ -93,6 +93,7 @@ SS.guitarist = (() => {
     batida: ['bossa'],
     bossalente: ['bossa', 'ballade'],
     pmdoubles: ['synth', 'rock'],
+    chic: ['funk'],
   };
   const motifOf = (mode) => (/^g:/.test(mode || '') && SS.GuitarArp ? SS.GuitarArp.MOTIFS.find((m) => m.id === mode.slice(2)) || null : null);
   /** Famille d'un mode : doigts | mediator | gratte | etouffe | plaque. */
