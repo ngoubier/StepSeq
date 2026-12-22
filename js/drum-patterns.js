@@ -184,6 +184,7 @@ SS.DRUM_PATTERNS = {
       D('kick-disco', 'Kick seul', 1, { K: 'x---x---x---x---' }, 'Le quatre temps avant l’entrée'),
       D('electro-funk', 'Électro-funk', 2, { K: 'x-----x-x-----x-', C: '----x-------x---', H: 'x-o-x-o-x-o-x-o-', R: '--o-----o-------' }, 'Boîte à rythmes 80s, rim syncopé'),
       D('breakdown-funk', 'Breakdown', 1, { K: 'x-------x-------', R: '----x-------x---', P: '.o.o.o.o.o.o.o.o' }, 'La batterie se retire'),
+      D('disco-droit', 'Disco funk droit', 2, { K: 'x---x---x---x---', S: '----x-------x---', H: 'o.x.o.x.o.x.o.x.' }, 'Grosse caisse sur les quatre temps, caisse claire sur 2 et 4, charleston en doubles accentué sur les contretemps'),
     ],
     hiphop: [
       D('boombap', 'Boom bap', 2, { K: 'x------x--x-----', S: '----x--.----x--.', H: 'x-o-x-o-x-o-x-o-' }, 'Kick lourd, caisse sèche'),

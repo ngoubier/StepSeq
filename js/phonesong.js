@@ -255,6 +255,16 @@ SS.phoneSong = (() => {
     ['gm_sitar', 'Sitar', false, false, true],
     ['gm_koto', 'Koto', false, false, true],
   ];
+  /* Style Funk & Disco, « Basse électrique aux doigts » : le son disco funk, rond, peu d'aigu, l'attaque des doigts
+   * gardée (haut-médium) et les notes égalisées (le compresseur du mix). */
+  const FUNK_BASS_EQ = { on: true, hp: { on: true, f: 35 }, low: { f: 95, g: 2.5 }, lm: { f: 320, g: -3, q: 1 }, hm: { f: 1100, g: 2.5, q: 0.9 }, high: { f: 4500, g: -5 } };
+  function funkBass(proj, sty) {
+    if (sty.id !== 'funk') return;
+    proj.tracks.forEach((t) => {
+      if (t.instrument === 'libre_bass_finger' && kindOf(playerOfTrack(t) || '') === 'bass') t.mix = { ...t.mix, eq: JSON.parse(JSON.stringify(FUNK_BASS_EQ)) };
+    });
+  }
+
   /*
    * Bends (électriques) : la corde poussée pendant que la note sonne. Une note écrite porte en 5e valeur
    * { amt: 0.5 | 1 | 1.5 ton, kind: 'hold' (monte et tient) | 'back' (monte et revient) | 'vib' (vibrato) } ;
@@ -1474,6 +1484,7 @@ SS.phoneSong = (() => {
     proj.songLoop = false;
     SS.bandMix.mixTracks(proj.tracks, levelKeys, sty.band);
     SS.bandMix.mixMaster(proj, sty.band, SS.bandMix.driveFor(sty.preset, sty.band));
+    funkBass(proj, sty);
     shiftSolo(proj, r);
     applyBends(proj, r);
     applyAbs(proj, r);

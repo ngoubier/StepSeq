@@ -34,7 +34,7 @@ SS.bassMotifs = (() => {
   const GROUPS = [
     ['synth', 'Synthwave & 80s', ['8', 'gallop', 'oct', 'pulse8', 'sync', 'roll', 'whole', 'half', 'quarter', 'walk', 'drone', 'rootfifth', 'arp', 'pickup', 'sixteen', 'oct16', 'pointee', 'sequence8', 'kv_nuit', 'kv_neon', 'kv_chrome', 'kv_pompe', 'kv_course', 'dc_332', 'dc_decale', 'dc_respire', 'dc_clave', 'dc_vague']],
     ['pop', 'Pop-rock', ['rock8', 'ballade', 'b03', 'quarter', 'rootfifth', 'pointee', 'anticip', 'walkup', 'boomchick']],
-    ['funk', 'Funk & Disco', ['disco16', 'slap', 'funk', 'oct']],
+    ['funk', 'Funk & Disco', ['disco16', 'slap', 'funk', 'oct', 'funkpique']],
     ['soul', 'Soul & Jazz', ['motown', 'walking', 'walkskip', 'ballade', 'ballade128', 'pointee', 'chroma', 'walkup']],
     ['hiphop', 'Hip-hop & Lo-fi', ['boombap', 'sub808', 'trap808', 'drill']],
     ['dnb', 'Drum & bass', ['reese', 'dnbroll']],
@@ -51,7 +51,7 @@ SS.bassMotifs = (() => {
   const FAMS = [
     ['tenue', 'Tenues', ['whole', 'half', 'walk', 'drone', 'pickup', 'ballade', 'sub808', 'reese', 'valseped']],
     ['regul', 'Régulières', ['8', 'sequence8', 'oct', 'pulse8', 'quarter', 'rootfifth', 'sixteen', 'oct16', 'rock8', 'boomchick', 'hades', 'offbeat', 'off16', 'trance', 'valse', 'valsepop', 'valseavance', 'valse8', 'oct68', 'tarentelle', 'marche128', 'shuffle', 'cel_motorik', 'cel_rockabilly', 'cel_wobble', 'kv_nuit', 'kv_neon', 'kv_pompe']],
-    ['synco', 'Syncopées', ['gallop', 'sync', 'roll', 'pointee', 'anticip', 'disco16', 'slap', 'funk', 'boombap', 'trap808', 'drill', 'dnbroll', 'tresillo', 'dembow', 'tumbao', 'onedrop', 'roots', 'bossa', 'afro', 'chacha', 'cumbia', 'baiao', 'montuno', 'tumbao23', 'amapiano', 'seismic', 'oracle', 'troy', 'phalanx', 'necropolis', 'styx', 'athens', 'mythos', 'thebes', 'twostep', 'ballade128', 'ballade68', 'galop68', 'slow128', 'berce128', 'gigue', 'cel_chic', 'cel_pfunk', 'cel_thumb', 'cel_studio60', 'cel_gallop', 'cel_steppers', 'cel_lagos', 'cel_surdo', 'cel_gfunk', 'cel_frenchtouch', 'kv_chrome', 'jt_hache', 'jt_glisse', 'jt_disco', 'jt_arret', 'dc_332', 'dc_decale', 'dc_respire', 'dc_clave', 'dc_vague']],
+    ['synco', 'Syncopées', ['gallop', 'sync', 'roll', 'pointee', 'anticip', 'disco16', 'slap', 'funk', 'funkpique', 'boombap', 'trap808', 'drill', 'dnbroll', 'tresillo', 'dembow', 'tumbao', 'onedrop', 'roots', 'bossa', 'afro', 'chacha', 'cumbia', 'baiao', 'montuno', 'tumbao23', 'amapiano', 'seismic', 'oracle', 'troy', 'phalanx', 'necropolis', 'styx', 'athens', 'mythos', 'thebes', 'twostep', 'ballade128', 'ballade68', 'galop68', 'slow128', 'berce128', 'gigue', 'cel_chic', 'cel_pfunk', 'cel_thumb', 'cel_studio60', 'cel_gallop', 'cel_steppers', 'cel_lagos', 'cel_surdo', 'cel_gfunk', 'cel_frenchtouch', 'kv_chrome', 'jt_hache', 'jt_glisse', 'jt_disco', 'jt_arret', 'dc_332', 'dc_decale', 'dc_respire', 'dc_clave', 'dc_vague']],
     ['ligne', 'Lignes', ['arp', 'b03', 'walkup', 'motown', 'walking', 'walkskip', 'chroma', 'acid', 'valsejazz', 'boogie128', 'arp68b', 'arp128b', 'shuffle128', 'gospel128', 'cel_hitsville', 'cel_fretless', 'cel_liverpool', 'cel_coldwave', 'cel_staccato80', 'cel_ska', 'cel_boogie', 'cel_neosoul', 'kv_course']],
   ];
   // « Mes motifs » : ceux écrits dans la fenêtre « Mon motif de basse » (js/mybass.js), dans tous les styles

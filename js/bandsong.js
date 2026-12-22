@@ -2984,6 +2984,8 @@ SS.bandSong = (() => {
     // nov. 2026 : motifs « célèbres » = des procédés de bassistes et de genres connus, rejoués avec des notes originales
     // (jamais la ligne d'un morceau) ; 14 = neuvième, 10 = septième mineure, 9 = sixte, -5 = quinte sous la fondamentale
     cel_chic: [[0, 2, 0, 0.92], [3, 1, 0, 0.45], [4, 1, 12, 0.8], [6, 2, 0, 0.85], [8, 1, 0, 0.9], [10, 1, 12, 0.78], [11, 1, 0, 0.4], [12, 2, 7, 0.8], [14, 1, 12, 0.75], [15, 1, 'a', 0.7]],
+    // disco funk piquée : la fondamentale seule, notes courtes, un coup étouffé sur le 3
+    funkpique: [[0, 2, 0, 0.95], [4, 1, 0, 0.9], [7, 1, 0, 0.75], [8, 1, 0, 0.38], [14, 1, 0, 0.9]],
     cel_hitsville: [[0, 3, 0, 0.9], [3, 1, 't', 0.45], [4, 2, 7, 0.78], [6, 1, 12, 0.7], [7, 1, 10, 0.4], [8, 2, 7, 0.82], [10, 1, 0, 0.5], [11, 1, 't', 0.7], [12, 2, 7, 0.78], [14, 1, 9, 0.6], [15, 1, 'a', 0.72]],
     cel_pfunk: [[0, 4, 0, 0.98], [6, 1, 12, 0.7], [7, 1, 10, 0.6], [10, 1, 0, 0.4], [11, 1, 7, 0.75], [13, 1, 12, 0.8], [14, 2, 's', 0.7]],
     cel_thumb: [[0, 1, 0, 0.95], [1, 1, 0, 0.35], [2, 1, 12, 0.9], [4, 1, 0, 0.9], [5, 1, 0, 0.35], [6, 1, 12, 0.88], [7, 1, 10, 0.7], [8, 1, 0, 0.92], [10, 1, 12, 0.88], [11, 1, 0, 0.35], [12, 1, 7, 0.8], [13, 1, 12, 0.85], [14, 1, 0, 0.4], [15, 1, 10, 0.75]],
@@ -3126,6 +3128,7 @@ SS.bandSong = (() => {
     ['ballade', 'Ballade', 'Fondamentale tenue, quinte, puis la note voisine de l’accord suivant', rhythmDraw('ballade')],
     ['pointee', 'Noire pointée', 'Noire pointée, croche, blanche sur la fondamentale : posé, avec un petit élan vers le 3', rhythmDraw('pointee')],
     ['disco16', 'Disco syncopée', 'Octaves avec doubles en fin de temps : disco, nu-disco', rhythmDraw('disco16')],
+    ['funkpique', 'Disco funk piquée', 'Notes courtes sur la fondamentale, avec des silences et un coup étouffé : disco funk', rhythmDraw('funkpique')],
     ['slap', 'Slap', 'Pouce sur la fondamentale, « pop » à l’octave : funk', rhythmDraw('slap')],
     ['motown', 'Motown', 'Fondamentale, octave, quinte et note d’approche : soul', rhythmDraw('motown')],
     ['walking', 'Walking', 'Une noire par temps, notes de l’accord, puis la note voisine de l’accord suivant : jazz', [[0, 4, 0], [4, 4, 1], [8, 4, 1], [12, 4, 1]]],
