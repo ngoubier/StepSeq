@@ -241,6 +241,7 @@ button { cursor: pointer; }
 .ph-veil { position: fixed; inset: 0; background: color-mix(in srgb, var(--c-bg-deep) 70%, transparent); display: flex; align-items: flex-end; z-index: 20; }
 .ph-sheet {
   width: 100%; background: var(--c-panel); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; gap: 10px;
+  max-height: calc(100dvh - max(20px, env(safe-area-inset-top, 0px))); overflow-y: auto; overscroll-behavior: contain; /* plus haute que l'écran : elle défile */
   padding: 18px max(16px, env(safe-area-inset-right, 0px)) max(18px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
 }
 .ph-sheet h3 { margin: 0; font-size: var(--fs-xl); }

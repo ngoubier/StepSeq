@@ -136,6 +136,7 @@ const SONG = {
     await page.keyboard.press('Backquote');
     await page.evaluate(() => SS.jamPanel.open());
     await page.waitForFunction(() => SS.jamPanel.isOpen());
+    await page.click('#jmGear'); // le Micro est dans les Paramètres
     await page.click('#jmMic');
     await page.waitForFunction(() => SS.micIn.active());
     await page.evaluate(() => window.__tone([48, 55, 60, 64, 67]));
