@@ -17,7 +17,10 @@ const declared = (iface) => {
 /** Noms de l'objet rendu à la fin du module « SS.x = (() => { … return { … }; })() », lus dans le code. */
 function exported(name, file) {
   const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
-  const from = src.slice(src.indexOf(`SS.${name} = `));
+  let from = src.slice(src.indexOf(`SS.${name} = `));
+  // « SS.x = fabrique(); » (js/audio.js) : le module est la fonction, écrite plus haut
+  const make = /^SS\.\w+ = (\w+)\(\);/.exec(from);
+  if (make) from = src.slice(src.indexOf(`function ${make[1]}(`));
   // « SS.x = { … } », ou l'objet rendu par le module
   const start = from.startsWith(`SS.${name} = {`) ? from.indexOf('{') + 1 : from.indexOf('\n  return {') + '\n  return {'.length;
   let depth = 1;

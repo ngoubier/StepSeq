@@ -7,6 +7,8 @@
 interface StepSeqAudio {
   fxInsert(ids?: any, inNode?: any, outNode?: any): boolean;
   fxRemove(ids?: any, inNode?: any, outNode?: any): void;
+  setOutTrim(v?: any): void;
+  rest(): void;
   setMonitor(o?: any): any;
   monitorState(): any;
   diagnostics(): any;

@@ -248,14 +248,15 @@ function ssFiltersModule(scope) {
 }
 
 SS.filters = (() => {
-  let state = null; // { ctx, ready, promise }
+  const states = new WeakMap(); // ctx -> { ready, promise } : un module par moteur (js/audio.js, moteur direct)
   const MODES = { lowpass: 0, highpass: 1, bandpass: 2, notch: 3 };
 
   /** Charge le module (URL Blob : fonctionne aussi en ouvrant index.html directement). */
   function load(ctx) {
-    if (state && state.ctx === ctx) return state.promise;
-    const st = { ctx, ready: false, promise: null };
-    state = st;
+    const known = states.get(ctx);
+    if (known) return known.promise;
+    const st = { ready: false, promise: null };
+    states.set(ctx, st);
     if (!ctx.audioWorklet) {
       st.promise = Promise.reject(new Error('AudioWorklet indisponible'));
       st.promise.catch(() => {});
@@ -272,7 +273,7 @@ SS.filters = (() => {
     return st.promise;
   }
 
-  const ready = (ctx) => !!(state && state.ctx === ctx && state.ready);
+  const ready = (ctx) => !!(states.get(ctx) && states.get(ctx).ready);
   let alive = 0; // filtres ladder / SEM de voix pas encore libérés (mesure de fuite, mode Diagnostic)
   const aliveCount = () => alive;
 

@@ -182,6 +182,7 @@ SS.jamPanel = (() => {
     pj.playMode = 'scene';
     nameArp(pj);
     const solo = SS.newTrack({ ...SS.Band.choiceOpts(st.soloSnd), name: 'Solo', color: 'var(--c-pink)' }, pj);
+    solo.volume = (typeof solo.volume === 'number' ? solo.volume : 0.8) * soloLevel(st.soloSnd);
     pj.tracks.push(solo); // le Soliste (pavés en mode Soliste), avant ton clavier MIDI
     const mine = SS.newTrack({ ...SS.Band.choiceOpts(st.mine), name: 'Mon jeu', color: 'var(--c-amber)' }, pj);
     pj.tracks.push(mine);
@@ -209,6 +210,49 @@ SS.jamPanel = (() => {
     });
     SS.audio.applyMutes(st.proj);
   }
+
+  /*
+   * Le Soliste a son propre moteur (SS.newAudioEngine, js/audio.js) : au doigt, le son doit partir tout de suite, alors
+   * que le groupe garde sur téléphone un tampon plus long et 24 kHz pour ne pas grésiller, et retarde toutes ses pistes
+   * de 25 ms (calage et compresseurs). Les deux sorties s'additionnent dans l'appareil : en mode Soliste, le groupe
+   * baisse un peu (BACK) pour que l'ensemble ne sature pas.
+   */
+  const BACK = 0.65;
+  /**
+   * Volume d'un son du Soliste : tous au niveau du Lead synthwave (niveaux mesurés, js/band-levels.js), sans dépasser sa
+   * crête de plus de 1 dB. Sans mastering pour les rattraper, un lead GM saturerait et une flûte à bec serait couverte.
+   */
+  function soloLevel(tok) {
+    const L = SS.BAND_LEVELS.inst;
+    const ref = L['lead|syn_swlead|mono'];
+    const m = L[`lead|${tok}|mono`];
+    if (!ref || !m) return 1;
+    return Math.min(4, SS.dbToGain(Math.min(ref[0] - m[0], ref[1] + 1 - m[1])));
+  }
+  const DIRECT_KINDS = ['synth', 'sf', 'multi', 'dirt'];
+  let direct = null;
+  /** Le moteur qui joue le Soliste : le direct, ou celui du groupe pour un son qu'il ne sait pas jouer. */
+  function soloEngine() {
+    const inst = SS.findInstrument(soloTrack().family, soloTrack().instrument);
+    if (!SS.newAudioEngine || !inst || !DIRECT_KINDS.includes(inst.kind)) return SS.audio;
+    if (!direct) direct = SS.newAudioEngine(true);
+    return direct;
+  }
+  /** Mode Soliste : moteur réveillé, sons chargés, piste réglée d'avance. Mode Accords : le groupe à plein niveau. */
+  function warmSolo() {
+    const on = st.playMode === 'solo' && !!st.proj;
+    const eng = on ? soloEngine() : null;
+    SS.audio.setOutTrim(eng && eng !== SS.audio ? BACK : 1);
+    if (!eng || eng === SS.audio) return;
+    const t = soloTrack();
+    eng.ensureCtx();
+    eng.ensureBus(t);
+    // les effets de la piste au tempo de la jam, sans le traitement du Master
+    eng.applyAllFx({ ...st.proj, tracks: [t], master: { mix: { comp: { on: false }, lim: { on: false } }, mastering: { on: false }, effects: { on: false } } });
+    eng.preparePreview(t, Array.from({ length: 61 }, (_, i) => 36 + i)).catch(() => {});
+  }
+  const dropTracks = (pj) => pj.tracks.forEach((t) => [SS.audio, direct].forEach((eng) => eng && eng.removeTrack(t.id)));
+
   /** Notes que le groupe peut jouer, chargées d'avance (sinon un accord lointain arriverait sans son). */
   function preload() {
     if (!st.proj) return;
@@ -219,6 +263,7 @@ SS.jamPanel = (() => {
       const notes = t === mineTrack() || t === soloTrack() ? range(36, 96) : mu === 'bass' ? range(28, 60) : range(43, 84);
       SS.audio.preparePreview(t, notes).catch(() => {});
     });
+    warmSolo();
   }
   /** Sons ou style changés : nouveau projet ; en jeu, il prend la place de l'ancien dès que ses sons sont prêts. */
   function rebuild() {
@@ -230,7 +275,7 @@ SS.jamPanel = (() => {
       applyMix();
       if (st.chord) put(measure(st.chord, st.e), 0);
       preload();
-      if (old) setTimeout(() => old.tracks.forEach((t) => SS.audio.removeTrack(t.id)), 3000);
+      if (old) setTimeout(() => dropTracks(old), 3000);
     };
     if (st.playing) ready.then(swap);
     else swap();
@@ -553,16 +598,17 @@ SS.jamPanel = (() => {
   /* ---------------- Soliste : les pavés jouent les notes de la gamme ---------------- */
   /** Les 16 notes du Soliste, dans l'ordre de l'écran (grave en bas, comme le Looper) : la gamme de la tonalité. */
   const soloNotes = () => SS.looper.gridNotes(st.key, 'keys', { oct: st.soloOct });
-  const soloHeld = new Map(); // source (« pad:1 », « key:KeyA ») -> { midi, handle, pos, vel }
+  const soloHeld = new Map(); // source (« pad:1 », « key:KeyA ») -> { midi, handle, pos, vel, eng, track }
   function soloOn(src, i, vel = 0.85) {
     const midi = soloNotes()[i];
     if (midi == null) return;
     if (soloHeld.has(src)) soloOff(src);
-    SS.audio.ensureCtx();
     if (!st.proj) st.proj = makeProject();
-    const handle = SS.audio.liveNoteOn(soloTrack(), midi, vel);
+    const track = soloTrack();
+    const eng = soloEngine();
+    const handle = eng.liveNoteOn(track, midi, vel);
     const pos = st.playing ? SS.audio.stepAt(SS.audio.heardTime()) : null;
-    soloHeld.set(src, { midi, handle, pos, vel });
+    soloHeld.set(src, { midi, handle, pos, vel, eng, track });
     const pad = dlg && dlg.querySelector(`.jm-cpad[data-i="${i}"]`);
     if (pad) pad.classList.add('hit');
   }
@@ -570,7 +616,7 @@ SS.jamPanel = (() => {
     const h = soloHeld.get(src);
     if (!h) return;
     soloHeld.delete(src);
-    SS.audio.liveNoteOff(soloTrack(), h.handle);
+    h.eng.liveNoteOff(h.track, h.handle);
     const i = soloNotes().indexOf(h.midi);
     const pad = dlg && dlg.querySelector(`.jm-cpad[data-i="${i}"]`);
     if (pad && ![...soloHeld.values()].some((x) => x.midi === h.midi)) setTimeout(() => pad.classList.remove('hit'), 60);
@@ -584,6 +630,7 @@ SS.jamPanel = (() => {
     soloAll();
     st.playMode = m === 'solo' ? 'solo' : 'chords';
     savePrefs();
+    warmSolo();
     render();
   }
 
@@ -1012,6 +1059,8 @@ SS.jamPanel = (() => {
     const padUp = (e) => soloOff('pad:' + e.pointerId);
     $('#jmPads').addEventListener('pointerup', padUp);
     $('#jmPads').addEventListener('pointercancel', padUp);
+    // au doigt, le navigateur n'autorise le son qu'au relâchement : le moteur du Soliste démarre dès le premier toucher
+    dlg.addEventListener('pointerup', () => st.playMode === 'solo' && st.proj && soloEngine().ensureCtx());
     $('#jmPads').addEventListener('touchstart', (e) => e.target.closest('[data-i]') && e.cancelable && e.preventDefault(), { passive: false });
     segOn('#jmPlayMode', (v) => setPlayMode(v));
     $('#jmSoloSnd').innerHTML = ((SS.phoneSounds && SS.phoneSounds.FAMS.solo) || [])
@@ -1168,6 +1217,7 @@ SS.jamPanel = (() => {
       st.proj.scenes.forEach((sc) => sc.tempo && (sc.tempo = curTempo()));
     }
     if (st.proj && st.playing) SS.audio.applyAllFx(st.proj); // les échos suivent le tempo
+    warmSolo();
   }
   function soundLabel(tok, kind) {
     return SS.phoneSounds ? SS.phoneSounds.info(tok, kind).label : tok;
@@ -1522,7 +1572,9 @@ SS.jamPanel = (() => {
     halt();
     tiltOff();
     releaseAll();
-    if (st.proj) st.proj.tracks.forEach((t) => SS.audio.removeTrack(t.id));
+    if (st.proj) dropTracks(st.proj);
+    if (direct) direct.rest();
+    SS.audio.setOutTrim(1);
     st.proj = null;
     st.chord = null;
     st.played = [];
@@ -1652,6 +1704,11 @@ SS.jamPanel = (() => {
       pencher: { allume: st.tiltOn, mode: st.tiltMode, valeur: st.tiltVal },
       pavesMode: st.playMode,
       notesSoliste: soloNotes(),
+      // moteur du Soliste (null : celui du groupe) : fréquence, tampon et sortie annoncés par le navigateur
+      moteurSoliste: (() => {
+        const x = direct && direct.probe();
+        return x ? { etat: x.state, frequence: x.sampleRate, tamponMs: Math.round((x.baseLatency || 0) * 1000), sortieMs: Math.round((x.outputLatency || 0) * 1000) } : null;
+      })(),
       grille: st.grid ? { tourne: true, mesures: st.grid.bars.map((b) => J().barName(b)), enCours: st.gridIdx + 1 } : { tourne: false, mesures: J().gridOf(st.hist, st.gridLen, st.playing).map((b) => J().barName(b)) },
       grillesToutesFaites: SS.harmony.progressions(st.key).map((pr, i) => `${i} : ${pr.chords.map((c) => J().name({ rootPc: c.rootPc, type: c.type, bassPc: c.rootPc })).join(' ')}`),
       mesure: st.bar + 1,

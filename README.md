@@ -1718,6 +1718,9 @@ de l'accueil (à côté de **Looper**) ouvre cette page.
 **Accords | Soliste** au-dessus des pavés : en **Soliste**, les 16 pavés jouent les notes de la gamme complète de la
 tonalité (le grave en bas, la tonique en bas à gauche), et les notes de l'accord en cours sont entourées en vert ; on
 choisit le son (Lead…) et l'octave (− 4 ＋). Tab passe d'un mode à l'autre. Le solo enregistré devient la piste « Solo ».
+Le Soliste a sa propre sortie audio, au délai le plus court (`SS.newAudioEngine`, `js/audio.js`) : la note part au toucher,
+même si le groupe garde sur téléphone un tampon plus long pour ne pas grésiller ; le groupe baisse un peu pour lui laisser
+la place.
 En bas, la **Grille** garde les 4 (ou 8) dernières mesures jouées : **⟳ Faire tourner** les fait boucler seules (touche G),
 **Grilles ▾** propose des grilles toutes faites de la tonalité (un accord par mesure ou toutes les 2 mesures). Pendant que
 la grille tourne, un pavé touché joue son accord une seule mesure, puis la grille reprend ; **■ Grille** l'arrête.
@@ -1733,7 +1736,7 @@ Refrain Énergique ; ＋ ajoute Pont puis Intro, 4 parties au plus). En jouant, 
 la mesure, avec un roulement (le bouton clignote ; un 2e toucher annule) ; une partie vide garde les mesures qu'on y joue
 et les fait tourner au retour. Dans la prise, les scènes portent le nom des parties jouées (Couplet, Refrain, Couplet 2…).
 Sur téléphone, **📱** sous Énergique : pencher vers soi = Calme, à plat = Normal, vers l'avant = Énergique ; ou, avec
-⚙ Paramètres › Pencher › Filtre, le son s'étouffe ou s'éclaircit.
+⚙ Paramètres › Pencher › Filtre, le son du groupe s'étouffe ou s'éclaircit (pas celui du Soliste).
 Outil Claude : `sessionJam` (`grille`, `soliste`, `note`, `conseils`, `partie`, `pencher`).
 
 ### Console Live : jouer les réglages pendant la lecture

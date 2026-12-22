@@ -2,11 +2,20 @@
  * Moteur audio : chargement des échantillons, voix (samples, soundfonts, synthés)
  * et séquenceur à anticipation (lookahead scheduler).
  * Sections de ce fichier et leurs lignes : node tools/sommaire.js js/audio.js [mot].
+ *
+ * SS.audio est le moteur de la page. SS.newAudioEngine(true) en crée un second, « direct » : sa propre sortie, au
+ * tampon le plus court et à la fréquence de la carte son, sans mastering, pour une piste jouée au doigt pendant qu'un
+ * groupe tourne dans SS.audio (Soliste de la Session jam, js/jampanel.js). Il ne sert qu'à liveNoteOn / liveNoteOff,
+ * avec les sons échantillonnés et le synthé intégré (ni Juno, ni Ambient, ni Échantillonneur : un seul moteur chacun).
  */
 window.SS = window.SS || {};
 
-SS.audio = (() => {
+/** @param {boolean} direct moteur de jeu direct (voir l'en-tête) */
+function ssAudioEngine(direct = false) {
   let ctx = null;
+  let output = null; // dernier nœud avant la sortie : baisse du groupe derrière le Soliste (setOutTrim)
+  let outTrim = 1;
+  let resting = false; // moteur mis en veille par rest(), jusqu'au prochain ensureCtx
   let master = null;
   let masterStrip = null;
   let masterFader = null;
@@ -89,11 +98,45 @@ SS.audio = (() => {
   const wantedRate = () => (ratePref() === 'auto' ? autoRate() : ratePref());
   let ctxRate; // fréquence demandée à la création du contexte actuel (null : celle de la carte son)
 
+  /*
+   * Moteur direct : son niveau et son plafond. Il ne passe pas par le mastering du groupe (10 ms d'anticipation) et
+   * l'appareil additionne les deux sorties : à elles deux, elles doivent rester sous la saturation. L'écrêteur doux
+   * (sans suréchantillonnage : aucun retard) est droit jusqu'à DIRECT_KNEE, puis s'arrondit jusqu'à DIRECT_CEIL.
+   */
+  const DIRECT_GAIN = 1.9;
+  const DIRECT_KNEE = 0.36;
+  const DIRECT_CEIL = 0.45;
+  function directLimiter() {
+    const g = ctx.createGain();
+    g.gain.value = DIRECT_GAIN;
+    const ws = ctx.createWaveShaper();
+    const n = 4097;
+    const soft = DIRECT_CEIL - DIRECT_KNEE;
+    ws.curve = Float32Array.from({ length: n }, (_, i) => {
+      const x = (i / (n - 1)) * 2 - 1;
+      const a = Math.abs(x);
+      return Math.sign(x) * (a <= DIRECT_KNEE ? a : DIRECT_KNEE + soft * Math.tanh((a - DIRECT_KNEE) / soft));
+    });
+    g.connect(ws).connect(output);
+    return g;
+  }
+  /** Niveau de toute la sortie, après le mastering (1 : inchangé). */
+  function setOutTrim(v) {
+    outTrim = v;
+    if (ctx) output.gain.setTargetAtTime(v, ctx.currentTime, 0.05);
+  }
+  /** Met le moteur en veille (fenêtre fermée) ; ensureCtx le réveille. */
+  function rest() {
+    resting = true;
+    if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+  }
+
   function ensureCtx() {
+    resting = false;
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      ctxLatency = wantedLatency();
-      ctxRate = wantedRate();
+      ctxLatency = direct ? 'interactive' : wantedLatency();
+      ctxRate = direct ? null : wantedRate();
       const sr = ctxRate ? { sampleRate: ctxRate } : {};
       // « Lecture sûre » : 0,1 s de tampon demandé en chiffres. Le mot « playback » ne donne que 1024 images
       // (21 ms) sur Android et Linux, trop peu pour absorber les pointes de calcul (rapport du 2026-11-22).
@@ -124,13 +167,16 @@ SS.audio = (() => {
       master.connect(masterInMeter.node);
       master.connect(masterStrip.entry);
       masterStrip.out.connect(masterFader);
-      masterFader.connect(ctx.destination);
+      output = ctx.createGain();
+      output.gain.value = outTrim;
+      output.connect(ctx.destination);
+      masterFader.connect(direct ? directLimiter() : output);
       masterFader.connect(masterMeter.node);
       // mastering (js/master-dsp.js) : inséré après le fader dès que le module audio est chargé
-      if (SS.mastering)
+      if (SS.mastering && !direct)
         masterReady = SS.mastering.load(ctx).then(() => {
           // seules la sortie et le vumètre passent après le mastering (les points d'écoute de l'Auto Mix restent branchés)
-          masterFader.disconnect(ctx.destination);
+          masterFader.disconnect(output);
           masterFader.disconnect(masterMeter.node);
           insertMastering();
         }).catch(() => {});
@@ -138,8 +184,8 @@ SS.audio = (() => {
       measureStripLatency(); // quelques ms : les tranches sont réduites aux modules allumés avant la première note
       ctx.onstatechange = () => healthEvent('state', ctx.state);
       watchRender();
-      if (SS.juno) SS.juno.load(ctx); // module audio du Juno-106 (pistes Synthé)
-      if (SS.filters) SS.filters.load(ctx); // filtres ladder / SEM (sound design)
+      if (SS.juno && !direct) SS.juno.load(ctx); // module audio du Juno-106 (pistes Synthé)
+      if (SS.filters && !direct) SS.filters.load(ctx); // filtres ladder / SEM (sound design) ; moteur direct : voir prepareTrack
     }
     if (ctx.state === 'suspended' || ctx.state === 'interrupted') ctx.resume().catch(() => {});
     return ctx;
@@ -159,7 +205,7 @@ SS.audio = (() => {
       if (d.over) clipped += d.over;
     });
     masterFader.connect(masterProc);
-    masterProc.connect(ctx.destination);
+    masterProc.connect(output);
     masterProc.connect(masterMeter.node);
     if (lastMasterProject) applyMastering(lastMasterProject);
     if (rerouted()) route();
@@ -568,6 +614,11 @@ SS.audio = (() => {
         return;
       }
       const inst = instOf(track);
+      if (direct && inst.kind === 'synth' && SS.filters) {
+        // le module des filtres n'est chargé que pour un son qui s'en sert : sans lui, la sortie est la plus légère
+        const p = SS.soundParams(track);
+        if (p.ftype === 'ladder' || p.ftype === 'sem' || p.sync > 0 || p.syncEnv > 0) await SS.filters.load(ctx);
+      }
       if (inst.kind === 'analog') await SS.juno.load(ctx);
       else if (inst.kind === 'ambient') await SS.ambient.prepare(ctx, track);
       else if (inst.kind === 'sampler') await SS.sampler.prepare(ctx, track);
@@ -3301,7 +3352,7 @@ SS.audio = (() => {
     document.addEventListener('visibilitychange', () => {
       if (rendering()) return;
       if (pageHidden()) return void (hiddenAt = performance.now());
-      if (!ctx) return;
+      if (!ctx || resting) return;
       if (hiddenAt && performance.now() - hiddenAt > WAKE_AWAY_MS) wake();
       else if (seq.playing) {
         if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
@@ -3947,9 +3998,9 @@ SS.audio = (() => {
     }
     if (masterProc) {
       link(masterFader, masterProc, !light);
-      link(masterProc, ctx.destination, !light);
+      link(masterProc, output, !light);
       link(masterProc, masterMeter.node, !light);
-      link(masterFader, ctx.destination, light);
+      link(masterFader, output, light);
       link(masterFader, masterMeter.node, light);
     }
     buses.forEach(routeBus);
@@ -4139,6 +4190,8 @@ SS.audio = (() => {
   return {
     fxInsert,
     fxRemove,
+    setOutTrim,
+    rest,
     setMonitor,
     monitorState: () => ({ ...monitor }),
     diagnostics,
@@ -4262,4 +4315,6 @@ SS.audio = (() => {
     seek,
     setErrorHandler: (fn) => (onError = fn),
   };
-})();
+}
+SS.newAudioEngine = ssAudioEngine;
+SS.audio = ssAudioEngine();
