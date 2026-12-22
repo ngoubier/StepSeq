@@ -29,6 +29,10 @@ SS.jamPanel = (() => {
   const toast = (msg, ms) => (app && app.toast ? app.toast(msg, ms) : SS.ui.toast(msg, ms));
   const PREFS = 'stepseq.jam';
   const MUS = ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2']; // keys2 : l'Arpège (second clavier, arpèges seulement)
+  /** Jeu qui a son son : le choisir prend aussi ce son (on peut en changer ensuite). */
+  const PART_SOUND = { funkpique: 'libre_bass_finger' };
+  /** Jeux proposés dans Paramètres en plus de ceux du style (énergie et ★). */
+  const STYLE_PARTS = { funk: { drums: ['disco-droit'], bass: ['funkpique'] } };
   const LABEL = { drums: 'Batterie', bass: 'Basse', pad: 'Nappe', keys: 'Clavier', guitar: 'Guitariste', keys2: 'Arpège' };
   const ENERGY = [['0', 'Calme'], ['1', 'Normal'], ['2', 'Énergique']];
   const COLORS_LABEL = { 7: '7e', sus4: 'sus4', add9: 'add9', sus2: 'sus2' };
@@ -1118,11 +1122,22 @@ SS.jamPanel = (() => {
       const s = e.target.closest('select');
       if (!s) return;
       const mu = s.closest('[data-mu]').dataset.mu;
+      let newSound = s.dataset.k === 'snd';
       if (s.dataset.k === 'snd' && mu === 'keys2') st.arpSnd = s.value;
       else if (s.dataset.k === 'snd') st.pick[mu] = +s.value;
-      else st.part[mu] = s.value;
+      else {
+        st.part[mu] = s.value;
+        const i = PART_SOUND[s.value] ? P().sounds(mu, base()).findIndex((o) => o.tok === PART_SOUND[s.value]) : -1;
+        if (i >= 0 && i !== st.pick[mu]) {
+          st.pick[mu] = i;
+          newSound = true;
+        }
+      }
       savePrefs();
-      if (s.dataset.k === 'snd') rebuild();
+      if (newSound) {
+        rebuild();
+        render();
+      }
       else if (st.playing && st.chord) put(measure(st.chord, st.e), 0);
     });
     $('#jmCards').addEventListener('input', (e) => {
@@ -1444,6 +1459,7 @@ SS.jamPanel = (() => {
         ? J().ARP_SOUNDS.map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(([t, n]) => `<option value="${t}"${t === arp ? ' selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')
         : P().sounds(mu, r).map((o, i) => `<option value="${i}"${i === (st.pick[mu] || 0) ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
       const ids = mu === 'keys2' ? arpList(r).slice(0, 24) : [...new Set([0, 1, 2].map((e) => J().partsFor(r, e, [mu])[mu]).concat(['verse', 'chorus', 'intro'].flatMap((sc) => P().stars(mu, sc, r))).filter((x) => x && x !== 'off'))];
+      ((STYLE_PARTS[st.style] || {})[mu] || []).forEach((x) => !ids.includes(x) && ids.push(x));
       if (st.part[mu] && !ids.includes(st.part[mu])) ids.push(st.part[mu]);
       const parts = [`<option value="">Selon l’énergie</option>`, ...ids.map((id) => `<option value="${esc(id)}"${id === st.part[mu] ? ' selected' : ''}>${esc(P().motifName(mu, id, r))}</option>`)].join('');
       return `<div class="jm-mus jm-${mu}${st.on[mu] ? '' : ' off'}" data-mu="${mu}">

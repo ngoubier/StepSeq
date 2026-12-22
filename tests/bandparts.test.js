@@ -48,7 +48,7 @@ test('bibliothèque : 10 styles (28 motifs pour les 4 styles Band, 16 pour les a
   assert.deepEqual(Object.keys(SS.DRUM_PATTERNS).sort(), ['ambient', 'dnb', 'edm', 'funk', 'hiphop', 'latin', 'pop', 'soul', 'synthwave', 'techno']);
   const ids = new Set();
   for (const [style, list] of Object.entries(SS.DRUM_PATTERNS)) {
-    assert.equal(list.length, ['synthwave', 'edm', 'ambient', 'techno'].includes(style) ? 28 : style === 'latin' ? 30 : 16, style);
+    assert.equal(list.length, ['synthwave', 'edm', 'ambient', 'techno'].includes(style) ? 28 : style === 'latin' ? 30 : style === 'funk' ? 17 : 16, style);
     for (const p of list) {
       assert.match(p.id, /^[a-z0-9]+(-[a-z0-9]+)*$/, p.id);
       assert.ok(!ids.has(p.id), 'id en double : ' + p.id);
