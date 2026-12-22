@@ -30,9 +30,9 @@ SS.jamPanel = (() => {
   const PREFS = 'stepseq.jam';
   const MUS = ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2']; // keys2 : l'Arpège (second clavier, arpèges seulement)
   /** Jeu qui a son son : le choisir prend aussi ce son (on peut en changer ensuite). */
-  const PART_SOUND = { funkpique: 'libre_bass_finger' };
+  const PART_SOUND = { funkpique: 'libre_bass_finger', 'g:chic': 'libre_guitar_clean' };
   /** Jeux proposés dans Paramètres en plus de ceux du style (énergie et ★). */
-  const STYLE_PARTS = { funk: { drums: ['disco-droit'], bass: ['funkpique'] } };
+  const STYLE_PARTS = { funk: { drums: ['disco-droit'], bass: ['funkpique'], guitar: ['g:chic'] } };
   const LABEL = { drums: 'Batterie', bass: 'Basse', pad: 'Nappe', keys: 'Clavier', guitar: 'Guitariste', keys2: 'Arpège' };
   const ENERGY = [['0', 'Calme'], ['1', 'Normal'], ['2', 'Énergique']];
   const COLORS_LABEL = { 7: '7e', sus4: 'sus4', add9: 'add9', sus2: 'sus2' };

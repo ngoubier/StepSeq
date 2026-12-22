@@ -12,7 +12,8 @@
  *   4. jeu : pouce accentué, mélodie en avant (la corde la plus aiguë du motif), main humaine (placement
  *      et force, les basses posées sur les temps ne bougent jamais) ;
  *   5. grattage : D/U coups vers le bas / le haut (toutes les cordes, ou les 4 aiguës vers le haut), d/u plus légers,
- *      x étouffé, c coup court sur les aiguës (skank), P palm mute sur les 3 cordes graves ; les cordes d'un coup
+ *      x étouffé, c coup court sur les aiguës (skank), P palm mute sur les 3 cordes graves,
+ *      b la corde de basse seule ; les cordes d'un coup
  *      sont étalées (12 ms par défaut : 0, 12, 24, 36 ms) ;
  *   6. basse imposée de la piste Accords (ev.bass, C/E) : le mi grave est ajouté sous la forme quand il est à portée ;
  *   7. accordages : standard, Drop D, DADGAD, Open G (formes cherchées sur le manche hors accordage standard).
@@ -172,7 +173,12 @@
       }
     }
     for (const q of g.tuning === 'standard' ? qs : []) {
-      if (g.pos === 'open') {
+      if (g.pos === 'neck') {
+        // barré le plus proche de la 7e case (forme de Mi ou de La)
+        const l = [movable(E_SHAPE, 4, root, q, true), movable(A_SHAPE, 9, root, q, true)].filter(Boolean);
+        sh = l.sort((a, b) => Math.abs(a.barre - 7) - Math.abs(b.barre - 7))[0] || null;
+        if (sh) sh.q = q;
+      } else if (g.pos === 'open') {
         const s = OPEN_SHAPES[NAMES[mod(root - g.capo, 12)] + ':' + q];
         if (s) sh = { frets: s.map((f) => (f == null ? null : f + g.capo)), barre: g.capo, capo: g.capo, kind: 'open', q };
         else {
@@ -218,7 +224,7 @@
   }
   const isBassTok = (t) => t === 'B' || t === 'A';
   /** Jeton d'un pas de motif valide pour la main : grattage = un coup (D U d u x c P), sinon des cordes reliées par « + ». */
-  const patTokOK = (t, hand) => t === '.' || (hand === 'gratte' ? /^[DUduxcP]$/.test(t) : t.split('+').every((x) => /^(B|A|B[1-4]|[1-6])$/.test(x)));
+  const patTokOK = (t, hand) => t === '.' || (hand === 'gratte' ? /^[DUduxcPb]$/.test(t) : t.split('+').every((x) => /^(B|A|B[1-4]|[1-6])$/.test(x)));
 
   /*
    * Motifs. beats × div = nombre de pas (div = pas par temps : 2 croches, 3 triolets, 4 doubles-croches).
@@ -298,7 +304,9 @@
     S('skank2', 'Skank doublé', 4, 4, '. . . . c . c . . . . . c . c .', 'Le skank sur 2 et 4, doublé : reggae one drop, ska.'),
     S('batida', 'Batida bossa', 4, 4, 'c . . c . . c . . c . c . c . .', 'Les accords courts de la bossa nova, en 3-3-2 puis syncopés.'),
     S('bossalente', 'Bossa lente', 4, 4, 'D . . . c . . c . . c . c . . .', 'Un accord qui sonne, puis des coups courts en syncope : bossa, jazz léger.'),
-    S('pmdoubles', 'Palm mute doubles', 4, 4, 'P P P P P P P P P P P P P P P P', 'Doubles-croches étouffées de la paume : synthwave, rock qui roule.')
+    S('pmdoubles', 'Palm mute doubles', 4, 4, 'P P P P P P P P P P P P P P P P', 'Doubles-croches étouffées de la paume : synthwave, rock qui roule.'),
+    // la cocotte disco funk, dans l'esprit de Nile Rodgers : petits barrés au milieu du manche (neck)
+    S('chic', 'Disco funk syncopé', 4, 4, 'b . x U x c x U . x U x x c x U', 'La basse seule sur le 1, puis des accords claqués en syncope et en avance sur le temps, entre des étouffés, en petits barrés au milieu du manche : la guitare disco funk.', { neck: true })
   );
   /*
    * Coups de grattage : cordes jouées (dans l'ordre du geste), force, durée imposée (fix16 en pas du motif,
@@ -312,6 +320,7 @@
     x: { pick: (p) => p.slice(-4), vel: 0.3, fixSec: 0.035, mute: true, label: '×' },
     c: { pick: (p) => p.slice(-3), vel: 0.72, fix16: 0.5, label: '✂' },
     P: { pick: (p) => p.slice(0, 3), vel: 0.72, fixSec: 0.12, mute: true, label: 'P' },
+    b: { pick: (p) => p.slice(0, 1), vel: 0.78, fix16: 0.8, label: 'B' },
   };
 
   const HANDS = [
@@ -364,6 +373,9 @@
     if (g.pat) m = { ...m, pat: g.pat, steps: g.pat.split(' ').map((t) => (t === '.' ? [] : t.split('+'))) };
     return g.tern && m.div === 3 && (m.meter === '6/8' || m.meter === '12/8') ? { ...m, div: 2, beats: m.beats * 1.5 } : m;
   };
+
+  /** Motif écrit pour le milieu du manche (neck) : ses formes, sauf si une position ou un capodastre est choisi. */
+  const onNeck = (g, m) => (m.neck && g.pos === 'open' && !g.capo ? { ...g, pos: 'neck' } : g);
 
   /**
    * Toutes les attaques d'un accord (événement ev) : positions en doubles-croches depuis ev.step.
@@ -437,8 +449,8 @@
     if (step < ev.step || step >= ev.step + ev.len) return [];
     const notes = (ev.notes || []).filter(Number.isFinite);
     if (!notes.length) return [];
-    const sh = shapeFor(notes, g, Number.isFinite(ev.bass) ? mod(ev.bass, 12) : undefined);
     const m = motifOf(g);
+    const sh = shapeFor(notes, onNeck(g, m), Number.isFinite(ev.bass) ? mod(ev.bass, 12) : undefined);
     const len16 = 4 / m.div;
     const sd = info.stepSec;
     const rel = step - ev.step;
@@ -471,7 +483,7 @@
   function preview(arp, notes, bpm = 100, bassPc) {
     const g = normalize(arp && arp.guitar);
     const m = motifOf(g);
-    const sh = shapeFor(notes, g, bassPc);
+    const sh = shapeFor(notes, onNeck(g, m), bassPc);
     const len = m.beats * 4;
     const sd = 60 / bpm / 4;
     const at = attacks(g, { step: 0, len, notes, vel: 0.8 }, sh);
