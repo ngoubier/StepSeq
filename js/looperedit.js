@@ -5,10 +5,11 @@
  * ce que le doigt touche. Un clic droit efface quel que soit le mode. Chaque geste = un seul ↶.
  * Batterie : une ligne par élément (tenir un coup = force fort → moyen → léger ; « Les 16 » montre aussi les éléments
  * pas encore joués). Basse / Clavier : rouleau de notes sur la gamme de la scène (note de la durée choisie, glisser sa
- * poignée = durée, tenir puis glisser = la déplacer ; « Toutes » ajoute les notes hors gamme). Une page par mesure, ▶ écoute en boucle (couche seule ou avec tout),
+ * poignée = durée, tenir puis glisser = la déplacer ; « Toutes » ajoute les notes hors gamme ; « Transposer » − ½ ton / ＋ ½ ton
+ * déplace toutes les notes de la couche). Une page par mesure, ▶ écoute en boucle (couche seule ou avec tout),
  * ↶ ↷ pour les retouches, ✓ OK revient au Looper. Les notes restent celles des pistes de la couche (Grille).
  *
- * Expose SS.looperEdit : open(opts), close(), isOpen(), undo(), redo(), layer(), erase(on) (mode ⌫ Effacer : true/false
+ * Expose SS.looperEdit : open(opts), close(), isOpen(), undo(), redo(), layer(), transpose(d) (d demi-tons), erase(on) (mode ⌫ Effacer : true/false
  *   le règle, 'bascule' l'inverse, sans argument le lit).
  *   opts : { host (élément où poser le panneau), layer ({ name, src }), tracks() (pistes de la couche),
  *   addPiece(piece) (piste d'un élément de batterie pas encore joué), others() (pistes des autres couches),
@@ -55,6 +56,7 @@ SS.looperEdit = (() => {
   let page = 0;
   let hist = [];
   let fut = [];
+  let shifted = 0; // demi-tons transposés depuis l'ouverture
   let mutes = null; // pistes coupées pour l'écoute « Seule » : piste -> mute d'avant
   let raf = 0;
   const $ = (q) => el.querySelector(q);
@@ -62,17 +64,18 @@ SS.looperEdit = (() => {
   const pages = () => Math.max(1, Math.ceil(o.steps() / o.spb()));
 
   /* ---------- Annuler / Rétablir : instantanés des pistes de la couche ---------- */
-  const snap = () => o.tracks().map((t) => ({ id: t.id, steps: t.steps ? [...t.steps] : null, events: t.events ? JSON.parse(JSON.stringify(t.events)) : null }));
+  const snap = () => ({ shifted, tracks: o.tracks().map((t) => ({ id: t.id, steps: t.steps ? [...t.steps] : null, events: t.events ? JSON.parse(JSON.stringify(t.events)) : null })) });
   function restore(s) {
     const ts = o.tracks();
-    s.forEach((x) => {
+    shifted = s.shifted;
+    s.tracks.forEach((x) => {
       const t = ts.find((y) => y.id === x.id);
       if (!t) return;
       if (x.steps) t.steps = [...x.steps];
       if (x.events) t.events = JSON.parse(JSON.stringify(x.events));
     });
     // élément ajouté après l'instantané : vidé
-    ts.filter((t) => !s.some((x) => x.id === t.id)).forEach((t) => (t.type === 'drum' ? (t.steps = t.steps.map(() => 0)) : (t.events = [])));
+    ts.filter((t) => !s.tracks.some((x) => x.id === t.id)).forEach((t) => (t.type === 'drum' ? (t.steps = t.steps.map(() => 0)) : (t.events = [])));
   }
   function before() {
     hist.push(snap());
@@ -292,7 +295,7 @@ SS.looperEdit = (() => {
     const force = FORCES.map(([k, l]) => chip('data-force', k, l, ui.force === k)).join('');
     $('.le-foot').innerHTML = drums()
       ? `<div class="le-r"><span class="le-lbl">Force</span>${force}</div><div class="le-r"><span class="le-lbl">Afficher</span>${chip('data-all', '0', 'Joués', !ui.all)}${chip('data-all', '1', 'Les 16', ui.all)}</div>`
-      : `<div class="le-r"><span class="le-lbl">Durée</span>${LENS.map(([n, l]) => chip('data-len', n, l, ui.len === n)).join('')}</div><div class="le-r"><span class="le-lbl">Notes</span>${chip('data-all', '0', 'Gamme', !ui.all)}${chip('data-all', '1', 'Toutes', ui.all)}</div><div class="le-r"><span class="le-lbl">Force</span>${force}</div>`;
+      : `<div class="le-r le-trans"><span class="le-lbl">Transposer</span><button type="button" class="btn" data-tr="-1" aria-label="Un demi-ton plus bas">− ½ ton</button><b class="le-moved">${shifted > 0 ? '+' : ''}${shifted}</b><button type="button" class="btn" data-tr="1" aria-label="Un demi-ton plus haut">＋ ½ ton</button></div><div class="le-r"><span class="le-lbl">Durée</span>${LENS.map(([n, l]) => chip('data-len', n, l, ui.len === n)).join('')}</div><div class="le-r"><span class="le-lbl">Notes</span>${chip('data-all', '0', 'Gamme', !ui.all)}${chip('data-all', '1', 'Toutes', ui.all)}</div><div class="le-r"><span class="le-lbl">Force</span>${force}</div>`;
   }
   function onClick(e) {
     const b = e.target instanceof Element ? e.target.closest('button') : null;
@@ -303,6 +306,7 @@ SS.looperEdit = (() => {
     if (a === 'redo') return redo();
     if (a === 'ok') return close();
     if (a === 'write' || a === 'erase') return setErase(a === 'erase');
+    if (b.dataset.tr) return transpose(+b.dataset.tr);
     if (b.dataset.page != null) {
       page = +b.dataset.page;
       return render();
@@ -567,6 +571,20 @@ SS.looperEdit = (() => {
     after();
   }
 
+  /** Toutes les notes de la couche montent ou descendent de d demi-tons (un seul ↶) ; rien si une note sortirait du clavier. */
+  function transpose(d) {
+    if (drums() || !Number.isInteger(d) || !d) return false;
+    const events = o.tracks().flatMap((t) => (t.type === 'drum' ? [] : t.events));
+    if (!events.length || events.some((e) => e.notes.some((m) => m + d < 12 || m + d > 120))) return false;
+    before();
+    events.forEach((e) => (e.notes = e.notes.map((m) => m + d)));
+    shifted += d;
+    const t = noteTrack();
+    if (t) hear(t, events[0].notes[0], events[0].vel);
+    after();
+    return true;
+  }
+
   /* ---------- Ouvrir / fermer ---------- */
   function open(opts) {
     if (el) close();
@@ -575,6 +593,7 @@ SS.looperEdit = (() => {
     erasing = false;
     hist = [];
     fut = [];
+    shifted = 0;
     build();
     render();
   }
@@ -597,6 +616,7 @@ SS.looperEdit = (() => {
     undo: () => el && undo(),
     redo: () => el && redo(),
     layer: () => (o ? o.layer : null),
+    transpose: (d) => !!el && transpose(d),
     erase: (on) => {
       if (el && on !== undefined) setErase(on === 'bascule' ? !erasing : !!on);
       return erasing;

@@ -314,4 +314,6 @@
 .le-r { display: flex; align-items: center; gap: 5px; }
 .le-r .le-lbl { width: 56px; flex: none; }
 .le-r .btn { flex: 1; justify-content: center; height: 32px; font-size: var(--fs-sm); }
+.le-trans .le-lbl, .le-trans ~ .le-r .le-lbl { width: 66px; }
+.le-trans .le-moved { width: 44px; flex: none; text-align: center; }
 @media (max-width: 760px) { .lp-xy { height: 176px; } }

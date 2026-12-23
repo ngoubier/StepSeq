@@ -149,6 +149,18 @@ const OUT = process.argv[2] || process.env.SHOTS || null;
     const n4 = await notes();
     if (OUT) await page.screenshot({ path: path.join(OUT, 'looper-editer-basse.png') });
     ok(n1 > n0 && n2 === n1 && er === 'effacer' && n3 === n1 - 1 && n4 === n3 - 1, `éditeur ✏ ⌫ (basse) : glisser pose ${n0}→${n1}, toucher garde, ⌫ efface ${n3}, clic droit ${n4}`);
+    const pitches = () => proj(() => SS.looperPanel.tracksOf('Basse 1')[0].events.flatMap((e) => e.notes).join());
+    const before = await pitches();
+    await page.click('.le-trans [data-tr="1"]');
+    await page.click('.le-trans [data-tr="1"]');
+    const up = await pitches();
+    const shown = await page.textContent('.le-moved');
+    await page.click('.le-head [data-a="undo"]');
+    await page.click('.le-head [data-a="undo"]');
+    const back = await pitches();
+    const plus = before.split(',').map((m) => +m + 2).join();
+    ok(up === plus && shown === '+2' && back === before && (await page.textContent('.le-moved')) === '0', `Transposer : ＋ ½ ton deux fois (${before} → ${up}, ${shown}), ↶ revient`);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
     await page.click('.le-ok');
 
     // 5. couche au micro
