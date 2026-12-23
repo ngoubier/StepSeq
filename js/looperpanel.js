@@ -13,6 +13,7 @@
  * file : elle part à la fin de la boucle en cours (une 2e fois : au temps suivant). Le moteur joue en mode Direct
  * (opts.live de SS.audio.start, comme js/scenelive.js). ＋ crée une boucle vide ou la copie de la boucle en cours ;
  * l'appui long sur une boucle : la renommer, la dupliquer, la déplacer, changer sa longueur, l'effacer.
+ * Appui long sur une couche : sa fenêtre (son, volume, ⧉ Dupliquer) ; le son change sans toucher aux notes.
  * Pads et Guitare : chaque pad joue un accord de la tonalité (SS.looper.chordPads) ; − / ＋ change sa hauteur, ⚙ ouvre
  * leurs réglages (son, couleur des accords du haut, volume ; Pads : tenue, attaque ; Guitare : gratté, rythme, étouffé).
  *
@@ -249,6 +250,7 @@ SS.looperPanel = (() => {
     if (sc.id !== P().current) app.switchScene(sc.id);
     st.sceneId = sc.id;
     st.redo = [];
+    closePop();
     $('#lpLoopPop').hidden = true;
     render();
   }
@@ -285,6 +287,7 @@ SS.looperPanel = (() => {
           st.mode = 'play';
         }
         SS.loadScene(P(), id);
+        closePop();
         st.sceneId = id;
         st.next = null;
         st.redo = [];
@@ -494,6 +497,7 @@ SS.looperPanel = (() => {
       st.cur = null;
       if (st.mode === 'dub') st.mode = 'play';
     }
+    closePop();
     const tracks = layerTracks(layer);
     const saved = tracks.map((t) => JSON.parse(JSON.stringify(t)));
     app.removeTracks(tracks);
@@ -1068,21 +1072,41 @@ SS.looperPanel = (() => {
     t.volume = v;
     SS.audio.setTrackGain(t, v);
   }
-  /* ---------- Volume d'une couche (téléphone : bouton du volume → curseur en grand) ---------- */
+  /* ---------- Fenêtre d'une couche (appui long) : son, volume, Dupliquer ---------- */
   let volAt = -1;
   function openVol(i, row) {
     const pop = $('#lpVolPop');
-    if (!pop.hidden && volAt === i) return void (pop.hidden = true);
+    if (!pop.hidden && volAt === i) return closePop();
+    showPop(i, row);
+  }
+  function closePop() {
+    $('#lpVolPop').hidden = true;
+    dlg.querySelectorAll('.lp-layer.sel').forEach((el) => el.classList.remove('sel'));
+  }
+  function showPop(i, row) {
+    const pop = $('#lpVolPop');
     volAt = i;
     const l = layers()[i];
     if (!l) return;
     $('#lpVolName').textContent = l.name;
+    $('#lpVolDot').className = 'lp-dot ' + l.src;
+    // une couche Micro est un enregistrement : pas de son à choisir
+    $('#lpVolSndRow').hidden = l.src === 'mic';
+    if (l.src !== 'mic') {
+      const sel = /** @type {HTMLSelectElement} */ ($('#lpVolSnd'));
+      sel.innerHTML = soundOptions(l.src);
+      const cur = layerSound(l);
+      if (cur && ![...sel.options].some((o) => o.value === cur)) sel.append(new Option(soundLabel(cur, l.src), cur));
+      sel.value = cur || '';
+    }
     pop.hidden = false;
-    // sous la couche touchée (au-dessus si elle est trop bas)
+    dlg.querySelectorAll('.lp-layer').forEach((el) => el.classList.toggle('sel', el === row));
+    // sous la couche touchée (au-dessus si elle est trop bas, sans sortir de la fenêtre)
     const r = row.getBoundingClientRect();
     const d = dlg.getBoundingClientRect();
     const below = r.bottom - d.top + 4;
-    pop.style.top = `${below + pop.offsetHeight > d.height - 8 ? r.top - d.top - pop.offsetHeight - 4 : below}px`;
+    const top = below + pop.offsetHeight > d.height - 8 ? r.top - d.top - pop.offsetHeight - 4 : below;
+    pop.style.top = `${top < 8 ? Math.max(8, d.height - pop.offsetHeight - 8) : top}px`;
     showVol();
   }
   function showVol() {
@@ -1103,6 +1127,94 @@ SS.looperPanel = (() => {
       app.renderAll();
       app.changed();
     }
+  }
+
+  /** Son joué par une couche, lu sur ses pistes (la Grille a pu le changer) : un kit pour la batterie. */
+  function layerSound(l) {
+    const ts = layerTracks(l);
+    if (!ts.length) return st.cur && st.cur.layer === l ? st.cur.sound : null;
+    if (l.src === 'drums') {
+      // le kit le plus fréquent : un élément absent du kit est emprunté à un autre
+      const n = new Map();
+      ts.forEach((t) => {
+        const k = SS.Band.kitOfTrack(t);
+        if (k) n.set(k, (n.get(k) || 0) + 1);
+      });
+      return [...n].sort((a, b) => b[1] - a[1]).map((x) => x[0])[0] || null;
+    }
+    const t = ts[0];
+    return t.family === 'analog' && t.instrument === 'juno106' ? 'j:' + t.junoPatch : t.instrument;
+  }
+  /** Ce qui fait le son d'une piste (remplacé quand on en change) ; le reste (notes, volume, nom) ne bouge pas. */
+  const SOUND_KEYS = ['source', 'sound', 'machine', 'bank', 'variant', 'fx', 'family', 'instrument', 'sfv', 'junoPatch', 'octave', 'sd'];
+  let soundSeq = 0;
+  /** Change le son d'une couche déjà enregistrée, même pendant que la boucle tourne. */
+  async function setLayerSound(layer, sound) {
+    if (!layer || layer.src === 'mic' || !sound) return false;
+    const seq = ++soundSeq;
+    const p = P();
+    const src = layer.src;
+    const next = layerTracks(layer).map((t) => {
+      if (src === 'drums') {
+        const po = SS.Band.pieceOpts(sound, t.sound);
+        return { t, n: SS.newTrack({ ...po.opts, name: `${layer.name} · ${po.label}`, color: t.color }, p) };
+      }
+      return { t, n: SS.newTrack({ ...SS.Band.choiceOpts(sound), name: t.name, color: t.color }, p) };
+    });
+    // le nouveau son est chargé avant de remplacer l'ancien : pas de trou dans la boucle
+    SS.audio.ensureCtx();
+    await Promise.all(next.map(({ t, n }) => SS.audio.preparePreview(n, src === 'drums' ? null : [...new Set((t.events || []).flatMap((e) => e.notes))]).catch(() => {})));
+    if (seq !== soundSeq) return false; // un autre son a été choisi entre-temps
+    next.forEach(({ t, n }) => {
+      if (!p.tracks.includes(t)) return;
+      // Pads et Guitare : tenue, attaque et gratté de la couche restent
+      const sd = L().isChord(src) ? t.sd : null;
+      SS.audio.removeTrack(t.id);
+      SOUND_KEYS.forEach((k) => delete t[k]);
+      SOUND_KEYS.forEach((k) => n[k] !== undefined && (t[k] = n[k]));
+      if (sd) t.sd = sd;
+      t.name = n.name;
+      SS.audio.prepareTrack(t);
+      SS.audio.ensureBus(t);
+    });
+    if (st.cur && st.cur.layer === layer) st.cur.sound = sound;
+    if (st.fx && st.fxLayer === layer) fxTarget(layer);
+    app.renderAll();
+    app.changed();
+    render();
+    return true;
+  }
+  /** Son suivant (d = 1) ou précédent (-1) dans la liste de la fenêtre de la couche. */
+  function stepSound(d) {
+    const sel = /** @type {HTMLSelectElement} */ ($('#lpVolSnd'));
+    const n = sel.options.length;
+    if (!n) return;
+    sel.selectedIndex = (sel.selectedIndex + d + n) % n;
+    setLayerSound(layers()[volAt], sel.value);
+  }
+  /** Copie d'une couche (mêmes notes, même son) en bas de la liste de la même boucle. */
+  function duplicateLayer(layer) {
+    const p = P();
+    const ls = layers();
+    if (!layer || !ls.includes(layer)) return null;
+    if (layer.busy) return void toast('Attends la fin de la prise au micro.', 2500);
+    if (ls.length >= 64) return void toast('64 couches au plus.', 2500);
+    const copy = { name: L().layerName(ls, layer.src), src: layer.src, tracks: [] };
+    layerTracks(layer).forEach((t) => {
+      const c = JSON.parse(JSON.stringify(t));
+      c.id = SS.uid();
+      c.name = t.name.startsWith(layer.name) ? copy.name + t.name.slice(layer.name.length) : copy.name;
+      p.tracks.push(c);
+      SS.audio.prepareTrack(c);
+      copy.tracks.push(c.id);
+    });
+    if (!copy.tracks.length) return null;
+    ls.push(copy);
+    st.redo = [];
+    app.renderAll();
+    app.changed();
+    render();
+    return copy;
   }
 
   /* ---------- Réglages des Pads et de la Guitare (⚙) ---------- */
@@ -1188,7 +1300,11 @@ SS.looperPanel = (() => {
         <button type="button" class="btn btn-icon" id="lpClose" aria-label="Fermer le Looper">✕</button>
       </div>
       <div class="lp-keypop" id="lpKeyPop" hidden></div>
-      <div class="lp-keypop lp-volpop" id="lpVolPop" hidden><div class="lp-volname" id="lpVolName"></div><div class="lp-volrow"><button type="button" class="btn" data-dv="-10" aria-label="Moins fort">−</button><input type="range" id="lpVolIn" min="0" max="150" step="1" aria-label="Volume"><button type="button" class="btn" data-dv="10" aria-label="Plus fort">＋</button><b id="lpVolV"></b></div></div>
+      <div class="lp-keypop lp-volpop" id="lpVolPop" hidden><div class="lp-volname"><span id="lpVolDot"></span><span id="lpVolName"></span><span class="spacer"></span><button type="button" class="btn" id="lpVolClose" aria-label="Fermer">✕</button></div>
+        <div class="lp-sndrow" id="lpVolSndRow"><button type="button" class="btn" data-snd="-1" aria-label="Son précédent">‹</button><select id="lpVolSnd" aria-label="Son de la couche"></select><button type="button" class="btn" data-snd="1" aria-label="Son suivant">›</button></div>
+        <div class="lp-volrow"><button type="button" class="btn" data-dv="-10" aria-label="Moins fort">−</button><input type="range" id="lpVolIn" min="0" max="150" step="1" aria-label="Volume"><button type="button" class="btn" data-dv="10" aria-label="Plus fort">＋</button><b id="lpVolV"></b></div>
+        <button type="button" class="btn lp-dup" id="lpDup">⧉ Dupliquer</button>
+      </div>
       <div class="lp-keypop lp-chpop" id="lpChPop" hidden></div>
       <div class="lp-keypop lp-looppop" id="lpLoopPop" hidden></div>
       <div class="lp-keypop lp-tempop" id="lpTempoPop" hidden>
@@ -1235,7 +1351,7 @@ SS.looperPanel = (() => {
       const t = e.target instanceof Element ? e.target : null;
       if (t && !t.closest('#lpKeyPop, #lpKey')) $('#lpKeyPop').hidden = true;
       if (t && !t.closest('#lpTempoPop, #lpTempo')) $('#lpTempoPop').hidden = true;
-      if (t && !t.closest('#lpVolPop')) $('#lpVolPop').hidden = true;
+      if (t && !t.closest('#lpVolPop')) closePop();
       if (t && !t.closest('#lpChPop, #lpChSet')) $('#lpChPop').hidden = true;
       if (t && !t.closest('#lpLoopPop, #lpLoops')) $('#lpLoopPop').hidden = true;
     });
@@ -1300,7 +1416,20 @@ SS.looperPanel = (() => {
     $('#lpTap').addEventListener('pointerdown', tapTempo);
     $('#lpVolIn').addEventListener('input', (e) => setVol(+(/** @type {HTMLInputElement} */ (e.target).value), false));
     $('#lpVolIn').addEventListener('change', (e) => setVol(+(/** @type {HTMLInputElement} */ (e.target).value), true));
+    $('#lpVolClose').addEventListener('click', closePop);
+    $('#lpVolSnd').addEventListener('change', (e) => setLayerSound(layers()[volAt], /** @type {HTMLSelectElement} */ (e.target).value));
+    $('#lpDup').addEventListener('click', () => {
+      // la fenêtre passe sur la copie : on lui change de son tout de suite
+      if (!duplicateLayer(layers()[volAt])) return;
+      const i = layers().length - 1;
+      const row = dlg.querySelector(`.lp-layer[data-i="${i}"]`);
+      if (!row) return;
+      row.scrollIntoView({ block: 'nearest' });
+      showPop(i, row);
+    });
     $('#lpVolPop').addEventListener('click', (e) => {
+      const s = e.target instanceof Element ? e.target.closest('button[data-snd]') : null;
+      if (s) return stepSound(+(/** @type {HTMLElement} */ (s)).dataset.snd);
       const b = e.target instanceof Element ? e.target.closest('button[data-dv]') : null;
       if (!b) return;
       setVol(+(/** @type {HTMLInputElement} */ ($('#lpVolIn')).value) + +(/** @type {HTMLElement} */ (b).dataset.dv), true);
@@ -1874,14 +2003,16 @@ SS.looperPanel = (() => {
     if (st.src === 'mic') return;
     if (soundSrc !== st.src) {
       soundSrc = st.src;
-      const fams = (SS.phoneSounds && SS.phoneSounds.FAMS[st.src]) || [];
-      const kind = st.src === 'drums' ? 'drums' : st.src;
-      sel.innerHTML = fams
-        .map((f) => `<optgroup label="${esc(f[1])}">${f[2].map((tok) => `<option value="${esc(tok)}">${esc(SS.phoneSounds.info(tok, kind).label)}</option>`).join('')}</optgroup>`)
-        .join('');
+      sel.innerHTML = soundOptions(st.src);
       if (![...sel.options].some((o) => o.value === soundOf(st.src))) sel.append(new Option(soundOf(st.src), soundOf(st.src)));
     }
     sel.value = soundOf(st.src);
+  }
+  const soundLabel = (tok, src) => SS.phoneSounds.info(tok, src).label;
+  /** Les sons proposés pour une source, par familles (options d'une liste). */
+  function soundOptions(src) {
+    const fams = (SS.phoneSounds && SS.phoneSounds.FAMS[src]) || [];
+    return fams.map((f) => `<optgroup label="${esc(f[1])}">${f[2].map((tok) => `<option value="${esc(tok)}">${esc(soundLabel(tok, src))}</option>`).join('')}</optgroup>`).join('');
   }
   /** Les notes de chaque couche, en petits traits sur toute la boucle. */
   function renderLanes() {
@@ -1988,6 +2119,7 @@ SS.looperPanel = (() => {
   }
   function onClose() {
     if (SS.looperEdit.isOpen()) SS.looperEdit.close();
+    closePop();
     if (st.fx) {
       st.fx = false;
       SS.perfFx.detach();
@@ -2026,6 +2158,22 @@ SS.looperPanel = (() => {
     setChords: (patch) => {
       if (!L().isChord(st.src)) throw new Error('choisis d’abord Pads ou Guitare');
       setCh(patch || {});
+    },
+    /** Change le son d'une couche (par son nom), comme dans sa fenêtre (appui long) ; rend une promesse. */
+    setLayerSound: (name, sound) => {
+      const l = layers().find((x) => x.name === name);
+      if (!l) throw new Error(`couche inconnue : ${layers().map((x) => x.name).join(', ') || 'aucune'}`);
+      if (l.src === 'mic') throw new Error('une couche Micro est un enregistrement : pas de son à choisir');
+      const fams = SS.phoneSounds.FAMS[l.src];
+      if (!fams.some((f) => f[2].includes(sound))) throw new Error(`son inconnu pour cette couche : ${fams.flatMap((f) => f[2]).join(', ')}`);
+      return setLayerSound(l, sound);
+    },
+    /** Duplique une couche (par son nom) ; rend le nom de la copie. */
+    duplicate: (name) => {
+      const l = layers().find((x) => x.name === name);
+      if (!l) throw new Error(`couche inconnue : ${layers().map((x) => x.name).join(', ') || 'aucune'}`);
+      const c = duplicateLayer(l);
+      return c ? c.name : null;
     },
     /** Pistes d'une couche (par son nom), pour Claude et les tests. */
     tracksOf: (name) => layerTracks(layers().find((x) => x.name === name) || { tracks: [] }),
@@ -2093,7 +2241,7 @@ SS.looperPanel = (() => {
       tonalite: SS.harmony.label(curKey()),
       editeur: SS.looperEdit.isOpen() ? SS.looperEdit.layer().name : null,
       crayon: SS.looperEdit.isOpen() ? (SS.looperEdit.erase() ? 'effacer' : 'ecrire') : null,
-      couches: layers().map((l) => ({ nom: l.name, source: l.src, pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),
+      couches: layers().map((l) => ({ nom: l.name, source: l.src, son: l.src === 'mic' ? null : layerSound(l), pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),
       effets: st.fx ? { ...SS.perfFx.state(), cible: st.fxLayer ? st.fxLayer.name : 'tout' } : null,
       boucles: loops().map((x, i) => ({ lettre: L().LETTERS[i], nom: x.name, mesures: barsOf(x), couches: x.looper.layers.length, joue: x.id === P().current, ensuite: !!(st.next && st.next.id === x.id) })),
     }),
