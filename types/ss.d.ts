@@ -67,6 +67,7 @@ interface StepSeqAudio {
   liveBend(h?: any, semis?: any): void;
   liveVibrato(h?: any, amt?: any): void;
   liveTone(track?: StepSeqTrack, x?: any): void;
+  liveMove(track?: StepSeqTrack, f?: any): void;
   bendCurve(b?: any, dur?: any): Float32Array;
   liveNoteOff(track?: StepSeqTrack, h?: any): any;
   stepAt(time?: number): any;

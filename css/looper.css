@@ -172,6 +172,28 @@
 .lp-rates { display: flex; gap: 3px; }
 .lp-rates i { font-style: normal; font-size: var(--fs-xs); padding: 0 4px; border-radius: 4px; background: color-mix(in srgb, var(--c-bg-deep) 40%, transparent); }
 .lp-rates i.on { background: var(--c-text); color: var(--c-pink-deep); }
+/* 📱 filtre au mouvement (js/loopermove.js) */
+.lp-dialog .lp-mvbtn[hidden], .lp-move[hidden] { display: none; }
+.lp-move { flex: none; margin-bottom: 6px; }
+.lp-mvbar { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: var(--fs-sm); color: var(--c-muted); }
+.lp-mvtgt { flex: 1; min-width: 0; display: flex; gap: 4px; }
+.lp-dialog .lp-mvbar .btn { height: 34px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-sm); }
+.lp-dialog .lp-mvbar .btn.on { background: var(--c-blue-bg); color: var(--c-blue-soft); }
+.lp-mvpad { position: relative; height: 96px; border-radius: 10px; border: 1px solid var(--c-line); overflow: hidden; cursor: pointer; touch-action: none;
+  background: linear-gradient(90deg, var(--c-panel-2), color-mix(in srgb, var(--c-pink) 18%, var(--c-panel-2))); }
+.lp-mvv { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px dashed var(--c-line); }
+.lp-mvh { position: absolute; top: 50%; left: 0; right: 0; border-top: 1px dashed var(--c-line); }
+.lp-mvpad span { position: absolute; font-size: var(--fs-xs); color: var(--c-muted); pointer-events: none; }
+.lp-mvt { top: 4px; right: 8px; }
+.lp-mvb { bottom: 4px; right: 8px; }
+.lp-mvl { left: 8px; top: 50%; transform: translateY(-50%); }
+.lp-mvr { right: 8px; top: 50%; transform: translateY(-50%); }
+.lp-mvdot { position: absolute; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 2px solid var(--c-pink); pointer-events: none;
+  background: radial-gradient(color-mix(in srgb, var(--c-pink) 65%, transparent), transparent 70%); }
+.lp-mvval { position: absolute; left: 6px; top: 4px; font-style: normal; font-size: var(--fs-xs); background: color-mix(in srgb, var(--c-bg-deep) 70%, transparent); color: var(--c-text); border-radius: 6px; padding: 2px 6px; pointer-events: none; }
+/* 📱 et ✦ ensemble : la place est comptée */
+.lp-dialog:has(.lp-move:not([hidden])) .lp-xy { height: 110px; }
+
 @media (max-width: 760px) {
   /* téléphone : barre du haut sur une ligne (libellés courts), 16 pads en 4×4 */
   .lp-top { flex-wrap: nowrap; gap: 3px; padding: 6px; }
@@ -196,6 +218,8 @@
   .lp-dialog .lp-tabs .btn { justify-content: center; padding: 5px 4px; gap: 5px; font-size: var(--fs-sm); }
   .lp-srcs .spacer { display: none; }
   #lpSound { flex: 1; min-width: 0; font-size: var(--fs-sm); }
+  /* avec 📱, le « ? » des sources cède sa place au nom du son */
+  .lp-srcs:has(#lpMove:not([hidden])) #lpHelpSrc { display: none; }
   .lp-kb .btn { padding-left: 6px; padding-right: 6px; font-size: var(--fs-sm); white-space: nowrap; }
   .lp-body { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px 10px; }
   .lp-ped { gap: 4px; }
@@ -224,6 +248,18 @@
   .lp-loops { gap: 4px; margin-bottom: 4px; }
   .lp-loop { height: 40px; }
   .lp-looppop { left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 14px 14px 0 0; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
+/* téléphone, 📱 allumé : le bandeau prend sa place sur le gros bouton et la hauteur des pads */
+@media (max-width: 760px) {
+  .lp-dialog:has(.lp-move:not([hidden])) .lp-big { width: 84px; height: 84px; font-size: var(--fs-sm); }
+  .lp-dialog:has(.lp-move:not([hidden])) .lp-big small { font-size: var(--fs-xs); line-height: 1.1; }
+  .lp-dialog:has(.lp-move:not([hidden])) .lp-pad { height: 46px; }
+  .lp-dialog:has(.lp-move:not([hidden])) .lp-layers { min-height: 46px; }
+  .lp-dialog:has(.lp-move:not([hidden])) .lp-mvpad { height: 72px; }
+}
+@media (max-width: 760px) and (max-height: 760px) {
+  .lp-dialog:has(.lp-move:not([hidden])) .lp-pad { height: 40px; }
+  .lp-dialog:has(.lp-move:not([hidden])) .lp-tabs .btn { height: 30px; }
 }
 /* très petit téléphone : le titre ⟲ laisse sa place au bouton Tonalité */
 @media (max-width: 380px) {
