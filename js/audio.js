@@ -1390,6 +1390,7 @@ function ssAudioEngine(direct = false) {
       disposeMod(b.phaser);
       disposeMod(b.flanger);
       if (b.tilt) [b.tilt.in, b.tilt.out].forEach((n) => n.disconnect());
+      if (b.move) b.move.nodes.forEach((n) => n.disconnect());
       b.pan.disconnect();
       if (b.delay) b.delay.tone.disconnect(); // coupe la boucle de feedback
       if (b.reverb) b.reverb.out.disconnect();
@@ -1538,11 +1539,11 @@ function ssAudioEngine(direct = false) {
     }
     [m.in, m.out, m.fb, m.lfo].forEach((n) => n.disconnect());
   }
-  /** panoramique -> [distorsion] -> [filtre du téléphone penché] -> [phaser] -> [flanger] -> fader */
+  /** panoramique -> [distorsion] -> [filtre du téléphone penché ou bougé] -> [phaser] -> [flanger] -> fader */
   function wireMod(b) {
     b.pan.disconnect();
     let prev = b.pan;
-    for (const m of [b.dist, b.tilt, b.phaser, b.flanger]) {
+    for (const m of [b.dist, b.tilt, b.move, b.phaser, b.flanger]) {
       if (!m) continue;
       m.out.disconnect();
       prev.connect(m.in);
@@ -2353,6 +2354,45 @@ function ssAudioEngine(direct = false) {
     b.tilt.in.frequency.setTargetAtTime(f.freq, now, 0.03);
     b.tilt.in.Q.setTargetAtTime(f.q, now, 0.03);
     b.tilt.out.gain.setTargetAtTime(f.shelf, now, 0.03);
+  }
+
+  /**
+   * Looper, téléphone qu'on bouge (js/loopermove.js) : filtre et résonance d'une piste, f = { lp, hp, q, gain }
+   * (SS.phoneTilt.move) ; null débranche (module éteint = débranché). Même place que liveTone (wireMod).
+   */
+  function liveMove(track, f) {
+    if (!ctx || !track || !track.id) return;
+    if (!f) {
+      const b = buses.get(track.id);
+      if (!b || !b.move) return;
+      const m = b.move;
+      b.move = null;
+      wireMod(b);
+      m.nodes.forEach((n) => n.disconnect());
+      return;
+    }
+    bus(track);
+    const b = buses.get(track.id);
+    if (!b.move) {
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 20000;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 20;
+      lp.Q.value = hp.Q.value = 0;
+      const g = ctx.createGain();
+      lp.connect(hp).connect(g);
+      b.move = { in: lp, out: g, nodes: [lp, hp, g], lp, hp };
+      wireMod(b);
+    }
+    const now = ctx.currentTime;
+    const nyq = ctx.sampleRate / 2 - 100;
+    b.move.lp.frequency.setTargetAtTime(Math.min(nyq, f.lp), now, 0.03);
+    b.move.hp.frequency.setTargetAtTime(f.hp, now, 0.03);
+    b.move.lp.Q.setTargetAtTime(f.q, now, 0.03);
+    b.move.hp.Q.setTargetAtTime(f.q, now, 0.03);
+    b.move.out.gain.setTargetAtTime(f.gain, now, 0.03);
   }
 
   /** Prépare une note : renvoie { from } (hauteur de départ) ou { legato: voix } si la voix précédente continue. */
@@ -4272,6 +4312,7 @@ function ssAudioEngine(direct = false) {
     liveBend,
     liveVibrato,
     liveTone,
+    liveMove,
     bendCurve,
     liveNoteOff,
     stepAt,

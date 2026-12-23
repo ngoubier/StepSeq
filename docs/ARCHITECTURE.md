@@ -353,6 +353,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phoneunsaved.js` | `SS.phoneUnsaved` | sans DOM : chansons du téléphone que « Mes chansons » a refusées (stockage plein), gardées pour être reprises |
 | `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
 | `js/phonedirect.js` | `SS.phoneDirect` | écran Direct du téléphone (bouton « ▶ Direct » de Scènes) : gros boutons de scène, ■, départ, « Garder l'ordre » |
+| `js/loopermove.js` | `SS.looperMove` | Looper sur téléphone, bouton 📱 : filtre et résonance joués en bougeant le téléphone (bandeau, cible, 🔒) |
 | `js/perffx.js` | `SS.perfFx` | effets de jeu au doigt du Looper (bouton ✦) : module branché entre les couches (ou le Master) et la suite tant que la surface est ouverte ; filtre DJ, écho, Répéter, Ralenti, Coupures |
 | `js/phonelooper.js` | `SS.phoneLooper` | Looper du téléphone (bouton de l'accueil) : la fenêtre de `looperpanel.js` sur une chanson à part, rangée dans Mes chansons |
 | `js/phonesounds.js` | `SS.phoneSounds` | sons proposés aux musiciens, par familles (aussi le choix du son du Looper sur l'ordinateur) |

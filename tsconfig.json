@@ -66,6 +66,7 @@
     "js/livemidi.js",
     "js/looper.js",
     "js/looperpanel.js",
+    "js/loopermove.js",
     "js/master-dsp.js",
     "js/melody-profiles.js",
     "js/melody.js",

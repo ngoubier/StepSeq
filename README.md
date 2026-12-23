@@ -1682,6 +1682,12 @@ rythme), **Écho** (lance un écho qui s'éteint). On lâche, tout revient ; **�
 relâche). **Tout** agit sur tout le Looper ; toucher une couche ne vise qu'elle. Rien n'est enregistré : c'est pour
 jouer en direct. Outil Claude : `looper({ effets })`.
 
+**Bouger le téléphone** (bouton **📱** à côté de ✦, page téléphone, `js/loopermove.js`) : un bandeau s'ouvre au-dessus des
+pads et on continue de jouer. Avant/arrière règle le **filtre** (vers soi : étouffé, au loin : aigu et fin),
+gauche/droite la **résonance**. La position au moment d'allumer est le zéro (toucher le cadre en prend un nouveau).
+**Sur** le son joué aux pads, une couche (la toucher) ou tout le Looper ; **🔒** fige le réglage. Rien n'est
+enregistré. Outil Claude : `looper({ mouvement })`.
+
 Sur le téléphone, le bouton **Looper** de l'accueil ouvre la même fenêtre en plein écran (`js/phonelooper.js`), sur une
 chanson à part : **✓ Garder** la range dans **Mes chansons** (chaque boucle répétée sur 8 mesures environ), où
 **Modifier** la rouvre dans le Looper. La lecture passe par le moteur complet, en direct.

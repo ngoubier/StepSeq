@@ -17,6 +17,8 @@
  * Pads et Guitare : chaque pad joue un accord de la tonalité (SS.looper.chordPads) ; − / ＋ change sa hauteur, ⚙ ouvre
  * leurs réglages (son, couleur des accords du haut, volume ; Pads : tenue, attaque ; Guitare : gratté, rythme, étouffé).
  *
+ * 📱 (téléphone) : filtre et résonance joués en bougeant le téléphone (js/loopermove.js).
+ *
  * SS.looperPanel.init({ project, changed, play, stop, switchScene, setBarsQuiet, removeTracks, renderAll, liveScene? })
  *   play(extra) reçoit extra.live (mode Direct du moteur) ; liveScene(id) : la scène vient d'être chargée en jouant
  *   (affichage de la Grille).
@@ -34,6 +36,7 @@ SS.looperPanel = (() => {
   const esc = SS.esc;
   const PREFS = 'stepseq.looper';
   const toast = (msg, ms) => (app && app.toast ? app.toast(msg, ms) : SS.ui.toast(msg, ms));
+  let move = null; // 📱 filtre au mouvement (js/loopermove.js, page téléphone)
   const st = {
     mode: 'idle', // idle | count | rec | play | dub
     src: 'drums',
@@ -672,6 +675,7 @@ SS.looperPanel = (() => {
     const rec = pos != null && st.cur;
     const ready = rec ? layerTrack(src === 'drums' ? pad : 0) : null;
     const play = ready || previewTrack(src, pad, rec ? st.cur.sound : soundOf(src));
+    if (move && move.on() && !ready) move.apply(); // piste d'écoute neuve : filtrée dès le premier coup
     const handle = SS.audio.liveNoteOn(play, midi, vel, x.delay || 0);
     const track = rec ? ready || trackFor(src === 'drums' ? pad : 0) : play;
     const lit = x.pad ?? (src === 'drums' ? pad : padNotes().indexOf(midi));
@@ -1326,11 +1330,13 @@ SS.looperPanel = (() => {
         <div class="lp-main">
           <div class="lp-loops" id="lpLoops"></div>
           <div class="lp-layers" id="lpLayers"></div>
-          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span><span class="lp-kb lp-ch" id="lpCh"><button type="button" class="btn" id="lpChSet" aria-haspopup="true" aria-label="Réglages">⚙</button><button type="button" class="btn" id="lpInvDn" aria-label="Accords plus graves">−</button><span class="lp-oct lp-low" id="lpLow" title="Note la plus grave des accords"></span><button type="button" class="btn" id="lpInvUp" aria-label="Accords plus aigus">＋</button></span><span class="lp-fxbar" id="lpFxBar" hidden><span class="lp-fxtgt" id="lpFxTgt"></span><button type="button" class="btn lp-tog" id="lpFxLock" aria-label="Tenir les effets">🔒<span class="lp-long"> Tenir</span></button><span id="lpFxHelp"></span></span><button type="button" class="btn lp-fxb" id="lpFx" aria-label="Effets au doigt">✦</button></div>
+          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span><span class="lp-kb lp-ch" id="lpCh"><button type="button" class="btn" id="lpChSet" aria-haspopup="true" aria-label="Réglages">⚙</button><button type="button" class="btn" id="lpInvDn" aria-label="Accords plus graves">−</button><span class="lp-oct lp-low" id="lpLow" title="Note la plus grave des accords"></span><button type="button" class="btn" id="lpInvUp" aria-label="Accords plus aigus">＋</button></span><span class="lp-fxbar" id="lpFxBar" hidden><span class="lp-fxtgt" id="lpFxTgt"></span><button type="button" class="btn lp-tog" id="lpFxLock" aria-label="Tenir les effets">🔒<span class="lp-long"> Tenir</span></button><span id="lpFxHelp"></span></span><button type="button" class="btn lp-fxb lp-mvbtn" id="lpMove" aria-label="Filtre en bougeant le téléphone" hidden>📱</button><button type="button" class="btn lp-fxb" id="lpFx" aria-label="Effets au doigt">✦</button></div>
+          <div class="lp-move" id="lpMoveBand" hidden></div>
           <div class="lp-pads" id="lpPads"></div>
         </div>
       </div>`;
     document.body.append(dlg);
+    if (SS.looperMove) move = SS.looperMove({ button: $('#lpMove'), band: $('#lpMoveBand'), toast, layers, tracks: moveTracks, render });
     $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes, appui long pour son volume, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement. Boucles A, B, C, D : ＋ en crée une (vide ou copie de la boucle en cours) ; en jouant, toucher une boucle la fait partir à la fin de la boucle en cours (une 2e fois : au temps suivant ; touches F1 à F4) ; appui long : renommer, dupliquer, déplacer, longueur, effacer. Chaque boucle est une scène.', 'Looper'));
     $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Pads et Guitare : chaque pad joue un accord de la tonalité ; − et ＋ changent sa hauteur, ⚙ ouvre les réglages. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
@@ -1588,6 +1594,7 @@ SS.looperPanel = (() => {
       const row = t && t.closest('.lp-layer');
       if (!row || t.closest('button, input')) return;
       const i = +row.dataset.i;
+      if (move) move.pick(layers()[i]); // 📱 allumé : le mouvement vise la couche touchée
       if (st.fx) return fxTarget(layers()[i]); // surface d'effets ouverte : toucher une couche = les effets sur elle
       const now = Date.now();
       if (lastTap.i === i && now - lastTap.at < 400) {
@@ -1737,7 +1744,7 @@ SS.looperPanel = (() => {
             const muted = ts.length && ts.every((t) => t.mute);
             const vol = ts.length ? Math.round(ts[0].volume * 100) : 80;
             const live = st.cur && st.cur.layer === l;
-            const fxOn = st.fx && st.fxLayer === l;
+            const fxOn = (st.fx && st.fxLayer === l) || (move && move.state() && move.state().cible === l.name);
             return `<div class="lp-layer${muted ? ' muted' : ''}${live ? ' live' : ''}${fxOn ? ' fx' : ''}" data-i="${i}">
               <span class="lp-dot ${l.src}"></span>
               <div class="lp-lname"><div>${esc(l.name)}${l.busy ? ' …' : ''}</div><div class="lp-lane" data-i="${i}"><i class="lp-ph"></i></div></div>
@@ -1753,6 +1760,7 @@ SS.looperPanel = (() => {
       .SRCS.map((s) => `<button type="button" class="btn${st.src === s.id ? ' on' : ''}" data-s="${s.id}"><span class="lp-dot ${s.id}"></span>${s.label}</button>`)
       .join('');
     renderSound();
+    if (move) move.refresh();
     if (st.fx) return renderFx();
     if (st.src === 'mic') {
       if (!$('#lpPads .lp-mic')) {
@@ -1777,6 +1785,16 @@ SS.looperPanel = (() => {
       })
       .join('');
   }
+  /* ---------------- 📱 Filtre au mouvement (js/loopermove.js) ---------------- */
+  /** Pistes visées : le son joué aux pads (écoute et couche en cours), une couche, ou tout le Looper. */
+  function moveTracks(target, layer) {
+    const cur = st.cur ? layerTracks(st.cur.layer) : [];
+    if (target === 'layer') return layer ? layerTracks(layer) : [];
+    if (target === 'all') return [...loops().flatMap((x) => x.looper.layers.flatMap(layerTracks)), ...preview.values()];
+    const k = `${st.src}|${soundOf(st.src)}|`;
+    return [...[...preview].filter((e) => e[0].startsWith(k)).map((e) => e[1]), ...cur];
+  }
+
   /* ---------------- Effets au doigt (bouton ✦, js/perffx.js) ---------------- */
   /** Ouvre ou ferme la surface d'effets à la place des pads ; le module n'est branché que pendant ce temps. */
   function setFx(on) {
@@ -2124,6 +2142,7 @@ SS.looperPanel = (() => {
       st.fx = false;
       SS.perfFx.detach();
     }
+    if (move) move.toggle(false);
     stopAll();
     meterOff();
     preview.forEach((t) => SS.audio.removeTrack(t.id));
@@ -2211,6 +2230,15 @@ SS.looperPanel = (() => {
       renderFx();
       return { ...SS.perfFx.state(), cible: st.fxLayer ? st.fxLayer.name : 'tout' };
     },
+    /** Claude, tests : 📱 { allumer, cible: 'son' | 'tout' | nom de couche, filtre, resonance, figer }. */
+    movement: async (o = {}) => {
+      if (!dlg || !dlg.open || !move) return null;
+      if (typeof o.allumer === 'boolean') await move.toggle(o.allumer);
+      const layer = o.cible != null && o.cible !== 'tout' && o.cible !== 'son' ? layers().find((x) => x.name === o.cible) : null;
+      if (o.cible != null && o.cible !== 'tout' && o.cible !== 'son' && !layer) throw new Error(`couche inconnue : ${layers().map((x) => x.name).join(', ') || 'aucune'}`);
+      move.set({ layer, target: o.cible === 'tout' ? 'all' : o.cible === 'son' ? 'sound' : null, fb: o.filtre, lr: o.resonance, hold: o.figer });
+      return move.state();
+    },
     loop: (arg) => {
       const ls = loops();
       if (typeof arg === 'string') {
@@ -2242,6 +2270,7 @@ SS.looperPanel = (() => {
       editeur: SS.looperEdit.isOpen() ? SS.looperEdit.layer().name : null,
       crayon: SS.looperEdit.isOpen() ? (SS.looperEdit.erase() ? 'effacer' : 'ecrire') : null,
       couches: layers().map((l) => ({ nom: l.name, source: l.src, son: l.src === 'mic' ? null : layerSound(l), pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),
+      mouvement: move ? move.state() : null,
       effets: st.fx ? { ...SS.perfFx.state(), cible: st.fxLayer ? st.fxLayer.name : 'tout' } : null,
       boucles: loops().map((x, i) => ({ lettre: L().LETTERS[i], nom: x.name, mesures: barsOf(x), couches: x.looper.layers.length, joue: x.id === P().current, ensuite: !!(st.next && st.next.id === x.id) })),
     }),

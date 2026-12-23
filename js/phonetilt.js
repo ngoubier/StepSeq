@@ -38,6 +38,25 @@
     return { freq: 20000 * Math.pow(150 / 20000, a), q: 0.7 + 4.3 * -v, shelf: 0 };
   }
 
+  /**
+   * Looper (js/loopermove.js) : deux réglages séparés. fb (avant/arrière) = filtre : 0 rien, -1 (vers soi) passe-bas
+   * fermé à 150 Hz, 1 (au loin) passe-haut monté à 4 kHz. lr (gauche/droite) = résonance : -1 aucune (0 dB), 0 légère
+   * (5 dB), 1 forte (18 dB ; le Q d'un passe-bas/passe-haut Web Audio se compte en dB). Au-delà de 6 dB, le niveau
+   * baisse un peu pour ne pas saturer. Filtre à 0 : rien n'est coupé, donc pas de résonance.
+   * Renvoie { lp, hp, q, gain } (Hz, Hz, dB, facteur).
+   */
+  function move(fb, lr) {
+    const x = Math.max(-1, Math.min(1, +fb || 0));
+    const y = Math.max(-1, Math.min(1, +lr || 0));
+    const res = x === 0 ? 0 : y < 0 ? 5 * (1 + y) : 5 + 13 * y;
+    return {
+      lp: x < 0 ? 20000 * Math.pow(150 / 20000, Math.pow(-x, 0.6)) : 20000,
+      hp: x > 0 ? 20 * Math.pow(4000 / 20, x) : 20,
+      q: res,
+      gain: Math.pow(10, (-0.5 * Math.max(0, res - 6)) / 20),
+    };
+  }
+
   const st = { on: false, zero: null, cb: null, seen: false };
   function onEvent(e) {
     if (!st.on || e.beta == null || e.gamma == null) return;
@@ -72,5 +91,7 @@
     st.cb = null;
     st.zero = null;
   }
-  SS.phoneTilt = { DEAD, FULL, amount, read, tone, supported, start, stop, seen: () => st.seen, isOn: () => st.on };
+  /** La position du prochain relevé devient le nouveau zéro. */
+  const rezero = () => (st.zero = null);
+  SS.phoneTilt = { DEAD, FULL, amount, read, tone, move, rezero, supported, start, stop, seen: () => st.seen, isOn: () => st.on };
 })();
