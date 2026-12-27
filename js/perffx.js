@@ -8,9 +8,10 @@
  *                                               └→ écho (retard de 3 doubles croches, rebouclé, adouci) → sortie
  *
  * Expose SS.perfFx :
- *   djHz(x), echoOf(y), brakeCurve(T, n), gateTimes(t0, sd, until), sliceSec(bpm, rate)   calculs purs (tests)
+ *   djHz(x), echoOf(y), filterOf(x, y), brakeCurve(T, n), gateTimes(t0, sd, until), sliceSec(bpm, rate)   calculs purs (tests)
  *   attach(ids | null), detach(), attached()     ids : pistes d'une couche ; null : tout le Looper (sortie du Master)
  *   xy(x, y), xyEnd()                             surface : x −1 (grave) … 0 (rien) … +1 (aigu) ; y 0 … 1 (écho, résonance)
+ *   filter(on)                                    pad « Filtre » : x −1 (fermé) … +1 (ouvert, repos) = cut off, y = résonance
  *   hold(name, on, rate?)                         'repeat' (rate '1/4' | '1/8' | '1/16'), 'brake', 'gate', 'echo'
  *   lock(on), release(name), reset(), setBpm(bpm), state()
  * Utilisé par js/looperpanel.js ; tests : tests/perffx.test.js, tests/e2e/looper-effets.js.
@@ -31,6 +32,11 @@ SS.perfFx = (() => {
     y = clamp(y, 0, 1);
     return { send: 0.75 * y, fb: 0.25 + 0.4 * y, q: 0.7 + 7 * y };
   };
+  /** Pad « Filtre » : x 0 … 1 = cut off du passe-bas (80 Hz → 20 kHz), y 0 … 1 = résonance (Q en dB, 0,7 → 18) ; au-delà de 6 dB le niveau baisse un peu. */
+  function filterOf(x, y) {
+    const q = 0.7 + 17.3 * clamp(y, 0, 1);
+    return { lp: 80 * Math.pow(20000 / 80, clamp(x, 0, 1)), hp: 20, q, gain: Math.pow(10, (-0.5 * Math.max(0, q - 6)) / 20) };
+  }
   const RATES = { '1/4': 1, '1/8': 0.5, '1/16': 0.25 }; // en temps
   const sliceSec = (bpm, rate) => (60 / bpm) * (RATES[rate] || 0.5);
   /** Ralenti : retard d(t) = t² / 2T ; sa vitesse t / T fait descendre la hauteur de 1 à 0 en T secondes. */
@@ -52,6 +58,7 @@ SS.perfFx = (() => {
   /* ---------------- Le module ---------------- */
   let u = null; // nœuds et état du module branché
   let bpm = 100;
+  let filterOn = false; // pad « Filtre » (cut off + résonance) à la place du pad DJ
   const BRAKE_T = 1.4;
   const SMOOTH = 0.015;
   const ctxNow = () => u.ac.currentTime;
@@ -109,7 +116,7 @@ SS.perfFx = (() => {
       Object.values(n).forEach((x) => x.disconnect());
       return false;
     }
-    u = { ac, n, ids, key, x: 0, y: 0, held: new Set(), kept: new Set(), lock: false, rate: '1/8', gateT: 0 };
+    u = { ac, n, ids, key, x: restX(), y: 0, held: new Set(), kept: new Set(), lock: false, rate: '1/8', gateT: 0 };
     applyXY();
     return true;
   }
@@ -121,21 +128,36 @@ SS.perfFx = (() => {
     Object.values(n).forEach((x) => x.disconnect());
     u = null;
   }
+  /** Repos de la surface : au milieu pour le pad DJ, tout à droite (ouvert) pour le filtre. */
+  const restX = () => (filterOn ? 1 : 0);
+  /** Hauteur qui compte pour l'écho : aucune avec le pad « Filtre ». */
+  const echoY = () => (filterOn ? 0 : u.y);
   function applyXY() {
     const { n, x, y } = u;
-    const hz = djHz(x);
-    const e = echoOf(y);
+    const e = echoOf(echoY());
+    // au repos (milieu du pad DJ, filtre ouvert), rien n'est filtré : pas de résonance
+    const f = filterOn
+      ? x >= 1 && y <= 0 ? { lp: 20000, hp: 20, q: 0.7, gain: 1 } : filterOf((x + 1) / 2, y)
+      : { ...djHz(x), q: Math.abs(x) < 0.06 ? 0.7 : e.q, gain: 1 };
     const nyq = u.ac.sampleRate / 2 - 100;
-    set(n.lp.frequency, Math.min(nyq, hz.lp));
-    set(n.hp.frequency, hz.hp);
-    const q = Math.abs(x) < 0.06 ? 0.7 : e.q; // au milieu, pas de résonance (rien n'est filtré)
-    set(n.lp.Q, q);
-    set(n.hp.Q, q);
+    set(n.lp.frequency, Math.min(nyq, f.lp));
+    set(n.hp.frequency, f.hp);
+    set(n.lp.Q, f.q);
+    set(n.hp.Q, filterOn ? 0.7 : f.q);
+    set(n.out.gain, f.gain);
     n.echo.delayTime.setTargetAtTime((3 * 60) / curBpm() / 4, ctxNow(), 0.05);
     if (!u.held.has('echo') && !u.kept.has('echo')) {
       set(n.echoSend.gain, e.send);
       set(n.echoFb.gain, e.fb);
     }
+  }
+  /** Allume ou éteint le pad « Filtre » ; la surface revient au repos. */
+  function filter(on) {
+    filterOn = !!on;
+    if (!u) return;
+    u.x = restX();
+    u.y = 0;
+    applyXY();
   }
   function xy(x, y) {
     if (!u) return;
@@ -148,7 +170,7 @@ SS.perfFx = (() => {
     if (!u) return;
     u.xyHeld = false;
     if (u.lock) return;
-    u.x = 0;
+    u.x = restX();
     u.y = 0;
     applyXY();
   }
@@ -230,11 +252,11 @@ SS.perfFx = (() => {
     // on lance un écho : un temps de son envoyé, qui se répète en s'éteignant
     n.echoSend.gain.cancelScheduledValues(0);
     n.echoSend.gain.setTargetAtTime(1, now, 0.01);
-    n.echoSend.gain.setTargetAtTime(echoOf(u.y).send, now + beat, 0.03);
+    n.echoSend.gain.setTargetAtTime(echoOf(echoY()).send, now + beat, 0.03);
     set(n.echoFb.gain, 0.6, now);
   }
   function echoOff() {
-    set(u.n.echoFb.gain, echoOf(u.y).fb);
+    set(u.n.echoFb.gain, echoOf(echoY()).fb);
   }
   const ON = { repeat: repeatOn, brake: brakeOn, gate: gateOn, echo: echoOn };
   const OFF = { repeat: repeatOff, brake: brakeOff, gate: gateOff, echo: echoOff };
@@ -267,7 +289,7 @@ SS.perfFx = (() => {
   function reset() {
     if (!u) return;
     [...u.held, ...u.kept].forEach(release);
-    u.x = 0;
+    u.x = restX();
     u.y = 0;
     applyXY();
   }
@@ -276,6 +298,7 @@ SS.perfFx = (() => {
     RATES,
     djHz,
     echoOf,
+    filterOf,
     sliceSec,
     brakeCurve,
     gateTimes,
@@ -284,12 +307,13 @@ SS.perfFx = (() => {
     attached: () => !!u,
     xy,
     xyEnd,
+    filter,
     hold,
     lock,
     release: (name) => u && OFF[name] && release(name),
     reset,
     setBpm: (b) => (bpm = b || bpm),
-    state: () => (u ? { cible: u.ids ? u.ids.slice() : 'tout', x: u.x, y: u.y, tenus: [...u.held], gardes: [...u.kept], tenir: u.lock, repetition: u.rate } : null),
+    state: () => (u ? { cible: u.ids ? u.ids.slice() : 'tout', x: u.x, y: u.y, filtre: filterOn, tenus: [...u.held], gardes: [...u.kept], tenir: u.lock, repetition: u.rate } : null),
     /** Tests : les nœuds du module branché. */
     _nodes: () => (u ? u.n : null),
   };
