@@ -689,6 +689,15 @@
            ],
            "description": "Source de la couche : Batterie, Basse, Clavier, Pads, Guitare (accords de la tonalité) ou Micro (une piste Échantillonneur)."
           },
+          "fx": {
+           "type": "object",
+           "description": "Phaser et flanger gardés sur la couche (effets au doigt) : position x, y du doigt, de 0 à 1.",
+           "additionalProperties": false,
+           "properties": {
+            "phaser": { "type": "object", "required": ["x", "y"], "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": 0, "maximum": 1 }, "y": { "type": "number", "minimum": 0, "maximum": 1 } } },
+            "flanger": { "type": "object", "required": ["x", "y"], "additionalProperties": false, "properties": { "x": { "type": "number", "minimum": 0, "maximum": 1 }, "y": { "type": "number", "minimum": 0, "maximum": 1 } } }
+           }
+          },
           "tracks": {
            "type": "array",
            "items": {

@@ -54,7 +54,8 @@ const ok = (c, m) => {
     const before = await tracks('Basse 1');
     const drumsBefore = await tracks('Batterie 1');
 
-    // appui long sur la couche : sa fenêtre
+    await page.tap('#lpViews [data-view="mix"]');
+    // appui long sur la couche (sa tranche du Mixeur) : sa fenêtre
     const longPress = async (i) => {
       const r = await page.locator(`.lp-layer[data-i="${i}"] .lp-lname`).boundingBox();
       await page.mouse.move(r.x + 60, r.y + r.height / 2);

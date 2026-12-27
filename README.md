@@ -1683,12 +1683,19 @@ filtre : gauche/droite le **cut off** (fermé à 80 Hz, ouvert tout à droite), 
 dessinée. **◍ Phaser** et **≋ Flanger**, sur la même rangée, font
 de la surface le réglage du balayage : gauche/droite la **vitesse** (0,05 à 6 Hz), bas/haut la **profondeur** (tout en
 bas, rien). Un seul des trois à la fois. On lâche, tout revient ; **🔒 Tenir** garde l'effet (un toucher le
-relâche). **Tout** agit sur tout le Looper ; toucher une couche ne vise qu'elle. Rien n'est enregistré : c'est pour
-jouer en direct. Outil Claude : `looper({ effets })`.
+relâche). **Tout** agit sur tout le Looper ; toucher une couche ne vise qu'elle. Une couche visée, **Garder le phaser
+sur …** (ou le flanger) laisse l'effet réglé au doigt sur la couche : il joue à chaque passage et reste dans la chanson ;
+la pastille **✕** le retire. Le reste n'est pas enregistré : c'est pour jouer en direct. Outil Claude :
+`looper({ effets })`.
 
 Sur le téléphone, le bouton **Looper** de l'accueil ouvre la même fenêtre en plein écran (`js/phonelooper.js`), sur une
 chanson à part : **✓ Garder** la range dans **Mes chansons** (chaque boucle répétée sur 8 mesures environ), où
 **Modifier** la rouvre dans le Looper. La lecture passe par le moteur complet, en direct.
+
+Sur le téléphone, trois écrans sous les boucles, **Pads | Mixeur | Effets**, sans arrêter la boucle. **Pads** : les
+couches en fines lignes, les pads en grand. **Mixeur** : une tranche par couche avec curseur de volume, vumètre, **M**,
+**S** (solo d'écoute, jamais gardé), les effets gardés et **⋯** (son, ✎ notes, dupliquer, retirer ; aussi par appui long
+ou double toucher sur la tranche). **Effets** : la surface au doigt, la couche visée choisie en haut.
 
 ### Session jam : un groupe suit tes accords (`js/jam.js`, `js/jampanel.js`)
 

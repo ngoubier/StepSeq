@@ -1,11 +1,11 @@
 /*
- * Effets au doigt du Looper (bouton ✦, js/perffx.js), sur le téléphone. ⏱ lecture en temps réel (≈ 25 s).
+ * Effets au doigt du Looper (écran « ✦ Effets », js/perffx.js), sur le téléphone. ⏱ lecture en temps réel (≈ 25 s).
  *   node tests/e2e/looper-effets.js [dossier-captures]
- * 1. Boucle d'une mesure de batterie qui tourne ; ✦ : la surface remplace les pads, le module est branché sur tout.
+ * 1. Boucle d'une mesure de batterie qui tourne ; ✦ Effets : la surface remplace les pads, le module est branché sur tout.
  * 2. Doigt en haut à gauche : filtre qui garde le grave + écho ; levé : tout revient.
  * 3. Répéter tenu : le bout de temps rejoue à la place du son ; Ralenti ; Coupures en rythme.
- * 4. Toucher la couche : les effets n'agissent que sur elle ; 🔒 Tenir garde Écho jusqu'au toucher suivant.
- * 5. Le son sort toujours (vumètre) ; ✦ referme : pads revenus, module débranché ; SS.looperPanel.effects (outil de Claude looper({ effets }), page ordinateur).
+ * 4. Choisir la couche en haut : les effets n'agissent que sur elle ; 🔒 Tenir garde Écho jusqu'au toucher suivant.
+ * 5. Le son sort toujours (vumètre) ; ▦ Pads : pads revenus, module débranché ; SS.looperPanel.effects (outil de Claude looper({ effets }), page ordinateur).
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -46,7 +46,7 @@ const ok = (c, m) => {
       return n && { lp: n.lp.frequency.value, hp: n.hp.frequency.value, echo: n.echoSend.gain.value, dry: n.dry.gain.value, rep: n.repWet.gain.value, brake: n.brakeWet.gain.value, gate: n.gate.gain.value };
     });
 
-    // 1. une mesure de batterie qui tourne, puis ✦
+    // 1. une mesure de batterie qui tourne, puis ✦ Effets
     await page.tap('#lpBig');
     await page.waitForFunction(() => SS.looperPanel.state().mode === 'rec' && SS.audio.stepAt(SS.audio.heardTime()) >= 0, null, { timeout: 5000 }).catch(() => {});
     for (const i of [12, 8, 13, 8, 12, 8, 13, 9]) {
@@ -54,7 +54,7 @@ const ok = (c, m) => {
       await page.waitForTimeout(220);
     }
     await page.waitForFunction(() => SS.looperPanel.state().mode === 'play', null, { timeout: 6000 }).catch(() => {});
-    await page.tap('#lpFx');
+    await page.tap('#lpViews [data-view="fx"]');
     const ui = await page.evaluate(() => ({ xy: !!document.querySelector('#lpXY'), keys: document.querySelectorAll('.lp-fxk').length, pads: document.querySelectorAll('.lp-pad').length, sel: document.querySelector('#lpSound').hidden, bar: !document.querySelector('#lpFxBar').hidden }));
     let s = await st();
     ok(s.mode === 'play' && ui.xy && ui.keys === 7 && ui.pads === 0 && ui.sel && ui.bar && s.effets && s.effets.cible === 'tout', `✦ : surface + 7 boutons à la place des pads, effets sur tout (${JSON.stringify(ui)})`);
@@ -138,10 +138,10 @@ const ok = (c, m) => {
     ok(gates.some((v) => v < 0.1) && gates.some((v) => v > 0.9), `Coupures : le son coupé en rythme (${gates.map((v) => v.toFixed(1)).join(' ')})`);
 
     // 4. une couche seulement ; 🔒 Tenir
-    await page.tap('.lp-layer >> nth=0');
+    await page.tap('#lpFxTgt [data-t="0"]');
     s = await st();
     const fxRow = await page.evaluate(() => document.querySelector('.lp-layer.fx') && document.querySelector('#lpFxTgt .btn.on').textContent);
-    ok(s.effets.cible === s.couches[0].nom && fxRow === s.couches[0].nom, `toucher la couche : effets sur « ${s.effets.cible} » seulement`);
+    ok(s.effets.cible === s.couches[0].nom && fxRow === s.couches[0].nom, `choisir la couche : effets sur « ${s.effets.cible} » seulement`);
     await page.tap('#lpFxLock');
     await hold('echo', 200, async () => 0);
     s = await st();
@@ -168,9 +168,9 @@ const ok = (c, m) => {
     n = await nodes();
     ok(t && t.tenus.includes('repeat') && t.repetition === '1/16' && n.hp > 1000, `SS.looperPanel.effects (outil looper({ effets })) : Répéter 1/16 et filtre aigu (${Math.round(n.hp)} Hz)`);
     await page.evaluate(() => SS.looperPanel.effects({ effet: 'repeat', on: false, lacher: true }));
-    await page.tap('#lpFx');
+    await page.tap('#lpViews [data-view="pads"]');
     const back = await page.evaluate(() => ({ pads: document.querySelectorAll('.lp-pad').length, att: SS.perfFx.attached(), sel: document.querySelector('#lpSound').hidden }));
-    ok(back.pads === 16 && !back.att && !back.sel, `✦ referme : 16 pads revenus, module débranché (${JSON.stringify(back)})`);
+    ok(back.pads === 16 && !back.att && !back.sel, `▦ Pads : 16 pads revenus, module débranché (${JSON.stringify(back)})`);
     ok(!errs.length, 'aucune erreur ' + errs.join(' | '));
   } catch (e) {
     console.error(e);

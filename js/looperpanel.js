@@ -56,6 +56,8 @@ SS.looperPanel = (() => {
     bases: [{ abs: 0 }], // pas (depuis le début de la lecture) où chaque boucle jouée a commencé
     fx: false, // surface d'effets ✦ ouverte à la place des pads (js/perffx.js)
     fxLayer: null, // couche visée par les effets (null : tout le Looper)
+    view: 'pads', // téléphone : 'pads' | 'mix' | 'fx'
+    lastXY: null, // dernière position du doigt sur le phaser ou le flanger : { mode, x, y }, pour le garder
   };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) || '{}');
@@ -248,6 +250,7 @@ SS.looperPanel = (() => {
   const busyWhy = () => (st.mode === 'rec' ? 'Ferme d’abord la boucle en cours.' : st.mic ? 'Attends la fin de la prise au micro.' : '');
   /** À l'arrêt : la boucle devient la scène en cours (ses couches s'affichent). */
   function selectLoop(sc) {
+    clearSolo(); // le solo ne vaut que pour la boucle à l'écran
     if (sc.id !== P().current) app.switchScene(sc.id);
     st.sceneId = sc.id;
     st.redo = [];
@@ -287,6 +290,7 @@ SS.looperPanel = (() => {
           endLayer();
           st.mode = 'play';
         }
+        clearSolo();
         SS.loadScene(P(), id);
         closePop();
         st.sceneId = id;
@@ -325,7 +329,7 @@ SS.looperPanel = (() => {
     if (copy) {
       const spb = SS.stepsPerBar(p);
       from.looper.layers.forEach((l) => {
-        const nl = { name: l.name, src: l.src, tracks: [] };
+        const nl = { name: l.name, src: l.src, tracks: [], ...(l.fx ? { fx: JSON.parse(JSON.stringify(l.fx)) } : {}) };
         l.tracks.forEach((tid) => {
           const t = trackById(tid);
           if (!t) return;
@@ -337,6 +341,7 @@ SS.looperPanel = (() => {
           else c.events = [];
           delete c.auto;
           delete c.autoLen;
+          delete c.solo;
           p.tracks.push(c);
           SS.audio.prepareTrack(c);
           sc.data[c.id] = L().fitLoop(JSON.parse(JSON.stringify((from.data || {})[tid] || {})), barsOf(from) * spb, bars * spb);
@@ -423,6 +428,7 @@ SS.looperPanel = (() => {
   function newLayer(first) {
     const sc = scene();
     if (!sc.looper) sc.looper = { layers: [] };
+    clearSolo();
     const layer = { name: L().layerName(sc.looper.layers, st.src), src: st.src, tracks: [] };
     sc.looper.layers.push(layer);
     st.cur = { layer, sound: soundOf(st.src), first: !!first };
@@ -458,6 +464,7 @@ SS.looperPanel = (() => {
     if (!p.tracks.includes(t)) {
       p.tracks.push(t);
       c.layer.tracks.push(t.id);
+      applyLayerFx(c.layer, [t]);
       SS.audio.prepareTrack(t);
       SS.audio.ensureBus(t); // pour le coup suivant (celui-ci est déjà parti par la piste d'écoute)
       gridSoon();
@@ -1175,6 +1182,7 @@ SS.looperPanel = (() => {
       SOUND_KEYS.forEach((k) => n[k] !== undefined && (t[k] = n[k]));
       if (sd) t.sd = sd;
       t.name = n.name;
+      applyLayerFx(layer, [t]); // le phaser ou le flanger gardé reste sur la couche
       SS.audio.prepareTrack(t);
       SS.audio.ensureBus(t);
     });
@@ -1200,7 +1208,8 @@ SS.looperPanel = (() => {
     if (!layer || !ls.includes(layer)) return null;
     if (layer.busy) return void toast('Attends la fin de la prise au micro.', 2500);
     if (ls.length >= 64) return void toast('64 couches au plus.', 2500);
-    const copy = { name: L().layerName(ls, layer.src), src: layer.src, tracks: [] };
+    clearSolo();
+    const copy = { name: L().layerName(ls, layer.src), src: layer.src, tracks: [], ...(layer.fx ? { fx: JSON.parse(JSON.stringify(layer.fx)) } : {}) };
     layerTracks(layer).forEach((t) => {
       const c = JSON.parse(JSON.stringify(t));
       c.id = SS.uid();
@@ -1305,6 +1314,7 @@ SS.looperPanel = (() => {
         <div class="lp-sndrow" id="lpVolSndRow"><button type="button" class="btn" data-snd="-1" aria-label="Son précédent">‹</button><select id="lpVolSnd" aria-label="Son de la couche"></select><button type="button" class="btn" data-snd="1" aria-label="Son suivant">›</button></div>
         <div class="lp-volrow"><button type="button" class="btn" data-dv="-10" aria-label="Moins fort">−</button><input type="range" id="lpVolIn" min="0" max="150" step="1" aria-label="Volume"><button type="button" class="btn" data-dv="10" aria-label="Plus fort">＋</button><b id="lpVolV"></b></div>
         <button type="button" class="btn lp-dup" id="lpDup">⧉ Dupliquer</button>
+        <div class="lp-poprow" id="lpPopRow" hidden><button type="button" class="btn" id="lpPopEdit">✎ Notes</button><button type="button" class="btn" id="lpPopDel">× Retirer</button></div>
       </div>
       <div class="lp-keypop lp-chpop" id="lpChPop" hidden></div>
       <div class="lp-keypop lp-looppop" id="lpLoopPop" hidden></div>
@@ -1326,6 +1336,7 @@ SS.looperPanel = (() => {
         </div>
         <div class="lp-main">
           <div class="lp-loops" id="lpLoops"></div>
+          <div class="lp-views" id="lpViews" hidden><button type="button" class="btn" data-view="pads">▦ Pads</button><button type="button" class="btn" data-view="mix">🎚 Mixeur</button><button type="button" class="btn" data-view="fx">✦ Effets</button></div>
           <div class="lp-layers" id="lpLayers"></div>
           <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span><span class="lp-kb lp-ch" id="lpCh"><button type="button" class="btn" id="lpChSet" aria-haspopup="true" aria-label="Réglages">⚙</button><button type="button" class="btn" id="lpInvDn" aria-label="Accords plus graves">−</button><span class="lp-oct lp-low" id="lpLow" title="Note la plus grave des accords"></span><button type="button" class="btn" id="lpInvUp" aria-label="Accords plus aigus">＋</button></span><span class="lp-fxbar" id="lpFxBar" hidden><span class="lp-fxtgt" id="lpFxTgt"></span><button type="button" class="btn lp-tog" id="lpFxLock" aria-label="Tenir les effets">🔒<span class="lp-long"> Tenir</span></button><span id="lpFxHelp"></span></span><button type="button" class="btn lp-fxb" id="lpFx" aria-label="Effets au doigt">✦</button></div>
           <div class="lp-pads" id="lpPads"></div>
@@ -1519,6 +1530,22 @@ SS.looperPanel = (() => {
     pads.addEventListener('pointercancel', up);
     fxWire(pads);
     $('#lpFx').addEventListener('click', () => setFx(!st.fx));
+    dlg.classList.toggle('lp-modes', !!app.modes);
+    $('#lpViews').hidden = !app.modes;
+    $('#lpPopRow').hidden = !app.modes;
+    $('#lpViews').addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? e.target.closest('button[data-view]') : null;
+      if (b) setView(/** @type {HTMLElement} */ (b).dataset.view);
+    });
+    $('#lpPopEdit').addEventListener('click', () => {
+      const l = layers()[volAt];
+      closePop();
+      openEdit(l);
+    });
+    $('#lpPopDel').addEventListener('click', () => {
+      const l = layers()[volAt];
+      if (l) removeLayer(l);
+    });
     $('#lpFxLock').addEventListener('click', () => {
       SS.perfFx.lock(!(SS.perfFx.state() || {}).tenir);
       renderFx();
@@ -1527,9 +1554,10 @@ SS.looperPanel = (() => {
       const b = e.target instanceof Element ? e.target.closest('button[data-t]') : null;
       if (!b) return;
       if (b.dataset.t === 'all') return fxTarget(null);
+      if (app.modes) return fxTarget(layers()[+b.dataset.t]);
       if (!st.fxLayer) toast('Touche une couche : les effets n’agiront que sur elle.', 3000);
     });
-    $('#lpFxHelp').append(SS.helpTip('Effets au doigt, pendant que la boucle tourne. La surface : glisser à gauche étouffe le son (filtre qui garde le grave), à droite l’affine (filtre qui garde l’aigu), au milieu rien ; plus haut, plus d’écho et de résonance. ◠ Filtre (on / off) : la surface règle le cut off (gauche fermé, droite ouvert) et la résonance (vers le haut). ◍ Phaser et ≋ Flanger (on / off) : la surface règle la vitesse (gauche lent, droite rapide) et la profondeur (vers le haut ; tout en bas, rien). Un seul des trois à la fois. Les boutons à tenir : Répéter (un bout de temps rejoué en boucle : ¼, ⅛ ou 1/16 de temps, glisser pour changer), Ralenti (le son freine comme un disque), Coupures (le son coupé en rythme), Écho (lance un écho qui s’éteint). On lâche : tout redevient normal ; 🔒 Tenir garde l’effet. Tout : tout le Looper ; toucher une couche : les effets n’agissent que sur elle. Rien n’est enregistré.', 'Effets'));
+    $('#lpFxHelp').append(SS.helpTip('Effets au doigt, pendant que la boucle tourne. La surface : glisser à gauche étouffe le son (filtre qui garde le grave), à droite l’affine (filtre qui garde l’aigu), au milieu rien ; plus haut, plus d’écho et de résonance. ◠ Filtre (on / off) : la surface règle le cut off (gauche fermé, droite ouvert) et la résonance (vers le haut). ◍ Phaser et ≋ Flanger (on / off) : la surface règle la vitesse (gauche lent, droite rapide) et la profondeur (vers le haut ; tout en bas, rien). Un seul des trois à la fois. Les boutons à tenir : Répéter (un bout de temps rejoué en boucle : ¼, ⅛ ou 1/16 de temps, glisser pour changer), Ralenti (le son freine comme un disque), Coupures (le son coupé en rythme), Écho (lance un écho qui s’éteint). On lâche : tout redevient normal ; 🔒 Tenir garde l’effet. Tout : tout le Looper ; toucher une couche : les effets n’agissent que sur elle. Rien n’est enregistré, sauf « Garder » : le phaser ou le flanger réglé au doigt reste sur la couche (✕ pour le retirer).', 'Effets'));
     $('#lpLayers').addEventListener('click', (e) => {
       const row = e.target.closest('.lp-layer');
       const b = e.target.closest('button[data-a]');
@@ -1537,6 +1565,14 @@ SS.looperPanel = (() => {
       const layer = layers()[+row.dataset.i];
       if (!layer) return;
       if (b.dataset.a === 'x') return removeLayer(layer);
+      if (b.dataset.a === 'more') return openVol(+row.dataset.i, row);
+      if (b.dataset.a === 's') return toggleSolo(layer);
+      if (b.dataset.a === 'fx') {
+        setView('fx');
+        fxTarget(layer);
+        if ((SS.perfFx.state() || {}).mode !== b.dataset.fx) SS.perfFx.pad(b.dataset.fx);
+        return renderFx();
+      }
       const tracks = layerTracks(layer);
       const mute = !tracks.every((t) => t.mute);
       tracks.forEach((t) => (t.mute = mute));
@@ -1622,6 +1658,7 @@ SS.looperPanel = (() => {
     const putTrack = (t) => {
       P().tracks.push(t);
       layer.tracks.push(t.id);
+      applyLayerFx(layer, [t]);
       SS.audio.prepareTrack(t);
       SS.audio.ensureBus(t);
     };
@@ -1708,8 +1745,69 @@ SS.looperPanel = (() => {
     if (e.code === 'Space' && e.target.tagName === 'BUTTON') e.preventDefault(); // pas de clic du bouton en plus du gros bouton
     if (L().PAD_KEYS.includes(e.code)) padOff('key:' + e.code);
   }
+  /* ---------------- Téléphone : trois écrans, solo, phaser et flanger gardés ---------------- */
+  function setView(view) {
+    if (!app.modes || !['pads', 'mix', 'fx'].includes(view)) return;
+    closePop();
+    $('#lpChPop').hidden = true;
+    st.view = view;
+    if (st.fx === (view === 'fx')) render();
+    else setFx(view === 'fx');
+  }
+  const allLayerTracks = () => loops().flatMap((x) => x.looper.layers).flatMap(layerTracks);
+  /** Le solo sert à écouter : il n'est jamais gardé avec la chanson. */
+  function clearSolo() {
+    if (app.modes) allLayerTracks().forEach((t) => delete t.solo);
+  }
+  function toggleSolo(layer) {
+    const tracks = layerTracks(layer);
+    const on = !tracks.every((t) => t.solo);
+    tracks.forEach((t) => (on ? (t.solo = true) : delete t.solo));
+    render();
+  }
+  /** Pose sur les pistes d'une couche le phaser et le flanger qu'on y a gardés. */
+  function applyLayerFx(layer, tracks = layerTracks(layer)) {
+    if (!layer.fx) return;
+    tracks.forEach((t) => {
+      Object.entries(layer.fx).forEach(([m, p]) => (t.fx = { ...t.fx, ...SS.perfFx.trackFx(m, p.x, p.y) }));
+      SS.audio.applyFx(t);
+    });
+  }
+  /** Garde le phaser ou le flanger réglé au doigt sur la couche visée. */
+  function keepFx() {
+    const l = st.fxLayer;
+    const k = st.lastXY;
+    if (!l || !k || k.y < 0.03) return false;
+    l.fx = { ...l.fx, [k.mode]: { x: Math.round(k.x * 1000) / 1000, y: Math.round(k.y * 1000) / 1000 } };
+    applyLayerFx(l);
+    SS.perfFx.pad(k.mode); // le pad revient au repos : l'effet ne s'ajoute pas deux fois
+    st.lastXY = null;
+    app.renderAll();
+    app.changed();
+    render();
+    return true;
+  }
+  function removeFx(layer, m) {
+    if (!layer || !layer.fx || !layer.fx[m]) return false;
+    delete layer.fx[m];
+    if (!Object.keys(layer.fx).length) delete layer.fx;
+    layerTracks(layer).forEach((t) => {
+      t.fx = { ...t.fx, [m]: 0 };
+      SS.audio.applyFx(t);
+    });
+    app.renderAll();
+    app.changed();
+    render();
+    return true;
+  }
+  const FX_NAMES = { phaser: '◍ Phaser', flanger: '≋ Flanger' };
+
   function render() {
     if (!dlg || !dlg.open) return;
+    if (app.modes) {
+      ['pads', 'mix', 'fx'].forEach((v) => dlg.classList.toggle('v-' + v, st.view === v));
+      dlg.querySelectorAll('#lpViews button').forEach((b) => b.classList.toggle('on', /** @type {HTMLElement} */ (b).dataset.view === st.view));
+    }
     const sc = scene();
     const ls = layers();
     $('#lpScene').textContent = sc ? sc.name : '';
@@ -1738,19 +1836,24 @@ SS.looperPanel = (() => {
     $('#lpStop').disabled = st.mode === 'idle';
     $('#lpToSong').disabled = !ls.length;
     renderLoops();
+    const soloed = app.modes && ls.some((l) => layerTracks(l).some((t) => t.solo));
     $('#lpLayers').innerHTML = ls.length
       ? ls
           .map((l, i) => {
             const ts = layerTracks(l);
             const muted = ts.length && ts.every((t) => t.mute);
-            const vol = ts.length ? Math.round(ts[0].volume * 100) : 80;
+            const solo = ts.length && ts.every((t) => t.solo);
+            const range = `<input type="range" min="0" max="150" value="${ts.length ? Math.round(ts[0].volume * 100) : 80}" aria-label="Volume de ${esc(l.name)}">`;
             const live = st.cur && st.cur.layer === l;
             const fxOn = (st.fx && st.fxLayer === l);
-            return `<div class="lp-layer${muted ? ' muted' : ''}${live ? ' live' : ''}${fxOn ? ' fx' : ''}" data-i="${i}">
+            return `<div class="lp-layer${muted || (soloed && !solo) ? ' muted' : ''}${live ? ' live' : ''}${fxOn ? ' fx' : ''}" data-i="${i}">
               <span class="lp-dot ${l.src}"></span>
               <div class="lp-lname"><div>${esc(l.name)}${l.busy ? ' …' : ''}</div><div class="lp-lane" data-i="${i}"><i class="lp-ph"></i></div></div>
-              <input type="range" min="0" max="150" value="${vol}" aria-label="Volume de ${esc(l.name)}">
+              ${app.modes ? `<div class="lp-badges">${Object.keys(l.fx || {}).map((m) => `<button type="button" data-a="fx" data-fx="${m}">${FX_NAMES[m]}</button>`).join('')}</div>
+              <div class="lp-fader">${range}<span class="lp-lvl"><b></b></span></div>` : range}
               <button type="button" class="btn lp-tog${muted ? ' on' : ''}" data-a="m" aria-label="Couper ${esc(l.name)}">M</button>
+              ${app.modes ? `<button type="button" class="btn lp-tog${solo ? ' on' : ''}" data-a="s" aria-label="Solo ${esc(l.name)}">S</button>
+              <button type="button" class="btn" data-a="more" aria-label="Plus : ${esc(l.name)}">⋯</button>` : ''}
               <button type="button" class="btn" data-a="x" aria-label="Retirer ${esc(l.name)}">×</button>
             </div>`;
           })
@@ -1790,6 +1893,8 @@ SS.looperPanel = (() => {
   function setFx(on) {
     if (on === st.fx) return;
     st.fx = on;
+    st.lastXY = null;
+    if (app.modes) st.view = on ? 'fx' : st.view === 'fx' ? 'pads' : st.view;
     if (on) {
       releaseAll();
       if (st.fxLayer && !layers().includes(st.fxLayer)) st.fxLayer = null;
@@ -1813,6 +1918,8 @@ SS.looperPanel = (() => {
   function fxTarget(layer) {
     if (!st.fx) return;
     st.fxLayer = layer || null;
+    st.lastXY = null;
+    if (layer) layerTracks(layer).forEach((t) => SS.audio.ensureBus(t)); // pas encore jouée : sa tranche est créée
     SS.perfFx.detach();
     fxAttach();
     render();
@@ -1825,6 +1932,8 @@ SS.looperPanel = (() => {
       const x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
       const y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
       SS.perfFx.xy(x * 2 - 1, 1 - y);
+      const mode = (SS.perfFx.state() || {}).mode;
+      st.lastXY = mode === 'phaser' || mode === 'flanger' ? { mode, x, y: 1 - y } : null;
       renderFx();
     };
     const rateAt = (e) => {
@@ -1843,6 +1952,7 @@ SS.looperPanel = (() => {
         // un interrupteur, pas un effet tenu : il change ce que règle le pad
         e.preventDefault();
         SS.perfFx.pad((SS.perfFx.state() || {}).mode === mode ? null : mode);
+        st.lastXY = null;
         return renderFx();
       }
       e.preventDefault();
@@ -1885,16 +1995,23 @@ SS.looperPanel = (() => {
     };
     pads.addEventListener('pointerup', end);
     pads.addEventListener('pointercancel', end);
+    pads.addEventListener('click', (e) => {
+      const b = st.fx && e.target instanceof Element ? e.target.closest('#lpFxKeep, button[data-unfx]') : null;
+      if (!b) return;
+      if (b.id === 'lpFxKeep') keepFx();
+      else removeFx(st.fxLayer, /** @type {HTMLElement} */ (b).dataset.unfx);
+    });
     pads.addEventListener('touchstart', (e) => st.fx && e.target.closest('#lpXY, .lp-fxk') && e.cancelable && e.preventDefault(), { passive: false });
   }
   function renderFx() {
     if (!dlg || !dlg.open || !st.fx) return;
+    if (st.fxLayer && !layers().includes(st.fxLayer)) return fxTarget(null); // couche retirée, ou autre boucle
     const padsEl = $('#lpPads');
     if (padsEl.dataset.sig !== 'fx') {
       padsEl.dataset.sig = 'fx';
       const RL = { '1/4': '¼', '1/8': '⅛', '1/16': '1/16' };
       padsEl.innerHTML =
-        `<div class="lp-fx"><div class="lp-xy" id="lpXY"><i class="lp-xymid"></i><svg class="lp-xycurve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="lpXYC"></path></svg><span class="lp-xyt"></span><span class="lp-xyl"></span><span class="lp-xyr"></span><span class="lp-xyb"></span><em class="lp-xyval" id="lpXYV"></em><b class="lp-xyf" id="lpXYF"></b></div>` +
+        `<div class="lp-fx"><div class="lp-fxsaved" id="lpFxSaved"></div><div class="lp-xy" id="lpXY"><i class="lp-xymid"></i><svg class="lp-xycurve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="lpXYC"></path></svg><span class="lp-xyt"></span><span class="lp-xyl"></span><span class="lp-xyr"></span><span class="lp-xyb"></span><em class="lp-xyval" id="lpXYV"></em><b class="lp-xyf" id="lpXYF"></b></div>` +
         `<div class="lp-fxks lp-fxmodes">` +
         `<button type="button" class="lp-fxk" data-mode="filtre" aria-pressed="false"><b>◠</b>Filtre</button>` +
         `<button type="button" class="lp-fxk" data-mode="phaser" aria-pressed="false"><b>◍</b>Phaser</button>` +
@@ -1903,15 +2020,28 @@ SS.looperPanel = (() => {
         `<button type="button" class="lp-fxk" data-fx="repeat"><b>⟳</b>Répéter<span class="lp-rates">${Object.keys(SS.perfFx.RATES).map((r) => `<i data-r="${r}">${RL[r]}</i>`).join('')}</span></button>` +
         `<button type="button" class="lp-fxk" data-fx="brake"><b>◡</b>Ralenti</button>` +
         `<button type="button" class="lp-fxk" data-fx="gate"><b>▮▯</b>Coupures</button>` +
-        `<button type="button" class="lp-fxk" data-fx="echo"><b>◎</b>Écho</button></div></div>`;
+        `<button type="button" class="lp-fxk" data-fx="echo"><b>◎</b>Écho</button></div><button type="button" class="btn lp-fxkeep" id="lpFxKeep"></button></div>`;
     }
     const s = SS.perfFx.state() || { x: 0, y: 0, mode: null, tenus: [], gardes: [], tenir: false, repetition: '1/8' };
     const f = $('#lpXYF');
     const on = s.mode === 'filtre' ? s.x < 1 || s.y > 0 : s.mode ? s.y > 0 : s.x !== 0 || s.y !== 0;
     paintPad(s, on);
-    f.hidden = !on;
-    f.style.left = ((s.x + 1) / 2) * 100 + '%';
-    f.style.top = (1 - s.y) * 100 + '%';
+    // doigt levé : un repère en pointillé sur le dernier réglage, ou sur celui que la couche a gardé
+    const sweep = s.mode === 'phaser' || s.mode === 'flanger';
+    const kept = (st.fxLayer && st.fxLayer.fx) || {};
+    const mark = !on && sweep ? (st.lastXY && st.lastXY.mode === s.mode ? st.lastXY : kept[s.mode]) : null;
+    f.hidden = !on && !mark;
+    f.classList.toggle('ghost', !!mark);
+    f.style.left = (mark ? mark.x : (s.x + 1) / 2) * 100 + '%';
+    f.style.top = (1 - (mark ? mark.y : s.y)) * 100 + '%';
+    const saved = Object.keys(kept);
+    $('#lpFxSaved').classList.toggle('off', !st.fxLayer || (!saved.length && !sweep));
+    $('#lpFxSaved').innerHTML = saved.length ? '<span>Gardé :</span>' + saved.map((m) => `<button type="button" data-unfx="${m}" aria-label="Retirer le ${m}">${FX_NAMES[m]} ✕</button>`).join('') : '<span>Gardé : rien</span>';
+    const keep = /** @type {HTMLButtonElement} */ ($('#lpFxKeep'));
+    const ready = sweep && st.lastXY && st.lastXY.mode === s.mode && st.lastXY.y >= 0.03;
+    keep.classList.toggle('off', !sweep);
+    keep.disabled = !st.fxLayer || !ready;
+    keep.textContent = !st.fxLayer ? 'Choisis une couche pour le garder' : ready ? `Garder le ${s.mode} sur ${st.fxLayer.name}` : `Règle le ${s.mode} au doigt`;
     dlg.querySelectorAll('.lp-fxk').forEach((b) => {
       const { fx: n, mode } = /** @type {HTMLElement} */ (b).dataset;
       b.classList.toggle('on', mode ? s.mode === mode : s.tenus.includes(n));
@@ -1921,7 +2051,18 @@ SS.looperPanel = (() => {
     dlg.querySelectorAll('.lp-rates i').forEach((i) => i.classList.toggle('on', /** @type {HTMLElement} */ (i).dataset.r === s.repetition));
     $('#lpFxLock').classList.toggle('on', s.tenir);
     const name = st.fxLayer ? st.fxLayer.name : 'Couche…';
-    $('#lpFxTgt').innerHTML = `<span class="lp-seg"><button type="button" class="btn${st.fxLayer ? '' : ' on'}" data-t="all">Tout</button><button type="button" class="btn${st.fxLayer ? ' on' : ''}" data-t="layer">${esc(name)}</button></span>`;
+    // réécrit seulement s'il change : la rangée des couches garde sa place quand on l'a fait défiler
+    const tgt = $('#lpFxTgt');
+    const html = app.modes
+      ? `<button type="button" class="btn${st.fxLayer ? '' : ' on'}" data-t="all">Tout</button>` +
+        layers().map((l, i) => `<button type="button" class="btn${st.fxLayer === l ? ' on' : ''}" data-t="${i}"><span class="lp-dot ${l.src}"></span>${esc(l.name)}${l.fx ? ' ✦' : ''}</button>`).join('')
+      : `<span class="lp-seg"><button type="button" class="btn${st.fxLayer ? '' : ' on'}" data-t="all">Tout</button><button type="button" class="btn${st.fxLayer ? ' on' : ''}" data-t="layer">${esc(name)}</button></span>`;
+    if (tgt.dataset.html !== html) {
+      tgt.dataset.html = html;
+      tgt.innerHTML = html;
+      const on = tgt.querySelector('.btn.on');
+      if (app.modes && on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
   /** Libellés de la surface selon ce qu'elle règle, avec la courbe (filtre ou balayage) et les valeurs. */
   function paintPad(s, on) {
@@ -2132,6 +2273,13 @@ SS.looperPanel = (() => {
     const bEl = $('#lpBeats');
     if (bEl.childElementCount !== beats) bEl.innerHTML = Array.from({ length: beats }, (_, i) => `<i class="${i ? '' : 'one'}"></i>`).join('');
     [...bEl.children].forEach((x, i) => x.classList.toggle('on', i === beat));
+    if (app.modes && st.view === 'mix') {
+      const ls = layers();
+      dlg.querySelectorAll('.lp-lvl b').forEach((b, i) => {
+        const peak = ls[i] ? Math.max(0, ...layerTracks(ls[i]).map((t) => (SS.audio.levels(t.id) || {}).peak || 0)) : 0;
+        /** @type {HTMLElement} */ (b).style.height = Math.max(0, Math.min(100, ((20 * Math.log10(peak || 1e-4) + 48) / 48) * 100)).toFixed(0) + '%';
+      });
+    }
     const vu = dlg.querySelector('#lpVu');
     if (vu) vu.style.width = Math.min(100, meterLevel() * 140).toFixed(0) + '%';
     if (st.mic && st.mode === 'dub') $('#lpBigS').textContent = BIG.dub()[1];
@@ -2167,7 +2315,9 @@ SS.looperPanel = (() => {
     st.backTo = null;
     st.redo = [];
     st.tempo = null;
+    st.view = 'pads';
     ensureScene();
+    clearSolo();
     if (!layers().length) st.tempo = SS.tempoOf(P());
     preview.clear();
     dlg.showModal();
@@ -2192,6 +2342,7 @@ SS.looperPanel = (() => {
     }
     stopAll();
     meterOff();
+    clearSolo();
     preview.forEach((t) => SS.audio.removeTrack(t.id));
     preview.clear();
     if (SS.midiIn && SS.midiIn.granted() && SS.midiIn.handler() === onMidi) SS.midiIn.start(st.prevMidi || (() => {}));
@@ -2214,6 +2365,8 @@ SS.looperPanel = (() => {
       openEdit(l);
     },
     /** Choisit la source des pads (drums, bass, keys, pad, guitar, mic), comme un toucher sur son onglet. */
+    /** Téléphone : écran affiché sous les boucles, 'pads', 'mix' ou 'fx' (tests). */
+    view: (v) => (v ? setView(v) : st.view),
     setSource: (src) => {
       if (!L().srcOf(src)) throw new Error(`source inconnue : ${L().SRCS.map((x) => x.id).join(', ')}`);
       const b = dlg && dlg.querySelector(`#lpTabs button[data-s="${src}"]`);
@@ -2276,7 +2429,13 @@ SS.looperPanel = (() => {
         const s = SS.perfFx.state();
         SS.perfFx.xy(o.x ?? s.x, o.y ?? s.y);
       }
+      if (o.x != null || o.y != null) {
+        const s = SS.perfFx.state();
+        st.lastXY = s.mode === 'phaser' || s.mode === 'flanger' ? { mode: s.mode, x: (s.x + 1) / 2, y: s.y } : null;
+      }
       if (o.lacher) SS.perfFx.xyEnd();
+      if (o.garder && !keepFx()) throw new Error('rien à garder : une couche en cible, phaser ou flanger, et x / y (y > 0)');
+      if (o.retirer && !removeFx(st.fxLayer, o.retirer)) throw new Error('rien à retirer : une couche en cible et \'phaser\' ou \'flanger\' gardé');
       if (o.effet) SS.perfFx.hold(o.effet, o.on !== false, o.repetition);
       renderFx();
       return { ...SS.perfFx.state(), cible: st.fxLayer ? st.fxLayer.name : 'tout' };
@@ -2311,7 +2470,7 @@ SS.looperPanel = (() => {
       tonalite: SS.harmony.label(curKey()),
       editeur: SS.looperEdit.isOpen() ? SS.looperEdit.layer().name : null,
       crayon: SS.looperEdit.isOpen() ? (SS.looperEdit.erase() ? 'effacer' : 'ecrire') : null,
-      couches: layers().map((l) => ({ nom: l.name, source: l.src, son: l.src === 'mic' ? null : layerSound(l), pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),
+      couches: layers().map((l) => ({ ...(l.fx ? { gardes: Object.keys(l.fx) } : {}), nom: l.name, source: l.src, son: l.src === 'mic' ? null : layerSound(l), pistes: layerTracks(l).map((t) => t.name), muette: layerTracks(l).every((t) => t.mute) })),
       effets: st.fx ? { ...SS.perfFx.state(), cible: st.fxLayer ? st.fxLayer.name : 'tout' } : null,
       boucles: loops().map((x, i) => ({ lettre: L().LETTERS[i], nom: x.name, mesures: barsOf(x), couches: x.looper.layers.length, joue: x.id === P().current, ensuite: !!(st.next && st.next.id === x.id) })),
     }),
