@@ -3,16 +3,17 @@
  * Deux petits boutons ✏ Écrire / ⌫ Effacer (ligne « Mesure », touche E, rouvre toujours sur Écrire) : en Écrire,
  * toucher une case vide pose, glisser le long d'une ligne pose à chaque case ; en Effacer, toucher ou glisser efface
  * ce que le doigt touche. Un clic droit efface quel que soit le mode. Chaque geste = un seul ↶.
- * Batterie : une ligne par élément (tenir un coup = force fort → moyen → léger ; « Les 16 » montre aussi les éléments
- * pas encore joués). Basse / Clavier : rouleau de notes sur la gamme de la scène (note de la durée choisie, glisser sa
+ * Batterie : une ligne par élément (tenir un coup = force fort → moyen → léger ; « ＋ Instrument » ouvre les
+ * 16 pads : pad éteint = ajoute la piste, pad allumé = la retire avec ses coups ; ↶ remet tout). Basse / Clavier : rouleau de notes sur la gamme de la scène (note de la durée choisie, glisser sa
  * poignée = durée, tenir puis glisser = la déplacer ; « Toutes » ajoute les notes hors gamme ; « Transposer » − ½ ton / ＋ ½ ton
  * déplace toutes les notes de la couche). Une page par mesure, ▶ écoute en boucle (couche seule ou avec tout),
  * ↶ ↷ pour les retouches, ✓ OK revient au Looper. Les notes restent celles des pistes de la couche (Grille).
  *
- * Expose SS.looperEdit : open(opts), close(), isOpen(), undo(), redo(), layer(), transpose(d) (d demi-tons), erase(on) (mode ⌫ Effacer : true/false
+ * Expose SS.looperEdit : open(opts), close(), isOpen(), undo(), redo(), layer(), transpose(d) (d demi-tons), instrument(piece) (comme toucher son pad : ajoute ou retire la piste), erase(on) (mode ⌫ Effacer : true/false
  *   le règle, 'bascule' l'inverse, sans argument le lit).
  *   opts : { host (élément où poser le panneau), layer ({ name, src }), tracks() (pistes de la couche),
- *   addPiece(piece) (piste d'un élément de batterie pas encore joué), others() (pistes des autres couches),
+ *   addPiece(piece) (ajoute la piste d'un élément de batterie),
+ *   removePiece(track) / restorePiece(track) (la retire ; la remet pour ↶ ↷), others() (pistes des autres couches),
  *   scale() ({ notes: notes des pads, pcs: gamme, tonic }), label(midi) (nom de note), steps() (pas de la boucle),
  *   spb() (pas par mesure), spbeat() (pas par temps), play(), stop(), playing(), pos() (pas joué ou null),
  *   changed() (après une retouche), onClose() }
@@ -59,23 +60,31 @@ SS.looperEdit = (() => {
   let shifted = 0; // demi-tons transposés depuis l'ouverture
   let mutes = null; // pistes coupées pour l'écoute « Seule » : piste -> mute d'avant
   let raf = 0;
+  let sheet = false; // les 16 pads des instruments sont ouverts
+  let fresh = null; // instrument qu'on vient d'ajouter (nom mis en avant)
+  let noteTimer = 0;
+  let pressed = false; // un doigt s'est posé sur l'éditeur depuis son ouverture
   const $ = (q) => el.querySelector(q);
   const drums = () => o.layer.src === 'drums';
   const pages = () => Math.max(1, Math.ceil(o.steps() / o.spb()));
 
   /* ---------- Annuler / Rétablir : instantanés des pistes de la couche ---------- */
-  const snap = () => ({ shifted, tracks: o.tracks().map((t) => ({ id: t.id, steps: t.steps ? [...t.steps] : null, events: t.events ? JSON.parse(JSON.stringify(t.events)) : null })) });
+  const snap = () => ({ shifted, tracks: o.tracks().map((t) => ({ track: t, id: t.id, steps: t.steps ? [...t.steps] : null, events: t.events ? JSON.parse(JSON.stringify(t.events)) : null })) });
   function restore(s) {
-    const ts = o.tracks();
     shifted = s.shifted;
+    // pistes ajoutées depuis l'instantané : retirées ; pistes retirées : remises
+    o.tracks()
+      .filter((t) => !s.tracks.some((x) => x.id === t.id))
+      .forEach((t) => o.removePiece(t));
     s.tracks.forEach((x) => {
-      const t = ts.find((y) => y.id === x.id);
-      if (!t) return;
+      let t = o.tracks().find((y) => y.id === x.id);
+      if (!t) {
+        t = x.track;
+        o.restorePiece(t);
+      }
       if (x.steps) t.steps = [...x.steps];
       if (x.events) t.events = JSON.parse(JSON.stringify(x.events));
     });
-    // élément ajouté après l'instantané : vidé
-    ts.filter((t) => !s.tracks.some((x) => x.id === t.id)).forEach((t) => (t.type === 'drum' ? (t.steps = t.steps.map(() => 0)) : (t.events = [])));
   }
   function before() {
     hist.push(snap());
@@ -84,6 +93,7 @@ SS.looperEdit = (() => {
   }
   function undo() {
     if (!hist.length) return;
+    hideNote();
     fut.push(snap());
     restore(hist.pop());
     after();
@@ -157,9 +167,59 @@ SS.looperEdit = (() => {
   /* ---------- Rangées ---------- */
   function drumRows() {
     const ts = o.tracks().filter((t) => t.type === 'drum');
-    const pads = SS.looper.DRUM_PADS;
-    const used = new Set(ts.map((t) => t.sound));
-    return pads.filter((pc) => ui.all || used.has(pc)).map((pc) => ({ key: pc, label: SS.Band.drumLabel(pc), track: ts.find((t) => t.sound === pc) || null }));
+    return SS.looper.DRUM_PADS.map((pc) => ({ key: pc, label: SS.Band.drumLabel(pc), track: ts.find((t) => t.sound === pc) })).filter((r) => r.track);
+  }
+
+  /* ---------- Instruments de la batterie : les 16 pads ---------- */
+  function toggleInstrument(piece) {
+    if (!drums() || !SS.looper.DRUM_PADS.includes(piece)) return false;
+    const mine = o.tracks().filter((t) => t.type === 'drum' && t.sound === piece);
+    before();
+    hideNote();
+    if (mine.length) {
+      mine.forEach((t) => o.removePiece(t));
+      fresh = null;
+      after();
+      showNote(`${SS.Band.drumLabel(piece)} retiré`);
+    } else {
+      const t = o.addPiece(piece);
+      fresh = piece;
+      hear(t, null, velOf(ui.force));
+      after();
+      const row = el.querySelector(`.le-cells[data-k="${piece}"]`);
+      if (row) row.scrollIntoView({ block: 'nearest' });
+    }
+    return true;
+  }
+  function setSheet(on) {
+    sheet = on;
+    fresh = null;
+    hideNote();
+    if (drag) onCancel();
+    render();
+  }
+  function showNote(text) {
+    const n = $('.le-note-msg');
+    n.firstElementChild.textContent = text;
+    n.hidden = false;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(hideNote, 4000);
+  }
+  function hideNote() {
+    clearTimeout(noteTimer);
+    if (el) $('.le-note-msg').hidden = true;
+  }
+  function renderSheet() {
+    const box = $('.le-sheet');
+    box.hidden = !(drums() && sheet);
+    $('.le-foot').hidden = !box.hidden;
+    if (box.hidden) return;
+    const pads = SS.looper.DRUM_PADS.map((pc) => {
+      const mine = o.tracks().filter((t) => t.type === 'drum' && t.sound === pc);
+      const hits = mine.reduce((n, t) => n + t.steps.filter((v) => v > 0).length, 0);
+      return `<button type="button" class="le-pad${mine.length ? ' on' : ''}" data-inst="${pc}" aria-pressed="${!!mine.length}"><i aria-hidden="true">${mine.length ? '✓' : '＋'}</i>${esc(SS.Band.drumLabel(pc))}${hits ? `<small>${hits} coup${hits > 1 ? 's' : ''}</small>` : ''}</button>`;
+    }).join('');
+    $('.le-pads').innerHTML = pads;
   }
   function noteTrack() {
     return o.tracks().find((t) => t.type !== 'drum') || null;
@@ -198,9 +258,13 @@ SS.looperEdit = (() => {
         <select class="le-solo" aria-label="Écoute"><option value="1">Seule</option><option value="0">Avec tout</option></select></div>
       <div class="le-ruler"></div>
       <div class="le-grid"></div>
-      <div class="le-foot"></div>`;
+      <div class="le-foot"></div>
+      <div class="le-sheet" hidden><div class="le-sheet-head"><b>Instruments</b><span class="spacer"></span><button type="button" class="btn le-ok" data-a="done">✓ Terminé</button></div><div class="le-pads"></div></div>
+      <div class="le-note-msg" role="status" hidden><span></span><button type="button" class="btn" data-a="undo">↶ Annuler</button></div>`;
     o.host.append(el);
-    el.addEventListener('click', onClick);
+    // le double toucher qui ouvre l'éditeur finit par un « click » : il ne doit pas toucher un bouton apparu sous le doigt
+    el.addEventListener('pointerdown', () => (pressed = true), true);
+    el.addEventListener('click', (e) => (pressed || !e.detail) && onClick(e));
     el.querySelector('.le-solo').addEventListener('change', (e) => {
       ui.solo = e.target instanceof HTMLSelectElement && e.target.value === '1';
       savePrefs();
@@ -222,7 +286,7 @@ SS.looperEdit = (() => {
     const play = $('[data-a="play"]');
     play.textContent = o.playing() ? '■' : '▶';
     play.setAttribute('aria-label', o.playing() ? 'Arrêter' : 'Écouter');
-    $('[data-a="undo"]').disabled = !hist.length;
+    $('.le-head [data-a="undo"]').disabled = !hist.length;
     $('[data-a="redo"]').disabled = !fut.length;
     $('[data-a="write"]').classList.toggle('on', !erasing);
     $('[data-a="erase"]').classList.toggle('on', erasing);
@@ -253,8 +317,8 @@ SS.looperEdit = (() => {
     if (drums()) {
       rows = drumRows()
         .map((r) => {
-          const v = r.track ? r.track.steps : [];
-          return `<div class="le-row${r.track ? '' : ' unused'}"><span class="le-lab">${esc(r.label)}</span><div class="le-cells" data-k="${r.key}" style="${cols}">${Array.from({ length: spb }, (_, i) => cell(i, levelOf(v[p0 + i] || 0) ? ' ' + levelOf(v[p0 + i]) : '')).join('')}</div></div>`;
+          const v = r.track.steps;
+          return `<div class="le-row${r.key === fresh ? ' fresh' : ''}"><span class="le-lab">${esc(r.label)}</span><div class="le-cells" data-k="${r.key}" style="${cols}">${Array.from({ length: spb }, (_, i) => cell(i, levelOf(v[p0 + i] || 0) ? ' ' + levelOf(v[p0 + i]) : '')).join('')}</div></div>`;
         })
         .join('');
     } else {
@@ -266,7 +330,8 @@ SS.looperEdit = (() => {
     const grid = $('.le-grid');
     const top = grid.scrollTop;
     const first = !grid.dataset.ready;
-    grid.innerHTML = `<div class="le-rows">${rows || '<div class="le-none">—</div>'}<i class="le-ph" hidden></i></div>`;
+    const add = drums() && !sheet ? '<button type="button" class="btn le-add" data-a="instruments">＋ Instrument</button>' : '';
+    grid.innerHTML = `<div class="le-rows">${rows || '<div class="le-none">—</div>'}<i class="le-ph" hidden></i></div>${add}`;
     grid.classList.toggle('drums', drums());
     if (first) {
       grid.dataset.ready = '1';
@@ -274,6 +339,7 @@ SS.looperEdit = (() => {
       if (!drums()) grid.scrollTop = grid.scrollHeight;
     } else grid.scrollTop = top;
     renderFoot();
+    renderSheet();
     if (o.playing()) tick();
   }
   function notesHtml(t, midi, p0, spb) {
@@ -294,7 +360,7 @@ SS.looperEdit = (() => {
     const chip = (attr, v, label, on) => `<button type="button" class="btn${on ? ' on' : ''}" ${attr}="${v}">${label}</button>`;
     const force = FORCES.map(([k, l]) => chip('data-force', k, l, ui.force === k)).join('');
     $('.le-foot').innerHTML = drums()
-      ? `<div class="le-r"><span class="le-lbl">Force</span>${force}</div><div class="le-r"><span class="le-lbl">Afficher</span>${chip('data-all', '0', 'Joués', !ui.all)}${chip('data-all', '1', 'Les 16', ui.all)}</div>`
+      ? `<div class="le-r"><span class="le-lbl">Force</span>${force}</div>`
       : `<div class="le-r le-trans"><span class="le-lbl">Transposer</span><button type="button" class="btn" data-tr="-1" aria-label="Un demi-ton plus bas">− ½ ton</button><b class="le-moved">${shifted > 0 ? '+' : ''}${shifted}</b><button type="button" class="btn" data-tr="1" aria-label="Un demi-ton plus haut">＋ ½ ton</button></div><div class="le-r"><span class="le-lbl">Durée</span>${LENS.map(([n, l]) => chip('data-len', n, l, ui.len === n)).join('')}</div><div class="le-r"><span class="le-lbl">Notes</span>${chip('data-all', '0', 'Gamme', !ui.all)}${chip('data-all', '1', 'Toutes', ui.all)}</div><div class="le-r"><span class="le-lbl">Force</span>${force}</div>`;
   }
   function onClick(e) {
@@ -306,6 +372,8 @@ SS.looperEdit = (() => {
     if (a === 'redo') return redo();
     if (a === 'ok') return close();
     if (a === 'write' || a === 'erase') return setErase(a === 'erase');
+    if (a === 'instruments' || a === 'done') return setSheet(a === 'instruments');
+    if (b.dataset.inst) return toggleInstrument(b.dataset.inst);
     if (b.dataset.tr) return transpose(+b.dataset.tr);
     if (b.dataset.page != null) {
       page = +b.dataset.page;
@@ -594,12 +662,16 @@ SS.looperEdit = (() => {
     hist = [];
     fut = [];
     shifted = 0;
+    sheet = false;
+    fresh = null;
+    pressed = false;
     build();
     render();
   }
   function close() {
     if (!el) return;
     cancelAnimationFrame(raf);
+    clearTimeout(noteTimer);
     if (o.playing()) o.stop();
     soloOff();
     el.remove();
@@ -617,6 +689,7 @@ SS.looperEdit = (() => {
     redo: () => el && redo(),
     layer: () => (o ? o.layer : null),
     transpose: (d) => !!el && transpose(d),
+    instrument: (piece) => !!el && toggleInstrument(piece),
     erase: (on) => {
       if (el && on !== undefined) setErase(on === 'bascule' ? !erasing : !!on);
       return erasing;

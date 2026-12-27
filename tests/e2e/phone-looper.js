@@ -155,6 +155,38 @@ const ok = (c, m) => {
     const h5 = await hits();
     ok(h3 > h0 && erasing && h4 < h3 && h5 === h3, `glisser : ✏ pose (${h0}→${h3}), ⌫ efface (${h4}), un seul ↶ (${h5})`);
     await page.tap('.le-bars [data-a="write"]');
+    // 4 quater. ＋ Instrument : les 16 pads ajoutent ou retirent une piste, ↶ ↷ remettent tout
+    const lanes = () => page.evaluate(() => [...document.querySelectorAll('.le-cells')].map((c) => `${c.dataset.k}:${c.querySelectorAll('.x, .o, .d').length}`).join(' '));
+    const l0 = await lanes();
+    ok(!(await page.evaluate(() => !!document.querySelector('.le-sheet:not([hidden])'))), 'le double toucher d’ouverture n’ouvre pas les pads tout seul');
+    await page.tap('.le-add');
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'looper-instruments.png') });
+    const off = await page.evaluate(() => document.querySelector('.le-pad:not(.on)').dataset.inst);
+    await page.tap(`[data-inst="${off}"]`);
+    const l1 = await lanes();
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'looper-instrument-ajoute.png') });
+    const gone = await page.evaluate((keep) => [...document.querySelectorAll('.le-pad.on')].find((p) => p.dataset.inst !== keep && p.querySelector('small')).dataset.inst, off);
+    await page.tap(`[data-inst="${gone}"]`);
+    const l2 = await lanes();
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'looper-instrument-retire.png') });
+    await page.tap('.le-note-msg [data-a="undo"]');
+    const l3 = await lanes();
+    await page.tap('.le-head [data-a="redo"]');
+    const l4 = await lanes();
+    await page.tap('.le-head [data-a="undo"]');
+    await page.tap('.le-head [data-a="undo"]');
+    const l5 = await lanes();
+    ok(l1.includes(`${off}:0`) && !l0.includes(`${off}:`) && !l2.includes(`${gone}:`) && l3 === l1 && l4 === l2 && l5 === l0, `instruments : +${off}, −${gone}, ↶ ↷ (${l0} → ${l1} → ${l2} → ${l5})`);
+    // un instrument ajouté sans coup reste après ✓ OK
+    await page.tap(`[data-inst="${off}"]`);
+    await page.tap('.le-sheet [data-a="done"]');
+    await page.tap('.le-ok');
+    const kept = await page.evaluate(() => SS.looperPanel.tracksOf(SS.looperPanel.state().couches[0].nom).map((t) => t.sound));
+    ok(kept.includes(off), `✓ OK garde l'instrument ajouté (${kept})`);
+    await lname.tap();
+    await page.waitForTimeout(120);
+    await lname.tap();
+    await page.waitForSelector('.le-ed', { timeout: 3000 });
     await page.tap('.le-ok');
     ok(!(await page.evaluate(() => !!document.querySelector('.le-ed'))) && (await page.evaluate(() => SS.looperPanel.isOpen())), '✓ OK revient au Looper');
     await page.goBack();

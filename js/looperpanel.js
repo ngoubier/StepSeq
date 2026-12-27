@@ -1616,21 +1616,31 @@ SS.looperPanel = (() => {
     if (!layerTracks(layer).length) return;
     releaseAll();
     const p = P();
+    const first = layerTracks(layer)[0]; // son kit reste celui de la couche même si tous ses instruments sont retirés
+    const kit = layer.src === 'drums' ? SS.Band.kitOfTrack(first) || soundOf('drums') : null;
+    const scId = scene().id;
+    const putTrack = (t) => {
+      P().tracks.push(t);
+      layer.tracks.push(t.id);
+      SS.audio.prepareTrack(t);
+      SS.audio.ensureBus(t);
+    };
     SS.looperEdit.open({
       host: dlg,
       layer,
       tracks: () => layerTracks(layer),
       others: () => layers().filter((l) => l !== layer).flatMap(layerTracks),
       addPiece: (piece) => {
-        const kit = SS.Band.kitOfTrack(layerTracks(layer)[0]) || soundOf('drums');
         const po = SS.Band.pieceOpts(kit, piece);
         const t = SS.newTrack({ ...po.opts, name: `${layer.name} · ${po.label}`, color: COLOR.drums }, p);
-        p.tracks.push(t);
-        layer.tracks.push(t.id);
-        SS.audio.prepareTrack(t);
-        SS.audio.ensureBus(t);
+        putTrack(t);
         return t;
       },
+      removePiece: (t) => {
+        app.removeTracks([t]);
+        layer.tracks = layer.tracks.filter((id) => id !== t.id);
+      },
+      restorePiece: putTrack,
       scale: () => {
         const k = curKey();
         const pcs = SS.harmony.scale(k).map((d) => d.pc);
@@ -1650,12 +1660,9 @@ SS.looperPanel = (() => {
         app.changed();
       },
       onClose: () => {
-        // éléments de batterie ajoutés puis vidés : retirés
-        const empty = layerTracks(layer).filter((t) => !hasNotes(t));
-        if (empty.length && empty.length < layerTracks(layer).length) {
-          app.removeTracks(empty);
-          layer.tracks = layer.tracks.filter((id) => trackById(id));
-        }
+        // tous les instruments retirés : la couche n'a plus rien à jouer
+        const sc = loops().find((x) => x.id === scId);
+        if (sc && !layerTracks(layer).length) sc.looper.layers = sc.looper.layers.filter((l) => l !== layer);
         app.renderAll();
         app.changed();
         render();

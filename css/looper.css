@@ -287,3 +287,15 @@
 .le-trans .le-lbl, .le-trans ~ .le-r .le-lbl { width: 66px; }
 .le-trans .le-moved { width: 44px; flex: none; text-align: center; }
 @media (max-width: 760px) { .lp-xy { height: 176px; } }
+.le-add { display: flex; width: calc(100% - 16px); height: 40px; margin: 6px 8px 0; justify-content: center; border-style: dashed; color: var(--c-muted); }
+.le-row.fresh .le-lab { color: var(--c-teal); font-weight: 700; }
+.le-sheet { border-top: 1px solid var(--c-line); background: var(--c-bg); padding: 8px 10px 10px; }
+.le-sheet[hidden], .le-foot[hidden], .le-note-msg[hidden] { display: none; }
+.le-sheet-head { display: flex; align-items: center; margin-bottom: 8px; }
+.le-pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.le-pad { position: relative; height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 3px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel-2); color: var(--c-muted); font: inherit; font-size: var(--fs-sm); line-height: 1.1; text-align: center; cursor: pointer; }
+.le-pad.on { border: 2px solid var(--c-teal); background: var(--c-teal-bg); color: var(--c-text); }
+.le-pad i { position: absolute; top: 2px; right: 6px; font-style: normal; }
+.le-pad.on i, .le-pad small { color: var(--c-teal); }
+.le-pad small { font-size: var(--fs-xs); }
+.le-note-msg { position: absolute; left: 10px; right: 10px; top: 56px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; border: 1px solid var(--c-line-strong); border-radius: 10px; background: var(--c-bg-deep); }
