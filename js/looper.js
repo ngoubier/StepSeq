@@ -281,16 +281,30 @@ SS.looper = (() => {
   }
 
   /** scene.looper nettoyé : couches valides dont les pistes existent (ids = Set des pistes du projet), ou null. */
+  /** Phaser et flanger gardés sur une couche : { phaser?: { x, y }, flanger?: { x, y } } (doigt, 0 à 1), ou null. */
+  function keptFx(fx) {
+    const o = {};
+    ['phaser', 'flanger'].forEach((m) => {
+      const p = fx && fx[m];
+      if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) o[m] = { x: Math.max(0, Math.min(1, p.x)), y: Math.max(0, Math.min(1, p.y)) };
+    });
+    return Object.keys(o).length ? o : null;
+  }
   function normalize(lp, ids) {
     if (!lp || typeof lp !== 'object' || !Array.isArray(lp.layers)) return null;
     const layers = lp.layers
       .filter((l) => l && typeof l === 'object' && srcOf(l.src))
       .slice(0, 64)
-      .map((l) => ({
-        name: String(l.name || srcOf(l.src).label).slice(0, 40),
-        src: l.src,
-        tracks: (Array.isArray(l.tracks) ? l.tracks : []).map(String).filter((id) => !ids || ids.has(id)).slice(0, 16),
-      }))
+      .map((l) => {
+        const layer = {
+          name: String(l.name || srcOf(l.src).label).slice(0, 40),
+          src: l.src,
+          tracks: (Array.isArray(l.tracks) ? l.tracks : []).map(String).filter((id) => !ids || ids.has(id)).slice(0, 16),
+        };
+        const fx = keptFx(l.fx);
+        if (fx) layer.fx = fx;
+        return layer;
+      })
       .filter((l) => l.tracks.length);
     const o = { layers };
     if (typeof lp.set === 'string' && lp.set) o.set = lp.set.slice(0, 40);

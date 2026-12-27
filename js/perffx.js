@@ -8,7 +8,7 @@
  *                                               └→ écho (retard de 3 doubles croches, rebouclé, adouci) → sortie
  *
  * Expose SS.perfFx :
- *   djHz(x), echoOf(y), filterOf(x, y), sweepOf(mode, x, y), brakeCurve(T, n), gateTimes(t0, sd, until), sliceSec(bpm, rate)   calculs purs (tests)
+ *   djHz(x), echoOf(y), filterOf(x, y), sweepOf(mode, x, y), trackFx(mode, x, y), brakeCurve(T, n), gateTimes(t0, sd, until), sliceSec(bpm, rate)   calculs purs (tests)
  *   attach(ids | null), detach(), attached()     ids : pistes d'une couche ; null : tout le Looper (sortie du Master)
  *   xy(x, y), xyEnd()                             surface : x −1 (grave) … 0 (rien) … +1 (aigu) ; y 0 … 1 (écho, résonance)
  *   pad(mode | null), filter(on)                  ce que règle la surface : null (pad DJ), 'filtre' (x = cut off, y = résonance),
@@ -47,6 +47,17 @@ SS.perfFx = (() => {
     return mode === 'phaser'
       ? { rate, depth: 900 * y, fb: (0.3 + 0.4 * y) * mix, wet: 0.9 * mix, dry: 1 - 0.4 * mix, gain }
       : { rate, depth: 0.0028 * y, fb: (0.35 + 0.45 * y) * mix, wet: 0.85 * mix, dry: 1 - 0.35 * mix, gain };
+  }
+  /**
+   * Le même phaser ou flanger, en réglages de piste (track.fx, js/audio.js) : pour le garder sur une couche.
+   * x, y : position du doigt de 0 à 1, comme sweepOf.
+   */
+  function trackFx(type, x, y) {
+    const s = sweepOf(type, x, y);
+    const r = (v) => Math.round(v * 1000) / 1000;
+    return type === 'phaser'
+      ? { phaser: r(s.wet), phaserRate: r(s.rate), phaserSync: 0, phaserDepth: r(Math.min(1, s.depth / (1100 * 0.9))), phaserCenter: 1100, phaserFb: r(Math.min(0.9, s.fb / 0.9)), phaserStages: 6 }
+      : { flanger: r(s.wet), flangerRate: r(s.rate), flangerSync: 0, flangerDepth: r(s.depth / (0.0035 * 0.95)), flangerDelay: 3.5, flangerFb: r(s.fb) };
   }
   const RATES = { '1/4': 1, '1/8': 0.5, '1/16': 0.25 }; // en temps
   const sliceSec = (bpm, rate) => (60 / bpm) * (RATES[rate] || 0.5);
@@ -384,6 +395,7 @@ SS.perfFx = (() => {
     echoOf,
     filterOf,
     sweepOf,
+    trackFx,
     sliceSec,
     brakeCurve,
     gateTimes,

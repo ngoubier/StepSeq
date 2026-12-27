@@ -89,6 +89,7 @@ SS.phoneLooper = (() => {
       renderAll: () => {},
       toast: (msg, ms) => SS.phoneLooper.toast(msg, ms),
       songLabel: '✓ Garder',
+      modes: true, // trois écrans : Pads, Mixeur, Effets
       songToast: () => `« ${proj.title} » est dans Mes chansons.`,
       onClose: async () => {
         const p = proj;

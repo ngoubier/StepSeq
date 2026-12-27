@@ -303,3 +303,67 @@
 .le-pad.on i, .le-pad small { color: var(--c-teal); }
 .le-pad small { font-size: var(--fs-xs); }
 .le-note-msg { position: absolute; left: 10px; right: 10px; top: 56px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 12px; border: 1px solid var(--c-line-strong); border-radius: 10px; background: var(--c-bg-deep); }
+/* Phaser et flanger gardés sur une couche (effets au doigt) */
+.lp-fxsaved { display: flex; align-items: center; gap: 6px; height: 30px; flex: none; font-size: var(--fs-sm); color: var(--c-muted); }
+.lp-fxsaved.off, .lp-dialog .btn.lp-fxkeep.off { visibility: hidden; }
+.lp-fxsaved button { height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: var(--c-pink); color: var(--c-text); font: inherit; font-weight: 700; white-space: nowrap; }
+.lp-dialog .btn.lp-fxkeep { justify-content: center; min-height: 44px; font-weight: 800; background: var(--c-blue); color: var(--c-bg-deep); }
+.lp-dialog .btn.lp-fxkeep:disabled { background: var(--c-panel-3); color: var(--c-text); }
+.lp-xyf.ghost { border-style: dashed; background: none; }
+/* ---------- Téléphone : trois écrans sous les boucles, Pads | Mixeur | Effets (.lp-modes) ---------- */
+.lp-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; margin-bottom: 8px; border-radius: 10px; background: var(--c-bg-deep); flex: none; }
+.lp-views[hidden] { display: none; }
+.lp-dialog .lp-views .btn { justify-content: center; height: 36px; background: none; border: 1px solid transparent; color: var(--c-muted); font-weight: 700; }
+.lp-dialog .lp-views .btn.on { background: var(--c-blue-bg); border-color: var(--c-blue); color: var(--c-blue-soft); }
+.lp-poprow { display: flex; gap: 8px; }
+.lp-poprow[hidden] { display: none; }
+.lp-dialog .lp-poprow .btn { flex: 1; justify-content: center; min-height: 40px; }
+.lp-dialog.lp-modes .lp-fxb { display: none; }
+.lp-dialog.lp-modes .lp-volpop { position: fixed; top: auto !important; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 8px; right: 8px; width: auto; }
+/* Pads : les couches en fines lignes (on voit ce qui joue), les pads prennent la place */
+.lp-dialog.lp-modes.v-pads .lp-layers { flex: none; max-height: 64px; gap: 3px; pointer-events: none; }
+.lp-dialog.lp-modes.v-pads .lp-layer { display: block; flex: none; height: 6px; min-height: 6px; padding: 0; border: 0; background: none; }
+.lp-dialog.lp-modes.v-pads .lp-layer > :not(.lp-lname), .lp-dialog.lp-modes.v-pads .lp-lname > div:first-child { display: none; }
+.lp-dialog.lp-modes.v-pads .lp-lname, .lp-dialog.lp-modes.v-pads .lp-lane { display: block; height: 6px; min-height: 0; margin: 0; }
+.lp-dialog.lp-modes.v-pads .lp-lane b { top: 0; bottom: 0; }
+.lp-dialog.lp-modes.v-pads .lp-empty { display: none; }
+.lp-dialog.lp-modes.v-pads .lp-pads { flex: 1; min-height: 0; grid-auto-rows: minmax(44px, 1fr); }
+.lp-dialog.lp-modes.v-pads .lp-pad { height: auto; }
+.lp-dialog.lp-modes.v-pads .lp-mic { align-self: start; }
+/* Mixeur : une tranche par couche, curseur vertical et vumètre */
+.lp-dialog.lp-modes.v-mix .lp-srcs, .lp-dialog.lp-modes.v-mix .lp-pads { display: none; }
+.lp-dialog.lp-modes.v-mix .lp-layers { flex-direction: row; align-items: stretch; gap: 6px; margin-bottom: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.lp-dialog.lp-modes.v-mix .lp-layer { flex: 1 0 72px; max-width: 104px; height: auto; max-height: none; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px; }
+.lp-dialog.lp-modes.v-mix .lp-lname { flex: none; width: 100%; text-align: center; }
+.lp-dialog.lp-modes.v-mix .lp-lname > div:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; padding: 4px 0; }
+.lp-dialog.lp-modes.v-mix .lp-lane { display: none; }
+.lp-badges { display: none; }
+.lp-dialog.lp-modes.v-mix .lp-badges { display: flex; flex-direction: column; gap: 3px; width: 100%; min-height: 27px; flex: none; }
+.lp-badges button { height: 27px; padding: 0; border: 0; border-radius: 6px; background: var(--c-pink); color: var(--c-text); font: inherit; font-size: var(--fs-xs); font-weight: 700; }
+.lp-fader { display: contents; }
+.lp-lvl { display: none; }
+.lp-dialog.lp-modes.v-mix .lp-fader { display: flex; justify-content: center; gap: 6px; flex: 1; min-height: 60px; width: 100%; }
+.lp-dialog.lp-modes.v-mix .lp-fader input[type=range] { display: block; writing-mode: vertical-lr; direction: rtl; width: 32px; height: 100%; padding: 0; margin: 0; border: 0; background: none; touch-action: none; }
+.lp-dialog.lp-modes.v-mix .lp-lvl { display: flex; align-items: flex-end; width: 7px; border-radius: 4px; background: var(--c-bg-deep); overflow: hidden; }
+.lp-dialog.lp-modes.v-mix .lp-lvl b { display: block; width: 100%; height: 0; background: currentColor; }
+.lp-layer:has(.lp-dot.drums) .lp-lvl { color: var(--c-teal); }
+.lp-layer:has(.lp-dot.bass) .lp-lvl { color: var(--c-violet); }
+.lp-layer:has(.lp-dot.keys) .lp-lvl { color: var(--c-amber); }
+.lp-layer:has(.lp-dot.mic) .lp-lvl { color: var(--c-pink); }
+.lp-layer:has(.lp-dot.pad) .lp-lvl { color: var(--c-cyan); }
+.lp-layer:has(.lp-dot.guitar) .lp-lvl { color: var(--c-green); }
+.lp-dialog.lp-modes.v-mix .lp-layer > .btn { align-self: stretch; justify-content: center; flex: none; height: 36px; padding: 0; font-weight: 700; }
+.lp-dialog.lp-modes.v-mix .lp-layer > .btn[data-a="x"] { display: none; }
+.lp-dialog.lp-modes.v-mix .lp-empty { flex: 1; max-height: none; height: auto; }
+/* Effets : la couche visée en pastilles, le pad et les boutons à la place des pads */
+.lp-dialog.lp-modes.v-fx .lp-layers { display: none; }
+.lp-dialog.lp-modes.v-fx .lp-tabs, .lp-dialog.lp-modes.v-fx #lpHelpSrc, .lp-dialog.lp-modes.v-fx .lp-srcs .spacer { display: none; }
+.lp-dialog.lp-modes.v-fx .lp-srcs { flex-wrap: nowrap; }
+.lp-dialog.lp-modes.v-fx .lp-fxbar { align-items: flex-start; }
+.lp-dialog.lp-modes.v-fx .lp-fxbar { min-width: 0; width: 100%; }
+.lp-dialog.lp-modes.v-fx #lpFxLock .lp-long { display: none; }
+.lp-dialog.lp-modes.v-fx .lp-fxtgt { gap: 4px; flex-wrap: wrap; max-height: 84px; overflow-y: auto; }
+.lp-dialog.lp-modes.v-fx .lp-fxtgt .btn { flex: 1 0 auto; max-width: 140px; white-space: nowrap; }
+.lp-dialog.lp-modes.v-fx .lp-pads { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.lp-dialog.lp-modes.v-fx .lp-fx { flex: 1; min-height: max-content; }
+.lp-dialog.lp-modes.v-fx .lp-xy { flex: 1; height: auto; min-height: 110px; }

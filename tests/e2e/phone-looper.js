@@ -116,6 +116,7 @@ const ok = (c, m) => {
     ok(s4.scene === 'Looper 1' && s4.couches.length === 1, 'Modifier rouvre le Looper avec sa couche ' + JSON.stringify(s4));
 
     // 4 bis. Double toucher sur la couche (à l'arrêt) : son éditeur ; un coup ajouté, ↶ le retire, ✓ OK revient
+    await page.tap('#lpViews [data-view="mix"]');
     const lname = page.locator('.lp-layer >> nth=0 >> .lp-lname');
     await lname.tap();
     await page.waitForTimeout(120);

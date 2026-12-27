@@ -47,3 +47,15 @@ test('phaser et flanger : vitesse en x, profondeur en y, rien en bas', () => {
   }
   assert.ok(F.sweepOf('flanger', 0, 1).depth < 0.0035, 'le retard reste positif');
 });
+
+test('trackFx : le phaser et le flanger du doigt en réglages de piste, dans les bornes ; keptFx sur la couche', () => {
+  for (const [x, y] of [[0, 0.1], [0.6, 0.7], [1, 1]]) {
+    const p = SS.perfFx.trackFx('phaser', x, y);
+    assert.ok(p.phaser > 0 && p.phaser <= 1 && p.phaserDepth <= 1 && p.phaserFb <= 0.9 && p.phaserStages === 6);
+    const f = SS.perfFx.trackFx('flanger', x, y);
+    assert.ok(f.flanger > 0 && f.flanger <= 1 && f.flangerDepth <= 1 && Math.abs(f.flangerFb) <= 0.9);
+  }
+  require('../js/looper.js');
+  const n = SS.looper.normalize({ layers: [{ name: 'B', src: 'bass', tracks: ['t'], fx: { phaser: { x: 2, y: 0.5 }, flanger: { x: 'a' }, autre: 1 } }] });
+  assert.deepEqual(n.layers[0].fx, { phaser: { x: 1, y: 0.5 } });
+});
