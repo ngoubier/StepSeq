@@ -2,16 +2,17 @@
  * Effets de jeu au doigt (Looper, bouton ✦) : un module branché entre les couches (ou tout le Looper) et le Master,
  * seulement tant que la surface d'effets est ouverte (un module éteint est débranché : js/audio.js, fil unique).
  *
- *   entrée → passe-bas → passe-haut → coupures ─┬→ sec ─────────────→ sortie
+ *   entrée → passe-bas → passe-haut → [phaser | flanger] → coupures ─┬→ sec ─────────────→ sortie
  *                                               ├→ Répéter (boucle d'un bout de temps, retard rebouclé) → sortie
  *                                               ├→ Ralenti (retard qui s'allonge de plus en plus vite) → sortie
  *                                               └→ écho (retard de 3 doubles croches, rebouclé, adouci) → sortie
  *
  * Expose SS.perfFx :
- *   djHz(x), echoOf(y), filterOf(x, y), brakeCurve(T, n), gateTimes(t0, sd, until), sliceSec(bpm, rate)   calculs purs (tests)
+ *   djHz(x), echoOf(y), filterOf(x, y), sweepOf(mode, x, y), brakeCurve(T, n), gateTimes(t0, sd, until), sliceSec(bpm, rate)   calculs purs (tests)
  *   attach(ids | null), detach(), attached()     ids : pistes d'une couche ; null : tout le Looper (sortie du Master)
  *   xy(x, y), xyEnd()                             surface : x −1 (grave) … 0 (rien) … +1 (aigu) ; y 0 … 1 (écho, résonance)
- *   filter(on)                                    pad « Filtre » : x −1 (fermé) … +1 (ouvert, repos) = cut off, y = résonance
+ *   pad(mode | null), filter(on)                  ce que règle la surface : null (pad DJ), 'filtre' (x = cut off, y = résonance),
+ *                                                 'phaser' | 'flanger' (x = vitesse, y = profondeur, 0 = rien) ; filter = pad('filtre')
  *   hold(name, on, rate?)                         'repeat' (rate '1/4' | '1/8' | '1/16'), 'brake', 'gate', 'echo'
  *   lock(on), release(name), reset(), setBpm(bpm), state()
  * Utilisé par js/looperpanel.js ; tests : tests/perffx.test.js, tests/e2e/looper-effets.js.
@@ -37,6 +38,16 @@ SS.perfFx = (() => {
     const q = 0.7 + 17.3 * clamp(y, 0, 1);
     return { lp: 80 * Math.pow(20000 / 80, clamp(x, 0, 1)), hp: 20, q, gain: Math.pow(10, (-0.5 * Math.max(0, q - 6)) / 20) };
   }
+  /** Phaser et flanger au doigt : x 0 … 1 = vitesse du balayage (0,05 → 6 Hz), y 0 … 1 = profondeur ; en bas, rien. */
+  function sweepOf(mode, x, y) {
+    y = clamp(y, 0, 1);
+    const rate = 0.05 * Math.pow(120, clamp(x, 0, 1));
+    const mix = Math.min(1, y * 4); // l'effet s'installe dans le premier quart de la surface
+    const gain = 1 - 0.25 * mix; // le son ajouté ne doit pas monter le niveau
+    return mode === 'phaser'
+      ? { rate, depth: 900 * y, fb: (0.3 + 0.4 * y) * mix, wet: 0.9 * mix, dry: 1 - 0.4 * mix, gain }
+      : { rate, depth: 0.0028 * y, fb: (0.35 + 0.45 * y) * mix, wet: 0.85 * mix, dry: 1 - 0.35 * mix, gain };
+  }
   const RATES = { '1/4': 1, '1/8': 0.5, '1/16': 0.25 }; // en temps
   const sliceSec = (bpm, rate) => (60 / bpm) * (RATES[rate] || 0.5);
   /** Ralenti : retard d(t) = t² / 2T ; sa vitesse t / T fait descendre la hauteur de 1 à 0 en T secondes. */
@@ -58,7 +69,8 @@ SS.perfFx = (() => {
   /* ---------------- Le module ---------------- */
   let u = null; // nœuds et état du module branché
   let bpm = 100;
-  let filterOn = false; // pad « Filtre » (cut off + résonance) à la place du pad DJ
+  let mode = null; // ce que règle la surface : null = pad DJ, 'filtre', 'phaser' ou 'flanger'
+  const isSweep = () => mode === 'phaser' || mode === 'flanger';
   const BRAKE_T = 1.4;
   const SMOOTH = 0.015;
   const ctxNow = () => u.ac.currentTime;
@@ -106,6 +118,62 @@ SS.perfFx = (() => {
   }
   const set = (param, v, t = ctxNow()) => param.setTargetAtTime(v, t, SMOOTH);
 
+  /** Étage à balayage : son direct + son décalé (6 passe-tout : phaser ; retard court : flanger), réinjecté. */
+  function buildSweep(ac, type) {
+    const g = (v = 0) => {
+      const n = ac.createGain();
+      n.gain.value = v;
+      return n;
+    };
+    const s = { type, in: g(1), out: g(1), dry: g(1), wet: g(), fb: g(), depth: g(), lfo: ac.createOscillator(), nodes: [] };
+    s.in.connect(s.dry).connect(s.out);
+    s.lfo.connect(s.depth);
+    if (type === 'phaser') {
+      let last = s.in;
+      for (let i = 0; i < 6; i++) {
+        const a = ac.createBiquadFilter();
+        a.type = 'allpass';
+        a.frequency.value = 1100;
+        a.Q.value = 0.6;
+        s.depth.connect(a.frequency);
+        last.connect(a);
+        s.nodes.push(a);
+        last = a;
+      }
+      const d = ac.createDelay(0.1); // une réinjection sans retard est muette en Web Audio
+      d.delayTime.value = 0.003;
+      last.connect(s.fb).connect(d).connect(s.nodes[0]);
+      last.connect(s.wet).connect(s.out);
+      s.nodes.push(d);
+    } else {
+      s.lfo.type = 'triangle';
+      const d = ac.createDelay(0.05);
+      d.delayTime.value = 0.0035;
+      s.depth.connect(d.delayTime);
+      s.in.connect(d);
+      d.connect(s.fb).connect(d);
+      d.connect(s.wet).connect(s.out);
+      s.nodes.push(d);
+    }
+    s.lfo.start();
+    return s;
+  }
+  /** Branche l'étage du mode en cours entre les filtres et les coupures ; les autres modes le débranchent. */
+  function syncSweep() {
+    const want = isSweep() ? mode : null;
+    const old = u.sweep;
+    if ((old ? old.type : null) === want) return;
+    u.n.hp.disconnect();
+    if (old) {
+      old.lfo.stop();
+      [old.lfo, old.in, old.out, old.dry, old.wet, old.fb, old.depth, ...old.nodes].forEach((x) => x.disconnect());
+    }
+    u.sweep = want ? buildSweep(u.ac, want) : null;
+    if (!u.sweep) return void u.n.hp.connect(u.n.gate);
+    u.n.hp.connect(u.sweep.in);
+    u.sweep.out.connect(u.n.gate);
+  }
+
   function attach(ids) {
     const key = ids ? ids.join(',') : '*';
     if (u && u.key === key) return true;
@@ -117,11 +185,16 @@ SS.perfFx = (() => {
       return false;
     }
     u = { ac, n, ids, key, x: restX(), y: 0, held: new Set(), kept: new Set(), lock: false, rate: '1/8', gateT: 0 };
+    syncSweep();
     applyXY();
     return true;
   }
   function detach() {
     if (!u) return;
+    const was = mode;
+    mode = null;
+    syncSweep(); // arrête le balayage avant de tout débrancher
+    mode = was;
     const { n, ids } = u;
     clearInterval(u.gateT);
     SS.audio.fxRemove(ids, n.in, n.out);
@@ -129,21 +202,31 @@ SS.perfFx = (() => {
     u = null;
   }
   /** Repos de la surface : au milieu pour le pad DJ, tout à droite (ouvert) pour le filtre. */
-  const restX = () => (filterOn ? 1 : 0);
-  /** Hauteur qui compte pour l'écho : aucune avec le pad « Filtre ». */
-  const echoY = () => (filterOn ? 0 : u.y);
+  const restX = () => (mode === 'filtre' ? 1 : 0);
+  /** Hauteur qui compte pour l'écho : seulement avec le pad DJ. */
+  const echoY = () => (mode ? 0 : u.y);
   function applyXY() {
     const { n, x, y } = u;
     const e = echoOf(echoY());
     // au repos (milieu du pad DJ, filtre ouvert), rien n'est filtré : pas de résonance
-    const f = filterOn
-      ? x >= 1 && y <= 0 ? { lp: 20000, hp: 20, q: 0.7, gain: 1 } : filterOf((x + 1) / 2, y)
-      : { ...djHz(x), q: Math.abs(x) < 0.06 ? 0.7 : e.q, gain: 1 };
+    const open = () => ({ lp: 20000, hp: 20, q: 0.7, gain: 1 });
+    const f = mode === 'filtre'
+      ? x >= 1 && y <= 0 ? open() : filterOf((x + 1) / 2, y)
+      : mode ? open() : { ...djHz(x), q: Math.abs(x) < 0.06 ? 0.7 : e.q, gain: 1 };
+    if (u.sweep) {
+      const s = sweepOf(mode, (x + 1) / 2, y);
+      set(u.sweep.lfo.frequency, s.rate);
+      set(u.sweep.depth.gain, s.depth);
+      set(u.sweep.fb.gain, s.fb);
+      set(u.sweep.wet.gain, s.wet);
+      set(u.sweep.dry.gain, s.dry);
+      f.gain = s.gain;
+    }
     const nyq = u.ac.sampleRate / 2 - 100;
     set(n.lp.frequency, Math.min(nyq, f.lp));
     set(n.hp.frequency, f.hp);
     set(n.lp.Q, f.q);
-    set(n.hp.Q, filterOn ? 0.7 : f.q);
+    set(n.hp.Q, mode === 'filtre' ? 0.7 : f.q);
     set(n.out.gain, f.gain);
     n.echo.delayTime.setTargetAtTime((3 * 60) / curBpm() / 4, ctxNow(), 0.05);
     if (!u.held.has('echo') && !u.kept.has('echo')) {
@@ -151,10 +234,11 @@ SS.perfFx = (() => {
       set(n.echoFb.gain, e.fb);
     }
   }
-  /** Allume ou éteint le pad « Filtre » ; la surface revient au repos. */
-  function filter(on) {
-    filterOn = !!on;
+  /** Choisit ce que règle la surface ('filtre', 'phaser', 'flanger' ; null : pad DJ) ; elle revient au repos. */
+  function pad(m) {
+    mode = ['filtre', 'phaser', 'flanger'].includes(m) ? m : null;
     if (!u) return;
+    syncSweep();
     u.x = restX();
     u.y = 0;
     applyXY();
@@ -299,6 +383,7 @@ SS.perfFx = (() => {
     djHz,
     echoOf,
     filterOf,
+    sweepOf,
     sliceSec,
     brakeCurve,
     gateTimes,
@@ -307,14 +392,16 @@ SS.perfFx = (() => {
     attached: () => !!u,
     xy,
     xyEnd,
-    filter,
+    pad,
+    filter: (on) => (on ? pad('filtre') : mode === 'filtre' && pad(null)),
     hold,
     lock,
     release: (name) => u && OFF[name] && release(name),
     reset,
     setBpm: (b) => (bpm = b || bpm),
-    state: () => (u ? { cible: u.ids ? u.ids.slice() : 'tout', x: u.x, y: u.y, filtre: filterOn, tenus: [...u.held], gardes: [...u.kept], tenir: u.lock, repetition: u.rate } : null),
+    state: () => (u ? { cible: u.ids ? u.ids.slice() : 'tout', x: u.x, y: u.y, mode, filtre: mode === 'filtre', tenus: [...u.held], gardes: [...u.kept], tenir: u.lock, repetition: u.rate } : null),
     /** Tests : les nœuds du module branché. */
     _nodes: () => (u ? u.n : null),
+    _sweep: () => (u ? u.sweep || null : null),
   };
 })();

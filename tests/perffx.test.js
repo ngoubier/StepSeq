@@ -35,3 +35,15 @@ test('Répéter, Ralenti, Coupures', () => {
   assert.deepEqual(g.map((x) => x[1]), [1, 0, 1, 0]);
   assert.equal(g[1][0], 10.125);
 });
+
+test('phaser et flanger : vitesse en x, profondeur en y, rien en bas', () => {
+  for (const mode of ['phaser', 'flanger']) {
+    assert.ok(Math.abs(F.sweepOf(mode, 0, 0).rate - 0.05) < 1e-9);
+    assert.ok(Math.abs(F.sweepOf(mode, 1, 0).rate - 6) < 1e-9);
+    const off = F.sweepOf(mode, 0.5, 0);
+    assert.deepEqual([off.depth, off.fb, off.wet, off.dry], [0, 0, 0, 1]);
+    const full = F.sweepOf(mode, 0.5, 1);
+    assert.ok(full.depth > 0 && full.wet > 0.8 && full.fb < 1, 'réinjection stable');
+  }
+  assert.ok(F.sweepOf('flanger', 0, 1).depth < 0.0035, 'le retard reste positif');
+});

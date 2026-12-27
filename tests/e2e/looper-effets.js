@@ -57,7 +57,7 @@ const ok = (c, m) => {
     await page.tap('#lpFx');
     const ui = await page.evaluate(() => ({ xy: !!document.querySelector('#lpXY'), keys: document.querySelectorAll('.lp-fxk').length, pads: document.querySelectorAll('.lp-pad').length, sel: document.querySelector('#lpSound').hidden, bar: !document.querySelector('#lpFxBar').hidden }));
     let s = await st();
-    ok(s.mode === 'play' && ui.xy && ui.keys === 5 && ui.pads === 0 && ui.sel && ui.bar && s.effets && s.effets.cible === 'tout', `✦ : surface + 5 boutons à la place des pads, effets sur tout (${JSON.stringify(ui)})`);
+    ok(s.mode === 'play' && ui.xy && ui.keys === 7 && ui.pads === 0 && ui.sel && ui.bar && s.effets && s.effets.cible === 'tout', `✦ : surface + 7 boutons à la place des pads, effets sur tout (${JSON.stringify(ui)})`);
 
     // 2. doigt en haut à gauche sur la surface
     const box = await page.locator('#lpXY').boundingBox();
@@ -73,7 +73,7 @@ const ok = (c, m) => {
     ok(n.lp > 15000 && n.echo < 0.05, `doigt levé : plus de filtre ni d'écho (${Math.round(n.lp)} Hz)`);
 
     // ◠ Filtre : le pad règle le cut off et la résonance
-    await page.tap('.lp-fxk[data-fx="filter"]');
+    await page.tap('.lp-fxk[data-mode="filtre"]');
     await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.2);
     await page.mouse.down();
     await page.waitForTimeout(250);
@@ -85,9 +85,30 @@ const ok = (c, m) => {
     await page.waitForTimeout(250);
     n = await nodes();
     ok(n.lp > 15000, `doigt levé : filtre rouvert (${Math.round(n.lp)} Hz)`);
-    await page.tap('.lp-fxk[data-fx="filter"]');
+    await page.tap('.lp-fxk[data-mode="filtre"]');
     s = await st();
     ok(!s.effets.filtre && s.effets.x === 0, 'un 2e toucher sur Filtre : retour au pad DJ');
+
+    // ◍ Phaser, ≋ Flanger : le pad règle la vitesse et la profondeur ; l'étage n'est branché que pendant ce temps
+    for (const [mode, nom] of [['phaser', 'Phaser'], ['flanger', 'Flanger']]) {
+      await page.tap(`.lp-fxk[data-mode="${mode}"]`);
+      await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.2);
+      await page.mouse.down();
+      await page.waitForTimeout(250);
+      const sw = await page.evaluate(() => {
+        const x = window.SS.perfFx._sweep();
+        return x && { type: x.type, wet: x.wet.gain.value, rate: x.lfo.frequency.value };
+      });
+      const txt = await page.textContent('#lpXYV');
+      ok(sw && sw.type === mode && sw.wet > 0.7 && sw.rate > 0.4 && sw.rate < 0.8 && /^Vitesse 0,5\d Hz · Profondeur (79|80) %$/.test(txt), `${nom} : balayage branché (${sw && sw.wet.toFixed(2)}, « ${txt} »)`);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `pad-${mode}.png`) });
+      await page.mouse.up();
+      await page.waitForTimeout(250);
+      const wet = await page.evaluate(() => window.SS.perfFx._sweep().wet.gain.value);
+      ok(wet < 0.05, `doigt levé : plus de ${nom}`);
+    }
+    await page.tap('.lp-fxk[data-mode="flanger"]');
+    ok(await page.evaluate(() => window.SS.perfFx._sweep() === null), 'mode éteint : étage débranché, retour au pad DJ');
 
     // 3. Répéter, Ralenti, Coupures
     const hold = async (fx, ms, fn) => {
