@@ -57,7 +57,7 @@ const ok = (c, m) => {
     await page.tap('#lpFx');
     const ui = await page.evaluate(() => ({ xy: !!document.querySelector('#lpXY'), keys: document.querySelectorAll('.lp-fxk').length, pads: document.querySelectorAll('.lp-pad').length, sel: document.querySelector('#lpSound').hidden, bar: !document.querySelector('#lpFxBar').hidden }));
     let s = await st();
-    ok(s.mode === 'play' && ui.xy && ui.keys === 4 && ui.pads === 0 && ui.sel && ui.bar && s.effets && s.effets.cible === 'tout', `✦ : surface + 4 boutons à la place des pads, effets sur tout (${JSON.stringify(ui)})`);
+    ok(s.mode === 'play' && ui.xy && ui.keys === 5 && ui.pads === 0 && ui.sel && ui.bar && s.effets && s.effets.cible === 'tout', `✦ : surface + 5 boutons à la place des pads, effets sur tout (${JSON.stringify(ui)})`);
 
     // 2. doigt en haut à gauche sur la surface
     const box = await page.locator('#lpXY').boundingBox();
@@ -71,6 +71,23 @@ const ok = (c, m) => {
     await page.waitForTimeout(250);
     n = await nodes();
     ok(n.lp > 15000 && n.echo < 0.05, `doigt levé : plus de filtre ni d'écho (${Math.round(n.lp)} Hz)`);
+
+    // ◠ Filtre : le pad règle le cut off et la résonance
+    await page.tap('.lp-fxk[data-fx="filter"]');
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.2);
+    await page.mouse.down();
+    await page.waitForTimeout(250);
+    n = await nodes();
+    const val = await page.textContent('#lpXYV');
+    ok(n.lp > 900 && n.lp < 1800 && n.echo < 0.05 && /^Cut off .+ · Réso (79|80) %$/.test(val), `Filtre : cut off au milieu, sans écho (${Math.round(n.lp)} Hz, « ${val} »)`);
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pad-filtre.png') });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    n = await nodes();
+    ok(n.lp > 15000, `doigt levé : filtre rouvert (${Math.round(n.lp)} Hz)`);
+    await page.tap('.lp-fxk[data-fx="filter"]');
+    s = await st();
+    ok(!s.effets.filtre && s.effets.x === 0, 'un 2e toucher sur Filtre : retour au pad DJ');
 
     // 3. Répéter, Ralenti, Coupures
     const hold = async (fx, ms, fn) => {

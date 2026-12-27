@@ -15,6 +15,15 @@ test('surface : filtre DJ et écho', () => {
   assert.ok(F.echoOf(1).send > F.echoOf(0.5).send && F.echoOf(1).fb < 0.7, 'plus haut : plus d’écho, jamais sans fin');
 });
 
+test('pad Filtre : cut off et résonance', () => {
+  assert.ok(Math.abs(F.filterOf(0, 0).lp - 80) < 1e-9, 'tout à gauche : fermé à 80 Hz');
+  assert.ok(Math.abs(F.filterOf(1, 0).lp - 20000) < 1e-6, 'tout à droite : ouvert');
+  assert.equal(F.filterOf(0.5, 0).q, 0.7);
+  assert.equal(F.filterOf(0.5, 1).q, 18);
+  assert.equal(F.filterOf(0.5, 0).gain, 1);
+  assert.ok(F.filterOf(0.5, 1).gain < 0.6, 'forte résonance : le niveau baisse');
+});
+
 test('Répéter, Ralenti, Coupures', () => {
   assert.equal(F.sliceSec(120, '1/4'), 0.5);
   assert.equal(F.sliceSec(120, '1/16'), 0.125);

@@ -1678,7 +1678,9 @@ jouées, dans l'ordre A, B, C, D.
 la boucle tourne. Glisser à gauche étouffe le son (filtre qui garde le grave), à droite l'affine (filtre qui garde
 l'aigu) ; plus haut, plus d'écho et de résonance. Quatre boutons à tenir : **Répéter** (un ¼, ⅛ ou 1/16 de temps
 rejoué en boucle, calé sur la double croche), **Ralenti** (le son freine comme un disque), **Coupures** (le son coupé en
-rythme), **Écho** (lance un écho qui s'éteint). On lâche, tout revient ; **🔒 Tenir** garde l'effet (un toucher le
+rythme), **Écho** (lance un écho qui s'éteint). La touche **◠ Filtre** (allumée ou éteinte) change la surface en pad de
+filtre : gauche/droite le **cut off** (fermé à 80 Hz, ouvert tout à droite), bas/haut la **résonance**, avec la courbe
+dessinée. On lâche, tout revient ; **🔒 Tenir** garde l'effet (un toucher le
 relâche). **Tout** agit sur tout le Looper ; toucher une couche ne vise qu'elle. Rien n'est enregistré : c'est pour
 jouer en direct. Outil Claude : `looper({ effets })`.
 
