@@ -1680,7 +1680,9 @@ l'aigu) ; plus haut, plus d'écho et de résonance. Quatre boutons à tenir : **
 rejoué en boucle, calé sur la double croche), **Ralenti** (le son freine comme un disque), **Coupures** (le son coupé en
 rythme), **Écho** (lance un écho qui s'éteint). La touche **◠ Filtre** (allumée ou éteinte) change la surface en pad de
 filtre : gauche/droite le **cut off** (fermé à 80 Hz, ouvert tout à droite), bas/haut la **résonance**, avec la courbe
-dessinée. On lâche, tout revient ; **🔒 Tenir** garde l'effet (un toucher le
+dessinée. **◍ Phaser** et **≋ Flanger**, sur la même rangée, font
+de la surface le réglage du balayage : gauche/droite la **vitesse** (0,05 à 6 Hz), bas/haut la **profondeur** (tout en
+bas, rien). Un seul des trois à la fois. On lâche, tout revient ; **🔒 Tenir** garde l'effet (un toucher le
 relâche). **Tout** agit sur tout le Looper ; toucher une couche ne vise qu'elle. Rien n'est enregistré : c'est pour
 jouer en direct. Outil Claude : `looper({ effets })`.
 

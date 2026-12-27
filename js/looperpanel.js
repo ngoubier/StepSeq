@@ -1529,7 +1529,7 @@ SS.looperPanel = (() => {
       if (b.dataset.t === 'all') return fxTarget(null);
       if (!st.fxLayer) toast('Touche une couche : les effets n’agiront que sur elle.', 3000);
     });
-    $('#lpFxHelp').append(SS.helpTip('Effets au doigt, pendant que la boucle tourne. La surface : glisser à gauche étouffe le son (filtre qui garde le grave), à droite l’affine (filtre qui garde l’aigu), au milieu rien ; plus haut, plus d’écho et de résonance. ◠ Filtre (on / off) : la surface règle le cut off (gauche fermé, droite ouvert) et la résonance (vers le haut). Les boutons à tenir : Répéter (un bout de temps rejoué en boucle : ¼, ⅛ ou 1/16 de temps, glisser pour changer), Ralenti (le son freine comme un disque), Coupures (le son coupé en rythme), Écho (lance un écho qui s’éteint). On lâche : tout redevient normal ; 🔒 Tenir garde l’effet. Tout : tout le Looper ; toucher une couche : les effets n’agissent que sur elle. Rien n’est enregistré.', 'Effets'));
+    $('#lpFxHelp').append(SS.helpTip('Effets au doigt, pendant que la boucle tourne. La surface : glisser à gauche étouffe le son (filtre qui garde le grave), à droite l’affine (filtre qui garde l’aigu), au milieu rien ; plus haut, plus d’écho et de résonance. ◠ Filtre (on / off) : la surface règle le cut off (gauche fermé, droite ouvert) et la résonance (vers le haut). ◍ Phaser et ≋ Flanger (on / off) : la surface règle la vitesse (gauche lent, droite rapide) et la profondeur (vers le haut ; tout en bas, rien). Un seul des trois à la fois. Les boutons à tenir : Répéter (un bout de temps rejoué en boucle : ¼, ⅛ ou 1/16 de temps, glisser pour changer), Ralenti (le son freine comme un disque), Coupures (le son coupé en rythme), Écho (lance un écho qui s’éteint). On lâche : tout redevient normal ; 🔒 Tenir garde l’effet. Tout : tout le Looper ; toucher une couche : les effets n’agissent que sur elle. Rien n’est enregistré.', 'Effets'));
     $('#lpLayers').addEventListener('click', (e) => {
       const row = e.target.closest('.lp-layer');
       const b = e.target.closest('button[data-a]');
@@ -1838,10 +1838,11 @@ SS.looperPanel = (() => {
       const xy = t && t.closest('#lpXY');
       const k = t && t.closest('.lp-fxk');
       if (!xy && !k) return;
-      if (k && /** @type {HTMLElement} */ (k).dataset.fx === 'filter') {
-        // un interrupteur, pas un effet tenu : le pad devient cut off / résonance
+      const mode = k && /** @type {HTMLElement} */ (k).dataset.mode;
+      if (mode) {
+        // un interrupteur, pas un effet tenu : il change ce que règle le pad
         e.preventDefault();
-        SS.perfFx.filter(!(SS.perfFx.state() || {}).filtre);
+        SS.perfFx.pad((SS.perfFx.state() || {}).mode === mode ? null : mode);
         return renderFx();
       }
       e.preventDefault();
@@ -1894,24 +1895,27 @@ SS.looperPanel = (() => {
       const RL = { '1/4': '¼', '1/8': '⅛', '1/16': '1/16' };
       padsEl.innerHTML =
         `<div class="lp-fx"><div class="lp-xy" id="lpXY"><i class="lp-xymid"></i><svg class="lp-xycurve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="lpXYC"></path></svg><span class="lp-xyt"></span><span class="lp-xyl"></span><span class="lp-xyr"></span><span class="lp-xyb"></span><em class="lp-xyval" id="lpXYV"></em><b class="lp-xyf" id="lpXYF"></b></div>` +
+        `<div class="lp-fxks lp-fxmodes">` +
+        `<button type="button" class="lp-fxk" data-mode="filtre" aria-pressed="false"><b>◠</b>Filtre</button>` +
+        `<button type="button" class="lp-fxk" data-mode="phaser" aria-pressed="false"><b>◍</b>Phaser</button>` +
+        `<button type="button" class="lp-fxk" data-mode="flanger" aria-pressed="false"><b>≋</b>Flanger</button></div>` +
         `<div class="lp-fxks">` +
-        `<button type="button" class="lp-fxk" data-fx="filter" aria-pressed="false"><b>◠</b>Filtre</button>` +
         `<button type="button" class="lp-fxk" data-fx="repeat"><b>⟳</b>Répéter<span class="lp-rates">${Object.keys(SS.perfFx.RATES).map((r) => `<i data-r="${r}">${RL[r]}</i>`).join('')}</span></button>` +
         `<button type="button" class="lp-fxk" data-fx="brake"><b>◡</b>Ralenti</button>` +
         `<button type="button" class="lp-fxk" data-fx="gate"><b>▮▯</b>Coupures</button>` +
         `<button type="button" class="lp-fxk" data-fx="echo"><b>◎</b>Écho</button></div></div>`;
     }
-    const s = SS.perfFx.state() || { x: 0, y: 0, filtre: false, tenus: [], gardes: [], tenir: false, repetition: '1/8' };
+    const s = SS.perfFx.state() || { x: 0, y: 0, mode: null, tenus: [], gardes: [], tenir: false, repetition: '1/8' };
     const f = $('#lpXYF');
-    const on = s.filtre ? s.x < 1 || s.y > 0 : s.x !== 0 || s.y !== 0;
+    const on = s.mode === 'filtre' ? s.x < 1 || s.y > 0 : s.mode ? s.y > 0 : s.x !== 0 || s.y !== 0;
     paintPad(s, on);
     f.hidden = !on;
     f.style.left = ((s.x + 1) / 2) * 100 + '%';
     f.style.top = (1 - s.y) * 100 + '%';
     dlg.querySelectorAll('.lp-fxk').forEach((b) => {
-      const n = /** @type {HTMLElement} */ (b).dataset.fx;
-      b.classList.toggle('on', n === 'filter' ? s.filtre : s.tenus.includes(n));
-      if (n === 'filter') b.setAttribute('aria-pressed', String(s.filtre));
+      const { fx: n, mode } = /** @type {HTMLElement} */ (b).dataset;
+      b.classList.toggle('on', mode ? s.mode === mode : s.tenus.includes(n));
+      if (mode) b.setAttribute('aria-pressed', String(s.mode === mode));
       b.classList.toggle('kept', s.gardes.includes(n));
     });
     dlg.querySelectorAll('.lp-rates i').forEach((i) => i.classList.toggle('on', /** @type {HTMLElement} */ (i).dataset.r === s.repetition));
@@ -1919,20 +1923,30 @@ SS.looperPanel = (() => {
     const name = st.fxLayer ? st.fxLayer.name : 'Couche…';
     $('#lpFxTgt').innerHTML = `<span class="lp-seg"><button type="button" class="btn${st.fxLayer ? '' : ' on'}" data-t="all">Tout</button><button type="button" class="btn${st.fxLayer ? ' on' : ''}" data-t="layer">${esc(name)}</button></span>`;
   }
-  /** Libellés de la surface ; avec « Filtre », la courbe du filtre et les valeurs. */
+  /** Libellés de la surface selon ce qu'elle règle, avec la courbe (filtre ou balayage) et les valeurs. */
   function paintPad(s, on) {
     const el = $('#lpXY');
-    el.classList.toggle('flt', s.filtre);
+    const sweep = s.mode === 'phaser' || s.mode === 'flanger';
+    el.classList.toggle('flt', !!s.mode);
+    el.classList.toggle('phs', s.mode === 'phaser');
+    el.classList.toggle('flg', s.mode === 'flanger');
     const set = (cls, t) => (el.querySelector(cls).textContent = t);
-    set('.lp-xyt', s.filtre ? '▲ résonance' : '↑ écho');
-    set('.lp-xyl', s.filtre ? '◀ fermé' : '◀ grave');
-    set('.lp-xyr', s.filtre ? 'ouvert ▶' : 'aigu ▶');
-    set('.lp-xyb', s.filtre ? 'cut off' : 'filtre');
-    const f = SS.perfFx.filterOf((s.x + 1) / 2, s.y);
-    const hz = f.lp < 1000 ? `${Math.round(f.lp)} Hz` : `${(f.lp / 1000).toFixed(1).replace('.', ',')} kHz`;
-    set('.lp-xyval', s.filtre && on ? `Cut off ${hz} · Réso ${Math.round(s.y * 100)} %` : '');
+    const [top, left, right, bottom] = sweep
+      ? ['▲ profondeur', '◀ lent', 'rapide ▶', 'vitesse']
+      : s.mode
+        ? ['▲ résonance', '◀ fermé', 'ouvert ▶', 'cut off']
+        : ['↑ écho', '◀ grave', 'aigu ▶', 'filtre'];
+    set('.lp-xyt', top);
+    set('.lp-xyl', left);
+    set('.lp-xyr', right);
+    set('.lp-xyb', bottom);
+    let val = '';
     let d = '';
-    if (s.filtre) {
+    const x = (s.x + 1) / 2;
+    if (s.mode === 'filtre') {
+      const f = SS.perfFx.filterOf(x, s.y);
+      const hz = f.lp < 1000 ? `${Math.round(f.lp)} Hz` : `${(f.lp / 1000).toFixed(1).replace('.', ',')} kHz`;
+      if (on) val = `Cut off ${hz} · Réso ${Math.round(s.y * 100)} %`;
       // réponse d'un passe-bas d'ordre 2 : l'axe suit celui du doigt, la bosse monte avec la résonance
       const q = Math.pow(10, f.q / 20);
       for (let i = 0; i <= 100; i++) {
@@ -1940,7 +1954,18 @@ SS.looperPanel = (() => {
         const db = Math.max(-36, -20 * Math.log10(Math.hypot(1 - w * w, w / q)));
         d += `${i ? 'L' : 'M'}${i} ${(55 - db * 1.6).toFixed(1)}`;
       }
+    } else if (sweep) {
+      const { rate } = SS.perfFx.sweepOf(s.mode, x, s.y);
+      if (on) val = `Vitesse ${rate.toFixed(rate < 1 ? 2 : 1).replace('.', ',')} Hz · Profondeur ${Math.round(s.y * 100)} %`;
+      // le dessin du balayage : plus serré quand il va vite, plus haut quand il est profond
+      const cycles = 0.6 + x * 7;
+      for (let i = 0; i <= 200; i++) {
+        const t = (i / 200) * cycles;
+        const w = s.mode === 'phaser' ? Math.sin(2 * Math.PI * t) : 2 * Math.abs(2 * (t % 1) - 1) - 1;
+        d += `${i ? 'L' : 'M'}${i / 2} ${(55 - w * 30 * s.y).toFixed(1)}`;
+      }
     }
+    set('.lp-xyval', val);
     $('#lpXYC').setAttribute('d', d);
   }
   /** La rangée des boucles : A B C D et ＋. */
@@ -2243,6 +2268,9 @@ SS.looperPanel = (() => {
         fxTarget(l);
       }
       if (typeof o.filtre === 'boolean') SS.perfFx.filter(o.filtre);
+      for (const m of ['phaser', 'flanger']) {
+        if (typeof o[m] === 'boolean' && o[m] !== ((SS.perfFx.state() || {}).mode === m)) SS.perfFx.pad(o[m] ? m : null);
+      }
       if (typeof o.tenir === 'boolean') SS.perfFx.lock(o.tenir);
       if (o.x != null || o.y != null) {
         const s = SS.perfFx.state();

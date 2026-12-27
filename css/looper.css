@@ -166,10 +166,14 @@
 .lp-xyf[hidden] { display: none; }
 .lp-xy.flt { border-color: var(--c-pink); background: linear-gradient(0deg, transparent, color-mix(in srgb, var(--c-pink) 25%, transparent)), linear-gradient(90deg, color-mix(in srgb, var(--c-violet) 22%, var(--c-panel-2)), color-mix(in srgb, var(--c-cyan) 28%, var(--c-panel-2))); }
 .lp-xy.flt .lp-xymid { display: none; }
+.lp-xy.phs { background: linear-gradient(0deg, transparent, color-mix(in srgb, var(--c-pink) 22%, transparent)), linear-gradient(90deg, color-mix(in srgb, var(--c-blue) 22%, var(--c-panel-2)), color-mix(in srgb, var(--c-teal) 30%, var(--c-panel-2))); }
+.lp-xy.flg { background: linear-gradient(0deg, transparent, color-mix(in srgb, var(--c-pink) 22%, transparent)), linear-gradient(90deg, color-mix(in srgb, var(--c-violet) 24%, var(--c-panel-2)), color-mix(in srgb, var(--c-amber) 28%, var(--c-panel-2))); }
 .lp-xycurve { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .lp-xycurve path { fill: none; stroke: color-mix(in srgb, var(--c-text) 55%, transparent); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .lp-xyval { position: absolute; left: 8px; top: 24px; font-style: normal; font-size: var(--fs-sm); font-weight: 700; color: var(--c-text); pointer-events: none; }
-.lp-fxks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.lp-fxks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.lp-fxks.lp-fxmodes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lp-fxmodes .lp-fxk { height: 48px; flex-direction: row; gap: 7px; }
 .lp-fxk { height: 62px; border-radius: 9px; border: 1px solid var(--c-line); background: var(--c-panel-2); color: var(--c-text-2); font: inherit; font-size: var(--fs-sm); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; touch-action: none; cursor: pointer; }
 .lp-fxk b { font-size: var(--fs-lg); line-height: 1; }
 .lp-fxk.on, .lp-fxk.kept { background: var(--c-pink); border-color: var(--c-pink); color: var(--c-text); }
