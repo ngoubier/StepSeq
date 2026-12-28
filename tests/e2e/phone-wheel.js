@@ -73,7 +73,14 @@ const ok = (c, m) => {
     await page.tap('[data-rw="n"][data-d="1"]');
     await page.tap('[data-rw="hits"][data-d="-1"]');
     await page.tap('[data-rw="addhand"]');
+    await page.tap('[data-rw="ins"][data-id="tronc1"]');
+    const top = await page.evaluate(() => document.querySelector('.rw-scroll').scrollTop);
     await page.tap('[data-rw="ins"][data-id="guiro"]');
+    const sheet = await page.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect();
+      return { fams: document.querySelectorAll('.rw-scroll h4').length, volume: r('.rw-vol').bottom <= innerHeight, seen: r('.rw-grid .on').top < r('.rw-scroll').bottom, top: document.querySelector('.rw-scroll').scrollTop };
+    });
+    ok(sheet.fams === 5 && sheet.volume && sheet.seen && sheet.top >= top, `percussions en 5 familles, la choisie reste visible, volume à l'écran (${JSON.stringify(sheet)})`);
     await page.tap('[data-rw="off"][data-d="1"]');
     await shot('aiguille');
     await page.tap('[data-rw="close"]');

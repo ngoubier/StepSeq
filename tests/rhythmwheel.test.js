@@ -61,6 +61,22 @@ test('une piste par aiguille ; percussions et couleurs différentes ; pistes rep
 test('percussions : chaque banque existe dans la bibliothèque enregistrée', () => {
   const live = JSON.parse(fs.readFileSync(path.join(__dirname, '../samples/live/live.json'), 'utf8'));
   W.INS.forEach((x) => assert.ok(Array.isArray(live[x.bank]), x.bank));
+  // un fichier manquant serait une aiguille muette
+  W.INS.forEach((x) => live[x.bank].forEach((f) => assert.ok(fs.existsSync(path.join(__dirname, '../samples/live', f)), f)));
+});
+
+test('familles : chaque percussion et chaque modèle est dans une famille affichée ; les modèles ne citent que des percussions connues', () => {
+  const fam = (list) => list.map(([id]) => id);
+  W.INS.forEach((x) => assert.ok(fam(W.FAMILIES).includes(x.fam), x.id));
+  W.MODELS.forEach((m) => {
+    assert.ok(fam(W.MODEL_FAMILIES).includes(m.fam), m.id);
+    m.make().forEach((w) => {
+      assert.ok(w.on.some(Boolean), m.id);
+      w.hands.forEach((h) => assert.ok(W.INS.some((x) => x.id === h.ins), `${m.id} : ${h.ins}`));
+    });
+  });
+  assert.equal(new Set(W.INS.map((x) => x.id)).size, W.INS.length);
+  assert.equal(new Set(W.MODELS.map((x) => x.id)).size, W.MODELS.length);
 });
 
 test('mesures gardées : 1 en Même tour ; en Même pas, jusqu’aux retrouvailles, 8 au plus', () => {

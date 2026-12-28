@@ -35,3 +35,8 @@ sous la licence de leur kit d'origine.
    - timbales (sd) : banque General MIDI FluidR3 de Frank Wen, licence MIT, via
      https://github.com/felixroos/webaudiofontdata ;
    - cymbales (cr, rd) : celles du kit pop (voir 1).
+
+6. Percussions du monde (dossier monde), pour la Rhythm Wheel :
+   - grosse caisse d'orchestre, tom au maillet, tambour sur cadre, tambour à fente (sd : accordé 7 demi-tons plus bas ;
+     lt : 3 demi-tons plus bas), balafon, darbouka, agogo, hochet, tambour-océan : Versilian Community Sample Library
+     (VCSL), Versilian Studios, https://github.com/sgossner/VCSL, Creative Commons Zero (CC0 1.0, domaine public).

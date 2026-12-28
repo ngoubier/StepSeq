@@ -15,7 +15,9 @@ Kits (format Hydrogen .h2drumkit, téléchargés sur SourceForge, voir samples/l
  - salsa : congas, tumba, quinto, bongos, cloches, claves, güiro et maracas de la VCSL (CC0), timbales de la banque
    General MIDI FluidR3 (Frank Wen, MIT ; via webaudiofontdata) ; cáscara (coque des timbales) au woodblock VCSL. Un seul élément y change de frappe avec la vélocité :
    congas (talon et pointe, slap, ouverte), bongos (martillo étouffé, ouvert, grave), campana (col, bouche), güiro
-   (coup court, long grattage).
+   (coup court, long grattage) ;
+ - monde : tambours graves, tambour à fente, balafon, darbouka, agogo, hochet et tambour-océan de la VCSL (CC0), pour
+   la Rhythm Wheel.
 Chaque élément y existe en plusieurs niveaux de frappe : le script les garde tous (du plus doux au plus fort, d'après les
 plages de vélocité de drumkit.xml), retire le silence avant l'attaque, les raccourcit à MAX_S secondes avec un fondu,
 les encode en MP3 dans samples/live/<kit>/ et écrit samples/live/live.json au format des banques de strudel :
@@ -25,6 +27,7 @@ Instrument « Nom+3 » : accordé 3 demi-tons plus haut (tom aigu des kits à de
 étouffé (raccourci à 0,3 s avec un long fondu, caisse claire sèche du reggae) ; « =banque » : banque d'un autre kit ;
 « vcsl:fichier|fichier… » : échantillons VCSL (chemins sous VCSL_URL), rangés ensuite du plus doux au plus fort ;
 « vcsl-ordre:fichier|… » : idem, gardés dans l'ordre donné (une manière de jouer par niveau de vélocité) ;
+les deux acceptent « +demi-tons » (négatif : +-7) et « ~durée » après le dernier fichier ;
 « gm:note|note… » : sons de la batterie General MIDI FluidR3 (numéro de note), dans l'ordre donné ;
 « freepats:Dossier » : prises de FreePats World and Rare Percussion ; « rusty:dossier:micros » : Big Rusty Drums
 (« rusty-reverse: » joue la crash à l'envers).
@@ -44,6 +47,7 @@ VCSL_URL = figer('https://raw.githubusercontent.com/sgossner/VCSL/master/')
 RUSTY = 'https://github.com/sfzinstruments/karoryfer.big-rusty-drums'
 CONGA = 'Membranophones/Struck Membranophones/Conga/'  # dossiers VCSL du kit salsa
 BONGO = 'Membranophones/Struck Membranophones/Bongos/'
+MEMB = 'Membranophones/Struck Membranophones/'
 IDIO = 'Idiophones/Struck Idiophones/'
 GM_URL = figer('https://raw.githubusercontent.com/felixroos/webaudiofontdata/master/sound/128{}_0_FluidR3_GM_sf2_file.js')
 FREEPATS_PERC = 'https://github.com/freepats/world-percussion/releases/download/2020-09-05/WorldPercussion-SFZ+FLAC-20200905.7z'
@@ -140,6 +144,25 @@ KITS = [
         'sh': 'vcsl-ordre:' + '|'.join(f'{IDIO}Guiro/Guiro_{f}_Mid.wav' for f in ('Hit_rr1', 'Hit_rr2', 'Hit_rr1', 'Hit_rr2', 'Med_rr1')),
         'tb': 'vcsl-ordre:' + '|'.join(f'{IDIO}Shaker, Small/Mid_Shaker_Slap_{r}.wav' for r in ('rr1', 'rr2', 'rr1')),
         'cr': '=pop_cr', 'rd': '=pop_rd',
+    }),
+    # monde : percussions graves, d'Afrique et des îles pour la Rhythm Wheel (js/rhythmwheel.js), toutes VCSL (CC0). Le
+    # « tronc » est le tambour à fente grave accordé 7 demi-tons plus bas ; le « tambour grave », la grosse caisse d'orchestre
+    ('monde', None, False, {
+        'bd': 'vcsl:' + '|'.join(f'{MEMB}Bass Drum 1/BDrumNew_hit_{v}_rr1_Sum.wav' for v in ('v3', 'v5', 'v7')) + '~2.2',
+        'lt': 'vcsl:' + '|'.join(f'{MEMB}Tom 2/Mallet/TomL_HitM_{v}_rr1_Mid.wav' for v in ('v2', 'v3', 'v4')) + '+-3',
+        'mt': 'vcsl:' + '|'.join(f'{MEMB}Frame Drum/HDrumL_Hit_{v}_rr1_Sum.wav' for v in ('v2', 'v3')),
+        'ht': 'vcsl:' + '|'.join(f'{MEMB}Frame Drum/HDrumL_HitMuted_{v}_rr1_Sum.wav' for v in ('v2', 'v3')),
+        'sd': 'vcsl:' + '|'.join(f'{IDIO}Slit Drum/LogDrumLo_MedM_{v}_rr1_Sum.wav' for v in ('v1', 'v2', 'v3')) + '+-7',
+        'perc': 'vcsl:' + '|'.join(f'{IDIO}Slit Drum/LogDrumLo_MedM_{v}_rr1_Sum.wav' for v in ('v1', 'v2', 'v3')),
+        'misc': 'vcsl:' + '|'.join(f'{IDIO}Slit Drum/LogDrumHi_MedM_{v}_rr1_Sum.wav' for v in ('v1', 'v2', 'v3')),
+        'oh': 'vcsl:' + '|'.join(f'{IDIO}Balafon/Traditional Mallet/EthnicXylo_tradM_C#3_{v}_rr1_Mid.wav' for v in ('vl1', 'vl2', 'vl3')),
+        'hh': 'vcsl:' + '|'.join(f'{IDIO}Balafon/Traditional Mallet/EthnicXylo_tradM_F4_{v}_rr1_Mid.wav' for v in ('vl1', 'vl2', 'vl3')),
+        'cb': 'vcsl:' + '|'.join(f'{IDIO}Agogo Bells/Agogo_Low_{v}_rr1_Mid.wav' for v in ('v1', 'v2')),
+        'rd': 'vcsl:' + '|'.join(f'{IDIO}Agogo Bells/Agogo_High_{v}_rr1_Mid.wav' for v in ('v1', 'v2', 'v3')),
+        'rim': 'vcsl:' + '|'.join(f'{MEMB}Darbuka/Darbuka_1_hit_{v}_rr1.wav' for v in ('vl1', 'vl2')),
+        'cp': 'vcsl:' + '|'.join(f'{MEMB}Darbuka/Darbuka_2_hit_{v}_rr1.wav' for v in ('vl1', 'vl2')),
+        'sh': 'vcsl:' + '|'.join(f'{IDIO}Shaker, Large/LShaker_Hit_{r}_Mid.wav' for r in ('rr1', 'rr2')),
+        'cr': 'vcsl:Membranophones/Other Membranophones/Ocean Drum/OceanDrum_Sus_2_Mid.wav',
     }),
 ]
 
@@ -285,16 +308,19 @@ def main():
             if inst.startswith('='):
                 bank[f'{key}_{piece}'] = bank[inst[1:]]
                 continue
-            gain = 0
+            gain, tail = 0, ''
+            if inst.startswith('vcsl'):  # accordage et durée après le dernier fichier : « vcsl:a.wav|b.wav+-7~2 »
+                inst, tail = re.fullmatch(r'(.*?\.wav)((?:\+-?\d+)?(?:~[\d.]+)?)', inst).groups()
+                tail = tail if tail.startswith('+') else '+0' + tail
             if inst.startswith('vcsl-ordre:'):
                 lay[inst], gain = fetch_vcsl(inst[11:].split('|'), dl, ordered=True)
-                inst += '+0'
+                inst += tail
             elif inst.startswith('gm:'):
                 lay[inst], gain = fetch_gm(inst[3:].split('|'), dl)
                 inst += '+0'
             elif inst.startswith('vcsl:'):
                 lay[inst], gain = fetch_vcsl(inst[5:].split('|'), dl)
-                inst += '+0'
+                inst += tail
             elif inst.startswith('freepats:'):
                 lay[inst], gain = fetch_freepats(inst[9:], dl)
                 inst += '+0'
