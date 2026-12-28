@@ -25,9 +25,10 @@ SS.wheel = (() => {
   /**
    * Percussions : banque enregistrée (bibliothèque « live »), élément de batterie, force d'un coup et d'un coup fort
    * (elles choisissent aussi la manière de frapper : même enregistrement pour les deux), niveau de la piste à 100 %.
-   * fam : famille dans la feuille de l'aiguille (FAMILIES).
+   * fam : famille dans la feuille de l'aiguille (FAMILIES). `machine` (et `variant`) au lieu de `bank` : son d'une boîte à
+   * rythmes (tidal-drum-machines), chargé en ligne comme les autres kits électroniques.
    */
-  const FAMILIES = [['graves', 'Tambours graves'], ['iles', 'Îles'], ['afrique', 'Afrique'], ['latines', 'Latines'], ['batterie', 'Batterie et mains']];
+  const FAMILIES = [['graves', 'Tambours graves'], ['machines', 'Boîtes à rythmes'], ['iles', 'Îles'], ['afrique', 'Afrique'], ['latines', 'Latines'], ['batterie', 'Batterie et mains']];
   const INS = [
     { id: 'clave', label: 'Clave', fam: 'latines', bank: 'salsa_cp', sound: 'cp', v: [0.68, 1], gain: 0.7 },
     { id: 'campana', label: 'Campana', fam: 'latines', bank: 'salsa_oh', sound: 'oh', v: [0.81, 1], gain: 1.27 },
@@ -61,7 +62,28 @@ SS.wheel = (() => {
     { id: 'agogoG', label: 'Agogo grave', fam: 'afrique', bank: 'monde_cb', sound: 'cb', v: [0.55, 1], gain: 1.18 },
     { id: 'agogo', label: 'Agogo aigu', fam: 'afrique', bank: 'monde_rd', sound: 'rd', v: [0.68, 1], gain: 0.78 },
     { id: 'hochet', label: 'Hochet', fam: 'afrique', bank: 'monde_sh', sound: 'sh', v: [0.55, 1], gain: 0.97 },
+    { id: 'mains2', label: 'Claquements secs', fam: 'batterie', bank: 'christmas_cp', sound: 'cp', v: [0.62, 1], gain: 0.83 },
+    { id: 'cajonS', label: 'Cajón claqué', fam: 'graves', bank: 'cajon_sd', sound: 'sd', v: [0.62, 1], gain: 0.87 },
+    { id: 'k909', label: 'Kick 909', fam: 'machines', machine: 'RolandTR909', sound: 'bd', v: [0.62, 1], gain: 0.5 },
+    { id: 'k808', label: 'Kick 808', fam: 'machines', machine: 'RolandTR808', variant: 12, sound: 'bd', v: [0.62, 1], gain: 1.2 },
+    { id: 'sn909', label: 'Caisse 909', fam: 'machines', machine: 'RolandTR909', variant: 2, sound: 'sd', v: [0.62, 1], gain: 0.7 },
+    { id: 'cp909', label: 'Clap 909', fam: 'machines', machine: 'RolandTR909', sound: 'cp', v: [0.62, 1], gain: 0.7 },
+    { id: 'hh909', label: 'Charley 909', fam: 'machines', machine: 'RolandTR909', sound: 'hh', v: [0.62, 1], gain: 0.7 },
+    { id: 'oh909', label: 'Charley ouvert', fam: 'machines', machine: 'RolandTR909', sound: 'oh', v: [0.62, 1], gain: 0.7 },
+    { id: 'rd909', label: 'Ride 909', fam: 'machines', machine: 'RolandTR909', sound: 'rd', v: [0.62, 1], gain: 0.7 },
+    { id: 'rim909', label: 'Rim 909', fam: 'machines', machine: 'RolandTR909', sound: 'rim', v: [0.62, 1], gain: 0.7 },
+    { id: 'lt909', label: 'Tom 909', fam: 'machines', machine: 'RolandTR909', sound: 'lt', v: [0.62, 1], gain: 0.7 },
+    { id: 'cb808', label: 'Cloche 808', fam: 'machines', machine: 'RolandTR808', sound: 'cb', v: [0.62, 1], gain: 1 },
+    { id: 'cg808', label: 'Conga 808', fam: 'machines', machine: 'RolandTR808', variant: 9, sound: 'perc', v: [0.62, 1], gain: 1.04 },
+    { id: 'cl808', label: 'Clave 808', fam: 'machines', machine: 'RolandTR808', sound: 'perc', v: [0.62, 1], gain: 1.18 },
+    { id: 'ma808', label: 'Maracas 808', fam: 'machines', machine: 'RolandTR808', variant: 1, sound: 'sh', v: [0.62, 1], gain: 0.93 },
   ];
+  /** Réglages de son d'une piste pour cette percussion : banque enregistrée, ou élément d'une boîte à rythmes. */
+  const soundOf = (ins) => (ins.machine
+    ? { source: 'tdm', machine: ins.machine, variant: ins.variant || 0, bank: undefined, sound: ins.sound }
+    : { source: 'live', machine: undefined, variant: 0, bank: ins.bank, sound: ins.sound });
+  /** La piste joue-t-elle cette percussion ? */
+  const plays = (t, ins) => (ins.machine ? !t.bank && t.machine === ins.machine && t.sound === ins.sound && (t.variant || 0) === (ins.variant || 0) : t.bank === ins.bank);
   const insOf = (id) => INS.find((x) => x.id === id) || INS[0];
   /** Couleurs des aiguilles (palette --c-…), dans l'ordre ; une roue prend celle de sa première aiguille. */
   const COLORS = ['amber', 'cyan', 'pink', 'teal', 'violet', 'orange', 'green-soft', 'pink-soft'];
@@ -77,16 +99,17 @@ SS.wheel = (() => {
     on: Array.from({ length: n }, (_, i) => (strong.includes(i) ? 2 : hits.includes(i) ? 1 : 0)),
     hands: hands.map(([ins, off = 0, vol = 80]) => ({ ins, off, vol })),
   });
-  /** Familles de la feuille Modèles (fam). */
-  const MODEL_FAMILIES = [['iles', 'Îles'], ['afrique', 'Afrique'], ['depart', 'Clave et polyrythmies']];
+  const ALL16 = Array.from({ length: 16 }, (_, i) => i);
+  /** Onglets de la feuille Modèles (fam). */
+  const MODEL_FAMILIES = [['techno', 'Techno'], ['iles', 'Îles'], ['afrique', 'Afrique'], ['latines', 'Latines'], ['orient', 'Orient, Espagne'], ['jeux', 'Jeux de roue']];
   const MODELS = [
-    { id: 'conversation', fam: 'depart', label: 'Conversation', tempo: 96, same: true, make: () => [wheel(16, [3, 6, 10, 12], [['clave']], [0]), wheel(8, [3, 6], [['quinto'], ['tumba', 4]], [0]), wheel(3, [0, 1, 2], [['campana', 0, 45]])] },
-    { id: 'clave', fam: 'depart', label: 'Son clave 3-2', tempo: 92, same: true, make: () => [wheel(16, [0, 3, 6, 10, 12], [['clave']]), wheel(16, [6, 7, 14, 15], [['conga'], ['slap', 4, 60]]), wheel(4, [0, 1, 2, 3], [['maracas', 0, 60]])] },
-    { id: 'afro12', fam: 'depart', label: 'Afro-cubain à 12', tempo: 100, same: true, make: () => [wheel(12, [2, 4, 5, 7, 9, 11], [['campana', 0, 60]], [0]), wheel(4, [0, 1, 2, 3], [['tumba']]), wheel(6, [1, 2, 4, 5], [['bongo', 0, 70]])] },
-    { id: '3c4', fam: 'depart', label: '3 contre 4', tempo: 100, same: true, make: () => [wheel(4, [1, 2, 3], [['tumba']], [0]), wheel(3, [0, 1, 2], [['clave']])] },
-    { id: '5c7', fam: 'depart', label: '5 contre 7', tempo: 80, same: true, make: () => [wheel(7, [1, 2, 3, 4, 5, 6], [['cascara']], [0]), wheel(5, [0, 1, 2, 3, 4], [['bongoG']])] },
-    { id: 'canon', fam: 'depart', label: 'Trois aiguilles en canon', tempo: 88, same: true, make: () => [wheel(8, [0, 2, 3, 5, 6], [['quinto'], ['bongo', 3, 60], ['tumba', 5]])] },
-    { id: 'decale', fam: 'depart', label: 'Roues qui se décalent', tempo: 104, same: false, make: () => [wheel(16, [0, 4, 8, 12], [['kick']]), wheel(7, [0, 3, 5], [['conga']]), wheel(5, [0, 2], [['cloche', 0, 50]])] },
+    { id: 'conversation', fam: 'latines', label: 'Conversation', tempo: 96, same: true, make: () => [wheel(16, [3, 6, 10, 12], [['clave']], [0]), wheel(8, [3, 6], [['quinto'], ['tumba', 4]], [0]), wheel(3, [0, 1, 2], [['campana', 0, 45]])] },
+    { id: 'clave', fam: 'latines', label: 'Son clave 3-2', tempo: 92, same: true, make: () => [wheel(16, [0, 3, 6, 10, 12], [['clave']]), wheel(16, [6, 7, 14, 15], [['conga'], ['slap', 4, 60]]), wheel(4, [0, 1, 2, 3], [['maracas', 0, 60]])] },
+    { id: 'afro12', fam: 'latines', label: 'Afro-cubain à 12', tempo: 100, same: true, make: () => [wheel(12, [2, 4, 5, 7, 9, 11], [['campana', 0, 60]], [0]), wheel(4, [0, 1, 2, 3], [['tumba']]), wheel(6, [1, 2, 4, 5], [['bongo', 0, 70]])] },
+    { id: '3c4', fam: 'jeux', label: '3 contre 4', tempo: 100, same: true, make: () => [wheel(4, [1, 2, 3], [['tumba']], [0]), wheel(3, [0, 1, 2], [['clave']])] },
+    { id: '5c7', fam: 'jeux', label: '5 contre 7', tempo: 80, same: true, make: () => [wheel(7, [1, 2, 3, 4, 5, 6], [['cascara']], [0]), wheel(5, [0, 1, 2, 3, 4], [['bongoG']])] },
+    { id: 'canon', fam: 'jeux', label: 'Trois aiguilles en canon', tempo: 88, same: true, make: () => [wheel(8, [0, 2, 3, 5, 6], [['quinto'], ['bongo', 3, 60], ['tumba', 5]])] },
+    { id: 'decale', fam: 'jeux', label: 'Roues qui se décalent', tempo: 104, same: false, make: () => [wheel(16, [0, 4, 8, 12], [['kick']]), wheel(7, [0, 3, 5], [['conga']]), wheel(5, [0, 2], [['cloche', 0, 50]])] },
     // îles : troncs creux qui se répondent, gros tambours dessous ; rythmes originaux
     { id: 'pirogues', fam: 'iles', label: 'Départ des pirogues', tempo: 112, same: true, make: () => [wheel(16, [2, 3, 6, 8, 10, 11, 14], [['tronc2']], [0, 4, 12]), wheel(16, [1, 3, 5, 6, 9, 11, 13, 14, 15], [['tronc3', 0, 60]], [7]), wheel(8, [3, 5], [['tronc1'], ['grand']], [0]), wheel(4, [1, 3], [['mains', 0, 55]])] },
     { id: 'etoiles', fam: 'iles', label: 'La route des étoiles', tempo: 88, same: true, make: () => [wheel(8, [3, 6], [['grand'], ['cadre', 4, 65]], [0]), wheel(12, [2, 3, 5, 8, 9, 11], [['tronc2', 0, 65]], [0, 6]), wheel(6, [2, 5], [['tronc1', 0, 70]]), wheel(2, [0], [['ocean', 0, 30]])] },
@@ -96,6 +119,33 @@ SS.wheel = (() => {
     { id: 'cloche12', fam: 'afrique', label: 'Cloche à 12', tempo: 116, same: true, make: () => [wheel(12, [2, 4, 5, 7, 9, 11], [['agogoG', 0, 60]], [0]), wheel(4, [1, 2, 3], [['maillet']], [0]), wheel(6, [1, 2, 4, 5], [['doum', 0, 75]]), wheel(12, [1, 2, 4, 5, 7, 8, 10, 11], [['hochet', 0, 35]], [0, 3, 6, 9])] },
     { id: 'place', fam: 'afrique', label: 'La place du village', tempo: 104, same: true, make: () => [wheel(16, [3, 6, 10, 14], [['agogo', 0, 45]], [0]), wheel(16, [3, 8, 11], [['grand']], [0, 10]), wheel(8, [1, 3, 6, 7], [['tak', 0, 65], ['doum', 2]], [4]), wheel(4, [0, 1, 2, 3], [['hochet', 0, 45]])] },
     { id: 'balafons', fam: 'afrique', label: 'Deux balafons', tempo: 100, same: true, make: () => [wheel(12, [2, 3, 5, 7, 10], [['balafonG'], ['balafon', 5, 65]], [0]), wheel(4, [2], [['maillet']], [0]), wheel(3, [0, 1, 2], [['cadreM', 0, 65]])] },
+    // techno : kick droit, autres roues autour
+    { id: 'technoroues', fam: 'techno', label: 'Techno à roues', tempo: 128, same: false, make: () => [wheel(4, [], [['k909']], [0]), wheel(5, [0, 3], [['rim909', 0, 45]]), wheel(7, [4], [['lt909', 0, 60]], [0]), wheel(11, [0, 3, 7], [['cb808', 0, 40]])] },
+    { id: 'entrepot', fam: 'techno', label: 'Entrepôt', tempo: 134, same: true, make: () => [wheel(4, [], [['k909']], [0, 1, 2, 3]), wheel(8, [1, 3, 5, 7], [['oh909', 0, 50]]), wheel(4, [1, 3], [['cp909', 0, 65]]), wheel(3, [1, 2], [['lt909', 0, 60]], [0])] },
+    { id: 'detroit', fam: 'techno', label: 'Détroit', tempo: 124, same: true, make: () => [wheel(4, [], [['k909']], [0, 1, 2, 3]), wheel(16, ALL16, [['hh909', 0, 45]], [2, 6, 10, 14]), wheel(16, [3, 6, 11, 14], [['cb808', 0, 40]]), wheel(4, [1, 3], [['cp909', 0, 65]])] },
+    { id: 'hypnose', fam: 'techno', label: 'Hypnose', tempo: 130, same: false, make: () => [wheel(4, [], [['k909']], [0]), wheel(4, [2], [['oh909', 0, 50]]), wheel(3, [0], [['rim909', 0, 40]]), wheel(10, [6], [['lt909', 0, 60]], [3])] },
+    { id: 'tunnel', fam: 'techno', label: 'Tunnel', tempo: 140, same: true, make: () => [wheel(4, [], [['k909']], [0, 1, 2, 3]), wheel(16, [2, 3, 6, 7, 10, 11, 14, 15], [['lt909', 0, 45]]), wheel(8, [1, 3, 5, 7], [['rd909', 0, 35]]), wheel(5, [0, 1, 2, 3, 4], [['rim909', 0, 50]])] },
+    { id: 'tribale', fam: 'techno', label: 'Techno tribale', tempo: 126, same: true, make: () => [wheel(4, [], [['k909']], [0, 1, 2, 3]), wheel(16, [2, 3, 7, 10], [['tronc2', 0, 65], ['tronc3', 8, 55]], [6]), wheel(12, [2, 5, 8, 11], [['conga', 0, 50]]), wheel(8, [1, 3, 5, 7], [['hochet', 0, 55]])] },
+    { id: 'acier', fam: 'techno', label: 'Acier', tempo: 138, same: true, make: () => [wheel(4, [], [['k909']], [0, 1, 2, 3]), wheel(7, [1, 2, 4, 5], [['rim909', 0, 50]], [0]), wheel(16, [3, 9, 14], [['sn909', 0, 55]], [12]), wheel(3, [1, 2], [['lt909', 0, 60]], [0])] },
+    { id: 'minimale', fam: 'techno', label: 'Minimale', tempo: 125, same: true, make: () => [wheel(4, [], [['k808']], [0, 1, 2, 3]), wheel(16, [3, 6, 11, 13], [['cl808', 0, 45]]), wheel(8, [1, 3, 5, 7], [['ma808', 0, 55]]), wheel(5, [2, 4], [['cg808', 0, 50]])] },
+    { id: 'dub', fam: 'techno', label: 'Dub profond', tempo: 120, same: true, make: () => [wheel(4, [], [['k808']], [0, 1, 2, 3]), wheel(8, [1, 3, 5, 7], [['oh909', 0, 40]]), wheel(16, [3, 10], [['cg808', 0, 65]], [6]), wheel(6, [1, 4], [['rim909', 0, 35]])] },
+    { id: 'cassee', fam: 'techno', label: 'Techno cassée', tempo: 132, same: true, make: () => [wheel(16, [3, 13], [['k909']], [0, 6, 10]), wheel(16, [7, 15], [['sn909', 0, 75]], [4, 12]), wheel(8, [0, 2, 4, 6], [['hh909', 0, 55]], [1, 3, 5, 7]), wheel(12, [2, 7, 10], [['cb808', 0, 35]])] },
+    { id: 'electro808', fam: 'techno', label: 'Électro 808', tempo: 128, same: true, make: () => [wheel(16, [3], [['k808', 0, 90]], [0, 6, 10]), wheel(4, [], [['sn909', 0, 70]], [1, 3]), wheel(16, [0, 3, 6, 8, 11, 14], [['cb808', 0, 40]]), wheel(16, ALL16, [['ma808', 0, 35]], [2, 6, 10, 14])] },
+    { id: 'nuit', fam: 'techno', label: 'Nuit berlinoise', tempo: 134, same: false, make: () => [wheel(4, [], [['k909']], [0]), wheel(4, [2], [['rd909', 0, 40]]), wheel(6, [3, 5], [['lt909', 0, 55]], [2]), wheel(9, [4, 7], [['cl808', 0, 40]], [0])] },
+    { id: 'cascade', fam: 'techno', label: 'Toms en cascade', tempo: 130, same: true, make: () => [wheel(4, [], [['k909']], [0, 1, 2, 3]), wheel(16, [2, 5, 11], [['lt909', 0, 60], ['cg808', 4, 60]], [14]), wheel(8, [1, 3, 5, 7], [['hh909', 0, 65]]), wheel(16, [], [['cp909', 0, 45]], [12])] },
+    { id: 'triolets', fam: 'techno', label: 'Kick et triolets', tempo: 136, same: true, make: () => [wheel(4, [], [['k909']], [0, 1, 2, 3]), wheel(12, [1, 2, 4, 5, 7, 8, 10, 11], [['hh909', 0, 55]]), wheel(6, [1, 3, 5], [['rim909', 0, 45]]), wheel(3, [0, 2], [['cg808', 0, 60]], [1])] },
+    // rythmes du monde et jeux de roue
+    { id: 'maloya', fam: 'iles', label: 'Maloya', tempo: 100, same: true, make: () => [wheel(12, [1, 2, 4, 5, 7, 8, 10, 11], [['hochet', 0, 55]], [0, 3, 6, 9]), wheel(12, [3, 5, 9, 11], [['grand']], [0, 6]), wheel(6, [1, 2, 4, 5], [['cadreM', 0, 55]]), wheel(4, [0, 1, 2, 3], [['tronc3', 0, 45]])] },
+    { id: 'gahu', fam: 'afrique', label: 'Gahu', tempo: 108, same: true, make: () => [wheel(16, [3, 6, 10, 14], [['agogo', 0, 50]]), wheel(2, [0], [['agogoG', 0, 60]]), wheel(16, [2, 3, 8], [['maillet'], ['doum', 8, 70]], [6]), wheel(8, [0, 1, 2, 3, 4, 5, 6, 7], [['hochet', 0, 40]])] },
+    { id: 'gnawa', fam: 'afrique', label: 'Transe gnawa', tempo: 108, same: true, make: () => [wheel(12, [2, 3, 5, 6, 8, 9, 11], [['agogo', 0, 50], ['charley', 0, 65]], [0, 6]), wheel(3, [1, 2], [['maillet', 0, 100]], [0]), wheel(2, [1], [['grand', 0, 100]], [0])] },
+    { id: 'samba', fam: 'latines', label: 'Samba', tempo: 104, same: true, make: () => [wheel(4, [1], [['grand']], [3]), wheel(16, [2, 4, 7, 9, 11, 14], [['timbales', 0, 45]], [0]), wheel(16, ALL16, [['maracas', 0, 35]], [0, 3, 4, 7, 8, 11, 12, 15]), wheel(8, [0, 3, 5], [['agogo', 0, 40], ['agogoG', 2, 40]])] },
+    { id: 'bossa', fam: 'latines', label: 'Bossa nova', tempo: 70, same: true, make: () => [wheel(16, [0, 3, 6, 10, 13], [['cascara', 0, 95]]), wheel(16, [3, 4, 7, 11, 12, 15], [['kick', 0, 85]], [0, 8]), wheel(16, ALL16, [['charley', 0, 40]])] },
+    { id: 'maqsoum', fam: 'orient', label: 'Maqsoum', tempo: 104, same: true, make: () => [wheel(8, [4], [['doum']], [0]), wheel(8, [1, 3], [['tak', 0, 75]], [6]), wheel(16, [2, 5, 7, 10, 11, 15], [['tak', 0, 22]]), wheel(4, [2], [['cadre', 0, 45]], [0])] },
+    { id: 'neufturc', fam: 'orient', label: 'Neuf turc', tempo: 130, same: true, make: () => [wheel(9, [4], [['doum']], [0]), wheel(9, [2, 7, 8], [['tak', 0, 75]], [6]), wheel(9, [1, 3, 5], [['hochet', 0, 40]]), wheel(9, [6], [['grand', 0, 60]], [0])] },
+    { id: 'septgrec', fam: 'orient', label: 'Sept grec', tempo: 150, same: true, make: () => [wheel(7, [3], [['doum', 0, 100]], [0]), wheel(7, [2, 4, 6], [['tak', 0, 90]], [5]), wheel(7, [0, 3, 5], [['cadre', 0, 65]])] },
+    { id: 'buleria', fam: 'orient', label: 'Bulería', tempo: 80, same: true, make: () => [wheel(12, [1, 2, 4, 5, 7, 9, 11], [['mains', 0, 90]], [0, 3, 6, 8, 10]), wheel(12, [6], [['cajon', 0, 100]], [0]), wheel(12, [3, 8, 10], [['cajonS', 0, 95]]), wheel(12, [1, 4, 7, 9, 11], [['mains2', 0, 75]])] },
+    { id: 'mains', fam: 'jeux', label: 'Mains en décalage', tempo: 96, same: true, make: () => [wheel(12, [0, 1, 3, 4, 6, 8, 9], [['mains', 0, 100], ['mains2', 5, 100]]), wheel(4, [0, 1, 2, 3], [['cajon', 0, 50]])] },
+    { id: 'pluie', fam: 'jeux', label: 'Pluie lente', tempo: 66, same: false, make: () => [wheel(16, [0], [['ocean', 0, 35]]), wheel(13, [0, 7], [['balafonG', 0, 100]]), wheel(11, [2, 6], [['balafon', 0, 80]]), wheel(16, [5, 12], [['tronc3', 0, 70]])] },
   ];
   /** Un modèle prêt à jouer : { tempo, state }. */
   const model = (id) => {
@@ -170,15 +220,14 @@ SS.wheel = (() => {
         const ins = insOf(h.ins);
         let t = h.track && !keep.has(h.track) ? project.tracks.find((x) => x.id === h.track) : null;
         if (!t) {
-          t = SS.newTrack({ type: 'drum', source: 'live', sound: ins.sound, bank: ins.bank, name: ins.label, color: '' }, project);
+          t = SS.newTrack({ type: 'drum', ...soundOf(ins), name: ins.label, color: '' }, project);
           if (h.track && !keep.has(h.track)) t.id = h.track; // aiguille revenue par Annuler
           h.track = t.id;
           added.push(t);
-        } else if (t.bank !== ins.bank) added.push(t);
+        } else if (!plays(t, ins)) added.push(t);
         keep.add(t.id);
         const p = part(state.same, w, h);
-        t.sound = ins.sound;
-        t.bank = ins.bank;
+        Object.assign(t, soundOf(ins));
         t.name = ins.label;
         t.color = color(colorOf(state, wi, hi));
         t.volume = Math.round(((h.vol * ins.gain) / 100) * 1000) / 1000;
@@ -210,7 +259,7 @@ SS.wheel = (() => {
     return hands.every(({ w, h }) => {
       const t = p.tracks.find((x) => x.id === h.track);
       const a = part(state.same, w, h);
-      if (!t || t.type !== 'drum' || t.bank !== insOf(h.ins).bank || t.length !== a.length) return false;
+      if (!t || t.type !== 'drum' || !plays(t, insOf(h.ins)) || t.length !== a.length) return false;
       if (Object.keys(t.cond || {}).length || Object.keys(t.rat || {}).length) return false;
       return a.steps.every((v, i) => Math.abs((t.steps[i] || 0) - v) < 0.005 && Math.abs(((t.shf || {})[i] || 0) - (a.shf[i] || 0)) < 0.005);
     });

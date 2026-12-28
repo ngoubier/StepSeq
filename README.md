@@ -1704,7 +1704,8 @@ Sur le téléphone, la tuile **Rhythm Wheel** de l'accueil ouvre un cadran : 1 �
 puis l'enlève. Chaque roue porte 1 à 4 aiguilles ; chacune joue **sa percussion** (tambours graves, troncs creux des îles, balafon, darbouka, congas, clave, kick…, rangés par familles)
 quand elle passe sur un coup. Toucher son nom règle la percussion, l'**avance** (en temps : un canon) et le volume.
 **Coups − ＋** répartit les coups régulièrement. **Même tour** : toutes les roues font un tour en une mesure (3 contre 4) ;
-**Même pas** : les temps ont la même durée, les roues se décalent peu à peu. **Modèles** : 14 départs (Îles, Afrique, Clave et polyrythmies). Les
+**Même pas** : les temps ont la même durée, les roues se décalent peu à peu. **Modèles** : 39 départs rangés par onglets (Techno, Îles, Afrique,
+Latines, Orient et Espagne, Jeux de roue). Les sons 909 et 808 viennent de tidal-drum-machines (en ligne). Les
 percussions du monde sont le kit `monde` de `samples/live/` (VCSL, CC0) ; « Tronc » est un tambour à fente, « Gros
 tronc » le même accordé 7 demi-tons plus bas : aucun enregistrement libre de toere ou de pahu n'a été trouvé.
 
