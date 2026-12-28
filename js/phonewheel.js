@@ -275,9 +275,12 @@ SS.phoneWheel = (() => {
   function handSheet(i) {
     const w = st.wheels[sel];
     const h = w.hands[i];
-    const v = sheet(`Aiguille ${i + 1}`, `<div class="rw-grid">${W.INS.map((x) => `<button data-rw="ins" data-h="${i}" data-id="${x.id}" class="${x.id === h.ins ? 'on' : ''}" aria-pressed="${x.id === h.ins}">${SS.esc(x.label)}</button>`).join('')}</div>
+    const at = $('.rw-scroll')?.scrollTop; // feuille déjà ouverte : la liste reste où elle est
+    const v = sheet(`Aiguille ${i + 1}`, `<div class="rw-scroll">${W.FAMILIES.map(([f, name]) => `<h4>${name}</h4><div class="rw-grid">${W.INS.filter((x) => x.fam === f).map((x) => `<button data-rw="ins" data-h="${i}" data-id="${x.id}" class="${x.id === h.ins ? 'on' : ''}" aria-pressed="${x.id === h.ins}">${SS.esc(x.label)}</button>`).join('')}</div>`).join('')}</div>
       <div class="rw-row">${num('off', h.off ? '+' + h.off : '0', 'Avance, en temps', 'Moins d’avance', 'Plus d’avance').replaceAll('data-rw="off"', `data-rw="off" data-h="${i}"`)}<button class="rw-del" data-rw="delhand" data-h="${i}"${w.hands.length < 2 ? ' disabled' : ''}>Retirer</button></div>
       <label class="rw-vol">Volume<input type="range" min="0" max="100" value="${h.vol}"></label>`, W.colorOf(st, sel, i));
+    const list = v.querySelector('.rw-scroll');
+    list.scrollTop = at ?? list.querySelector('.on').getBoundingClientRect().top - list.getBoundingClientRect().top - 60;
     slider(v, (x) => {
       h.vol = x;
       changed();
@@ -406,7 +409,7 @@ SS.phoneWheel = (() => {
       snap();
       setTempo(proj.tempo + Number(b.dataset.d));
     },
-    models: () => sheet('Modèles', `<div class="rw-list">${W.MODELS.map((m) => `<button data-rw="model" data-id="${m.id}"><b>${SS.esc(m.label)}</b><small>${m.make().map((w) => w.n).join(' · ')}</small></button>`).join('')}</div>`),
+    models: () => sheet('Modèles', `<div class="rw-scroll">${W.MODEL_FAMILIES.map(([f, name]) => `<h4>${name}</h4><div class="rw-list">${W.MODELS.filter((m) => m.fam === f).map((m) => `<button data-rw="model" data-id="${m.id}"><b>${SS.esc(m.label)}</b><small>${m.make().map((w) => w.n).join(' · ')}</small></button>`).join('')}</div>`).join('')}</div>`),
     model: (b) => {
       snap();
       const m = W.model(b.dataset.id);

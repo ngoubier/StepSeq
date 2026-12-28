@@ -1701,10 +1701,12 @@ ou double toucher sur la tranche). **Effets** : la surface au doigt, la couche v
 
 Sur le téléphone, la tuile **Rhythm Wheel** de l'accueil ouvre un cadran : 1 à 4 roues l'une dans l'autre, chacune avec
 2 à 16 temps, et des aiguilles qui tournent dans le sens d'une montre. Toucher un point pose un coup, puis un coup fort,
-puis l'enlève. Chaque roue porte 1 à 4 aiguilles ; chacune joue **sa percussion** (clave, congas, bongos, güiro, kick…)
+puis l'enlève. Chaque roue porte 1 à 4 aiguilles ; chacune joue **sa percussion** (tambours graves, troncs creux des îles, balafon, darbouka, congas, clave, kick…, rangés par familles)
 quand elle passe sur un coup. Toucher son nom règle la percussion, l'**avance** (en temps : un canon) et le volume.
 **Coups − ＋** répartit les coups régulièrement. **Même tour** : toutes les roues font un tour en une mesure (3 contre 4) ;
-**Même pas** : les temps ont la même durée, les roues se décalent peu à peu. **Modèles** : 7 départs.
+**Même pas** : les temps ont la même durée, les roues se décalent peu à peu. **Modèles** : 14 départs (Îles, Afrique, Clave et polyrythmies). Les
+percussions du monde sont le kit `monde` de `samples/live/` (VCSL, CC0) ; « Tronc » est un tambour à fente, « Gros
+tronc » le même accordé 7 demi-tons plus bas : aucun enregistrement libre de toere ou de pahu n'a été trouvé.
 
 **✓ Garder** range la chanson dans **Mes chansons** (une piste par aiguille ; en « Même pas », la boucle gardée dure
 jusqu'à ce que les roues se retrouvent, 8 mesures au plus) et **Modifier** la rouvre, sauf si ses notes ont été

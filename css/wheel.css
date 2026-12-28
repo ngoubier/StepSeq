@@ -40,6 +40,10 @@
 .rw .ph-sheet h3 { display: flex; align-items: center; gap: 8px; }
 .rw .ph-sheet h3 button { margin-left: auto; width: 44px; background: none; }
 .rw .ph-sheet .rw-num { background: var(--c-bg); }
+/* Familles d'instruments et de modèles : seule cette partie défile, les réglages restent sous le pouce */
+.rw-scroll { max-height: 48vh; overflow-y: auto; overscroll-behavior: contain; }
+.rw-scroll h4 { margin: 10px 0 6px; color: var(--c-muted); font-size: var(--fs-sm); font-weight: 600; }
+.rw-scroll h4:first-child { margin-top: 0; }
 .rw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .rw .rw-grid button { padding: 0 2px; border: 2px solid transparent; background: var(--c-panel-2); }
 .rw .rw-grid button.on { border-color: var(--c); background: var(--c-bg); }

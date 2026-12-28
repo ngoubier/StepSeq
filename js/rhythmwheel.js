@@ -10,7 +10,7 @@
  * de la piste (track.length), « Même tour » par les micro-décalages des pas (track.shf). La scène se joue, s'exporte et
  * s'ouvre donc dans la Grille comme n'importe quelle autre.
  *
- * Expose SS.wheel : INS, insOf, MODELS, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf,
+ * Expose SS.wheel : INS, FAMILIES, insOf, MODELS, MODEL_FAMILIES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf,
  * bars, build, sceneOf, matches, readMix. Utilisé par js/phonewheel.js, js/project.js (normalisation) et les tests.
  */
 window.SS = window.SS || {};
@@ -25,23 +25,42 @@ SS.wheel = (() => {
   /**
    * Percussions : banque enregistrée (bibliothèque « live »), élément de batterie, force d'un coup et d'un coup fort
    * (elles choisissent aussi la manière de frapper : même enregistrement pour les deux), niveau de la piste à 100 %.
+   * fam : famille dans la feuille de l'aiguille (FAMILIES).
    */
+  const FAMILIES = [['graves', 'Tambours graves'], ['iles', 'Îles'], ['afrique', 'Afrique'], ['latines', 'Latines'], ['batterie', 'Batterie et mains']];
   const INS = [
-    { id: 'clave', label: 'Clave', bank: 'salsa_cp', sound: 'cp', v: [0.68, 1], gain: 0.7 },
-    { id: 'campana', label: 'Campana', bank: 'salsa_oh', sound: 'oh', v: [0.81, 1], gain: 1.27 },
-    { id: 'cloche', label: 'Cloche', bank: 'salsa_cb', sound: 'cb', v: [0.68, 1], gain: 0.89 },
-    { id: 'conga', label: 'Conga', bank: 'salsa_perc', sound: 'perc', v: [0.81, 1], gain: 1.2 },
-    { id: 'slap', label: 'Conga claquée', bank: 'salsa_perc', sound: 'perc', v: [0.41, 0.59], gain: 1.07 },
-    { id: 'quinto', label: 'Quinto', bank: 'salsa_ht', sound: 'ht', v: [0.68, 1], gain: 0.7 },
-    { id: 'tumba', label: 'Tumba', bank: 'salsa_lt', sound: 'lt', v: [0.68, 1], gain: 0.76 },
-    { id: 'bongo', label: 'Bongo aigu', bank: 'salsa_misc', sound: 'misc', v: [0.41, 0.59], gain: 1.13 },
-    { id: 'bongoG', label: 'Bongo grave', bank: 'salsa_misc', sound: 'misc', v: [0.81, 1], gain: 0.7 },
-    { id: 'timbales', label: 'Timbales', bank: 'salsa_sd', sound: 'sd', v: [0.62, 1], gain: 0.81 },
-    { id: 'cascara', label: 'Cáscara', bank: 'salsa_rim', sound: 'rim', v: [0.68, 1], gain: 0.9 },
-    { id: 'guiro', label: 'Güiro', bank: 'salsa_sh', sound: 'sh', v: [0.61, 0.79], gain: 0.9 },
-    { id: 'maracas', label: 'Maracas', bank: 'salsa_tb', sound: 'tb', v: [0.68, 1], gain: 1.12 },
-    { id: 'kick', label: 'Kick', bank: 'pop_bd', sound: 'bd', v: [0.62, 1], gain: 0.73 },
-    { id: 'charley', label: 'Charleston', bank: 'pop_hh', sound: 'hh', v: [0.62, 1], gain: 0.6 },
+    { id: 'clave', label: 'Clave', fam: 'latines', bank: 'salsa_cp', sound: 'cp', v: [0.68, 1], gain: 0.7 },
+    { id: 'campana', label: 'Campana', fam: 'latines', bank: 'salsa_oh', sound: 'oh', v: [0.81, 1], gain: 1.27 },
+    { id: 'cloche', label: 'Cloche', fam: 'latines', bank: 'salsa_cb', sound: 'cb', v: [0.68, 1], gain: 0.89 },
+    { id: 'conga', label: 'Conga', fam: 'latines', bank: 'salsa_perc', sound: 'perc', v: [0.81, 1], gain: 1.2 },
+    { id: 'slap', label: 'Conga claquée', fam: 'latines', bank: 'salsa_perc', sound: 'perc', v: [0.41, 0.59], gain: 1.07 },
+    { id: 'quinto', label: 'Quinto', fam: 'latines', bank: 'salsa_ht', sound: 'ht', v: [0.68, 1], gain: 0.7 },
+    { id: 'tumba', label: 'Tumba', fam: 'latines', bank: 'salsa_lt', sound: 'lt', v: [0.68, 1], gain: 0.76 },
+    { id: 'bongo', label: 'Bongo aigu', fam: 'latines', bank: 'salsa_misc', sound: 'misc', v: [0.41, 0.59], gain: 1.13 },
+    { id: 'bongoG', label: 'Bongo grave', fam: 'latines', bank: 'salsa_misc', sound: 'misc', v: [0.81, 1], gain: 0.7 },
+    { id: 'timbales', label: 'Timbales', fam: 'latines', bank: 'salsa_sd', sound: 'sd', v: [0.62, 1], gain: 0.81 },
+    { id: 'cascara', label: 'Cáscara', fam: 'latines', bank: 'salsa_rim', sound: 'rim', v: [0.68, 1], gain: 0.9 },
+    { id: 'guiro', label: 'Güiro', fam: 'latines', bank: 'salsa_sh', sound: 'sh', v: [0.61, 0.79], gain: 0.9 },
+    { id: 'maracas', label: 'Maracas', fam: 'latines', bank: 'salsa_tb', sound: 'tb', v: [0.68, 1], gain: 1.12 },
+    { id: 'kick', label: 'Kick', fam: 'batterie', bank: 'pop_bd', sound: 'bd', v: [0.62, 1], gain: 0.73 },
+    { id: 'charley', label: 'Charleston', fam: 'batterie', bank: 'pop_hh', sound: 'hh', v: [0.62, 1], gain: 0.6 },
+    { id: 'mains', label: 'Claquements', fam: 'batterie', bank: 'pop_cp', sound: 'cp', v: [0.62, 1], gain: 0.75 },
+    { id: 'grand', label: 'Grand tambour', fam: 'graves', bank: 'monde_bd', sound: 'bd', v: [0.68, 1], gain: 0.6 },
+    { id: 'maillet', label: 'Tom au maillet', fam: 'graves', bank: 'monde_lt', sound: 'lt', v: [0.68, 1], gain: 0.68 },
+    { id: 'cadre', label: 'Tambour sur cadre', fam: 'graves', bank: 'monde_mt', sound: 'mt', v: [0.55, 1], gain: 0.72 },
+    { id: 'cadreM', label: 'Cadre étouffé', fam: 'graves', bank: 'monde_ht', sound: 'ht', v: [0.55, 1], gain: 0.84 },
+    { id: 'cajon', label: 'Cajón', fam: 'graves', bank: 'cajon_bd', sound: 'bd', v: [0.62, 1], gain: 0.79 },
+    { id: 'tronc1', label: 'Gros tronc', fam: 'iles', bank: 'monde_sd', sound: 'sd', v: [0.68, 1], gain: 0.64 },
+    { id: 'tronc2', label: 'Tronc creux', fam: 'iles', bank: 'monde_perc', sound: 'perc', v: [0.68, 1], gain: 0.64 },
+    { id: 'tronc3', label: 'Petit tronc', fam: 'iles', bank: 'monde_misc', sound: 'misc', v: [0.68, 1], gain: 0.64 },
+    { id: 'ocean', label: 'Tambour-océan', fam: 'iles', bank: 'monde_cr', sound: 'cr', v: [0.62, 1], gain: 0.88 },
+    { id: 'balafonG', label: 'Balafon grave', fam: 'afrique', bank: 'monde_oh', sound: 'oh', v: [0.68, 1], gain: 1.46 },
+    { id: 'balafon', label: 'Balafon aigu', fam: 'afrique', bank: 'monde_hh', sound: 'hh', v: [0.68, 1], gain: 0.91 },
+    { id: 'doum', label: 'Darbouka doum', fam: 'afrique', bank: 'monde_rim', sound: 'rim', v: [0.55, 1], gain: 0.77 },
+    { id: 'tak', label: 'Darbouka tak', fam: 'afrique', bank: 'monde_cp', sound: 'cp', v: [0.55, 1], gain: 0.79 },
+    { id: 'agogoG', label: 'Agogo grave', fam: 'afrique', bank: 'monde_cb', sound: 'cb', v: [0.55, 1], gain: 1.18 },
+    { id: 'agogo', label: 'Agogo aigu', fam: 'afrique', bank: 'monde_rd', sound: 'rd', v: [0.68, 1], gain: 0.78 },
+    { id: 'hochet', label: 'Hochet', fam: 'afrique', bank: 'monde_sh', sound: 'sh', v: [0.55, 1], gain: 0.97 },
   ];
   const insOf = (id) => INS.find((x) => x.id === id) || INS[0];
   /** Couleurs des aiguilles (palette --c-…), dans l'ordre ; une roue prend celle de sa première aiguille. */
@@ -58,14 +77,25 @@ SS.wheel = (() => {
     on: Array.from({ length: n }, (_, i) => (strong.includes(i) ? 2 : hits.includes(i) ? 1 : 0)),
     hands: hands.map(([ins, off = 0, vol = 80]) => ({ ins, off, vol })),
   });
+  /** Familles de la feuille Modèles (fam). */
+  const MODEL_FAMILIES = [['iles', 'Îles'], ['afrique', 'Afrique'], ['depart', 'Clave et polyrythmies']];
   const MODELS = [
-    { id: 'conversation', label: 'Conversation', tempo: 96, same: true, make: () => [wheel(16, [3, 6, 10, 12], [['clave']], [0]), wheel(8, [3, 6], [['quinto'], ['tumba', 4]], [0]), wheel(3, [0, 1, 2], [['campana', 0, 45]])] },
-    { id: 'clave', label: 'Son clave 3-2', tempo: 92, same: true, make: () => [wheel(16, [0, 3, 6, 10, 12], [['clave']]), wheel(16, [6, 7, 14, 15], [['conga'], ['slap', 4, 60]]), wheel(4, [0, 1, 2, 3], [['maracas', 0, 60]])] },
-    { id: 'afro12', label: 'Afro-cubain à 12', tempo: 100, same: true, make: () => [wheel(12, [2, 4, 5, 7, 9, 11], [['campana', 0, 60]], [0]), wheel(4, [0, 1, 2, 3], [['tumba']]), wheel(6, [1, 2, 4, 5], [['bongo', 0, 70]])] },
-    { id: '3c4', label: '3 contre 4', tempo: 100, same: true, make: () => [wheel(4, [1, 2, 3], [['tumba']], [0]), wheel(3, [0, 1, 2], [['clave']])] },
-    { id: '5c7', label: '5 contre 7', tempo: 80, same: true, make: () => [wheel(7, [1, 2, 3, 4, 5, 6], [['cascara']], [0]), wheel(5, [0, 1, 2, 3, 4], [['bongoG']])] },
-    { id: 'canon', label: 'Trois aiguilles en canon', tempo: 88, same: true, make: () => [wheel(8, [0, 2, 3, 5, 6], [['quinto'], ['bongo', 3, 60], ['tumba', 5]])] },
-    { id: 'decale', label: 'Roues qui se décalent', tempo: 104, same: false, make: () => [wheel(16, [0, 4, 8, 12], [['kick']]), wheel(7, [0, 3, 5], [['conga']]), wheel(5, [0, 2], [['cloche', 0, 50]])] },
+    { id: 'conversation', fam: 'depart', label: 'Conversation', tempo: 96, same: true, make: () => [wheel(16, [3, 6, 10, 12], [['clave']], [0]), wheel(8, [3, 6], [['quinto'], ['tumba', 4]], [0]), wheel(3, [0, 1, 2], [['campana', 0, 45]])] },
+    { id: 'clave', fam: 'depart', label: 'Son clave 3-2', tempo: 92, same: true, make: () => [wheel(16, [0, 3, 6, 10, 12], [['clave']]), wheel(16, [6, 7, 14, 15], [['conga'], ['slap', 4, 60]]), wheel(4, [0, 1, 2, 3], [['maracas', 0, 60]])] },
+    { id: 'afro12', fam: 'depart', label: 'Afro-cubain à 12', tempo: 100, same: true, make: () => [wheel(12, [2, 4, 5, 7, 9, 11], [['campana', 0, 60]], [0]), wheel(4, [0, 1, 2, 3], [['tumba']]), wheel(6, [1, 2, 4, 5], [['bongo', 0, 70]])] },
+    { id: '3c4', fam: 'depart', label: '3 contre 4', tempo: 100, same: true, make: () => [wheel(4, [1, 2, 3], [['tumba']], [0]), wheel(3, [0, 1, 2], [['clave']])] },
+    { id: '5c7', fam: 'depart', label: '5 contre 7', tempo: 80, same: true, make: () => [wheel(7, [1, 2, 3, 4, 5, 6], [['cascara']], [0]), wheel(5, [0, 1, 2, 3, 4], [['bongoG']])] },
+    { id: 'canon', fam: 'depart', label: 'Trois aiguilles en canon', tempo: 88, same: true, make: () => [wheel(8, [0, 2, 3, 5, 6], [['quinto'], ['bongo', 3, 60], ['tumba', 5]])] },
+    { id: 'decale', fam: 'depart', label: 'Roues qui se décalent', tempo: 104, same: false, make: () => [wheel(16, [0, 4, 8, 12], [['kick']]), wheel(7, [0, 3, 5], [['conga']]), wheel(5, [0, 2], [['cloche', 0, 50]])] },
+    // îles : troncs creux qui se répondent, gros tambours dessous ; rythmes originaux
+    { id: 'pirogues', fam: 'iles', label: 'Départ des pirogues', tempo: 112, same: true, make: () => [wheel(16, [2, 3, 6, 8, 10, 11, 14], [['tronc2']], [0, 4, 12]), wheel(16, [1, 3, 5, 6, 9, 11, 13, 14, 15], [['tronc3', 0, 60]], [7]), wheel(8, [3, 5], [['tronc1'], ['grand']], [0]), wheel(4, [1, 3], [['mains', 0, 55]])] },
+    { id: 'etoiles', fam: 'iles', label: 'La route des étoiles', tempo: 88, same: true, make: () => [wheel(8, [3, 6], [['grand'], ['cadre', 4, 65]], [0]), wheel(12, [2, 3, 5, 8, 9, 11], [['tronc2', 0, 65]], [0, 6]), wheel(6, [2, 5], [['tronc1', 0, 70]]), wheel(2, [0], [['ocean', 0, 30]])] },
+    { id: 'reponse', fam: 'iles', label: 'Troncs qui se répondent', tempo: 120, same: true, make: () => [wheel(16, [2, 3, 5, 6], [['tronc3', 0, 65], ['tronc2', 8]], [0]), wheel(8, [0, 3, 4, 6], [['tronc1']]), wheel(4, [2], [['grand']], [0])] },
+    { id: 'recif', fam: 'iles', label: 'Autour du récif', tempo: 108, same: false, make: () => [wheel(16, [6, 10], [['grand']], [0]), wheel(12, [0, 3, 4, 7, 10], [['tronc1', 0, 75]]), wheel(7, [0, 2, 5], [['tronc3', 0, 60]])] },
+    // Afrique : cloche en repère, tambours graves, balafon
+    { id: 'cloche12', fam: 'afrique', label: 'Cloche à 12', tempo: 116, same: true, make: () => [wheel(12, [2, 4, 5, 7, 9, 11], [['agogoG', 0, 60]], [0]), wheel(4, [1, 2, 3], [['maillet']], [0]), wheel(6, [1, 2, 4, 5], [['doum', 0, 75]]), wheel(12, [1, 2, 4, 5, 7, 8, 10, 11], [['hochet', 0, 35]], [0, 3, 6, 9])] },
+    { id: 'place', fam: 'afrique', label: 'La place du village', tempo: 104, same: true, make: () => [wheel(16, [3, 6, 10, 14], [['agogo', 0, 45]], [0]), wheel(16, [3, 8, 11], [['grand']], [0, 10]), wheel(8, [1, 3, 6, 7], [['tak', 0, 65], ['doum', 2]], [4]), wheel(4, [0, 1, 2, 3], [['hochet', 0, 45]])] },
+    { id: 'balafons', fam: 'afrique', label: 'Deux balafons', tempo: 100, same: true, make: () => [wheel(12, [2, 3, 5, 7, 10], [['balafonG'], ['balafon', 5, 65]], [0]), wheel(4, [2], [['maillet']], [0]), wheel(3, [0, 1, 2], [['cadreM', 0, 65]])] },
   ];
   /** Un modèle prêt à jouer : { tempo, state }. */
   const model = (id) => {
@@ -196,5 +226,5 @@ SS.wheel = (() => {
     return state;
   }
 
-  return { INS, insOf, MODELS, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf, bars, build, sceneOf, matches, readMix };
+  return { INS, FAMILIES, insOf, MODELS, MODEL_FAMILIES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf, bars, build, sceneOf, matches, readMix };
 })();
