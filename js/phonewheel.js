@@ -19,6 +19,7 @@ SS.phoneWheel = (() => {
   let proj = null;
   let st = null; // { same, wheels } : le même objet que la scene.wheel du projet
   let sel = 0;
+  let fam = W.MODEL_FAMILIES[0][0]; // onglet ouvert de la feuille Modèles
   let undo = [];
   let done = null;
   let kept = false; // la chanson est dans Mes chansons
@@ -272,6 +273,13 @@ SS.phoneWheel = (() => {
     el.appendChild(v);
     return v;
   }
+  /** Modèles : un onglet par famille, le dernier ouvert revient. */
+  function modelSheet() {
+    const x = $('.rw-chips')?.scrollLeft || 0;
+    const v = sheet('Modèles', `<div class="rw-chips">${W.MODEL_FAMILIES.map(([f, name]) => `<button data-rw="fam" data-id="${f}" class="${f === fam ? 'on' : ''}" aria-pressed="${f === fam}">${name}</button>`).join('')}</div>
+      <div class="rw-scroll rw-list">${W.MODELS.filter((m) => m.fam === fam).map((m) => `<button data-rw="model" data-id="${m.id}"><b>${SS.esc(m.label)}</b><small>${m.make().map((w) => w.n).join(' · ')}</small></button>`).join('')}</div>`);
+    v.querySelector('.rw-chips').scrollLeft = x;
+  }
   function handSheet(i) {
     const w = st.wheels[sel];
     const h = w.hands[i];
@@ -409,7 +417,11 @@ SS.phoneWheel = (() => {
       snap();
       setTempo(proj.tempo + Number(b.dataset.d));
     },
-    models: () => sheet('Modèles', `<div class="rw-scroll">${W.MODEL_FAMILIES.map(([f, name]) => `<h4>${name}</h4><div class="rw-list">${W.MODELS.filter((m) => m.fam === f).map((m) => `<button data-rw="model" data-id="${m.id}"><b>${SS.esc(m.label)}</b><small>${m.make().map((w) => w.n).join(' · ')}</small></button>`).join('')}</div>`).join('')}</div>`),
+    models: () => modelSheet(),
+    fam: (b) => {
+      fam = b.dataset.id;
+      modelSheet();
+    },
     model: (b) => {
       snap();
       const m = W.model(b.dataset.id);

@@ -60,9 +60,23 @@ test('une piste par aiguille ; percussions et couleurs différentes ; pistes rep
 
 test('percussions : chaque banque existe dans la bibliothèque enregistrée', () => {
   const live = JSON.parse(fs.readFileSync(path.join(__dirname, '../samples/live/live.json'), 'utf8'));
-  W.INS.forEach((x) => assert.ok(Array.isArray(live[x.bank]), x.bank));
+  const rec = W.INS.filter((x) => !x.machine);
+  rec.forEach((x) => assert.ok(Array.isArray(live[x.bank]), x.bank));
   // un fichier manquant serait une aiguille muette
-  W.INS.forEach((x) => live[x.bank].forEach((f) => assert.ok(fs.existsSync(path.join(__dirname, '../samples/live', f)), f)));
+  rec.forEach((x) => live[x.bank].forEach((f) => assert.ok(fs.existsSync(path.join(__dirname, '../samples/live', f)), f)));
+});
+
+test('boîtes à rythmes : chaque son existe sur sa machine ; changer d’instrument change toute la source de la piste', () => {
+  require('../js/band-presets.js');
+  W.INS.filter((x) => x.machine).forEach((x) => assert.ok(SS.Band.KITS[x.machine].sounds.split(' ').includes(x.sound), x.id));
+  const { p, state } = project('entrepot');
+  assert.deepEqual([p.tracks[0].source, p.tracks[0].machine, p.tracks[0].bank], ['tdm', 'RolandTR909', undefined]);
+  state.wheels[0].hands[0].ins = 'k808';
+  assert.equal(W.build(p, state).added.length, 1);
+  state.wheels[0].hands[0].ins = 'grand';
+  assert.equal(W.build(p, state).added.length, 1);
+  assert.deepEqual([p.tracks[0].source, p.tracks[0].machine, p.tracks[0].bank], ['live', undefined, 'monde_bd']);
+  assert.equal(W.build(p, state).added.length, 0);
 });
 
 test('familles : chaque percussion et chaque modèle est dans une famille affichée ; les modèles ne citent que des percussions connues', () => {

@@ -80,7 +80,7 @@ const ok = (c, m) => {
       const r = (q) => document.querySelector(q).getBoundingClientRect();
       return { fams: document.querySelectorAll('.rw-scroll h4').length, volume: r('.rw-vol').bottom <= innerHeight, seen: r('.rw-grid .on').top < r('.rw-scroll').bottom, top: document.querySelector('.rw-scroll').scrollTop };
     });
-    ok(sheet.fams === 5 && sheet.volume && sheet.seen && sheet.top >= top, `percussions en 5 familles, la choisie reste visible, volume à l'écran (${JSON.stringify(sheet)})`);
+    ok(sheet.fams === 6 && sheet.volume && sheet.seen && sheet.top >= top, `percussions en 6 familles, la choisie reste visible, volume à l'écran (${JSON.stringify(sheet)})`);
     await page.tap('[data-rw="off"][data-d="1"]');
     await shot('aiguille');
     await page.tap('[data-rw="close"]');
@@ -90,6 +90,7 @@ const ok = (c, m) => {
     // 3. 5 contre 7 : intervalles égaux dans le son programmé
     await page.tap('[data-rw="models"]');
     await shot('modeles');
+    await page.tap('[data-rw="fam"][data-id="jeux"]');
     await page.tap('[data-id="5c7"]');
     await page.waitForFunction(() => SS.audio.heardPos(), null, { timeout: 15000 });
     await page.evaluate(() => (window.__hits = []));

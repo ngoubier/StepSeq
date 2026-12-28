@@ -44,6 +44,12 @@
 .rw-scroll { max-height: 48vh; overflow-y: auto; overscroll-behavior: contain; }
 .rw-scroll h4 { margin: 10px 0 6px; color: var(--c-muted); font-size: var(--fs-sm); font-weight: 600; }
 .rw-scroll h4:first-child { margin-top: 0; }
+/* Onglets des modèles ; la liste garde sa hauteur d'un onglet à l'autre */
+.rw-chips { flex: none; display: flex; gap: 6px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.rw .rw-chips button { flex: none; padding: 0 14px; border: 1px solid transparent; background: var(--c-panel-2); font-weight: 600; }
+.rw .rw-chips button.on { border-color: var(--c-blue); background: var(--c-blue-bg); color: var(--c-blue-soft); }
+.rw-scroll.rw-list { height: 46vh; }
+.rw-list button { flex: none; }
 .rw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .rw .rw-grid button { padding: 0 2px; border: 2px solid transparent; background: var(--c-panel-2); }
 .rw .rw-grid button.on { border-color: var(--c); background: var(--c-bg); }
