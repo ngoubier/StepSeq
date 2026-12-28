@@ -1699,13 +1699,15 @@ ou double toucher sur la tranche). **Effets** : la surface au doigt, la couche v
 
 ### Rhythm Wheel : des roues et des aiguilles (`js/rhythmwheel.js`, `js/phonewheel.js`)
 
-Sur le téléphone, la tuile **Rhythm Wheel** de l'accueil ouvre un cadran : 1 à 4 roues l'une dans l'autre, chacune avec
-2 à 16 temps, et des aiguilles qui tournent dans le sens d'une montre. Toucher un point pose un coup, puis un coup fort,
+Sur le téléphone, la tuile **Rhythm Wheel** de l'accueil ouvre un cadran : 1 à 8 roues l'une dans l'autre, chacune avec
+2 à 32 temps, et des aiguilles qui tournent dans le sens d'une montre. Toucher un point pose un coup, puis un coup fort,
 puis l'enlève. Chaque roue porte 1 à 4 aiguilles ; chacune joue **sa percussion** (tambours graves, troncs creux des îles, balafon, darbouka, congas, clave, kick…, rangés par familles)
 quand elle passe sur un coup. Toucher son nom règle la percussion, l'**avance** (en temps : un canon) et le volume.
 **Coups − ＋** répartit les coups régulièrement. **Même tour** : toutes les roues font un tour en une mesure (3 contre 4) ;
-**Même pas** : les temps ont la même durée, les roues se décalent peu à peu. **Modèles** : 39 départs rangés par onglets (Techno, Îles, Afrique,
-Latines, Orient et Espagne, Jeux de roue). Les sons 909 et 808 viennent de tidal-drum-machines (en ligne). Les
+**2 mesures** : le même tour, deux fois plus long ; **Même pas** : les temps ont la même durée, les roues se décalent peu à peu. **Modèles** : 50 départs rangés par onglets (Années 80, Techno, Îles, Afrique,
+Latines, Orient et Espagne, Jeux de roue). L'onglet **Années 80** reprend la
+batterie de dix chansons avec les sons de leurs machines (CR-78, TR-808, DMX, LM-1, LinnDrum) ; chaque ligne dit d'où vient le motif :
+**Grille d'époque** (recopiée d'International Musician, mars 1986), **En partie** ou **De mémoire**. Les sons des boîtes à rythmes viennent de tidal-drum-machines (en ligne). Les
 percussions du monde sont le kit `monde` de `samples/live/` (VCSL, CC0) ; « Tronc » est un tambour à fente, « Gros
 tronc » le même accordé 7 demi-tons plus bas : aucun enregistrement libre de toere ou de pahu n'a été trouvé.
 

@@ -4729,6 +4729,7 @@ SS.ui = (() => {
     if (src === 'tdm') s.machine = id;
     else s.bank = id;
     s.variant = 0;
+    if (s.tune) s.tune = 0; // la hauteur allait avec l'ancien son
     autoName();
     fillDrumFiche();
     if (user) refreshVariants(true);

@@ -66,7 +66,7 @@ Les réglages d'une piste valent pour toutes les scènes ; seul son contenu (`st
 - Communs : `id`, `type` (`drum` ou `instrument`), `name`, `color`, `volume`, `mute`, `solo`, `length` (boucle propre,
   en pas), `nudge` (placement en ms), `feel` (jeu du musicien : `{ s, n }` souplesse et nuances de 0 à 100, js/humanize.js), `mix` (tranche de console), `fx` (effets), `auto` / `autoLen` (automation par pas
   de la scène), `bautoStep`, `band` (marque de l'Assistant, `js/gridsync.js`), `freeze` (piste figée).
-- **Batterie** (`drum`) : `source` (bibliothèque), `sound`, `machine`, `bank`, `variant`, `steps` (vélocité par pas,
+- **Batterie** (`drum`) : `source` (bibliothèque), `sound`, `machine`, `bank`, `variant`, `tune` (hauteur du son, en demi-tons), `steps` (vélocité par pas,
   0 = éteint), `rat`, `cond`, `shf` (ratchet, condition, micro-décalage par pas), `sampleName`.
 - **Instrument** : `family`, `instrument`, `sfv`, `events` (notes), `octave`, `chord`, `arp` + `arpOn` (Arp One),
   `follow` (joue la piste Accords), `sd` (sound design du synthé intégré). Selon `family` :
@@ -84,7 +84,7 @@ recopie le reste.
 `{ id, name, bars, data, key?, sec?, emotion?, mute?, energy?, tension?, tempo?, film?, grid?, looper?, wheel?, lyrics? }` : tonalité ou mode
 (`key`), section de l'Assistant (`sec`), émotion, pistes muettes dans la scène, énergie et tension (1 à 5), tempo
 propre, passage de film, piste Accords (`grid`), couches du Looper (`looper` : `{ layers: [{ name, src, tracks, fx? }], set?, named? }`, `fx` = phaser et flanger gardés sur la couche, `{ phaser?: { x, y }, flanger?: { x, y } }` (doigt de 0 à 1, recopié dans `track.fx`), `set` = groupe des boucles A, B, C, D qu'on enchaîne (nom de la 1re boucle), `named` = boucle renommée,
-`src` = `drums`, `bass`, `keys`, `pad`, `guitar` (accords de la tonalité) ou `mic` (prise au micro : une piste Échantillonneur), `tracks` = ids des pistes de la couche ; `js/looper.js`), roues de la Rhythm Wheel (`wheel` : `{ same, wheels: [{ n, on, mute?, hands: [{ ins, off, vol, track }] }] }`, une piste par aiguille ; `js/rhythmwheel.js`), paroles (`lyrics` : `{ lines, sung?, track?, wiz? }`, un vers par phrase de la mélodie, `wiz` = écrites par l'Assistant et pas retouchées depuis, `track` = la piste qui les chante, dont les notes portent les syllabes `lyric`). Les anciens fichiers avec `key` ou `emotion` au niveau du projet
+`src` = `drums`, `bass`, `keys`, `pad`, `guitar` (accords de la tonalité) ou `mic` (prise au micro : une piste Échantillonneur), `tracks` = ids des pistes de la couche ; `js/looper.js`), roues de la Rhythm Wheel (`wheel` : `{ same, turn?, wheels: [{ n, on, mute?, hands: [{ ins, off, vol, track }] }] }`, une piste par aiguille ; `js/rhythmwheel.js`), paroles (`lyrics` : `{ lines, sung?, track?, wiz? }`, un vers par phrase de la mélodie, `wiz` = écrites par l'Assistant et pas retouchées depuis, `track` = la piste qui les chante, dont les notes portent les syllabes `lyric`). Les anciens fichiers avec `key` ou `emotion` au niveau du projet
 sont convertis scène par scène.
 
 ## Recette du téléphone (`phone`)

@@ -19,6 +19,7 @@
 .rw-row > button { padding: 0 12px; }
 .rw-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .rw-tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 4px; border: 2px solid transparent; background: var(--c-panel); font-weight: 700; white-space: nowrap; }
+.rw-tabs button:nth-last-child(n + 5), .rw-tabs button:nth-last-child(n + 5) ~ button { gap: 4px; padding: 0 2px; }
 .rw-tabs button.on { border-color: var(--c); background: var(--c-panel-2); }
 .rw-tabs button.off { color: var(--c-muted); opacity: 0.6; }
 .rw .rw-add { border: 2px dashed var(--c-line); background: none; color: var(--c-muted); }
@@ -59,3 +60,6 @@
 .rw .rw-list button { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--c-panel-2); text-align: left; }
 .rw-list b { flex: 1; }
 .rw-list small { color: var(--c-muted); font-size: var(--fs-md); }
+.rw-list b small { display: block; font-weight: 400; font-size: var(--fs-sm); }
+.rw-list .rw-src { color: var(--c-amber); font-size: var(--fs-xs); font-weight: 700; }
+.rw-list .rw-src.ok { color: var(--c-teal); }

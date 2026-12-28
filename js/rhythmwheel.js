@@ -1,23 +1,24 @@
 /*
  * Rhythm Wheel (roues et aiguilles) : parties pures, sans DOM ni Web Audio. L'écran est dans js/phonewheel.js.
  *
- * Une scène Rhythm Wheel porte scene.wheel = { same, wheels: [{ n, on, mute?, hands: [{ ins, off, vol, track }] }] } :
- *   n     : temps de la roue (2 à 16) ; on[temps] = 0 (vide), 1 (coup) ou 2 (coup fort) ;
+ * Une scène Rhythm Wheel porte scene.wheel = { same, turn?, wheels: [{ n, on, mute?, hands: [{ ins, off, vol, track }] }] } :
+ *   n     : temps de la roue (2 à 32) ; on[temps] = 0 (vide), 1 (coup) ou 2 (coup fort) ;
  *   hands : les aiguilles ; chacune joue sa percussion (ins) quand elle passe sur un coup, avec off temps d'avance ;
  *   same  : true = « Même tour » (chaque roue fait un tour en une mesure : 3 contre 4), false = « Même pas » (un temps
- *           = une double-croche pour toutes : les roues se décalent).
+ *           = une double-croche pour toutes : les roues se décalent) ;
+ *   turn  : 2 = « 2 mesures » (en « Même tour », un tour dure deux mesures : motifs de 32 doubles-croches).
  * Chaque aiguille est une piste de batterie ordinaire (hand.track = son id) : « Même pas » passe par la longueur propre
  * de la piste (track.length), « Même tour » par les micro-décalages des pas (track.shf). La scène se joue, s'exporte et
  * s'ouvre donc dans la Grille comme n'importe quelle autre.
  *
- * Expose SS.wheel : INS, FAMILIES, insOf, MODELS, MODEL_FAMILIES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf,
- * bars, build, sceneOf, matches, readMix. Utilisé par js/phonewheel.js, js/project.js (normalisation) et les tests.
+ * Expose SS.wheel : INS, FAMILIES, insOf, MODELS, MODEL_FAMILIES, SOURCES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf,
+ * turnOf, bars, build, sceneOf, matches, readMix. Utilisé par js/phonewheel.js, js/project.js (normalisation) et les tests.
  */
 window.SS = window.SS || {};
 SS.wheel = (() => {
   const MIN_N = 2;
-  const MAX_N = 16;
-  const MAX_WHEELS = 4;
+  const MAX_N = 32;
+  const MAX_WHEELS = 8;
   const MAX_HANDS = 4;
   const TURN = 16; // un tour en « Même tour » : une mesure à 4 temps, en doubles-croches
   const MAX_BARS = 8; // chanson gardée en « Même pas » : les roues repartent ensemble au plus tard après 8 mesures
@@ -26,9 +27,9 @@ SS.wheel = (() => {
    * Percussions : banque enregistrée (bibliothèque « live »), élément de batterie, force d'un coup et d'un coup fort
    * (elles choisissent aussi la manière de frapper : même enregistrement pour les deux), niveau de la piste à 100 %.
    * fam : famille dans la feuille de l'aiguille (FAMILIES). `machine` (et `variant`) au lieu de `bank` : son d'une boîte à
-   * rythmes (tidal-drum-machines), chargé en ligne comme les autres kits électroniques.
+   * rythmes (tidal-drum-machines), chargé en ligne comme les autres kits électroniques ; `tune` : hauteur, en demi-tons.
    */
-  const FAMILIES = [['graves', 'Tambours graves'], ['machines', 'Boîtes à rythmes'], ['iles', 'Îles'], ['afrique', 'Afrique'], ['latines', 'Latines'], ['batterie', 'Batterie et mains']];
+  const FAMILIES = [['graves', 'Tambours graves'], ['machines', 'TR-909 et TR-808'], ['cr78', 'CR-78'], ['dmx', 'Oberheim DMX'], ['linn', 'LM-1 et LinnDrum'], ['iles', 'Îles'], ['afrique', 'Afrique'], ['latines', 'Latines'], ['batterie', 'Batterie et mains']];
   const INS = [
     { id: 'clave', label: 'Clave', fam: 'latines', bank: 'salsa_cp', sound: 'cp', v: [0.68, 1], gain: 0.7 },
     { id: 'campana', label: 'Campana', fam: 'latines', bank: 'salsa_oh', sound: 'oh', v: [0.81, 1], gain: 1.27 },
@@ -77,13 +78,54 @@ SS.wheel = (() => {
     { id: 'cg808', label: 'Conga 808', fam: 'machines', machine: 'RolandTR808', variant: 9, sound: 'perc', v: [0.62, 1], gain: 1.04 },
     { id: 'cl808', label: 'Clave 808', fam: 'machines', machine: 'RolandTR808', sound: 'perc', v: [0.62, 1], gain: 1.18 },
     { id: 'ma808', label: 'Maracas 808', fam: 'machines', machine: 'RolandTR808', variant: 1, sound: 'sh', v: [0.62, 1], gain: 0.93 },
+    { id: 'sn808', label: 'Caisse 808', fam: 'machines', machine: 'RolandTR808', variant: 12, sound: 'sd', v: [0.62, 1], gain: 1.78 },
+    { id: 'cp808', label: 'Clap 808', fam: 'machines', machine: 'RolandTR808', sound: 'cp', v: [0.62, 1], gain: 0.73 },
+    { id: 'hh808', label: 'Charley 808', fam: 'machines', machine: 'RolandTR808', sound: 'hh', v: [0.62, 1], gain: 1.6 },
+    { id: 'oh808', label: 'Ouvert 808', fam: 'machines', machine: 'RolandTR808', variant: 2, sound: 'oh', v: [0.62, 1], gain: 0.99 },
+    { id: 'lt808', label: 'Tom grave 808', fam: 'machines', machine: 'RolandTR808', variant: 2, sound: 'lt', v: [0.62, 1], gain: 1.12 },
+    { id: 'mt808', label: 'Tom médium 808', fam: 'machines', machine: 'RolandTR808', variant: 2, sound: 'mt', v: [0.62, 1], gain: 1.19 },
+    { id: 'ht808', label: 'Tom aigu 808', fam: 'machines', machine: 'RolandTR808', variant: 2, sound: 'ht', v: [0.62, 1], gain: 1.14 },
+    { id: 'k78', label: 'Kick CR-78', fam: 'cr78', machine: 'RolandCompurhythm78', sound: 'bd', v: [0.62, 1], gain: 0.73 },
+    { id: 'sn78', label: 'Caisse CR-78', fam: 'cr78', machine: 'RolandCompurhythm78', sound: 'sd', v: [0.62, 1], gain: 0.73 },
+    { id: 'hh78', label: 'Charley CR-78', fam: 'cr78', machine: 'RolandCompurhythm78', sound: 'hh', v: [0.62, 1], gain: 0.72 },
+    { id: 'oh78', label: 'Ouvert CR-78', fam: 'cr78', machine: 'RolandCompurhythm78', sound: 'oh', v: [0.62, 1], gain: 0.71 },
+    { id: 'cgH78', label: 'Conga aiguë', fam: 'cr78', machine: 'RolandCompurhythm78', sound: 'perc', v: [0.62, 1], gain: 0.73 },
+    { id: 'cgM78', label: 'Conga médium', fam: 'cr78', machine: 'RolandCompurhythm78', variant: 2, sound: 'perc', v: [0.62, 1], gain: 0.73 },
+    { id: 'cgL78', label: 'Conga basse', fam: 'cr78', machine: 'RolandCompurhythm78', variant: 1, sound: 'perc', v: [0.62, 1], gain: 0.73 },
+    { id: 'wb78', label: 'Bois CR-78', fam: 'cr78', machine: 'RolandCompurhythm78', variant: 4, sound: 'perc', v: [0.62, 1], gain: 0.74 },
+    { id: 'tb78', label: 'Tambourin CR-78', fam: 'cr78', machine: 'RolandCompurhythm78', sound: 'tb', v: [0.62, 1], gain: 0.72 },
+    { id: 'cb78', label: 'Cloche CR-78', fam: 'cr78', machine: 'RolandCompurhythm78', sound: 'cb', v: [0.62, 1], gain: 0.73 },
+    { id: 'kdmx', label: 'Kick DMX', fam: 'dmx', machine: 'OberheimDMX', sound: 'bd', v: [0.62, 1], gain: 0.74 },
+    { id: 'sndmx', label: 'Caisse DMX', fam: 'dmx', machine: 'OberheimDMX', sound: 'sd', v: [0.62, 1], gain: 0.74 },
+    { id: 'cpdmx', label: 'Clap DMX', fam: 'dmx', machine: 'OberheimDMX', sound: 'cp', v: [0.62, 1], gain: 0.74 },
+    { id: 'hhdmx', label: 'Charley DMX', fam: 'dmx', machine: 'OberheimDMX', sound: 'hh', v: [0.62, 1], gain: 0.72 },
+    { id: 'ohdmx', label: 'Ouvert DMX', fam: 'dmx', machine: 'OberheimDMX', sound: 'oh', v: [0.62, 1], gain: 0.7 },
+    { id: 'tbdmx', label: 'Tambourin DMX', fam: 'dmx', machine: 'OberheimDMX', sound: 'tb', v: [0.62, 1], gain: 0.75 },
+    { id: 'ltdmx', label: 'Tom grave DMX', fam: 'dmx', machine: 'OberheimDMX', sound: 'lt', v: [0.62, 1], gain: 0.73 },
+    { id: 'mtdmx', label: 'Tom médium DMX', fam: 'dmx', machine: 'OberheimDMX', sound: 'mt', v: [0.62, 1], gain: 0.73 },
+    { id: 'htdmx', label: 'Tom aigu DMX', fam: 'dmx', machine: 'OberheimDMX', sound: 'ht', v: [0.62, 1], gain: 0.73 },
+    { id: 'klm1', label: 'Kick LM-1', fam: 'linn', machine: 'LinnLM1', variant: 1, sound: 'bd', v: [0.62, 1], gain: 1.04 },
+    { id: 'snlm1', label: 'Caisse LM-1', fam: 'linn', machine: 'LinnLM1', sound: 'sd', v: [0.62, 1], gain: 1.04 },
+    { id: 'knock', label: 'Rim grave LM-1', fam: 'linn', machine: 'LinnLM1', tune: -13, sound: 'rim', v: [0.62, 1], gain: 1.02 },
+    { id: 'hhlm1', label: 'Charley LM-1', fam: 'linn', machine: 'LinnLM1', sound: 'hh', v: [0.62, 1], gain: 0.84 },
+    { id: 'ohlm1', label: 'Ouvert LM-1', fam: 'linn', machine: 'LinnLM1', sound: 'oh', v: [0.62, 1], gain: 0.99 },
+    { id: 'cplm1', label: 'Clap LM-1', fam: 'linn', machine: 'LinnLM1', sound: 'cp', v: [0.62, 1], gain: 1.06 },
+    { id: 'tblm1', label: 'Tambourin LM-1', fam: 'linn', machine: 'LinnLM1', sound: 'tb', v: [0.62, 1], gain: 0.9 },
+    { id: 'ltlm1', label: 'Tom LM-1', fam: 'linn', machine: 'LinnLM1', sound: 'lt', v: [0.62, 1], gain: 1.04 },
+    { id: 'kld', label: 'Kick LinnDrum', fam: 'linn', machine: 'LinnDrum', sound: 'bd', v: [0.62, 1], gain: 0.73 },
+    { id: 'snld', label: 'Caisse LinnDrum', fam: 'linn', machine: 'LinnDrum', sound: 'sd', v: [0.62, 1], gain: 0.72 },
+    { id: 'hhld', label: 'Charley LinnDrum', fam: 'linn', machine: 'LinnDrum', sound: 'hh', v: [0.62, 1], gain: 0.7 },
+    { id: 'ltld', label: 'Tom grave LinnDrum', fam: 'linn', machine: 'LinnDrum', sound: 'lt', v: [0.62, 1], gain: 0.73 },
+    { id: 'mtld', label: 'Tom médium LinnDrum', fam: 'linn', machine: 'LinnDrum', sound: 'mt', v: [0.62, 1], gain: 0.75 },
+    { id: 'caisse', label: 'Caisse claire', fam: 'batterie', bank: 'pop_sd', sound: 'sd', v: [0.62, 1], gain: 0.73 },
+    { id: 'charleyO', label: 'Charleston ouvert', fam: 'batterie', bank: 'pop_oh', sound: 'oh', v: [0.62, 1], gain: 1.04 },
   ];
   /** Réglages de son d'une piste pour cette percussion : banque enregistrée, ou élément d'une boîte à rythmes. */
   const soundOf = (ins) => (ins.machine
-    ? { source: 'tdm', machine: ins.machine, variant: ins.variant || 0, bank: undefined, sound: ins.sound }
-    : { source: 'live', machine: undefined, variant: 0, bank: ins.bank, sound: ins.sound });
+    ? { source: 'tdm', machine: ins.machine, variant: ins.variant || 0, bank: undefined, sound: ins.sound, tune: ins.tune }
+    : { source: 'live', machine: undefined, variant: 0, bank: ins.bank, sound: ins.sound, tune: undefined });
   /** La piste joue-t-elle cette percussion ? */
-  const plays = (t, ins) => (ins.machine ? !t.bank && t.machine === ins.machine && t.sound === ins.sound && (t.variant || 0) === (ins.variant || 0) : t.bank === ins.bank);
+  const plays = (t, ins) => (ins.machine ? !t.bank && t.machine === ins.machine && t.sound === ins.sound && (t.variant || 0) === (ins.variant || 0) && (t.tune || 0) === (ins.tune || 0) : t.bank === ins.bank);
   const insOf = (id) => INS.find((x) => x.id === id) || INS[0];
   /** Couleurs des aiguilles (palette --c-…), dans l'ordre ; une roue prend celle de sa première aiguille. */
   const COLORS = ['amber', 'cyan', 'pink', 'teal', 'violet', 'orange', 'green-soft', 'pink-soft'];
@@ -101,7 +143,9 @@ SS.wheel = (() => {
   });
   const ALL16 = Array.from({ length: 16 }, (_, i) => i);
   /** Onglets de la feuille Modèles (fam). */
-  const MODEL_FAMILIES = [['techno', 'Techno'], ['iles', 'Îles'], ['afrique', 'Afrique'], ['latines', 'Latines'], ['orient', 'Orient, Espagne'], ['jeux', 'Jeux de roue']];
+  const MODEL_FAMILIES = [['annees80', 'Années 80'], ['techno', 'Techno'], ['iles', 'Îles'], ['afrique', 'Afrique'], ['latines', 'Latines'], ['orient', 'Orient, Espagne'], ['jeux', 'Jeux de roue']];
+  /** D'où vient le motif d'un modèle repris d'une chanson (src). */
+  const SOURCES = { vu: 'Grille d’époque', partiel: 'En partie', oreille: 'De mémoire' };
   const MODELS = [
     { id: 'conversation', fam: 'latines', label: 'Conversation', tempo: 96, same: true, make: () => [wheel(16, [3, 6, 10, 12], [['clave']], [0]), wheel(8, [3, 6], [['quinto'], ['tumba', 4]], [0]), wheel(3, [0, 1, 2], [['campana', 0, 45]])] },
     { id: 'clave', fam: 'latines', label: 'Son clave 3-2', tempo: 92, same: true, make: () => [wheel(16, [0, 3, 6, 10, 12], [['clave']]), wheel(16, [6, 7, 14, 15], [['conga'], ['slap', 4, 60]]), wheel(4, [0, 1, 2, 3], [['maracas', 0, 60]])] },
@@ -146,11 +190,25 @@ SS.wheel = (() => {
     { id: 'buleria', fam: 'orient', label: 'Bulería', tempo: 80, same: true, make: () => [wheel(12, [1, 2, 4, 5, 7, 9, 11], [['mains', 0, 90]], [0, 3, 6, 8, 10]), wheel(12, [6], [['cajon', 0, 100]], [0]), wheel(12, [3, 8, 10], [['cajonS', 0, 95]]), wheel(12, [1, 4, 7, 9, 11], [['mains2', 0, 75]])] },
     { id: 'mains', fam: 'jeux', label: 'Mains en décalage', tempo: 96, same: true, make: () => [wheel(12, [0, 1, 3, 4, 6, 8, 9], [['mains', 0, 100], ['mains2', 5, 100]]), wheel(4, [0, 1, 2, 3], [['cajon', 0, 50]])] },
     { id: 'pluie', fam: 'jeux', label: 'Pluie lente', tempo: 66, same: false, make: () => [wheel(16, [0], [['ocean', 0, 35]]), wheel(13, [0, 7], [['balafonG', 0, 100]]), wheel(11, [2, 6], [['balafon', 0, 80]]), wheel(16, [5, 12], [['tronc3', 0, 70]])] },
+    // années 80 : la batterie des chansons, avec les sons de leurs machines. src « vu » : grille recopiée d'International
+    // Musician, mars 1986 (« The Rhythm Method », muzines.co.uk) ; « partiel » : leçon ou analyse publiée, complétée de
+    // mémoire ; « oreille » : de mémoire, à corriger dès qu'une grille est trouvée.
+    { id: 'glass', fam: 'annees80', label: 'Heart of Glass', by: 'Blondie, 1978', src: 'oreille', tempo: 115, same: true, make: () => [wheel(16, ALL16, [['hh78', 0, 45]], [0, 4, 8, 12]), wheel(16, [2, 3, 6, 10, 11, 14], [['cgH78', 0, 45]]), wheel(16, [0, 7, 8, 15], [['cgL78', 0, 60]]), wheel(8, [1, 3, 5, 7], [['wb78', 0, 30], ['charleyO', 0, 30]]), wheel(4, [], [['kick', 0, 90]], [0, 1, 2, 3]), wheel(4, [], [['caisse', 0, 75]], [1, 3])] },
+    { id: 'air', fam: 'annees80', label: 'In the Air Tonight', by: 'Phil Collins, 1981', src: 'vu', tempo: 95, same: true, turn: 2, make: () => [wheel(32, [10, 16, 18, 22, 24, 26, 28, 30], [['k78', 0, 100]], [20]), wheel(16, [0, 1, 3, 5, 6, 7, 8, 9, 11, 13, 14, 15], [['hh78', 0, 80]]), wheel(32, [2, 6, 12, 18, 22, 28], [['cgL78', 0, 100]]), wheel(32, [0, 12, 16, 28], [['oh78', 0, 55]])] },
+    { id: 'wantme', fam: 'annees80', label: 'Don’t You Want Me', by: 'The Human League, 1981', src: 'oreille', tempo: 118, same: true, make: () => [wheel(16, ALL16, [['hhlm1', 0, 45]], [2, 6, 10, 14]), wheel(4, [], [['klm1', 0, 100]], [0, 1, 2, 3]), wheel(4, [], [['snlm1', 0, 95]], [1, 3]), wheel(8, [1, 3, 5, 7], [['ohlm1', 0, 35]])] },
+    { id: 'healing', fam: 'annees80', label: 'Sexual Healing', by: 'Marvin Gaye, 1982', src: 'vu', tempo: 94, same: true, turn: 2, make: () => [wheel(32, [7, 8, 10, 12, 15, 24, 31], [['k808', 0, 100]], [0, 16]), wheel(32, [0, 3, 6, 16, 19, 22, 26, 29], [['cl808', 0, 75]]), wheel(32, [2, 6, 10, 11, 14, 15, 18, 22, 26, 30, 31], [['hh808', 0, 70]]), wheel(32, [10, 11, 25, 27, 29], [['sn808', 0, 90]]), wheel(32, [28, 30, 31], [['lt808', 0, 100]]), wheel(32, [22, 23], [['mt808', 0, 100]]), wheel(32, [29], [['oh808', 0, 55]]), wheel(16, [], [['cp808', 0, 100], ['ht808', 1, 85]], [2, 10])] },
+    { id: 'bluemonday', fam: 'annees80', label: 'Blue Monday, intro', by: 'New Order, 1983', src: 'vu', tempo: 130, same: true, turn: 2, make: () => [wheel(32, [], [['kdmx', 0, 100]], [0, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20, 24, 28]), wheel(32, [2, 3, 4, 6, 7, 10, 11, 12, 14, 15, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31], [['hhdmx', 0, 55]]), wheel(8, [], [['sndmx', 0, 75], ['cpdmx', 0, 75]], [1, 3, 5, 7])] },
+    { id: 'bluemonday2', fam: 'annees80', label: 'Blue Monday, refrain', by: 'New Order, 1983', src: 'vu', tempo: 130, same: true, make: () => [wheel(8, [], [['hhdmx', 0, 75]], [1, 3, 5, 7]), wheel(4, [], [['kdmx', 0, 100]], [0, 1, 2, 3]), wheel(4, [], [['sndmx', 0, 75], ['cpdmx', 0, 75]], [1, 3])] },
+    { id: 'holiday', fam: 'annees80', label: 'Holiday', by: 'Madonna, 1983', src: 'oreille', tempo: 116, same: true, make: () => [wheel(16, ALL16, [['hhdmx', 0, 45]], [0, 4, 8, 12]), wheel(8, [1, 3, 5, 7], [['ohdmx', 0, 45]]), wheel(4, [], [['kdmx', 0, 100]], [0, 1, 2, 3]), wheel(4, [], [['sndmx', 0, 80], ['cpdmx', 0, 60]], [1, 3]), wheel(16, [2, 3, 6, 7, 10, 11, 14, 15], [['tbdmx', 0, 35]])] },
+    { id: 'doves', fam: 'annees80', label: 'When Doves Cry', by: 'Prince, 1984', src: 'partiel', tempo: 126, same: true, turn: 2, make: () => [wheel(32, [], [['klm1', 0, 100]], [0, 4, 12, 16, 20, 28]), wheel(32, [2, 3, 6, 10, 11, 14, 18, 19, 22, 26, 30, 31], [['knock', 0, 85]]), wheel(32, [8], [['ltlm1', 0, 45]]), wheel(16, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15], [['hhlm1', 0, 40]]), wheel(8, [], [['snlm1', 0, 75]], [1, 3, 5, 7]), wheel(16, [1, 3, 5, 7, 9, 11, 13, 15], [['tblm1', 0, 25]])] },
+    { id: 'groove', fam: 'annees80', label: 'Into the Groove', by: 'Madonna, 1985', src: 'oreille', tempo: 117, same: true, make: () => [wheel(16, ALL16, [['hhdmx', 0, 45]], [2, 6, 10, 14]), wheel(4, [], [['kdmx', 0, 100]], [0, 1, 2, 3]), wheel(4, [], [['sndmx', 0, 75], ['cpdmx', 0, 75]], [1, 3]), wheel(16, [3, 6, 10, 11, 14], [['htdmx', 0, 45]]), wheel(8, [1, 3, 5, 7], [['ohdmx', 0, 35]])] },
+    { id: 'hill', fam: 'annees80', label: 'Running Up That Hill', by: 'Kate Bush, 1985', src: 'partiel', tempo: 109, same: true, make: () => [wheel(16, [3, 7, 11, 15], [['ltld', 0, 70]], [0, 4, 8, 12]), wheel(16, [], [['mtld', 0, 65]], [9]), wheel(4, [], [['kld', 0, 80]], [0, 1, 2, 3]), wheel(4, [], [['snld', 0, 70]], [1, 3])] },
+    { id: 'dance', fam: 'annees80', label: 'I Wanna Dance with Somebody', by: 'Whitney Houston, 1987', src: 'oreille', tempo: 119, same: true, make: () => [wheel(16, ALL16, [['hh808', 0, 45]], [2, 6, 10, 14]), wheel(16, [0, 3, 6, 8, 11, 14], [['cb808', 0, 40]]), wheel(4, [], [['k808', 0, 100]], [0, 1, 2, 3]), wheel(4, [], [['cp808', 0, 85], ['sn808', 0, 60]], [1, 3]), wheel(8, [1, 3, 5, 7], [['oh808', 0, 30]])] },
   ];
   /** Un modèle prêt à jouer : { tempo, state }. */
   const model = (id) => {
     const m = MODELS.find((x) => x.id === id) || MODELS[0];
-    return { tempo: m.tempo, state: { same: m.same, wheels: m.make() } };
+    return { tempo: m.tempo, state: { same: m.same, ...(m.turn ? { turn: m.turn } : {}), wheels: m.make() } };
   };
 
   /** k coups répartis le plus régulièrement possible sur n temps (rythme euclidien), le premier sur le 1. */
@@ -171,19 +229,22 @@ SS.wheel = (() => {
       });
       return { n, on: Array.from({ length: n }, (_, i) => int(on[i], 0, 2, 0)), ...(x.mute === true ? { mute: true } : {}), hands };
     }).filter((x) => x.hands.length);
-    return wheels.length ? { same: w.same !== false, wheels } : null;
+    const same = w.same !== false;
+    return wheels.length ? { same, ...(same && w.turn === 2 ? { turn: 2 } : {}), wheels } : null;
   }
 
-  /** Ce que joue une aiguille : { length (en pas), steps, shf (micro-décalages) } sur un tour de sa roue. */
-  function part(same, w, h) {
-    const length = same ? TURN : w.n;
+  /** Mesures d'un tour commun : 1 ou 2 ; 0 en « Même pas » (chaque roue a le sien). */
+  const turnOf = (state) => (state.same ? state.turn || 1 : 0);
+  /** Ce que joue une aiguille : { length (en pas), steps, shf (micro-décalages) } sur un tour de sa roue ; turn : turnOf. */
+  function part(turn, w, h) {
+    const length = turn ? TURN * turn : w.n;
     const v = insOf(h.ins).v;
     const steps = new Array(length).fill(0);
     const shf = {};
     for (let k = 0; k < w.n; k++) {
       const hit = w.on[(k + h.off) % w.n];
       if (!hit) continue;
-      const at = same ? (k * TURN) / w.n : k;
+      const at = turn ? (k * length) / w.n : k;
       const s = Math.round(at);
       steps[s] = v[hit - 1];
       const d = Math.round((at - s) * 100) / 100;
@@ -193,9 +254,9 @@ SS.wheel = (() => {
   }
 
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-  /** Mesures à garder pour la chanson : 1 en « Même tour » ; sinon jusqu'à ce que les roues se retrouvent, 8 au plus. */
+  /** Mesures à garder pour la chanson : celles du tour en « Même tour » ; sinon jusqu'à ce que les roues se retrouvent, 8 au plus. */
   function bars(state) {
-    if (state.same) return 1;
+    if (state.same) return turnOf(state);
     let l = TURN;
     for (const w of state.wheels) {
       l = (l * w.n) / gcd(l, w.n);
@@ -206,13 +267,13 @@ SS.wheel = (() => {
 
   /**
    * Écrit l'état dans le projet : une piste par aiguille (reprise si elle existe, avec ses effets et son mix), les
-   * pistes en trop retirées. `len` : mesures de la scène ; `color(nom)` : couleur d'une aiguille.
+   * pistes en trop retirées. `len` : mesures de la scène (au moins de quoi loger la plus longue roue) ; `color(nom)` : couleur d'une aiguille.
    * Rend { added, removed } : pistes créées ou au son changé, ids des pistes retirées.
    */
   function build(project, state, { len = 1, color = (c) => c } = {}) {
     const added = [];
     const keep = new Set();
-    project.bars = len;
+    project.bars = Math.max(len, turnOf(state), ...(state.same ? [] : state.wheels.map((w) => Math.ceil(w.n / TURN))));
     const total = SS.totalSteps(project);
     const tracks = [];
     state.wheels.forEach((w, wi) =>
@@ -226,7 +287,7 @@ SS.wheel = (() => {
           added.push(t);
         } else if (!plays(t, ins)) added.push(t);
         keep.add(t.id);
-        const p = part(state.same, w, h);
+        const p = part(turnOf(state), w, h);
         Object.assign(t, soundOf(ins));
         t.name = ins.label;
         t.color = color(colorOf(state, wi, hi));
@@ -258,7 +319,7 @@ SS.wheel = (() => {
     if (hands.length !== (p.tracks || []).length) return false;
     return hands.every(({ w, h }) => {
       const t = p.tracks.find((x) => x.id === h.track);
-      const a = part(state.same, w, h);
+      const a = part(turnOf(state), w, h);
       if (!t || t.type !== 'drum' || !plays(t, insOf(h.ins)) || t.length !== a.length) return false;
       if (Object.keys(t.cond || {}).length || Object.keys(t.rat || {}).length) return false;
       return a.steps.every((v, i) => Math.abs((t.steps[i] || 0) - v) < 0.005 && Math.abs(((t.shf || {})[i] || 0) - (a.shf[i] || 0)) < 0.005);
@@ -275,5 +336,5 @@ SS.wheel = (() => {
     return state;
   }
 
-  return { INS, FAMILIES, insOf, MODELS, MODEL_FAMILIES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf, bars, build, sceneOf, matches, readMix };
+  return { INS, FAMILIES, insOf, MODELS, MODEL_FAMILIES, SOURCES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf, turnOf, bars, build, sceneOf, matches, readMix };
 })();
