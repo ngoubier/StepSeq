@@ -29,20 +29,50 @@ test('coups répartis régulièrement, le premier sur le 1 : tresillo et cinquil
 
 test('Même tour : n temps égaux dans la mesure, quel que soit n', () => {
   for (let n = 2; n <= 16; n++) {
-    const a = W.part(true, { n, on: new Array(n).fill(1) }, { ins: 'clave', off: 0 });
+    const a = W.part(1, { n, on: new Array(n).fill(1) }, { ins: 'clave', off: 0 });
     const at = a.steps.flatMap((v, i) => (v ? [i + (a.shf[i] || 0)] : []));
     assert.equal(at.length, n);
     at.forEach((x, k) => assert.ok(Math.abs(x - (k * 16) / n) < 0.006, `${n} temps, coup ${k} : ${x}`));
   }
 });
 
+test('2 mesures : un tour de 32 doubles-croches ; la scène s’allonge toute seule', () => {
+  const { p, state } = project('bluemonday');
+  assert.equal(p.bars, 2);
+  assert.equal(W.bars(state), 2);
+  assert.ok(p.tracks.every((t) => t.length === 32));
+  const kick = p.tracks[0].steps.flatMap((v, i) => (v ? [i] : []));
+  assert.deepEqual(kick, [0, 4, 8, 9, 10, 11, 12, 13, 14, 15, 16, 20, 24, 28]);
+  assert.deepEqual(p.tracks[2].steps.flatMap((v, i) => (v ? [i] : [])), [4, 12, 20, 28]);
+  // une roue de 32 temps en « Même pas » a aussi besoin de deux mesures
+  const q = SS.newProject();
+  W.build(q, { same: false, wheels: [{ n: 32, on: [1], hands: [{ ins: 'clave', off: 0, vol: 80 }] }] });
+  assert.equal(q.bars, 2);
+  assert.equal(W.normalize({ same: false, turn: 2, wheels: [{ n: 4, on: [1], hands: [{ ins: 'clave' }] }] }).turn, undefined);
+});
+
+test('années 80 : machines d’origine, source du motif dite pour chaque morceau, limites de la roue respectées', () => {
+  W.MODELS.filter((m) => m.fam === 'annees80').forEach((m) => assert.ok(m.by && W.SOURCES[m.src], m.id));
+  W.MODELS.forEach((m) => {
+    const w = m.make();
+    assert.ok(w.length <= W.MAX_WHEELS && w.every((x) => x.n <= W.MAX_N), m.id);
+  });
+  // le rim de « When Doves Cry » est joué 13 demi-tons plus bas ; changer de percussion rend la hauteur normale
+  const { p, state } = project('doves');
+  const i = p.tracks.findIndex((t) => t.sound === 'rim');
+  assert.equal(p.tracks[i].tune, -13);
+  state.wheels[1].hands[0].ins = 'clave';
+  W.build(p, state);
+  assert.equal(p.tracks[i].tune, undefined);
+});
+
 test('Même pas : la piste boucle sur le nombre de temps ; l’avance décale l’aiguille', () => {
   const w = { n: 5, on: [2, 0, 1, 0, 0] };
-  const a = W.part(false, w, { ins: 'clave', off: 0 });
+  const a = W.part(0, w, { ins: 'clave', off: 0 });
   assert.equal(a.length, 5);
   assert.deepEqual(a.steps, [1, 0, 0.68, 0, 0]);
   // deux temps d'avance : elle part du 3e temps
-  assert.deepEqual(W.part(false, w, { ins: 'clave', off: 2 }).steps, [0.68, 0, 0, 1, 0]);
+  assert.deepEqual(W.part(0, w, { ins: 'clave', off: 2 }).steps, [0.68, 0, 0, 1, 0]);
 });
 
 test('une piste par aiguille ; percussions et couleurs différentes ; pistes reprises, retirées, revenues', () => {
@@ -124,5 +154,5 @@ test('état abîmé : nettoyé ou refusé', () => {
   assert.equal(W.normalize(null), null);
   assert.equal(W.normalize({ wheels: [{ n: 4, on: [1], hands: [{ ins: 'inconnu' }] }] }), null);
   const s = W.normalize({ wheels: [{ n: 99, on: [5, 'x'], hands: [{ ins: 'clave', off: 20, vol: 300, track: 'absente' }] }] }, new Set());
-  assert.deepEqual([s.same, s.wheels[0].n, s.wheels[0].on.slice(0, 3), s.wheels[0].hands], [true, 16, [2, 0, 0], [{ ins: 'clave', off: 0, vol: 100 }]]);
+  assert.deepEqual([s.same, s.wheels[0].n, s.wheels[0].on.slice(0, 3), s.wheels[0].hands], [true, 32, [2, 0, 0], [{ ins: 'clave', off: 20, vol: 100 }]]);
 });

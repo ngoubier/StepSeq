@@ -17,7 +17,7 @@ SS.phoneWheel = (() => {
   const FLASH = 0.35; // durée de l'éclat d'un coup (s)
   let el = null;
   let proj = null;
-  let st = null; // { same, wheels } : le même objet que la scene.wheel du projet
+  let st = null; // { same, turn, wheels } : le même objet que la scene.wheel du projet
   let sel = 0;
   let fam = W.MODEL_FAMILIES[0][0]; // onglet ouvert de la feuille Modèles
   let undo = [];
@@ -128,7 +128,7 @@ SS.phoneWheel = (() => {
     const gap = Math.min(s * 0.125, (R - 54) / Math.max(1, st.wheels.length - 1));
     return { s, c: s / 2, gap, r: (i) => R - i * gap };
   }
-  const unit = (w) => (st.same ? 16 / w.n : 1); // durée d'un temps de la roue, en doubles-croches
+  const unit = (w) => (st.same ? (16 * W.turnOf(st)) / w.n : 1); // durée d'un temps de la roue, en doubles-croches
   function draw() {
     if (!el) return;
     raf = requestAnimationFrame(draw);
@@ -162,7 +162,8 @@ SS.phoneWheel = (() => {
           if (w.on[b] && age < FLASH) lit[b] = { k: 1 - age / FLASH, c: col(W.colorOf(st, i, hi)) };
         });
       cx.globalAlpha = 1;
-      cx.lineWidth = Math.min(gap - 6, 32);
+      const z = Math.min(1, gap / 25, (2 * Math.PI * R) / w.n / 21); // roues serrées ou temps nombreux : points plus petits
+      cx.lineWidth = Math.min(gap - Math.min(6, gap * 0.2), 32);
       cx.strokeStyle = col(i === sel ? 'panel-3' : 'panel');
       disc(c, c, R);
       cx.stroke();
@@ -175,23 +176,23 @@ SS.phoneWheel = (() => {
         cx.globalAlpha = w.mute ? 0.3 : 1;
         if (!w.on[b]) {
           cx.fillStyle = col(b ? 'faint' : 'muted');
-          disc(x, y, b ? 3.5 : 4.5);
+          disc(x, y, (b ? 3.5 : 4.5) * Math.max(z, 0.55));
           cx.fill();
           continue;
         }
         if (k) {
           cx.globalAlpha = k * 0.35;
           cx.fillStyle = f.c;
-          disc(x, y, 11 + 10 * (1 - k));
+          disc(x, y, (11 + 10 * (1 - k)) * z);
           cx.fill();
           cx.globalAlpha = 1;
         }
         cx.fillStyle = k > 0.4 ? col('text') : base;
-        disc(x, y, (w.on[b] === 2 ? 11.5 : 8.5) + 2 * k);
+        disc(x, y, ((w.on[b] === 2 ? 11.5 : 8.5) + 2 * k) * z);
         cx.fill();
         if (w.on[b] === 2) {
           cx.fillStyle = col('bg');
-          disc(x, y, 4);
+          disc(x, y, 4 * z);
           cx.fill();
         }
       }
@@ -199,6 +200,7 @@ SS.phoneWheel = (() => {
     // aiguilles, de la plus longue à la plus courte
     st.wheels.forEach((w, i) => w.hands.forEach((h, hi) => {
       const R = r(i);
+      const q = Math.min(15, Math.max(8, gap * 0.45)); // anneau au bout de l'aiguille
       cx.save();
       cx.translate(c, c);
       cx.rotate(((tick / unit(w) + h.off) / w.n) * 2 * Math.PI);
@@ -206,14 +208,14 @@ SS.phoneWheel = (() => {
       cx.fillStyle = cx.strokeStyle = col(W.colorOf(st, i, hi));
       cx.beginPath();
       cx.moveTo(-3.6, -20);
-      cx.lineTo(-1.3, 15 - R);
-      cx.lineTo(1.3, 15 - R);
+      cx.lineTo(-1.3, q - R);
+      cx.lineTo(1.3, q - R);
       cx.lineTo(3.6, -20);
       cx.closePath();
       cx.fill();
       cx.lineWidth = 2.5;
       cx.beginPath();
-      cx.arc(0, -R, 15, 0, 7);
+      cx.arc(0, -R, q, 0, 7);
       cx.stroke();
       cx.restore();
     }));
@@ -251,12 +253,14 @@ SS.phoneWheel = (() => {
     $('[data-rw="tempo"]').textContent = String(proj.tempo);
     $('[data-rw="tempo"]').setAttribute('aria-label', `Tempo ${proj.tempo}`);
     $('[data-rw="undo"]').disabled = !undo.length;
-    const few = st.wheels.length < W.MAX_WHEELS;
+    const more = st.wheels.length < W.MAX_WHEELS;
+    const turn = W.turnOf(st);
+    const seg = (v, name) => `<button data-rw="same" data-v="${v}" class="${turn === v ? 'on' : ''}" aria-pressed="${turn === v}">${name}</button>`;
     $('.rw-ctl').innerHTML = `
-      <div class="rw-row rw-tabs">${st.wheels.map((x, i) => `<button data-rw="wheel" data-i="${i}" class="${i === sel ? 'on' : ''}${x.mute ? ' off' : ''}" style="--c:var(--c-${W.colorOf(st, i)})" aria-pressed="${i === sel}" aria-label="Roue ${i + 1}, ${x.n} temps">${dot(W.colorOf(st, i))}${x.n}${few ? ' temps' : ''}</button>`).join('')}${few ? '<button class="rw-add" data-rw="addwheel" aria-label="Ajouter une roue">＋</button>' : ''}</div>
+      <div class="rw-row rw-tabs">${st.wheels.map((x, i) => `<button data-rw="wheel" data-i="${i}" class="${i === sel ? 'on' : ''}${x.mute ? ' off' : ''}" style="--c:var(--c-${W.colorOf(st, i)})" aria-pressed="${i === sel}" aria-label="Roue ${i + 1}, ${x.n} temps">${dot(W.colorOf(st, i))}${x.n}${st.wheels.length < 4 ? ' temps' : ''}</button>`).join('')}${more ? '<button class="rw-add" data-rw="addwheel" aria-label="Ajouter une roue">＋</button>' : ''}</div>
       <div class="rw-row">${num('n', w.n, 'Temps', 'Moins de temps', 'Plus de temps')}${num('hits', w.on.filter(Boolean).length, 'Coups', 'Moins de coups', 'Plus de coups')}</div>
       <div class="rw-row"><div class="rw-row rw-hands">${w.hands.map((h, i) => `<button data-rw="hand" data-i="${i}">${dot(W.colorOf(st, sel, i))}${SS.esc(W.insOf(h.ins).label)}</button>`).join('')}${w.hands.length < W.MAX_HANDS ? '<button class="rw-add" data-rw="addhand">＋ Aiguille</button>' : ''}</div><button class="rw-sq${w.mute ? ' on' : ''}" data-rw="mute" aria-label="Roue muette" aria-pressed="${!!w.mute}">M</button><button class="rw-sq rw-del" data-rw="delwheel" aria-label="Retirer la roue"${st.wheels.length < 2 ? ' disabled' : ''}>✕</button></div>
-      <div class="rw-row"><div class="rw-seg"><button data-rw="same" data-v="1" class="${st.same ? 'on' : ''}" aria-pressed="${st.same}">Même tour</button><button data-rw="same" data-v="0" class="${st.same ? '' : 'on'}" aria-pressed="${!st.same}">Même pas</button></div><button class="rw-keep" data-rw="keep">✓ Garder</button></div>`;
+      <div class="rw-row"><div class="rw-seg">${seg(1, 'Même tour')}${seg(2, '2 mesures')}${seg(0, 'Même pas')}</div><button class="rw-keep" data-rw="keep">✓ Garder</button></div>`;
     renderPlay();
   }
 
@@ -277,7 +281,7 @@ SS.phoneWheel = (() => {
   function modelSheet() {
     const x = $('.rw-chips')?.scrollLeft || 0;
     const v = sheet('Modèles', `<div class="rw-chips">${W.MODEL_FAMILIES.map(([f, name]) => `<button data-rw="fam" data-id="${f}" class="${f === fam ? 'on' : ''}" aria-pressed="${f === fam}">${name}</button>`).join('')}</div>
-      <div class="rw-scroll rw-list">${W.MODELS.filter((m) => m.fam === fam).map((m) => `<button data-rw="model" data-id="${m.id}"><b>${SS.esc(m.label)}</b><small>${m.make().map((w) => w.n).join(' · ')}</small></button>`).join('')}</div>`);
+      <div class="rw-scroll rw-list">${W.MODELS.filter((m) => m.fam === fam).map((m) => `<button data-rw="model" data-id="${m.id}"><b>${SS.esc(m.label)}${m.by ? `<small>${SS.esc(m.by)}</small>` : ''}</b>${m.src ? `<small class="rw-src${m.src === 'vu' ? ' ok' : ''}">${W.SOURCES[m.src]}</small>` : `<small>${m.make().map((w) => w.n).join(' · ')}</small>`}</button>`).join('')}</div>`);
     v.querySelector('.rw-chips').scrollLeft = x;
   }
   function handSheet(i) {
@@ -372,10 +376,12 @@ SS.phoneWheel = (() => {
       changed();
     },
     same: (b) => {
-      const same = b.dataset.v === '1';
-      if (same === st.same) return;
+      const turn = Number(b.dataset.v);
+      if (turn === W.turnOf(st)) return;
       snap();
-      st.same = same;
+      st.same = turn > 0;
+      if (turn === 2) st.turn = 2;
+      else delete st.turn;
       changed();
     },
     hand: (b) => handSheet(Number(b.dataset.i)),
@@ -462,7 +468,7 @@ SS.phoneWheel = (() => {
     el.setAttribute('aria-label', 'Rhythm Wheel');
     el.innerHTML = `<div class="rw-top"><button class="ph-back" data-rw="back" aria-label="Retour">‹</button><b>${SS.esc(kept ? proj.title : 'Rhythm Wheel')}</b><button data-rw="undo" aria-label="Annuler">↶</button><button data-rw="tempo"></button><button data-rw="models">Modèles</button></div>
       <div class="rw-dial"><canvas role="img" aria-label="Roues et aiguilles"></canvas><button class="rw-play" data-rw="play"></button></div><div class="rw-ctl"></div>`;
-    $('.rw-top').appendChild(SS.helpTip('Touche un point : coup, coup fort, vide. Une aiguille joue sa percussion quand elle passe sur un coup ; touche son nom pour changer la percussion, son avance ou son volume. « Même tour » : toutes les roues font un tour ensemble (3 contre 4). « Même pas » : les temps ont la même durée, les roues se décalent.', 'Rhythm Wheel'));
+    $('.rw-top').appendChild(SS.helpTip('Touche un point : coup, coup fort, vide. Une aiguille joue sa percussion quand elle passe sur un coup ; touche son nom pour changer la percussion, son avance ou son volume. « Même tour » : toutes les roues font un tour ensemble (3 contre 4). « 2 mesures » : le même tour, deux fois plus long. « Même pas » : les temps ont la même durée, les roues se décalent.', 'Rhythm Wheel'));
     el.addEventListener('click', (e) => {
       const b = /** @type {HTMLElement} */ (e.target).closest('[data-rw]');
       if (b && ACTS[/** @type {HTMLElement} */ (b).dataset.rw]) ACTS[/** @type {HTMLElement} */ (b).dataset.rw](b);

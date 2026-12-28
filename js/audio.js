@@ -396,7 +396,9 @@ function ssAudioEngine(direct = false) {
   }
   /** Ce que joue une piste Drum : l'échantillon, ou sa version gated si la piste en demande une. */
   function drumEntry(track, url) {
-    const entry = loadBuffer(url);
+    const own = loadBuffer(url);
+    // hauteur propre à la piste (track.tune, en demi-tons) : même échantillon, lu plus grave ou plus aigu
+    const entry = track.tune ? Object.create(own, { detune: { value: (own.detune || 0) + track.tune * 100 } }) : own;
     const amt = track.fx && track.fx.gated > 0 ? Math.min(1, track.fx.gated) : 0;
     if (!amt) return entry;
     const g = gatedEntry(url, entry, amt);

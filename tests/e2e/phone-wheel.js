@@ -4,6 +4,7 @@
  * 1. Accueil : trois tuiles sur une ligne ; la roue s'ouvre en plein écran avec le premier modèle.
  * 2. Toucher un point pose un coup, puis un coup fort, puis l'enlève ; ↶ ; Temps, Coups, aiguille ajoutée.
  * 3. « 5 contre 7 » : les coups partent à intervalles égaux, 7 et 5 par mesure, dans le son programmé.
+ * 3 bis. Années 80 : 8 roues, tour de 2 mesures.
  * 4. « Même pas » en pleine lecture : la lecture continue sur le même temps, chaque roue sur sa longueur.
  * 5. Quitter sans garder : la roue est retrouvée ; ✓ Garder : chanson dans Mes chansons ; Modifier la rouvre ; Retour
  *    enregistre ses changements.
@@ -80,7 +81,7 @@ const ok = (c, m) => {
       const r = (q) => document.querySelector(q).getBoundingClientRect();
       return { fams: document.querySelectorAll('.rw-scroll h4').length, volume: r('.rw-vol').bottom <= innerHeight, seen: r('.rw-grid .on').top < r('.rw-scroll').bottom, top: document.querySelector('.rw-scroll').scrollTop };
     });
-    ok(sheet.fams === 6 && sheet.volume && sheet.seen && sheet.top >= top, `percussions en 6 familles, la choisie reste visible, volume à l'écran (${JSON.stringify(sheet)})`);
+    ok(sheet.fams === 9 && sheet.volume && sheet.seen && sheet.top >= top, `percussions en 9 familles, la choisie reste visible, volume à l'écran (${JSON.stringify(sheet)})`);
     await page.tap('[data-rw="off"][data-d="1"]');
     await shot('aiguille');
     await page.tap('[data-rw="close"]');
@@ -103,6 +104,18 @@ const ok = (c, m) => {
     const near = (x) => gaps.some((g) => g.n >= 6 && Math.abs(g.min - x) < 0.004 && Math.abs(g.max - x) < 0.004);
     // roue de 7 : le 1 (coup fort) a le même enregistrement que les autres ; tour = 3 s à 80 BPM
     ok(gaps.length === 2 && near(3 / 7) && near(3 / 5), `5 contre 7 : coups à ${(3 / 7).toFixed(3)} s et ${(3 / 5).toFixed(3)} s (${JSON.stringify(gaps)})`);
+
+    // 3 bis. années 80 : tour de 2 mesures, 8 roues ; un tour de Sexual Healing dure 8 temps
+    await page.tap('[data-rw="models"]');
+    await page.tap('[data-rw="fam"][data-id="annees80"]');
+    await shot('annees-80');
+    await page.tap('[data-id="healing"]');
+    await page.waitForTimeout(4000);
+    const eighties = await page.evaluate(() => ({ n: document.querySelectorAll('[data-rw="wheel"]').length, fits: document.querySelector('.rw-tabs').scrollWidth <= document.querySelector('.rw-tabs').clientWidth, add: !!document.querySelector('[data-rw="addwheel"]'), two: document.querySelector('[data-rw="same"][data-v="2"]').getAttribute('aria-pressed'), len: SS.audio.playingProject().tracks.map((x) => x.length) }));
+    ok(eighties.n === 8 && eighties.fits && !eighties.add && eighties.two === 'true' && eighties.len.every((x) => x === 32), `Sexual Healing : 8 roues à l'écran, 2 mesures (${JSON.stringify(eighties)})`);
+    await shot('sexual-healing');
+    await page.tap('[data-rw="undo"]');
+    await page.waitForTimeout(400);
 
     // 4. Même pas en lecture
     const s4 = await page.evaluate(async () => {

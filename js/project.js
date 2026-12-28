@@ -842,6 +842,9 @@ SS.normalizeProject = (data) => {
     else delete track.bautoStep;
     if (t.type === 'drum') {
       track.steps = cleanSteps(t.steps);
+      // hauteur d'un son de batterie (demi-tons)
+      if (Number.isInteger(t.tune) && t.tune) track.tune = Math.max(-24, Math.min(24, t.tune));
+      else delete track.tune;
       track.rat = t.rat;
       track.cond = t.cond;
       track.shf = t.shf;
@@ -1103,7 +1106,7 @@ SS.trackLen = (p, t) => {
  *                             dont vient la scène (js/film.js spec, montré dans la fiche Scène)
  *                   looper  : { layers: [{ name, src, tracks: [idPiste] }], set?, named? } couches enregistrées au Looper
  *                             (js/looper.js) ; set : groupe des boucles A, B, C, D ; named : boucle renommée
- *                   wheel   : { same, wheels: [{ n, on, mute?, hands: [{ ins, off, vol, track }] }] } roues et aiguilles de la
+ *                   wheel   : { same, turn?, wheels: [{ n, on, mute?, hands: [{ ins, off, vol, track }] }] } roues et aiguilles de la
  *                             Rhythm Wheel (js/rhythmwheel.js), une piste par aiguille
  *                   tempo   : BPM propre à la scène (facultatif ; absent = tempo de la chanson, project.tempo). Le tempo
  *                             change net au début de la scène (SS.tempoOf, lu à chaque pas par js/audio.js)
