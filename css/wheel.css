@@ -1,0 +1,51 @@
+/* Rhythm Wheel du téléphone (js/phonewheel.js) */
+.rw { position: fixed; inset: 0; z-index: 15; display: flex; flex-direction: column; background: var(--c-bg); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.rw button { min-height: 44px; border: 0; border-radius: 10px; background: var(--c-panel-3); touch-action: manipulation; }
+.rw button:disabled { opacity: 0.4; }
+.rw-top {
+  display: flex; align-items: center; gap: 6px; min-height: 52px; border-bottom: 1px solid var(--c-line);
+  padding: env(safe-area-inset-top, 0px) max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
+}
+.rw-top b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rw-top button[data-rw] { min-height: 40px; padding: 0 11px; background: var(--c-panel-2); flex: none; }
+.rw-top .ph-back[data-rw] { padding: 0; margin-left: -6px; background: none; }
+.rw .help-tip { min-height: 0; flex: none; }
+.rw-dial { position: relative; margin: auto; width: min(100% - 20px, 100dvh - 330px, 420px); aspect-ratio: 1; flex: none; }
+.rw-dial canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+.rw .rw-play { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; padding: 0; transform: translate(-50%, -50%); border-radius: 50%; background: var(--c-text); color: var(--c-bg-deep); display: grid; place-items: center; }
+.rw-play svg { width: 22px; height: 22px; }
+.rw-ctl { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 4px max(10px, env(safe-area-inset-right, 0px)) 10px max(10px, env(safe-area-inset-left, 0px)); }
+.rw-row { display: flex; align-items: center; gap: 6px; }
+.rw-row > button { padding: 0 12px; }
+.rw-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.rw-tabs button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0 4px; border: 2px solid transparent; background: var(--c-panel); font-weight: 700; white-space: nowrap; }
+.rw-tabs button.on { border-color: var(--c); background: var(--c-panel-2); }
+.rw-tabs button.off { color: var(--c-muted); opacity: 0.6; }
+.rw .rw-add { border: 2px dashed var(--c-line); background: none; color: var(--c-muted); }
+.rw-tabs .rw-add { flex: 0 0 48px; }
+.rw-num { flex: 1; display: flex; align-items: center; height: 44px; border-radius: 10px; background: var(--c-panel); }
+.rw-num span { flex: 1; text-align: center; font-weight: 700; line-height: 1.1; }
+.rw-num small { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--c-muted); }
+.rw .rw-num button { width: 42px; background: none; font-size: 20px; }
+.rw-hands { flex: 1; overflow-x: auto; scrollbar-width: none; }
+.rw-hands button { flex: none; display: flex; align-items: center; gap: 7px; background: var(--c-panel-2); white-space: nowrap; }
+.rw-row > .rw-sq { flex: none; width: 44px; padding: 0; font-weight: 700; }
+.rw .rw-sq.on { background: var(--c-amber); color: var(--c-bg-deep); }
+.rw .rw-del { background: var(--c-panel-2); color: var(--c-red-soft); }
+.rw-seg { flex: 1; display: flex; padding: 3px; border-radius: 10px; background: var(--c-bg-deep); }
+.rw .rw-seg button { flex: 1; min-height: 38px; padding: 0 4px; border: 1px solid transparent; background: none; color: var(--c-muted); font-weight: 600; }
+.rw .rw-seg button.on { border-color: var(--c-blue); background: var(--c-blue-bg); color: var(--c-blue-soft); }
+.rw .rw-keep { background: var(--c-blue); font-weight: 700; }
+/* Feuilles : aiguille, tempo, modèles */
+.rw .ph-sheet h3 { display: flex; align-items: center; gap: 8px; }
+.rw .ph-sheet h3 button { margin-left: auto; width: 44px; background: none; }
+.rw .ph-sheet .rw-num { background: var(--c-bg); }
+.rw-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.rw .rw-grid button { padding: 0 2px; border: 2px solid transparent; background: var(--c-panel-2); }
+.rw .rw-grid button.on { border-color: var(--c); background: var(--c-bg); }
+.rw-vol { display: flex; align-items: center; gap: 12px; }
+.rw input[type="range"] { width: 100%; height: 30px; accent-color: var(--c, var(--c-blue)); }
+.rw-list { display: flex; flex-direction: column; gap: 6px; }
+.rw .rw-list button { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--c-panel-2); text-align: left; }
+.rw-list b { flex: 1; }
+.rw-list small { color: var(--c-muted); font-size: var(--fs-md); }

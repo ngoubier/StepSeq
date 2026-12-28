@@ -17,7 +17,7 @@ SS.phoneActions = (ctx) => {
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, create, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
     delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSheet, exportSheet, exportSong, go, hideToast,
     histApply, histReset, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
-    micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, openDirect, openLooper, padSheet,
+    micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
@@ -45,11 +45,13 @@ SS.phoneActions = (ctx) => {
       go('style');
     },
     looper: () => openLooper(null),
+    wheel: () => openWheel(null),
     jam: () => (location.href = 'jam.html'), // page à part (js/jampage.js) ; ✕ ramène ici par index.html
     'edit editok': (b, act) => {
       const s = S.songs.find((x) => x.id === b.dataset.id);
       closeSheet();
       if (s && s.looper) return openLooper(s.id);
+      if (s && s.wheel) return openWheel(s.id);
       if (!s || !s.edit) return;
       if (!s.edit.phone && act === 'edit') return editSheet(s); // chanson de l'ordinateur : on prévient une fois
       S.recipe = JSON.parse(JSON.stringify(s.edit.recipe));

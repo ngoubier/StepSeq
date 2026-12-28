@@ -128,7 +128,7 @@
       }).join('')
       : '<div class="ph-empty">Aucune chanson</div>';
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
-    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><div class="ph-two"><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button><button class="ph-loop ph-jam" data-act="jam"><span>♫</span>Session jam</button></div>${drive}<div class="ph-lbl">Mes chansons</div>${list}${unsavedHtml()}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
+    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><div class="ph-three"><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button><button class="ph-loop ph-jam" data-act="jam"><span>♫</span>Session jam</button><button class="ph-loop ph-wheel" data-act="wheel"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11.5"/><path d="M15 15V7M15 15l6 4"/></svg>Rhythm Wheel</button></div>${drive}<div class="ph-lbl">Mes chansons</div>${list}${unsavedHtml()}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
   }
 
   /* ---------- Google Drive (js/gdrive.js) ---------- */
@@ -1945,6 +1945,7 @@
     clearTimeout(quietTimer);
     quietTimer = setTimeout(() => {
       if (play && play.live) return; // lecture en direct : c'est lui qui joue
+      if (SS.phoneWheel && SS.phoneWheel.isOpen()) return; // Rhythm Wheel : lecture en direct
       if (SS.phoneLooper && SS.phoneLooper.isOpen()) return; // Looper : on y joue en direct, le moteur reste éveillé
       if (liveKeys.size || (view() === 'partie' && (S.tab === 'jouer' || midiLive()))) return quietLater(); // on joue : le moteur reste éveillé
       const c = SS.audio.ensureCtx();
@@ -3106,7 +3107,7 @@
     if (!s) return '';
     const on = play && play.id === s.id;
     const b = (act, ic, label, { cls = '', off = false } = {}) => `<button class="ph-act ${cls}" data-act="${act}" data-id="${esc(s.id)}"${off ? ' disabled' : ''}><b>${ic}</b>${label}</button>`;
-    return `<div class="ph-acts ph-songacts">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${b('edit', '✎', 'Modifier', { off: !s.edit && !s.looper })}${b('songren', 'Aa', 'Renommer')}${b('send', '⇪', 'Exporter')}${b('del', '🗑', 'Supprimer', { cls: 'del' })}</div>`;
+    return `<div class="ph-acts ph-songacts">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${b('edit', '✎', 'Modifier', { off: !s.edit && !s.looper && !s.wheel })}${b('songren', 'Aa', 'Renommer')}${b('send', '⇪', 'Exporter')}${b('del', '🗑', 'Supprimer', { cls: 'del' })}</div>`;
   }
 
   /* ---------- Mes chansons ---------- */
@@ -3116,8 +3117,9 @@
       S.songs = await Promise.all(list.filter((s) => !S.delPending || s.id !== S.delPending.id).map(async (s) => {
         const proj = await projectOf(s.id);
         const looper = !!(proj && SS.phoneLooper && SS.phoneLooper.isLooper(proj)); // chanson du Looper : Modifier la rouvre là
-        const edit = proj && !looper ? recipeOf(proj) : null;
-        return { ...s, edit, looper, phone: edit && edit.phone ? edit.recipe : null };
+        const wheel = !!(proj && SS.phoneWheel && SS.phoneWheel.isWheel(proj)); // chanson de la Rhythm Wheel : idem
+        const edit = proj && !looper && !wheel ? recipeOf(proj) : null;
+        return { ...s, edit, looper, wheel, phone: edit && edit.phone ? edit.recipe : null };
       }));
     } catch (e) {
       S.songs = [];
@@ -3565,7 +3567,7 @@
     if (!it) return renderHome();
     await delNow();
     hideToast();
-    if (it.looper) return openLooper(null, it.looper);
+    if (it.looper) return SS.phoneWheel && SS.phoneWheel.isWheel(it.looper) ? openWheel(null, it.looper) : openLooper(null, it.looper);
     stopPlay();
     S.recipe = JSON.parse(JSON.stringify(it.recipe));
     S.editId = it.editId && S.songs.some((s) => s.id === it.editId) ? it.editId : null;
@@ -3882,6 +3884,37 @@
   // Retour du téléphone : ferme le Looper
   window.addEventListener('popstate', () => {
     if (SS.phoneLooper && SS.phoneLooper.isOpen() && location.hash !== '#looper') SS.phoneLooper.close();
+  });
+
+  /* ---------- Rhythm Wheel (js/phonewheel.js) ---------- */
+  /** Ouvre la Rhythm Wheel : une nouvelle (id null) ou une chanson de « Mes chansons ». */
+  async function openWheel(id, unsaved = null) {
+    stopPlay();
+    clearTimeout(quietTimer);
+    let project = unsaved;
+    if (id) {
+      project = await projectOf(id);
+      if (!project) return toast('Chanson introuvable');
+      const s = S.songs.find((x) => x.id === id);
+      if (s) SS.store.adopt(id, s.saved || s.updated);
+    }
+    const used = new Set(S.songs.map((x) => x.title));
+    let n = 1;
+    while (used.has('Rhythm Wheel ' + n)) n++;
+    history.pushState(null, '', '#wheel');
+    SS.phoneWheel.open({
+      project,
+      title: 'Rhythm Wheel ' + n,
+      onClose: (saved) => {
+        if (location.hash === '#wheel') history.back();
+        if (saved) S.sel = saved;
+        loadSongs();
+      },
+    });
+  }
+  if (SS.phoneWheel) SS.phoneWheel.toast = (msg) => toast(msg);
+  window.addEventListener('popstate', () => {
+    if (SS.phoneWheel && SS.phoneWheel.isOpen() && location.hash !== '#wheel') SS.phoneWheel.close();
   });
 
   function stopPlay() {
@@ -4232,7 +4265,7 @@
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, create, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
     delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSheet, exportSheet, exportSong, go, hideToast,
     histApply, histReset, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
-    micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, openDirect, openLooper, padSheet,
+    micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,

@@ -70,6 +70,7 @@ interface StepSeqAudio {
   bendCurve(b?: any, dur?: any): Float32Array;
   liveNoteOff(track?: StepSeqTrack, h?: any): any;
   stepAt(time?: number): any;
+  tickAt(time?: number): any;
   heardTime(): number;
   /** Dernière position entendue pendant la lecture : { step, song: { index, rep } | null }, ou null. */
   heardPos(): any;

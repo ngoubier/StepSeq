@@ -1697,6 +1697,19 @@ couches en fines lignes, les pads en grand. **Mixeur** : une tranche par couche 
 **S** (solo d'écoute, jamais gardé), les effets gardés et **⋯** (son, ✎ notes, dupliquer, retirer ; aussi par appui long
 ou double toucher sur la tranche). **Effets** : la surface au doigt, la couche visée choisie en haut.
 
+### Rhythm Wheel : des roues et des aiguilles (`js/rhythmwheel.js`, `js/phonewheel.js`)
+
+Sur le téléphone, la tuile **Rhythm Wheel** de l'accueil ouvre un cadran : 1 à 4 roues l'une dans l'autre, chacune avec
+2 à 16 temps, et des aiguilles qui tournent dans le sens d'une montre. Toucher un point pose un coup, puis un coup fort,
+puis l'enlève. Chaque roue porte 1 à 4 aiguilles ; chacune joue **sa percussion** (clave, congas, bongos, güiro, kick…)
+quand elle passe sur un coup. Toucher son nom règle la percussion, l'**avance** (en temps : un canon) et le volume.
+**Coups − ＋** répartit les coups régulièrement. **Même tour** : toutes les roues font un tour en une mesure (3 contre 4) ;
+**Même pas** : les temps ont la même durée, les roues se décalent peu à peu. **Modèles** : 7 départs.
+
+**✓ Garder** range la chanson dans **Mes chansons** (une piste par aiguille ; en « Même pas », la boucle gardée dure
+jusqu'à ce que les roues se retrouvent, 8 mesures au plus) et **Modifier** la rouvre, sauf si ses notes ont été
+retouchées dans la Grille. Sans Garder, la roue en cours est retrouvée à la prochaine ouverture.
+
 ### Session jam : un groupe suit tes accords (`js/jam.js`, `js/jampanel.js`)
 
 Menu principal ▸ **Session jam…** ouvre une fenêtre simple : au centre, l'accord entendu avec **▶** et **● Enregistrer** ;
