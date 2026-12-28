@@ -1103,6 +1103,8 @@ SS.trackLen = (p, t) => {
  *                             dont vient la scène (js/film.js spec, montré dans la fiche Scène)
  *                   looper  : { layers: [{ name, src, tracks: [idPiste] }], set?, named? } couches enregistrées au Looper
  *                             (js/looper.js) ; set : groupe des boucles A, B, C, D ; named : boucle renommée
+ *                   wheel   : { same, wheels: [{ n, on, mute?, hands: [{ ins, off, vol, track }] }] } roues et aiguilles de la
+ *                             Rhythm Wheel (js/rhythmwheel.js), une piste par aiguille
  *                   tempo   : BPM propre à la scène (facultatif ; absent = tempo de la chanson, project.tempo). Le tempo
  *                             change net au début de la scène (SS.tempoOf, lu à chaque pas par js/audio.js)
  * project.current : id de la scène en cours d'édition (son contenu vit dans les pistes)
@@ -1339,6 +1341,7 @@ SS.normalizeScenes = (p, data = {}) => {
     const o = SS.looper.normalize(lp, trackIds);
     return o && o.layers.length ? o : null;
   };
+  const wheelOf = (w) => (SS.wheel ? SS.wheel.normalize(w, trackIds) : null); // roues de la Rhythm Wheel (js/rhythmwheel.js)
   const valid = Array.isArray(data.scenes) && data.scenes.length;
   if (valid) {
     p.scenes = data.scenes
@@ -1360,6 +1363,7 @@ SS.normalizeScenes = (p, data = {}) => {
         ...(level5(sc.tension) ? { tension: sc.tension } : {}),
         ...(SS.normalizeGrid(sc.grid) ? { grid: SS.normalizeGrid(sc.grid) } : {}),
         ...(SS.looper && looperOf(sc.looper) ? { looper: looperOf(sc.looper) } : {}),
+        ...(wheelOf(sc.wheel) ? { wheel: wheelOf(sc.wheel) } : {}),
         ...(SS.cleanSceneLyrics(sc.lyrics, trackIds) ? { lyrics: SS.cleanSceneLyrics(sc.lyrics, trackIds) } : {}),
       }));
   }

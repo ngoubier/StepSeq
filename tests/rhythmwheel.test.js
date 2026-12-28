@@ -1,0 +1,98 @@
+/*
+ * Rhythm Wheel (js/rhythmwheel.js) : coups répartis, « Même tour » et « Même pas », pistes écrites, format, retouches.
+ *   node --test tests/rhythmwheel.test.js
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+globalThis.window = globalThis;
+['library.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'looper.js', 'rhythmwheel.js'].forEach((f) => require('../js/' + f));
+const SS = globalThis.SS;
+const W = SS.wheel;
+
+function project(id, len = 1) {
+  const { state, tempo } = W.model(id);
+  const p = SS.newProject();
+  p.tracks = [];
+  p.tempo = tempo;
+  W.build(p, state, { len, color: () => '#ffffff' });
+  SS.commitScene(p);
+  return { p, state };
+}
+
+test('coups répartis régulièrement, le premier sur le 1 : tresillo et cinquillo', () => {
+  assert.deepEqual(W.spread(8, 3), [1, 0, 0, 1, 0, 0, 1, 0]);
+  assert.equal(W.spread(8, 5).reduce((a, b) => a + b), 5);
+  for (let n = 2; n <= 16; n++) for (let k = 0; k <= n; k++) assert.equal(W.spread(n, k).filter(Boolean).length, k);
+});
+
+test('Même tour : n temps égaux dans la mesure, quel que soit n', () => {
+  for (let n = 2; n <= 16; n++) {
+    const a = W.part(true, { n, on: new Array(n).fill(1) }, { ins: 'clave', off: 0 });
+    const at = a.steps.flatMap((v, i) => (v ? [i + (a.shf[i] || 0)] : []));
+    assert.equal(at.length, n);
+    at.forEach((x, k) => assert.ok(Math.abs(x - (k * 16) / n) < 0.006, `${n} temps, coup ${k} : ${x}`));
+  }
+});
+
+test('Même pas : la piste boucle sur le nombre de temps ; l’avance décale l’aiguille', () => {
+  const w = { n: 5, on: [2, 0, 1, 0, 0] };
+  const a = W.part(false, w, { ins: 'clave', off: 0 });
+  assert.equal(a.length, 5);
+  assert.deepEqual(a.steps, [1, 0, 0.68, 0, 0]);
+  // deux temps d'avance : elle part du 3e temps
+  assert.deepEqual(W.part(false, w, { ins: 'clave', off: 2 }).steps, [0.68, 0, 0, 1, 0]);
+});
+
+test('une piste par aiguille ; percussions et couleurs différentes ; pistes reprises, retirées, revenues', () => {
+  const { p, state } = project('conversation');
+  assert.equal(p.tracks.length, 4);
+  assert.equal(new Set(p.tracks.map((t) => t.bank)).size, 4);
+  const first = p.tracks[0];
+  const gone = state.wheels[1].hands[1];
+  state.wheels[1].hands.pop();
+  assert.deepEqual(W.build(p, state).removed, [gone.track]);
+  assert.equal(p.tracks[0], first);
+  state.wheels[1].hands.push(gone);
+  assert.equal(W.build(p, state).added[0].id, gone.track);
+});
+
+test('percussions : chaque banque existe dans la bibliothèque enregistrée', () => {
+  const live = JSON.parse(fs.readFileSync(path.join(__dirname, '../samples/live/live.json'), 'utf8'));
+  W.INS.forEach((x) => assert.ok(Array.isArray(live[x.bank]), x.bank));
+});
+
+test('mesures gardées : 1 en Même tour ; en Même pas, jusqu’aux retrouvailles, 8 au plus', () => {
+  assert.equal(W.bars({ same: true, wheels: [{ n: 7 }] }), 1);
+  assert.equal(W.bars({ same: false, wheels: [{ n: 16 }, { n: 12 }] }), 3);
+  assert.equal(W.bars({ same: false, wheels: [{ n: 16 }, { n: 7 }, { n: 5 }] }), 8);
+});
+
+test('enregistrée puis relue : mêmes roues, tous les modèles ; retouchée dans la Grille, elle n’est plus rouverte ici', () => {
+  for (const m of W.MODELS) {
+    const { p, state } = project(m.id, W.bars(W.model(m.id).state));
+    const q = SS.normalizeProject(JSON.parse(SS.serialize(p)));
+    assert.deepEqual(q.scenes[0].wheel, W.normalize(state), m.id);
+    assert.ok(W.matches(q), m.id);
+    q.tracks[0].steps[1] = q.tracks[0].steps[1] ? 0 : 0.8;
+    assert.ok(!W.matches(q), m.id);
+  }
+  assert.ok(!W.matches(SS.newProject()));
+});
+
+test('volume et Muet réglés dans la Grille repris par la roue', () => {
+  const { p, state } = project('3c4');
+  p.tracks[0].volume /= 2;
+  p.tracks[1].mute = true;
+  W.readMix(p, state);
+  assert.equal(state.wheels[0].hands[0].vol, 40);
+  assert.equal(state.wheels[1].mute, true);
+});
+
+test('état abîmé : nettoyé ou refusé', () => {
+  assert.equal(W.normalize(null), null);
+  assert.equal(W.normalize({ wheels: [{ n: 4, on: [1], hands: [{ ins: 'inconnu' }] }] }), null);
+  const s = W.normalize({ wheels: [{ n: 99, on: [5, 'x'], hands: [{ ins: 'clave', off: 20, vol: 300, track: 'absente' }] }] }, new Set());
+  assert.deepEqual([s.same, s.wheels[0].n, s.wheels[0].on.slice(0, 3), s.wheels[0].hands], [true, 16, [2, 0, 0], [{ ins: 'clave', off: 0, vol: 100 }]]);
+});

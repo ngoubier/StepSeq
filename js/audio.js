@@ -2903,8 +2903,11 @@ function ssAudioEngine(direct = false) {
     click(time, tick % SS.stepsPerBar(project) === 0);
   }
 
-  /** Position jouée (en pas, depuis le début de la scène, sans revenir à 0) à l'instant audio `time`. */
-  function stepAt(time) {
+  /**
+   * Position jouée (en pas, depuis le début de la scène, sans revenir à 0) à l'instant audio `time` ; `key` = 'tick' :
+   * le compteur du séquenceur, qui dit où en est chaque piste dans sa propre longueur (Rhythm Wheel).
+   */
+  function stepAt(time, key = 'abs') {
     const h = seq.hist;
     if (!seq.playing || !h || !h.length || !seq.getProject) return null;
     let e = h[0];
@@ -2913,12 +2916,12 @@ function ssAudioEngine(direct = false) {
         e = h[i];
         break;
       }
-    return e.abs + (time - e.time) / stepDur(seq.getProject());
+    return e[key] + (time - e.time) / stepDur(seq.getProject());
   }
   /** Instant audio que l'on entend en ce moment (la sortie a un peu de retard sur le calcul). */
   const heardTime = () => (ctx ? ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) : 0);
   function histPush(time) {
-    seq.hist.push({ abs: seq.abs, time });
+    seq.hist.push({ abs: seq.abs, tick: seq.step, time });
     if (seq.hist.length > 256) seq.hist.splice(0, 128);
     seq.abs++;
   }
@@ -3303,6 +3306,7 @@ function ssAudioEngine(direct = false) {
   function lookahead(project) {
     let early = 0;
     project.tracks.forEach((t) => {
+      if (t.type === 'drum' && t.shf) Object.values(t.shf).forEach((x) => x < early && (early = x));
       if (t.type === 'instrument' && !SS.arpOn(t))
         SS.playEvents(project, t).forEach((ev) => ev.shift < early && (early = ev.shift));
     });
@@ -3388,8 +3392,9 @@ function ssAudioEngine(direct = false) {
     while (seq.nextTime < ctx.currentTime + ahead) {
       // le compteur ne revient pas à 0 : des pistes de longueurs différentes restent décalées (polymétrie).
       // Il repart à 0 quand toutes les boucles se retrouvent alignées.
-      if (seq.step >= seq.cycle(project, total)) {
-        seq.step = 0;
+      const cycle = seq.cycle(project, total);
+      if (seq.step >= cycle) {
+        seq.step %= cycle; // boucle raccourcie pendant la lecture : on reste sur le même temps
         seq.loops = (seq.loops || 0) + 1; // cycles complets : sert au passage des conditions de déclenchement
       }
       const t = seq.nextTime + SS.grooveOffset(project, seq.step, stepDur(project));
@@ -4274,7 +4279,8 @@ function ssAudioEngine(direct = false) {
     liveTone,
     bendCurve,
     liveNoteOff,
-    stepAt,
+    stepAt: (time) => stepAt(time),
+    tickAt: (time) => stepAt(time, 'tick'),
     heardTime,
     /** Dernière position entendue pendant la lecture : { step, song: { index, rep } | null }, ou null. */
     heardPos: () => (seq.playing && seq.shown ? seq.shown : null),
