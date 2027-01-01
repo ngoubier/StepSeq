@@ -5,7 +5,8 @@
  *  2. page rechargée juste après un geste : rien n'est perdu, « À finir · Scènes », Reprendre rouvre Scènes ;
  *  3. Terminé : plus « à finir » ; Modifier puis ‹ : « Changements gardés », Annuler revient ;
  *  4. Plus › Versions : écouter, revenir à une version, Annuler ; Renommer garde « à finir » ;
- *  5. modifiée par un autre onglet, ‹ : gardée à part, sans question.
+ *  5. modifiée par un autre onglet, ‹ : gardée à part, sans question ;
+ *  6. un MIDI importé juste après un geste : la chanson d'avant garde ce geste.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -178,6 +179,23 @@ const SHOTS = process.argv[2];
   await c('songmore');
   await c('del');
   ok((await page.$$('.ph-song')).length === 1 && /supprimée/.test(await text('.ph-toast')) && !(await page.$('.ph-veil')), 'Plus › Supprimer');
+
+  // 6. un MIDI importé depuis Style juste après un geste : la chanson d'avant garde ce geste
+  await page.evaluate(() => {
+    const st = window.setTimeout; // l'écriture différée n'aura jamais lieu d'elle-même
+    window.setTimeout = (f, d, ...x) => st(f, d === 700 ? 6e5 : d, ...x);
+  });
+  const midi = await page.evaluate(() => Array.from(SS.midi.exportProject(SS.phoneSong.build(SS.phoneSong.fresh('pop'))).bytes));
+  const before = (await songs()).map((s) => s.id);
+  await c('new');
+  await c('style');
+  await c('tempo', '[data-d="1"]');
+  await page.goBack();
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), c('mdopen')]);
+  await fc.setFiles({ name: 'train-de-nuit.mid', mimeType: 'audio/midi', buffer: Buffer.from(midi) });
+  await page.waitForSelector('text=Train de nuit');
+  const added = (await songs()).filter((s) => !before.includes(s.id));
+  ok(added.length === 2 && added.some((s) => s.tempo === 101 && s.todo), `importer un MIDI : la chanson commencée est gardée (${added.map((s) => s.title).join(', ')})`);
 
   ok(errs.length === 0, 'aucune erreur JavaScript' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   await b.close();

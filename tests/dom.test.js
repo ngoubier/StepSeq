@@ -50,3 +50,10 @@ test('aucune fenêtre ne recopie ces fonctions', () => {
     assert.ok(!/(function (h|el)|const (h|el) =) ?\(tag, (cls, )?attrs/.test(s), `${f} : prendre SS.h ou SS.hc`);
   }
 });
+
+test('SS.whenText : jamais « il y a 60 min »', () => {
+  const ago = (ms) => SS.whenText(Date.now() - ms);
+  assert.equal(ago(5e3), 'à l’instant');
+  assert.equal(ago(61e3), 'il y a 1 min');
+  assert.equal(ago(3600e3 - 5e3), 'il y a 59 min');
+});
