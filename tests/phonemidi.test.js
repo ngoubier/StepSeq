@@ -149,6 +149,16 @@ test('une longue partie est coupée aux longueurs du téléphone, sans perdre de
   assert.throws(() => M.read(midiOf([{ name: 'P', ch: 0, notes: [[0, 4, 60]] }], { sig: [5, 4] }), 'x.mid'), /5\/4/);
 });
 
+test('une note tenue par-dessus une coupure de scène continue dans la suivante', () => {
+  const notes = [];
+  for (let b = 0; b < 22; b++) notes.push([b * 16 + 8, 16, 40 + (b % 11)]); // chaque note déborde sur la mesure suivante (aucune phrase répétée)
+  const an = M.read(midiOf([{ name: 'Bass', ch: 0, program: 33, notes }]), 'long.mid');
+  const { recipe: r } = M.recipeOf(an, 'pop');
+  const second = r.edits[r.scenes[1]].bass.abs[0];
+  const first = P.barsOf(r.scenes[0], r);
+  assert.deepEqual(second.slice(0, 3), [0, 8, 40 + ((first - 1) % 11)]);
+});
+
 test('accords lus dans les notes : la basse départage', () => {
   const w = new Array(12).fill(0);
   [9, 0, 4].forEach((n) => (w[n] = 4));

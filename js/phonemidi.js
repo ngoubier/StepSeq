@@ -244,10 +244,13 @@ SS.phoneMidi = (() => {
     const at = new Map(); // pas → { note: [pas, durée, note, force] }
     rows.forEach((row) => row.tracks.forEach((tid) => {
       ((chunk.scene.data[tid] && chunk.scene.data[tid].events) || []).forEach((e) => {
-        const st = e.step - from;
-        if (st < 0 || st >= W) return;
+        // une note tenue par-dessus une coupure continue dans le morceau suivant
+        const start = Math.max(e.step, from);
+        const end = Math.min(e.step + e.len, from + W);
+        if (start >= end) return;
+        const st = start - from;
         const list = at.get(st) || {};
-        e.notes.forEach((n) => (list[n] = [st, Math.min(e.len, W - st), n, e.vel]));
+        e.notes.forEach((n) => (list[n] = [st, end - start, n, e.vel]));
         at.set(st, list);
       });
     }));
