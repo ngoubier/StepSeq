@@ -161,3 +161,14 @@ test('dans la tonalité : aucune note hors de la gamme de l’accord, pas de ten
     }));
   });
 });
+
+test('5/4 : le 4e temps rejoué sur le 5e ne recouvre pas la note d’avant (pas plus de chevauchements que le modèle en 4/4)', () => {
+  const overlaps = (form, jeu, spb) => {
+    const spans = SPANS.map((s, i) => ({ ...s, step: i * spb, len: spb }));
+    return Object.values(H.write({ form, jeu, spans, bars: 4, spb, beat: 4 }).lines).map((l) => {
+      const e = [...l.events].sort((a, b) => a.step - b.step);
+      return e.filter((x, i) => e[i + 1] && x.step + x.len > e[i + 1].step + 1e-6).length;
+    });
+  };
+  H.FORMS.forEach((f) => H.jeux(f.id).forEach((j) => assert.deepStrictEqual(overlaps(f.id, j.id, 20), overlaps(f.id, j.id, 16), `${f.id} ${j.id}`)));
+});

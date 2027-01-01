@@ -526,7 +526,7 @@ SS.horns = (() => {
             const x = bar * spb + pos * beat;
             // une note poussée prend l'accord du temps qui suit (elle est écrite sur l'accord du modèle à o + ½)
             const note = pushed ? place(m, o + 0.5, Math.round(x + beat / 2), Fx) : place(m, o, Math.round(x), Fx);
-            push(x, note, pushed ? d * beat : Math.min(d >= 4 - ib ? perBar : d, (five && ib >= 3 ? 4 : perBar) - ib) * beat, v);
+            push(x, note, pushed ? (five && ib >= 3 ? Math.min(d, 1) : d) * beat : Math.min(d >= 4 - ib ? perBar : d, (five && ib >= 3 ? 4 : perBar) - ib) * beat, v);
             // 5/4 : le 4e temps du motif (écrit en 4/4) est rejoué sur le 5e, sur l'accord du moment
             if (five && ib >= 3) push(x + beat, place(m, pushed ? o + 0.5 : o, Math.round(x + beat * (pushed ? 1.5 : 1)), Fx), pushed ? d * beat : Math.min(d, 4 - ib) * beat, v);
           });
