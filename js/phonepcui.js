@@ -9,7 +9,7 @@
  */
 window.SS = window.SS || {};
 SS.phonePcUi = (() => {
-  const icon = (label = '') => `<svg class="ph-pc" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${SS.esc(label)}"` : 'aria-hidden="true"'}><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/></svg>`;
+  const icon = (label = '') => `<svg class="ph-pcico" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${SS.esc(label)}"` : 'aria-hidden="true"'}><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M9 20.5h6M12 16.5v4"/></svg>`;
   /** Les notes en traits : x et largeur en temps, le grave en bas. */
   const roll = (points, cls) => `<svg class="${cls}" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path d="${points.map(([x, w, y]) => `M${+(x * 100).toFixed(1)} ${+(2.5 + y * 25).toFixed(1)}h${+Math.max(1.2, w * 100 - 0.6).toFixed(1)}`).join('')}"/></svg>`;
   const cell = (points) => icon() + roll(points, 'ph-pcmini');

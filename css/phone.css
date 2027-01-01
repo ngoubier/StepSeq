@@ -831,9 +831,9 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 .ph-sndbar .name i { font-style: normal; color: var(--c-muted); }
 
 /* ---------- Ce qui vient de l'ordinateur (js/phonepcui.js) ---------- */
-.ph-pc { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--c-cyan); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ph-song .ph-pc { width: 24px; height: 24px; margin-right: 6px; }
-.ph-snd .ph-pc, .ph-sndbar .name .ph-pc { width: 17px; height: 17px; }
+.ph-pcico { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--c-cyan); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ph-song .ph-pcico { width: 24px; height: 24px; margin-right: 6px; }
+.ph-snd .ph-pcico, .ph-sndbar .name .ph-pcico { width: 17px; height: 17px; }
 .ph-snd.fix { background: none; border-color: transparent; padding-left: 0; }
 .ph-mxc.pc { gap: 3px; }
 .ph-pcroll, .ph-pcmini { flex: none; fill: none; stroke: var(--c-cyan); stroke-width: 2.2; }

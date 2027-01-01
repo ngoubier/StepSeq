@@ -5,7 +5,8 @@
  *  2. Song : − et ＋ de la scène choisie en 44 px, ↶ aussi ; ils changent toujours les répétitions ;
  *  3. Exporter : les « ? » ronds, à droite, et le format reste choisi quand on les touche ;
  *  4. Looper : la batterie porte les mêmes noms que dans Jouer, aucun coupé ;
- *  5. Session jam : pas de touches de clavier sur les pads au doigt ; elles restent à la souris.
+ *  5. Pas de la Batterie : des cases d'un doigt (44 px de haut, presque collées), à 390 comme à 360 px ;
+ *  6. Session jam : pas de touches de clavier sur les pads au doigt ; elles restent à la souris.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -107,17 +108,30 @@ const SHOTS = process.argv[2];
     ok((await p.$$eval('#lpPads .lp-pad', (l) => l.filter((x) => x.scrollWidth > x.clientWidth || x.scrollHeight > x.clientHeight).length)) === 0 && !pads.some((x) => x.cut), '… aucun nom coupé, aussi en 360 × 640');
   };
 
-  // 5. Session jam
+  // 5. Pas de la Batterie
+  const pas = async () => {
+    const p = await open('telephone.html');
+    for (const q of ['[data-act="new"]', '[data-act="style"]', '[data-act="step"][data-v="parties"]', '[data-act="cell"][data-sc="verse"][data-mu="drums"]', '[data-act="tab"][data-tab="pas"]']) await p.click(q);
+    await p.waitForSelector('[data-act="pas"]');
+    await shot(p, '5-pas');
+    for (const [width, height] of [[390, 760], [360, 640]]) {
+      await p.setViewportSize({ width, height });
+      const l = await size(p, '[data-act="pas"]');
+      ok(Math.min(...l.map((x) => x[1])) >= 44 && Math.min(...l.map((x) => x[0])) >= 26, `Pas de la Batterie en ${width} px : cases ${l[0].join(' × ')}`);
+    }
+  };
+
+  // 6. Session jam
   const jam = async () => {
     const [p, pc] = await Promise.all([open('jam.html'), open('jam.html', false)]);
     const seen = (x) => x.$$eval('.jm-cpad kbd', (l) => l.filter((k) => k.getClientRects().length).length);
     await Promise.all([p, pc].map((x) => x.waitForSelector('.jm-cpad')));
-    await shot(p, '5-jam');
+    await shot(p, '6-jam');
     ok((await seen(p)) === 0 && min(await size(p, '.jm-cpad')) >= 44, `Session jam au doigt : pas de touches de clavier, pads ${(await size(p, '.jm-cpad'))[0].join(' × ')}`);
     ok((await seen(pc)) === 16, '… elles restent sur l’ordinateur');
   };
 
-  await Promise.all([chanson(), looper(), jam()]);
+  await Promise.all([chanson(), looper(), pas(), jam()]);
   ok(!errs.length, 'aucune erreur : ' + errs.join(' | '));
   await b.close();
   server.close();
