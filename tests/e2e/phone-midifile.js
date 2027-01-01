@@ -1,8 +1,8 @@
 /*
  * Importer un MIDI sur le téléphone (telephone.html, js/phone.js « Importer un MIDI » ; js/phonemidi.js) :
  *   node tests/e2e/phone-midifile.js [dossier-captures]
- * Le fichier est exporté par StepSeq lui-même (une chanson du téléphone), puis redonné à la tuile : la feuille « Qui
- * joue quoi » propose les musiciens, « Créer la chanson » remplit l'écran Scènes, l'écoute démarre.
+ * Le fichier est exporté par StepSeq lui-même (une chanson du téléphone), puis redonné à la tuile : la chanson est
+ * créée aussitôt, enregistrée et sélectionnée dans Mes chansons ; « Modifier » rouvre ses scènes et ses notes.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -46,29 +46,21 @@ const shot = async (page, name) => SHOTS && (await page.waitForTimeout(300), awa
 
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-act="mdopen"]')]);
   await fc.setFiles({ name: 'train-de-nuit.mid', mimeType: 'audio/midi', buffer: Buffer.from(bytes) });
-  await page.waitForSelector('.ph-mdsheet');
-  const sum = await page.textContent('.ph-mdsheet .ph-meta');
-  ok(/112 BPM · La mineur/.test(sum), `trouvé : ${sum}`);
-  const rows = await page.$$eval('.ph-mdrow', (l) => l.map((x) => x.textContent));
-  ok(rows.length >= 3 && /Batterie/.test(rows[0]), `pistes : ${rows.join(' / ')}`);
-  await shot(page, '2-qui-joue-quoi.png');
-  await page.click('[data-act="mdwho"] >> nth=0');
-  await shot(page, '3-changer.png');
-  await page.click('[data-act="mdset"][data-k=""]');
-  ok(/Ignorée/.test(await page.textContent('.ph-mdsheet')), 'une piste peut être ignorée');
-  await page.click('[data-act="mdwho"] >> nth=0');
-  await page.click('[data-act="mdset"][data-k="bass"]');
-  await page.click('[data-act="mdnotes"][data-v="0"]');
-  await page.click('[data-act="mdnotes"][data-v="1"]');
-  await page.click('[data-act="mdstyle"][data-id="pop"]');
-  await page.click('[data-act="mdgo"]');
-  await page.waitForFunction(() => location.hash === '#scenes', null, { timeout: 20000 });
-  const sc = await page.$$eval('#phBody .ph-sc', (l) => l.map((x) => x.textContent));
-  ok(sc.length >= 3 && /Am/.test(sc.join()), `écran Scènes (${sc.length}) : ${sc.join(' / ').slice(0, 200)}`);
-  await shot(page, '4-scenes.png');
-  await page.click('#phBody .ph-sc >> nth=1');
-  await page.waitForTimeout(600);
-  await shot(page, '5-scene.png');
+  await page.waitForFunction(() => !location.hash || location.hash === '#home', null, { timeout: 20000 });
+  await page.waitForSelector('text=Train de nuit');
+  ok(true, 'la chanson est dans Mes chansons');
+  await shot(page, '2-creee.png');
+  const saved = await page.evaluate(async () => {
+    const [s] = await SS.store.list();
+    const got = await SS.store.get(s.id);
+    const d = typeof got === 'string' ? JSON.parse(got) : got.data ? (typeof got.data === 'string' ? JSON.parse(got.data) : got.data) : got;
+    return { title: s.title, tempo: d.tempo, drums: Object.keys(d.phone.edits).length };
+  });
+  ok(saved.title === 'Train de nuit' && saved.tempo === 112 && saved.drums >= 3, `enregistrée : ${JSON.stringify(saved)}`);
+  await page.click('[data-act="edit"]');
+  if (await page.$('[data-act="editok"]')) await page.click('[data-act="editok"]');
+  await page.waitForSelector('#phBody .ph-sc, #phBody [data-act]');
+  await shot(page, '3-modifier.png');
   ok(!errs.length, `aucune erreur (${errs.join(' · ')})`);
   await b.close();
   server.close();

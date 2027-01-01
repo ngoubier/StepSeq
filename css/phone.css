@@ -620,17 +620,6 @@ body:has(.ph-unsaved) > .ph-toast { top: calc(60px + env(safe-area-inset-top, 0p
 .ph-style.ph-mp3 .e { color: var(--c-amber); }
 .ph-style.ph-mid { border-color: var(--c-cyan); }
 .ph-style.ph-mid .e { color: var(--c-cyan); }
-/* Importer un MIDI : feuille « Qui joue quoi » */
-.ph-mdsheet .ph-seg { flex: none; }
-.ph-mdchips { display: flex; flex-wrap: wrap; gap: 5px; flex: none; }
-.ph-mdchips button { border: 0; border-radius: 9px; background: var(--c-panel-2); color: var(--c-text-2); font-size: var(--fs-sm); padding: 8px 10px; white-space: nowrap; }
-.ph-mdchips button.on { background: var(--c-amber); color: var(--c-bg-deep); font-weight: 700; }
-.ph-mdrow { display: flex; align-items: center; gap: 10px; flex: none; background: var(--c-panel-2); border-radius: 12px; padding: 8px 10px; }
-.ph-mdrow .n { flex: 1; min-width: 0; }
-.ph-mdrow .n b { display: block; font-size: var(--fs-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ph-mdrow .n small { color: var(--c-muted); font-size: var(--fs-xs); }
-.ph-mdrow button { border: 0; border-radius: 10px; background: var(--c-panel); color: var(--c-text); font-size: var(--fs-sm); padding: 9px 10px; white-space: nowrap; }
-.ph-mdrow.off { opacity: 0.55; }
 .ph-rpname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-rpprog { height: 8px; border-radius: 4px; background: var(--c-panel-2); overflow: hidden; }
 .ph-rpprog i { display: block; height: 100%; width: 0; background: var(--c-amber); border-radius: 4px; transition: width 0.2s; }
