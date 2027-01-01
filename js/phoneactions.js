@@ -24,7 +24,7 @@ SS.phoneActions = (ctx) => {
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
     sdToggle, sender, songSnd, sndBack, sndStep,
     sndPreview, sndSheet, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
-    trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, varyScene, velIdx, view,
+    trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, velIdx, view,
   } = ctx;
 
   /* ---------- Accueil et « Mes chansons » ---------- */
@@ -134,7 +134,7 @@ SS.phoneActions = (ctx) => {
     // un onglet : ‹ ramène à « Mes chansons » ; l'écran d'une piste ou Accords : à son onglet
     back: () => (S.sd.open ? sdToggle() : STEPS.includes(view()) ? history.go(-stepsBack()) : history.back()),
     step: (b) => {
-      if (b.dataset.v === view()) S.scSel = S.muSel = null; // l'onglet ouvert, touché encore : plus de sélection
+      if (b.dataset.v === view()) S.scSel = S.muSel = S.mxSel = null; // l'onglet ouvert, touché encore : plus de sélection
       go(b.dataset.v);
     },
     sheetno: () => closeSheet(),
@@ -221,15 +221,23 @@ SS.phoneActions = (ctx) => {
       Object.assign(S, { allOpen: false, tab: 'motifs', page: 0, rec: false, padProj: null, pst: 0, follow: true });
       go('partie');
     },
+    mxsel: (b) => {
+      // onglet Scènes : le nom d'une scène la choisit (ses boutons en bas) ; encore : plus de choix
+      S.mxSel = S.mxSel === b.dataset.sc ? null : b.dataset.sc;
+      if (S.mxSel && ctx.play && ctx.play.id === DRAFT && ctx.play.scene && ctx.play.sec !== S.mxSel) return playDraft(S.mxSel); // la boucle passe à la scène choisie
+      render();
+    },
     mxplay: (b) => {
-      // onglet Scènes : le nom d'une scène la joue en boucle (ou l'arrête)
-      if (ctx.play && ctx.play.id === DRAFT && ctx.play.sec === b.dataset.sc) {
-        stopPlay();
-        return render();
-      }
+      // la scène choisie en boucle, ou l'arrêt
+      if (ctx.play && ctx.play.id === DRAFT && ctx.play.sec === b.dataset.sc) return stopPlay();
       playDraft(b.dataset.sc);
     },
-    mxvary: (b) => varyScene(b.dataset.sc),
+    mxen: (b) => {
+      // l'énergie de la scène choisie : Calme, Normal, Énergique, entendue aussitôt
+      P.setEnergy(S.recipe, b.dataset.sc, +b.dataset.e);
+      S.padProj = null;
+      playDraft(b.dataset.sc);
+    },
     chords: (b) => {
       Object.assign(S, { chSc: b.dataset.id, slot: 0, gridsOpen: false });
       go('accords');

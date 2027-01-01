@@ -981,6 +981,10 @@
     "breaks": {
      "type": "object"
     },
+    "energy": {
+     "type": "object",
+     "description": "Énergie choisie pour une scène : { [scène]: 1 Calme | 2 Normal | 3 Énergique } ; absente : celle du modèle."
+    },
     "mixer": {
      "type": "object"
     },

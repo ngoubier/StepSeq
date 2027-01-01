@@ -182,31 +182,50 @@ button { cursor: pointer; }
 .ph-plb { flex: none; min-height: 40px; padding: 0 12px; border: 1px solid var(--c-line-strong); border-radius: 10px; background: var(--c-panel-2); font-size: var(--fs-md); font-weight: 600; }
 .ph-plb.go { background: var(--c-amber); border-color: var(--c-amber); color: var(--c-bg-deep); }
 .ph-plb:disabled { opacity: 0.4; }
-.ph-mxq { display: flex; align-items: center; }
-.ph-mxq .help-tip { margin-left: 0; }
 @media (max-height: 480px) { /* téléphone couché : icône et nom sur une ligne */
   .ph-tab { flex-direction: row; min-height: 40px; gap: 6px; }
   .ph-tab.new::after { top: 5px; left: auto; right: 8px; }
 }
 
-/* Onglet Scènes : types de scène × musiciens */
+/* Onglet Scènes (js/phonetable.js) : types de scène × pistes, le dessin des notes dans chaque case */
 .ph-mx { display: grid; gap: 4px; align-items: stretch; }
-.ph-mxh { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--c-text-2); font-weight: 600; padding-bottom: 4px; border-bottom: 3px solid var(--sc); }
+.ph-mxr { display: contents; }
+.ph-mxh { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: var(--fs-xs); letter-spacing: -0.03em; color: var(--c-text-2); font-weight: 600; padding-bottom: 4px; border-bottom: 3px solid var(--sc); min-width: 0; }
 .ph-mxh span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ph-mxh .ph-ico { width: 24px; height: 24px; }
-.ph-mxs { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px; border: 0; border-left: 3px solid var(--sc); border-radius: 0 8px 8px 0; background: none; color: var(--c-text); font-size: var(--fs-sm); font-weight: 700; padding: 0 0 0 7px; text-align: left; }
-.ph-mxs i { font-style: normal; font-size: var(--fs-xs); color: var(--c-muted); }
-.ph-mxs.on { background: var(--c-amber-bg); }
-.ph-mxs.on i { color: var(--c-amber); }
+.ph-mxs { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 6px; min-width: 0; min-height: 64px; border: 0; border-left: 4px solid var(--sc); border-radius: 4px 8px 8px 4px; background: var(--c-panel); color: var(--c-text); font-size: var(--fs-sm); font-weight: 700; padding: 0 2px 0 6px; text-align: left; }
+.ph-mxs span { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; overflow-wrap: anywhere; }
+.ph-mxs.on { background: var(--c-amber); color: var(--c-bg-deep); }
 .ph-strip .ic .ph-ico, .ph-kind .ph-ico { width: 24px; height: 24px; }
-.ph-mxc {
-  min-height: 56px; border: 0; border-radius: 8px; padding: 4px 3px; background: var(--c-panel-2); color: var(--c-text-2);
-  font-size: var(--fs-xs); line-height: 1.2; overflow: hidden; display: grid; place-items: center; word-break: break-word;
-}
-/* nom de la partie : 3 lignes au plus (les motifs des Cuivres ont de longs noms) */
-.ph-mxt { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-.ph-mxc.own { background: color-mix(in srgb, var(--mc) 35%, var(--c-panel-2)); color: var(--c-text); font-weight: 600; }
-.ph-mxc.off { color: var(--c-muted); }
+.ph-mxc { position: relative; min-width: 0; min-height: 64px; border: 0; border-radius: 8px; padding: 0 4px; background: var(--c-panel-2); color: var(--c-muted); font-size: var(--fs-sm); overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ph-mxc.own { background: color-mix(in srgb, var(--mc) 32%, var(--c-panel-2)); }
+.ph-mxc.off { background: none; box-shadow: inset 0 0 0 1px var(--c-line); }
+.ph-mxr.dim .ph-mxc { opacity: 0.45; }
+.ph-mxd { width: 100%; height: 38px; flex: none; fill: none; stroke: var(--mv); stroke-width: 2.6; }
+.ph-mxd path { vector-effect: non-scaling-stroke; }
+.ph-mxhd { position: absolute; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: var(--c-text); pointer-events: none; }
+.ph-mxhd[hidden] { display: none; }
+.ph-mxm { position: absolute; right: 4px; bottom: 1px; font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; color: var(--c-amber); }
+
+/* Énergie d'une scène : petites barres sous son nom, trois niveaux en bas quand elle est choisie */
+.ph-lv { display: flex; align-items: flex-end; gap: 2px; height: 10px; }
+.ph-lv u { width: 5px; height: 4px; border-radius: 1px; background: var(--c-line-strong); text-decoration: none; }
+.ph-lv u:nth-child(2) { height: 7px; }
+.ph-lv u:nth-child(3) { height: 10px; }
+.ph-lv u.f { background: var(--c-amber); }
+.on > .ph-lv u { background: color-mix(in srgb, var(--c-bg-deep) 30%, transparent); }
+.on > .ph-lv u.f { background: var(--c-bg-deep); }
+.ph-mxs small { font-size: var(--fs-xs); font-weight: 600; line-height: 10px; }
+.ph-mxs:has(small:not([hidden])) .ph-lv { display: none; }
+.ph-mxbar { display: flex; align-items: center; gap: 10px; }
+.ph-en { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 12px; background: var(--c-bg-deep); }
+.ph-en button { height: 48px; border: 0; border-radius: 9px; background: none; color: var(--c-text-2); font-size: var(--fs-sm); font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.ph-en button.on { background: var(--c-amber); color: var(--c-bg-deep); }
+.ph-en button:disabled { opacity: 0.35; }
+.ph-en .ph-lv { height: 14px; gap: 3px; }
+.ph-en .ph-lv u { width: 6px; height: 5px; }
+.ph-en .ph-lv u:nth-child(2) { height: 9px; }
+.ph-en .ph-lv u:nth-child(3) { height: 14px; }
 
 /* Partie d'un musicien dans une scène */
 .ph-mo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; background: var(--c-panel); text-align: left; }
@@ -516,11 +535,6 @@ button { cursor: pointer; }
 .ph-bchip svg { width: 100%; height: 10px; color: var(--c-pink); }
 .ph-bchip small { color: var(--c-muted); font-weight: 400; font-size: var(--fs-xs); }
 .ph-bchip.on { border-color: var(--c-amber); background: var(--c-amber-bg); }
-/* Onglet Scènes : nom de la scène (écoute) + 🎲 ; break de la batterie */
-.ph-mxs .ph-mxsp { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; border: 0; background: none; color: inherit; font: inherit; padding: 0; text-align: left; }
-.ph-mxs .ph-mxv { border: 0; background: none; font-size: var(--fs-md); padding: 2px 0 0; line-height: 1; }
-.ph-mxs .ph-mxv:disabled { opacity: 0.3; }
-.ph-mxbk { color: var(--c-amber); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
 
 /* Copier la partie d'un musicien vers d'autres scènes (⧉ en haut de l'écran du musicien) */
 .ph-copy { flex: none; width: 36px; height: 32px; border-radius: 9px; border: 1px solid var(--c-amber); background: var(--c-panel-2); color: var(--c-amber); font-size: var(--fs-lg); line-height: 1; }
@@ -802,7 +816,7 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 .ph-song .ph-pc { width: 24px; height: 24px; margin-right: 6px; }
 .ph-snd .ph-pc, .ph-sndbar .name .ph-pc { width: 17px; height: 17px; }
 .ph-snd.fix { background: none; border-color: transparent; padding-left: 0; }
-.ph-mxc.pc { flex-direction: column; gap: 3px; }
+.ph-mxc.pc { gap: 3px; }
 .ph-pcroll, .ph-pcmini { flex: none; fill: none; stroke: var(--c-cyan); stroke-width: 2.2; }
 .ph-pcroll path, .ph-pcmini path { vector-effect: non-scaling-stroke; }
 .ph-pcroll { width: 88px; height: 30px; }
@@ -812,4 +826,5 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 .ph-mx { grid-template-columns: 64px repeat(var(--n), minmax(0, 1fr)); }
 .ph-mx.wide { grid-template-columns: 64px repeat(var(--n), minmax(50px, 1fr)); overflow-x: auto; scrollbar-width: none; }
 .ph-mx.wide .ph-mxs, .ph-mx.wide > :first-child { position: sticky; left: 0; z-index: 1; background: var(--c-bg); }
-.ph-mx.wide .ph-mxs.on { background: var(--c-amber-bg); }
+.ph-mx.wide .ph-mxs { background: var(--c-panel); }
+.ph-mx.wide .ph-mxs.on { background: var(--c-amber); }
