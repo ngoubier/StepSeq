@@ -361,12 +361,13 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonemidi.js` | `SS.phoneMidi` | pur : démarrer une chanson sur téléphone depuis un MIDI (`SS.midi.importFile` → recette : scènes, accords lus dans les notes, parties écrites ou non) |
 | `js/phonepc.js` | `SS.phonePc` | pur : chansons de l'ordinateur sur le téléphone : les ouvrir en recette, ne refaire que ce qui est touché, empreinte d'une chanson |
 | `js/phonepcui.js` | `SS.phonePcUi` | téléphone : icône d'écran « fait sur l'ordinateur », dessin des notes, carte « De l'ordinateur » |
+| `js/phonetabs.js` | `SS.phoneTabs` | téléphone : les cinq onglets du bas (Tempo, Pistes, Song, Scènes, Mixeur) et la ligne ▶ avec la chanson en blocs |
 | `js/phonesave.js` | `SS.phoneSave` | téléphone : enregistrement automatique de la chanson en cours, « À finir » et Reprendre, Terminé, Plus et Versions |
 | `js/songsend.js` | `SS.songSend` | Envoyer une chanson (ou un rythme de la Rhythm Wheel) vers le Looper (une boucle par scène) ou la Session jam (parties, accords, couches) ; fonctions pures |
 | `js/phonesend.js` | `SS.phoneSend` | Téléphone : les envois du menu « Plus » et de la Rhythm Wheel, le choix des scènes |
 | `js/phoneunsaved.js` | `SS.phoneUnsaved` | sans DOM : chansons du téléphone que « Mes chansons » a refusées (stockage plein) ou pas encore écrites, gardées pour être reprises |
 | `js/phonehist.js` | `SS.phoneHist` | pur : Annuler / Rétablir du téléphone |
-| `js/phonedirect.js` | `SS.phoneDirect` | écran Direct du téléphone (bouton « ▶ Direct » de Scènes) : gros boutons de scène, ■, départ, « Garder l'ordre » |
+| `js/phonedirect.js` | `SS.phoneDirect` | écran Direct du téléphone (bouton « Direct » de l'onglet Song) : gros boutons de scène, ■, départ, « Garder l'ordre » |
 | `js/perffx.js` | `SS.perfFx` | effets de jeu au doigt du Looper (bouton ✦) : module branché entre les couches (ou le Master) et la suite tant que la surface est ouverte ; filtre DJ, écho, Répéter, Ralenti, Coupures |
 | `js/phonelooper.js` | `SS.phoneLooper` | Looper du téléphone (bouton de l'accueil) : la fenêtre de `looperpanel.js` sur une chanson à part, rangée dans Mes chansons |
 | `js/rhythmwheel.js` | `SS.wheel` | pur : Rhythm Wheel, roues (temps, coups) et aiguilles (percussion, avance) → une piste de batterie par aiguille (`track.length` en « Même pas », `track.shf` en « Même tour ») ; modèles, répartition des coups ; chargé partout où `js/project.js` l'est, pour garder `scene.wheel` |

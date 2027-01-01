@@ -8,7 +8,7 @@
  *   SS.phoneDirect.open({ ctx, scenes: [{ key, label, color, bars }], beats, render(key, signal, onPc), onKeep(order), onClose })
  *   SS.phoneDirect.close() · SS.phoneDirect.isOpen() · SS.phoneDirect.api() (tests : le lecteur de js/sceneloops.js)
  *
- * Utilisé par js/phone.js (bouton « ▶ Direct » de l'écran Scènes).
+ * Utilisé par js/phone.js (bouton « Direct » de l'onglet Song).
  */
 window.SS = window.SS || {};
 SS.phoneDirect = (() => {

@@ -10,9 +10,11 @@
  *               « Looper » ouvre le Looper (js/phonelooper.js), et Modifier rouvre là une chanson faite au Looper
  *               « Session jam » ouvre la page jam.html (js/jampage.js)
  *   #tempo      tempo (− / ＋, curseur, « Taper ») et tonalité (12 notes, Majeur | Mineur)
- *   #musiciens  Batterie, Basse, Clavier : présents ou non, et leur son
- *   #scenes     les scènes dans l'ordre (ajouter, monter, retirer)
- *   #parties    « Qui joue quoi » : un tableau musiciens × types de scène, puis #mix (Mixeur) et « Terminé »
+ *   #musiciens  Pistes : Batterie, Basse, Clavier… (ajouter, retirer, renommer) et leur son
+ *   #scenes     onglet Song : les scènes dans l'ordre (ajouter, monter, retirer)
+ *   #parties    onglet Scènes : un tableau types de scène × musiciens
+ *   #mix        Mixeur, et « Terminé » pour une chanson à finir
+ *               Ces cinq écrans sont des onglets, en bas, sous la ligne ▶ (js/phonetabs.js)
  *   #partie     la partie d'un musicien dans un type de scène, en trois onglets :
  *               Motifs  Ne joue pas, celle du modèle, ★ et tous les motifs ; toucher un motif le choisit et fait entendre
  *                       la scène en boucle
@@ -25,7 +27,7 @@
  * (js/phonesave.js) dans « Mes chansons » (js/store.js), comme un projet ordinaire. L'écoute est toujours pré-calculée (js/prelisten.js), à fréquence réduite (RATE : moitié
  * moins de calcul), et jouée par le lecteur léger (js/phoneplayer.js) : le moteur complet (js/audio.js) ne sert qu'aux
  * pads, et se met en veille quand on quitte Jouer (un moteur endormi met du temps à repartir au premier pad).
- * Le bouton Retour du téléphone suit les écrans (une entrée d'historique par écran).
+ * Le bouton Retour du téléphone : des onglets à l'accueil, de l'écran d'une piste ou d'Accords à son onglet (voir go).
  * Sections de ce fichier et leurs lignes : node tools/sommaire.js js/phone.js [mot].
  */
 (() => {
@@ -38,7 +40,6 @@
   const $ = (q) => document.querySelector(q);
   const esc = SS.esc;
   const STEPS = ['style', 'tempo', 'musiciens', 'scenes', 'parties', 'mix'];
-  const STEP_NAMES = { tempo: 'Tempo', musiciens: 'Musiciens', scenes: 'Scènes', parties: 'Qui joue quoi', mix: 'Mixeur' };
   const COVERS = ['var(--c-violet)', 'var(--c-cyan)', 'var(--c-amber)', 'var(--c-green)', 'var(--c-pink)', 'var(--c-orange)', 'var(--c-blue)', 'var(--c-teal)'];
 
   const S = {
@@ -57,7 +58,6 @@
     counting: false, // ● touché : la mesure de décompte passe, la prise n'a pas commencé
     clic: clicSaved(), // Clic (métronome) de Jouer : retenu sur ce téléphone, pas dans la chanson
     padProj: null, // chanson qui donne le son des pads quand rien ne joue
-    entry: 'style', // première étape ouverte : style (nouvelle chanson) ou tempo (chanson modifiée)
     chSc: null, // type de scène ouvert à l'écran Accords (#accords)
     slot: 0, // case d'accord choisie à l'écran Accords
     gridsOpen: false, // « Grilles toutes prêtes » dépliées
@@ -75,6 +75,8 @@
     sendRows: (s, row) => sender.rows(s, row),
     get play() { return play; },
   });
+  // les onglets du bas et la ligne ▶ (js/phonetabs.js)
+  const tabs = SS.phoneTabs({ S, DRAFT: '__draft', view: () => view(), player: () => player(), get play() { return play; } });
   // « Plus » : envoyer la chanson dans le Looper ou la Session jam (js/phonesend.js)
   const sender = SS.phoneSend({ S, closeSheet, openLooper: (...a) => openLooper(...a), stopPlay: () => stopPlay(), toast: (msg) => toast(msg), loadSongs: () => loadSongs() });
 
@@ -85,10 +87,20 @@
     if (h === 'accords') return S.recipe && S.chSc ? h : 'home';
     return STEPS.includes(h) && S.recipe ? h : 'home';
   };
+  /*
+   * Historique du téléphone : accueil, puis une seule entrée pour les onglets (en changer la remplace), puis l'écran
+   * d'une piste ou Accords par-dessus. state.d : combien d'entrées séparent l'écran de l'accueil.
+   */
+  const depth = () => (view() === 'home' ? 0 : (history.state && history.state.d) || 1);
   function go(v) {
-    if (v === view()) return render();
-    history.pushState(null, '', v === 'home' ? location.pathname : '#' + v);
+    const was = view();
+    if (v === was) return render();
+    const d = depth();
+    if (STEPS.includes(v) && STEPS.includes(was)) history.replaceState({ d }, '', '#' + v);
+    else history.pushState({ d: d + 1 }, '', '#' + v);
+    if (tabs.is(v)) S.scSel = S.muSel = null;
     render();
+    if (tabs.is(v)) $('#phBody').scrollTop = 0;
   }
   window.addEventListener('popstate', render);
 
@@ -103,7 +115,7 @@
   function render() {
     const v = view();
     if (S.recipe) P.useMeter(S.recipe); // la mesure de la chanson en cours (pas par mesure de l'écran Pas, motifs)
-    if (play && play.id === DRAFT && v !== 'parties' && v !== 'mix' && v !== 'partie' && v !== 'accords') stopPlay(); // écoute de la chanson en cours : on la quitte
+    if (play && play.id === DRAFT && (v === 'home' || v === 'style')) stopPlay(); // écoute de la chanson en cours : on la quitte
     if (v !== 'accords' && S.origOn) rpStop();
     if (v !== 'partie') sdShut(); // les réglages du son se ferment avec l'écran du musicien
     if (v !== 'partie') {
@@ -124,12 +136,14 @@
     else if (v === 'accords') renderChords();
     else renderPart();
     renderFoot();
+    tabs.paint(v);
     liveSync();
     saver.paint();
   }
 
-  function top(title) {
-    $('#phTop').innerHTML = `<button class="ph-back" data-act="back" aria-label="Retour">‹</button><span class="ph-title">${esc(title)}</span><span class="ph-savebox">${saver.statusHtml()}</span><span class="ph-ur">${urHtml()}</span>`;
+  /** Haut de l'écran. Sans titre (les onglets) : le nom de la chanson, que js/phonesave.js tient à jour. */
+  function top(title = null) {
+    $('#phTop').innerHTML = `<button class="ph-back" data-act="back" aria-label="Retour">‹</button><span class="ph-title"${title == null ? ' data-song' : ''}>${esc(title == null ? saver.title() : title)}</span><span class="ph-savebox">${saver.statusHtml()}</span><span class="ph-ur">${urHtml()}</span>`;
     queueMicrotask(saver.paint); // une fois tous les boutons du haut posés
   }
 
@@ -142,7 +156,7 @@
       ? S.songs.map((s, i) => {
         const meta = s.phone ? `${s.phone.tempo} BPM · ${P.keyLabel(s.phone)}${P.meterOf(s.phone) !== '4/4' ? ' · ' + P.meterOf(s.phone) : ''}` : `${s.tempo} BPM · ${s.tracks} piste${s.tracks > 1 ? 's' : ''}`;
         const playing = play && play.id === s.id;
-        return `<button class="ph-song${s.id === S.sel ? ' on' : ''}" data-act="sel" data-id="${esc(s.id)}" aria-pressed="${s.id === S.sel}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(s.title)}</span><span class="m">${playing ? '♪ ' : ''}${esc(meta)}</span></span>${s.todo ? `<span class="ph-todo">À finir · ${STEP_NAMES[s.todo]}</span>` : ''}${s.pc ? pcUi.icon(s.pc) : ''}${cloud(s)}</button>`;
+        return `<button class="ph-song${s.id === S.sel ? ' on' : ''}" data-act="sel" data-id="${esc(s.id)}" aria-pressed="${s.id === S.sel}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(s.title)}</span><span class="m">${playing ? '♪ ' : ''}${esc(meta)}</span></span>${s.todo ? `<span class="ph-todo">À finir · ${tabs.NAMES[s.todo]}</span>` : ''}${s.pc ? pcUi.icon(s.pc) : ''}${cloud(s)}</button>`;
       }).join('')
       : '<div class="ph-empty">Aucune chanson</div>';
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
@@ -220,7 +234,7 @@
   /* ---------- Tempo et tonalité ---------- */
   function renderTempo() {
     const r = S.recipe;
-    top('Tempo et tonalité');
+    top();
     const st = P.styleOf(r);
     $('#phBody').innerHTML = `<span class="ph-stchip" style="--st:${st.color}">${st.icon} ${esc(st.label)}</span>
       <div class="ph-card"><div class="ph-lbl">Tempo</div>
@@ -288,7 +302,7 @@
 
   function renderMus() {
     const r = S.recipe;
-    top('Musiciens');
+    top();
     const list = P.players(r);
     if (!list.some((m) => m.id === S.muSel)) S.muSel = null;
     const rows = list.map((m) => {
@@ -303,7 +317,7 @@
       return `<div class="ph-mus on${sel ? ' sel' : ''}" style="--mc:${m.vivid}" data-act="musel" data-id="${m.id}" role="button" aria-pressed="${sel}">${icon(m)}<div><div class="t">${lb}</div>${sndRow}</div></div>`;
     }).join('');
     const full = list.length >= P.MAX_PLAYERS;
-    $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter un musicien</button>`;
+    $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter une piste</button>`;
   }
   /** Son choisi d'un musicien : indice dans sa liste (le Sampler : par son nom, la liste change avec Mes sons). */
   function curIdx(id, list = P.sounds(id, S.recipe), r = S.recipe) {
@@ -415,7 +429,7 @@
         <div class="ph-sndmus"></div><div class="ph-sndstate" aria-live="polite"></div><div class="ph-sndbody"></div><button class="ph-more ph-sndback" data-act="sndback" hidden></button></div>`;
       el.addEventListener('click', (e) => e.target === el && closeSnd());
       document.body.appendChild(el);
-      el.querySelector('.ph-sndq').appendChild(SS.helpTip(live ? 'Touchez un son : la musique continue et le musicien passe sur lui. ☆ met un son dans vos favoris (★), retrouvés aussi dans le Looper. ↶ revient au son d’avant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré ; « GM » : General MIDI, plus léger. « Du style » : les sons conseillés pour le style de la chanson. ☆ met un son dans vos favoris (★).', 'Sons'));
+      el.querySelector('.ph-sndq').appendChild(SS.helpTip(live ? 'Touchez un son : la musique continue et la piste passe sur lui. ☆ met un son dans vos favoris (★), retrouvés aussi dans le Looper. ↶ revient au son d’avant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré ; « GM » : General MIDI, plus léger. « Du style » : les sons conseillés pour le style de la chanson. ☆ met un son dans vos favoris (★).', 'Sons'));
       S.snd.panel = SS.soundPanel.create(el.querySelector('.ph-sndbody'), {
         kind: () => P.kindOf(S.snd.id),
         items: () => sndItems(S.snd.id, sndR()).items,
@@ -676,7 +690,7 @@
       const why = ok ? '' : (m.id === 'drums' || m.id === 'sampler') && r.mus[m.id].on ? 'déjà là' : r.mus[m.id].on && r.mus[m.id + '2'] && r.mus[m.id + '2'].on ? 'déjà deux' : '';
       return `<button class="ph-kind" style="--mc:${m.vivid}" data-act="maddk" data-k="${m.id}"${ok ? '' : ' disabled'}>${icon(m)}${m.label}${why ? `<small>${why}</small>` : ''}</button>`;
     }).join('');
-    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Ajouter un musicien"><h3>Ajouter un musicien</h3><div class="ph-kinds">${tiles}</div><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
+    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Ajouter une piste"><h3>Ajouter une piste</h3><div class="ph-kinds">${tiles}</div><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
     el.addEventListener('click', (e) => e.target === el && closeSheet());
     document.body.appendChild(el);
   }
@@ -704,10 +718,10 @@
     renderFoot();
   }
 
-  /* ---------- Scènes ---------- */
+  /* ---------- Onglet Song : l'ordre des scènes ---------- */
   function renderScenes() {
     const r = S.recipe;
-    top('Scènes');
+    top();
     if (S.scSel != null && S.scSel >= r.scenes.length) S.scSel = null;
     const rows = r.scenes.map((id, i) => {
       const t = P.sceneType(id, r);
@@ -879,11 +893,11 @@
     chTimer = setTimeout(() => view() === 'accords' && !S.orig && playDraft(S.chSc), play ? 600 : 0);
   }
 
-  /* ---------- Qui joue quoi ---------- */
+  /* ---------- Onglet Scènes : qui joue quoi ---------- */
   const musOn = () => P.players(S.recipe);
   function renderParts() {
     const r = S.recipe;
-    top('Qui joue quoi');
+    top();
     const types = P.sceneTypes(r);
     const mus = musOn();
     // scènes en lignes (ordre de la chanson), musiciens en colonnes ; toucher le nom d'une scène la joue en boucle
@@ -895,7 +909,7 @@
       const on = heard === sc;
       const canVary = P.varyPlayers(r, sc).length > 0;
       // nom de la scène : l'écouter en boucle ; 🎲 : varier tous ses musiciens
-      return `<div class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}"><button class="ph-mxsp" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${lb}"><span>${lb}</span><i>${on ? '■' : '▶'}</i></button><button class="ph-mxv" data-act="mxvary" data-sc="${sc}" aria-label="Varier tous les musiciens : ${lb}"${canVary ? '' : ' disabled'}>🎲</button></div>` + mus.map((m) => {
+      return `<div class="ph-mxs${on ? ' on' : ''}" style="--sc:${t.color}"><button class="ph-mxsp" data-act="mxplay" data-sc="${sc}" aria-pressed="${on}" aria-label="${on ? 'Arrêter' : 'Écouter'} : ${lb}"><span>${lb}</span><i>${on ? '■' : '▶'}</i></button><button class="ph-mxv" data-act="mxvary" data-sc="${sc}" aria-label="Varier toutes les pistes : ${lb}"${canVary ? '' : ' disabled'}>🎲</button></div>` + mus.map((m) => {
         const p = P.partLabel(r, m.id, sc);
         const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
         const bk = p.plays && P.kindOf(m.id) === 'drums' ? P.breakOf(r, sc).t : 'auto';
@@ -904,11 +918,8 @@
         return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${esc(m.label)}, ${lb} : ${esc(p.name)}${ed ? ' retouchée' : ''}${bkName ? `, break : ${esc(bkName)}` : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') + (P.flangerOf(r, m.id, sc) ? ' ∿' : '') : '—'}</span>${bkName ? `<span class="ph-mxbk">↯ ${esc(bkName)}</span>` : ''}</button>`;
       }).join('');
     }).join('');
-    $('#phBody').innerHTML = `<div class="ph-mx${mus.length > P.MAX_PLAYERS ? ' wide' : ''}" style="--n:${mus.length}"><span></span>${head}${rows}</div>`;
-    const lbl = document.createElement('div');
-    lbl.className = 'ph-lbl';
-    lbl.append('Parties', SS.helpTip((r.pc ? 'Écran bleu : la partie faite sur l’ordinateur, gardée telle quelle. ' : '') + 'Chaque case est la partie d’un musicien dans un type de scène (les deux couplets jouent la même). Touchez une case pour la changer, le nom d’une scène pour l’écouter en boucle ; 🎲 tire au hasard d’autres motifs pour tous ses musiciens (sauf les parties retouchées) ; ↶ en haut revient en arrière. ↯ : le break de fin de la batterie. En clair : la partie du modèle ; en couleur : celle que vous avez choisie.', 'Qui joue quoi'));
-    $('#phBody').prepend(lbl);
+    $('#phBody').innerHTML = `<div class="ph-mx${mus.length > P.MAX_PLAYERS ? ' wide' : ''}" style="--n:${mus.length}"><span class="ph-mxq"></span>${head}${rows}</div>`;
+    $('#phBody .ph-mxq').append(SS.helpTip((r.pc ? 'Écran bleu : fait sur l’ordinateur, gardé tel quel. ' : '') + 'Chaque case est ce que joue une piste dans un type de scène (les deux couplets jouent la même chose). Touchez une case pour la changer, le nom d’une scène pour l’écouter en boucle ; 🎲 tire au hasard d’autres motifs pour toutes ses pistes (sauf celles retouchées) ; ↶ en haut revient en arrière. ↯ : le break de fin de la batterie. En clair : le motif du modèle ; en couleur : celui que vous avez choisi.', 'Scènes'));
   }
 
   /** Petit dessin d'un motif de batterie : grosse caisse, caisse claire (ou clap), charleston sur une mesure. */
@@ -1087,7 +1098,7 @@
     renderPart();
     playDraft(sc); // la scène en boucle avec ce motif
   }
-  /** Qui joue quoi : 🎲 fait varier tous les musiciens de la scène (sauf les parties retouchées). */
+  /** Onglet Scènes : 🎲 fait varier tous les musiciens de la scène (sauf les parties retouchées). */
   function varyScene(sc) {
     const r = S.recipe;
     P.varyPlayers(r, sc).forEach((mu) => {
@@ -3145,7 +3156,7 @@
   const dbLabel = (db) => (db <= P.DB_MIN ? '−∞' : db > 0 ? `+${db}` : db < 0 ? `−${-db}` : '0');
   function renderMixer() {
     const r = S.recipe;
-    top('Mixeur');
+    top();
     const auto = document.createElement('button');
     auto.className = 'ph-mxauto';
     auto.dataset.act = 'mxauto';
@@ -3163,7 +3174,7 @@
         <span class="ph-msrow">${ms('mute', 'M', 'Couper')}${ms('solo', 'S', 'N’entendre que')}</span></div>`;
     }).join('');
     $('#phBody').innerHTML = `<div class="ph-mixer">${strips}</div>`;
-    $('#phTop .ph-title').appendChild(SS.helpTip('Chaque tranche règle un musicien par-dessus le mix automatique : le fader le monte (jusqu’à +6 dB) ou le baisse (tout en bas : coupé), le bouton rond le place à gauche ou à droite. Double toucher : retour au départ. M et S servent à l’écoute seulement.', 'Mixeur'));
+    $('#phTop .ph-title').appendChild(SS.helpTip('Chaque tranche règle une piste par-dessus le mix automatique : le fader le monte (jusqu’à +6 dB) ou le baisse (tout en bas : coupé), le bouton rond le place à gauche ou à droite. Double toucher : retour au départ. M et S servent à l’écoute seulement.', 'Mixeur'));
   }
   /** Ce musicien est-il muet à l'écoute (M, ou S d'un autre) ? */
   const heardOff = (id) => S.mix.mute.includes(id) || (S.mix.solo.length > 0 && !S.mix.solo.includes(id));
@@ -3171,7 +3182,7 @@
   /** Un réglage bougé : l'écoute reprend avec lui un peu plus tard (plusieurs gestes d'affilée : un seul calcul). */
   function mixerChanged() {
     clearTimeout(mxTimer);
-    if (play && play.id === DRAFT) mxTimer = setTimeout(() => view() === 'mix' && playDraft(null), 700);
+    if (play && play.id === DRAFT) mxTimer = setTimeout(() => view() === 'mix' && replay(), 700);
   }
   function setStrip(id, field, v, { save = false } = {}) {
     P.setMixer(S.recipe, id, { [field]: v });
@@ -3253,25 +3264,20 @@
     const v = view();
     if (v === 'style') $('#phFoot').innerHTML = ''; // toucher une tuile passe à l'étape suivante
     else if (v === 'musiciens' && S.muSel && S.recipe.mus[S.muSel] && S.recipe.mus[S.muSel].on) $('#phFoot').innerHTML = musBar();
-    else if (v === 'tempo' || v === 'musiciens') {
-      const none = v === 'musiciens' && !P.players(S.recipe).length;
-      // sans musicien (Chanson vide) : la chanson s'enregistre telle quelle, sans piste
-      $('#phFoot').innerHTML = none ? `<button class="ph-next" data-act="create">Terminé</button>` : '<button class="ph-next" data-act="next">Suivant</button>';
-    } else if (v === 'scenes') {
-      $('#phFoot').innerHTML = S.scSel != null && S.scSel < S.recipe.scenes.length ? sceneBar() : `<div class="ph-row"><button class="ph-more ph-direct" data-act="direct"${S.recipe.scenes.length ? '' : ' disabled'}>▶ Direct</button><button class="ph-next" data-act="next"${S.recipe.scenes.length ? '' : ' disabled'}>Suivant</button></div>`;
-    } else if (v === 'parties') {
+    else if (v === 'scenes' && S.scSel != null && S.scSel < S.recipe.scenes.length) $('#phFoot').innerHTML = sceneBar();
+    else if (tabs.is(v)) {
       const on = play && play.id === DRAFT;
-      $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button>${on ? sndBtnHtml() : ''}<button class="ph-next" data-act="next">Suivant</button></div>${on ? playerMeta() : ''}`;
-    } else if (v === 'mix') {
-      const on = play && play.id === DRAFT;
-      $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button>${on ? sndBtnHtml() : ''}<button class="ph-next" data-act="create">Terminé</button></div>${on ? playerMeta() : ''}`;
-      vuLoop();
+      // « Terminé » : au Mixeur d'une chanson à finir ; sans piste (Chanson vide), dès Pistes : elle s'enregistre telle quelle
+      const end = S.song && S.song.todo && S.recipe.scenes.length && (v === 'mix' || (v === 'musiciens' && !P.players(S.recipe).length));
+      const more = end ? '<button class="ph-plb go" data-act="create">Terminé</button>' : on ? sndBtnHtml() : v === 'scenes' ? `<button class="ph-plb" data-act="direct"${S.recipe.scenes.length ? '' : ' disabled'}>Direct</button>` : '';
+      $('#phFoot').innerHTML = tabs.line(more);
+      if (v === 'mix') vuLoop();
     } else renderPlayer();
   }
   /** « ♪ » à côté de ▶ pendant l'écoute de la chanson : les sons des musiciens. */
   function sndBtnHtml() {
     const m = P.players(S.recipe).find((x) => x.kind !== 'sampler' && x.kind !== 'ord');
-    return m ? `<button class="ph-ic" data-act="snd" data-id="${m.id}" aria-label="Sons">♪</button>` : '';
+    return m ? `<button class="ph-plb" data-act="snd" data-id="${m.id}">♪ Sons</button>` : '';
   }
   /** Écran d'un musicien, scène en boucle : ‹ son › pour en changer sans arrêter. */
   function sndBarHtml() {
@@ -3337,17 +3343,9 @@
   const loopSc = () => (view() === 'accords' ? S.chSc : S.cell.sc);
   /** Écoute de la chanson en cours de création (pas encore enregistrée). */
   const DRAFT = '__draft';
-  function playerMeta() {
-    if (!play || !play.proj) return play && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : '';
-    const proj = play.proj;
-    const blk = play.scene ? null : proj.song[play.block];
-    const sc = play.scene ? proj.scenes.find((x) => x.id === play.scene) : blk && proj.scenes.find((x) => x.id === blk.scene);
-    const txt = play.calc != null ? `Calcul de l’écoute… ${play.calc} %` : sc ? (play.scene ? `${sc.name} en boucle` : sc.name) : '';
-    return `<div class="ph-meta">${esc(txt)}</div>`;
-  }
   function renderPlayer() {
     const v = view();
-    if (v === 'parties' || v === 'mix') return renderFoot();
+    if (tabs.is(v)) return tabs.sync(); // la ligne ▶ suit la lecture (js/phonetabs.js)
     if (v === 'accords' && S.orig) {
       const on = !!S.origOn;
       $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'rpstop' : 'rploop'}" aria-label="${on ? 'Arrêter' : 'Écouter l’original'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(S.chSc, S.recipe).label)} en boucle · original</div></div></div>`;
@@ -3355,10 +3353,10 @@
     }
     if (v === 'partie' || v === 'accords') {
       const on = !!play;
-      $('#phFoot').innerHTML = `${sndBarHtml()}<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc(), S.recipe).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : S.counting ? '<div class="ph-meta">Décompte…</div>' : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
+      $('#phFoot').innerHTML = `${sndBarHtml()}<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc(), S.recipe).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : S.counting ? '<div class="ph-meta">Décompte…</div>' : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper cette piste à l’écoute') + msBtn('solo', 'S', 'N’entendre que cette piste') : ''}</div>`;
       return;
     }
-    if (STEPS.includes(v)) return;
+    if (v === 'style') return;
     $('#phFoot').innerHTML = (play ? playerLine() : '') + actionBar();
   }
   /** Chanson en cours d'écoute : titre, scène (ou calcul), frise des blocs. */
@@ -3392,7 +3390,7 @@
         const from = proj && !looper && !wheel ? P.originOf(proj) : null; // null : mesure que le téléphone n'a pas
         // les sons et l'étape atteinte : chansons que le téléphone a enregistrées le dernier
         const phone = from && proj.phone && (from === 'phone' || proj.phoneHere || unchanged(proj)) ? P.clean(proj.phone) : null;
-        const todo = phone && STEP_NAMES[proj.phoneTodo] ? proj.phoneTodo : null; // pas terminée
+        const todo = phone && tabs.NAMES[proj.phoneTodo] ? proj.phoneTodo : null; // pas terminée
         const pc = from && (!phone || phone.pc) ? (proj.phone ? 'Retouchée sur l’ordinateur' : 'Faite sur l’ordinateur') : '';
         return { ...s, edit: !!from, looper, wheel, todo, phone, pc };
       }));
@@ -3437,12 +3435,11 @@
     S.recipe = got.recipe;
     S.scSel = null;
     S.muSel = null;
-    S.entry = 'tempo';
     S.mix = { mute: [], solo: [] };
     saver.resume(s);
     SS.store.adopt(id, info.saved); // la recette vient de cet enregistrement
     histReset();
-    openAt(s.todo || 'tempo');
+    go(s.todo || (P.players(S.recipe).length ? 'parties' : 'musiciens'));
   }
   /**
    * La chanson d'origine d'une recette venue de l'ordinateur, remise en mémoire si la page a été rechargée : rangée avec la
@@ -3656,12 +3653,21 @@
     const info = histInfo(act);
     S.recTook = false;
     S.copyFrom = null;
-    if (H.mark(hist, S.recipe, info)) {
+    const changed = H.mark(hist, S.recipe, info);
+    if (changed) {
       const top = hist.undo[hist.undo.length - 1];
       if (top && info.kind) top.kind = info.kind;
     }
     updateUR();
     saver.touch(act);
+    if (changed) editHeard(act);
+  }
+  /** Tempo, Pistes, Scènes : un changement pendant l'écoute ; elle reprend avec lui là où elle en est. */
+  let edTimer = null;
+  function editHeard(act) {
+    if (!play || play.id !== DRAFT || !['tempo', 'musiciens', 'scenes'].includes(view()) || /^snd/.test(act)) return; // un son : sndApply s'en charge
+    clearTimeout(edTimer);
+    edTimer = setTimeout(() => tabs.is(view()) && replay(), 500);
   }
   /** Remet la recette d'une étape : l'écran ouvert reste, sauf s'il montre ce qui n'existe plus. */
   function histApply(res, way) {
@@ -3675,8 +3681,8 @@
     const v = view();
     if (v === 'partie' && way === 'undo' && res.entry.cell) S.cell = { ...res.entry.cell }; // copie annulée : retour sur la scène copiée
     const has = (mu, sc) => P.players(r).some((m) => m.id === mu) && r.scenes.includes(sc);
-    if (v === 'partie' && !has(S.cell.mu, S.cell.sc)) history.replaceState(null, '', '#parties');
-    if (v === 'accords' && !r.scenes.includes(S.chSc)) history.replaceState(null, '', '#scenes');
+    if (v === 'partie' && !has(S.cell.mu, S.cell.sc)) history.replaceState(history.state, '', '#parties');
+    if (v === 'accords' && !r.scenes.includes(S.chSc)) history.replaceState(history.state, '', '#scenes');
     saver.touch('undo');
     if (S.scSel != null && S.scSel >= r.scenes.length) S.scSel = null;
     if (S.muSel && !(r.mus[S.muSel] && r.mus[S.muSel].on)) S.muSel = null;
@@ -3685,7 +3691,8 @@
     toast(`${way === 'undo' ? '↶' : '↷'} ${e.label} ${way === 'undo' ? 'annulé' : 'rétabli'}`, null, e.sub);
     if (play && play.id === DRAFT) {
       const vv = view();
-      playDraft(vv === 'partie' || vv === 'accords' ? loopSc() : play.scene || null);
+      if (vv === 'partie' || vv === 'accords') playDraft(loopSc());
+      else replay();
     }
   }
   const doUndo = () => histApply(H.undo(hist), 'undo');
@@ -3800,8 +3807,8 @@
   }
 
   /* ---------- Chanson pas enregistrée (js/phoneunsaved.js) ---------- */
-  /** Écrans à remonter jusqu'à l'accueil : une entrée par étape depuis la première ouverte. */
-  const stepsBack = () => STEPS.indexOf(view()) - STEPS.indexOf(S.entry) + 1;
+  /** Entrées de l'historique à remonter jusqu'à l'accueil. */
+  const stepsBack = () => depth();
   /** L'enregistrement a échoué : on reste sur l'écran, avec la chanson. */
   function failSheet(proj, e) {
     closeSheet();
@@ -3848,18 +3855,12 @@
     if (!(await pcSource(it.recipe, it.id))) return toast('La chanson de l’ordinateur est introuvable');
     stopPlay();
     S.recipe = JSON.parse(JSON.stringify(it.recipe));
-    S.entry = STEPS.includes(it.entry) ? it.entry : 'style';
     S.scSel = null;
     S.muSel = null;
     S.mix = it.mix || { mute: [], solo: [] };
     saver.resume(S.songs.find((s) => s.id === it.id), it);
     histReset();
-    openAt(STEPS.includes(it.view) ? it.view : 'mix');
-  }
-  /** Ouvre la chanson en cours à une étape ; celles d'avant restent derrière : Retour passe par elles. */
-  function openAt(to) {
-    STEPS.slice(STEPS.indexOf(S.entry), STEPS.indexOf(to) + 1).forEach((s) => history.pushState(null, '', '#' + s));
-    render();
+    go(tabs.is(it.view) ? it.view : 'mix');
   }
   function dropUnsaved(id) {
     S.dropped = U.drop(id);
@@ -4302,7 +4303,7 @@
     });
     sndStatus();
   }
-  async function startPlay(id, built = null, scene = null, { count = false, noSmp = false, swap = false } = {}) {
+  async function startPlay(id, built = null, scene = null, { count = false, noSmp = false, swap = false, from = 0 } = {}) {
     if (swap && built && play && play.solo && play.id === id && !scene === !play.scene && soloLive.update(built)) return;
     if (swap && built && play && play.id === id && play.proj && play.calc == null && !play.live && !scene === !play.scene) {
       if (soloLive) soloLive.drop();
@@ -4311,7 +4312,7 @@
     stopPlay();
     const s = S.songs.find((x) => x.id === id);
     const sec = built && scene ? P.typeIn(built, scene) : null; // type de la scène en boucle
-    const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: 0, scene, sec, calc: 0, ctrl: new AbortController(), live: false, count, noSmp: noSmp && !!scene });
+    const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: scene ? 0 : from, scene, sec, calc: 0, ctrl: new AbortController(), live: false, count, noSmp: noSmp && !!scene });
     player().resume(); // dans le geste de l'utilisateur (politique autoplay)
     if (SS.phoneWake) SS.phoneWake.hold(true); // écran allumé pendant l'écoute
     render();
@@ -4325,8 +4326,9 @@
     }
     if (play !== me) return;
     if (!proj || !proj.song || !proj.song.length) return stopPlay();
+    me.block = from = scene ? 0 : Math.min(from, proj.song.length - 1); // écoute à partir d'une scène (ligne ▶)
     proj.playMode = 'song';
-    SS.loadScene(proj, scene || proj.song[0].scene, { commit: false });
+    SS.loadScene(proj, scene || proj.song[from].scene, { commit: false });
     me.proj = proj;
     renderPlayer();
     const onBlock = (i) => {
@@ -4342,7 +4344,7 @@
       started = true;
       me.calc = null;
       const stepSec = backing.timeOf(0, 0, 1) - backing.timeOf(0, 0, 0);
-      player().play(backing, { blocks: scene ? 0 : proj.song.length, onBlock, onEnd, lead: count && scene ? stepSec * P.STEPS : 0 }); // décompte : une mesure de silence (et de tics)
+      player().play(backing, { blocks: scene ? 0 : proj.song.length, block: from, onBlock, onEnd, lead: count && scene ? stepSec * P.STEPS : 0 }); // décompte : une mesure de silence (et de tics)
       if (scene) startClic(me);
       renderPlayer();
       liveSync();
@@ -4356,11 +4358,11 @@
         S.counting = false; // lecture en direct : pas de décompte, la prise commence tout de suite
         if (view() === 'partie') renderPart();
       }
-      const opts = scene ? {} : { song: { index: 0, onBlock: (i) => proj.song[i] && proj.song[i].scene !== proj.current && SS.loadScene(proj, proj.song[i].scene, { commit: false }), onBlockVisible: onBlock, onEnd } };
+      const opts = scene ? {} : { song: { index: from, onBlock: (i) => proj.song[i] && proj.song[i].scene !== proj.current && SS.loadScene(proj, proj.song[i].scene, { commit: false }), onBlockVisible: onBlock, onEnd } };
       SS.audio.start(() => proj, () => {}, opts);
       renderPlayer();
     };
-    SS.preListen.render(proj, scene ? 'scene' : 'song', 0, {
+    SS.preListen.render(proj, scene ? 'scene' : 'song', from, {
       signal: me.ctrl.signal,
       ready: begin,
       onProgress: (pc) => {
@@ -4408,6 +4410,13 @@
     if (!proj) return;
     const sc = sceneType ? P.sceneIn(proj, sceneType) : null;
     startPlay(DRAFT, proj, sc ? sc.id : null, { ...(opts || {}), noSmp: cut });
+  }
+  /** L'écoute en cours reprend avec la chanson telle qu'elle est : la même scène en boucle, ou le même bloc. */
+  function replay() {
+    if (!play || play.id !== DRAFT) return;
+    if (!S.recipe.scenes.length || !P.players(S.recipe).length) return stopPlay();
+    const sc = play.scene && S.recipe.scenes.includes(play.sec) ? play.sec : null;
+    playDraft(sc, { from: play.scene ? 0 : play.block });
   }
 
   /* ---------- Reprendre un MP3 (tuile de l'écran Style, js/phonereprise.js) ----------
@@ -4498,14 +4507,10 @@
   function startFrom(r) {
     S.recipe = r;
     saver.open({ started: true });
-    S.entry = 'style';
     S.scSel = null;
     S.orig = false;
     S.mix = { mute: [], solo: [] };
     histReset();
-    // les étapes sautées restent dans l'historique : Retour passe par elles
-    history.pushState(null, '', '#tempo');
-    history.pushState(null, '', '#musiciens');
     go('scenes');
   }
 
@@ -4664,7 +4669,7 @@
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
     delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, exportSheet, exportSong, go, hideToast,
-    histApply, histReset, openAt, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
+    histApply, histReset, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,

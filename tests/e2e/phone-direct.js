@@ -34,7 +34,7 @@ const ok = (c, m) => {
     await page.waitForSelector('[data-act="new"]');
     await page.click('[data-act="new"]');
     await page.click('[data-act="style"]');
-    for (let i = 0; i < 2; i++) await page.click('#phFoot [data-act="next"]');
+    await page.click('[data-act="step"][data-v="scenes"]');
     await page.waitForFunction(() => location.hash === '#scenes');
     const before = await page.evaluate(() => document.querySelectorAll('#phBody .ph-sc').length);
 

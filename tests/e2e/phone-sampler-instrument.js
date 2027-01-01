@@ -48,11 +48,10 @@ const FAKE = () => {
   await page.waitForSelector('[data-act="new"]');
   await page.click('[data-act="new"]');
   await page.click('[data-act="style"][data-id="dance"]');
-  await page.click('#phFoot [data-act="next"]');
+  await page.click('[data-act="step"][data-v="musiciens"]');
   await page.click('[data-act="madd"]');
   await page.click('[data-act="maddk"][data-k="sampler"]');
-  await page.click('#phFoot [data-act="next"]');
-  await page.click('#phFoot [data-act="next"]');
+  await page.click('[data-act="step"][data-v="parties"]');
   await page.click('[data-act="cell"][data-mu="sampler"][data-sc="chorus"]');
   await page.click('[data-act="tab"][data-tab="jouer"]');
 
