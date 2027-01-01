@@ -14,9 +14,16 @@ const sources = read('js/phone.js') + read('telephone.html');
 test('chaque data-act écrit dans la page téléphone a une action', () => {
   const acts = new Set([...sources.matchAll(/data-act="([a-z]+)"/g)].map((m) => m[1]));
   assert.ok(acts.size > 80, `${acts.size} boutons trouvés`);
-  // rp… et reprise : écran « Reprendre un MP3 » (repriseAct, js/phone.js)
-  const missing = [...acts].filter((a) => !names.includes(a) && !a.startsWith('rp') && a !== 'reprise');
+  // rp… et reprise : écran « Reprendre un MP3 » (repriseAct) ; md… : « Importer un MIDI » (mdAct, js/phone.js), chacun cherché par son nom
+  const mdAct = /function mdAct\([\s\S]*?\n  }/.exec(sources)[0];
+  const missing = [...acts].filter((a) => !names.includes(a) && !a.startsWith('rp') && a !== 'reprise' && !(a.startsWith('md') && mdAct.includes(`'${a}'`)));
   assert.deepEqual(missing, []);
+});
+
+test('js/phone.js : deux fonctions ne portent pas le même nom (la seconde remplacerait la première)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'js', 'phone.js'), 'utf8');
+  const noms = [...src.matchAll(/^  (?:async )?function (\w+)/gm)].map((m) => m[1]);
+  assert.deepEqual(noms.filter((n, i) => noms.indexOf(n) !== i), []);
 });
 
 test('aucune action sans bouton', () => {

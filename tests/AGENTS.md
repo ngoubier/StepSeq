@@ -74,7 +74,7 @@ complet avant la PR ; un test e2e seulement s'il touche à la fenêtre changée,
 | Looper (menu principal → Looper… ; téléphone : bouton Looper) | `looper.js`, `phone-looper.js`, `looper-accords.js` (Pads et Guitare), `looper-boucles.js` (boucles A, B, C), `looper-effets.js` ⏱ (effets au doigt ✦), `looper-modes.js` ⏱ (téléphone : écrans Pads | Mixeur | Effets), `looper-son.js` (son d’une couche, Dupliquer) |
 | Rhythm Wheel (téléphone : tuile de l'accueil) | `phone-wheel.js` |
 | Session jam (menu principal → Session jam…) | `session-jam.js` ⏱ ; grille qui tourne et Soliste (jam.html) : `jam-grille.js` ⏱ ; délai et niveau du Soliste : `jam-soliste.js` ⏱ ; parties Couplet/Refrain et pencher : `jam-parties.js` ⏱ ; styles (feuille, ▶, sons) : `jam-styles.js` ⏱ |
-| Téléphone (`telephone.html`) | `phone-pads.js`, `jeu-direct.js` (retard du son au toucher), `phone-midi.js`, `phone-sampler.js`, `phone-sampler-instrument.js`, `phone-rogner.js`, `phone-video.js`, `phone-reprise.js`, `gdrive-phone.js` |
+| Téléphone (`telephone.html`) | `phone-pads.js`, `jeu-direct.js` (retard du son au toucher), `phone-midi.js`, `phone-sampler.js`, `phone-sampler-instrument.js`, `phone-rogner.js`, `phone-video.js`, `phone-reprise.js`, `phone-midifile.js` (importer un .mid), `gdrive-phone.js` |
 | Claude dans Chrome (`window.StepSeq`) | `claude-tools.js` |
 
 Le moteur audio change ? Lancer aussi `node-leak.js` et `perf-profile.js` (voir AGENTS.md).
