@@ -22,7 +22,7 @@ SS.phoneActions = (ctx) => {
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
-    songSnd, sndBack, sndStep,
+    sdToggle, songSnd, sndBack, sndStep,
     sndPreview, sndSheet, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
     trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, varyScene, velIdx, view,
   } = ctx;
@@ -127,7 +127,7 @@ SS.phoneActions = (ctx) => {
 
   /* ---------- Tous les écrans : retour, suivant, fermer, Annuler ---------- */
   const PARTOUT = {
-    back: () => history.back(),
+    back: () => (S.sd.open ? sdToggle() : history.back()),
     next: () => go(STEPS[STEPS.indexOf(view()) + 1]),
     sheetno: () => closeSheet(),
     nameidea: (b) => {
@@ -192,6 +192,7 @@ SS.phoneActions = (ctx) => {
     sndmu: (b) => S.snd && sndSheet(b.dataset.id),
     sndstep: (b) => sndStep(+b.dataset.d),
     sndback: () => sndBack(),
+    sdopen: () => sdToggle(),
     sndfam: (b) => S.snd && sndSheet(S.snd.id, b.dataset.f),
     sndplay: (b) => sndPreview(+b.dataset.i),
     sndpick: (b) => pickSnd(+b.dataset.i),

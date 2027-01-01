@@ -65,6 +65,7 @@
       if (id && on(A, id) !== on(B, id)) label = on(B, id) ? 'Musicien ajouté' : 'Musicien retiré';
       else if (id && (A[id] || {}).name !== (B[id] || {}).name) label = 'Musicien renommé';
       else if (id && ((A[id] || {}).pick !== (B[id] || {}).pick || (A[id] || {}).tok !== (B[id] || {}).tok)) label = 'Son';
+      else if (id && !same((A[id] || {}).shape, (B[id] || {}).shape)) label = 'Réglages du son';
       else label = 'Réglage du musicien';
       if (id) {
         mu = id;

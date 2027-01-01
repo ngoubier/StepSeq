@@ -47,6 +47,7 @@
     cell: null, // { mu, sc } : la case du tableau ouverte (#partie)
     allOpen: false, // « Tous les motifs » déplié
     tab: 'motifs', // onglet de #partie : motifs | pas | jouer
+    sd: { open: false, orig: false, tab: 'filter' }, // « Réglages » du son du musicien ouvert (#partie)
     page: 0, // page de l'écran Pas : 0 (pas 1–8), 1 (pas 9–16)… (6 pas par page hors 4/4)
     rec: false, // ● Jouer : enregistrement en cours
     recDirty: false, // des notes ont été enregistrées depuis le début de la boucle
@@ -91,6 +92,7 @@
     if (S.recipe) P.useMeter(S.recipe); // la mesure de la chanson en cours (pas par mesure de l'écran Pas, motifs)
     if (play && play.id === DRAFT && v !== 'parties' && v !== 'mix' && v !== 'partie' && v !== 'accords') stopPlay(); // écoute de la chanson en cours : on la quitte
     if (v !== 'accords' && S.origOn) rpStop();
+    if (v !== 'partie') sdShut(); // les réglages du son se ferment avec l'écran du musicien
     if (v !== 'partie') {
       S.rec = false;
       S.counting = false;
@@ -901,6 +903,8 @@
     const scBars = P.barsOf(sc, S.recipe);
     const copyBtn = P.sceneTypes(S.recipe).length > 1 ? '<button class="ph-copy" data-act="copy" aria-label="Copier vers une autre scène">⧉</button>' : '';
     $('#phTop .ph-title').insertAdjacentHTML('afterend', `<span class="ph-scbars">${scBars} mes.</span>${copyBtn}`);
+    $('#phBody').classList.toggle('sd', S.sd.open);
+    if (S.sd.open) return sdUi.mount($('#phBody'), mu);
     S.page = Math.min(S.page, PPB() * loopN() - 1);
     const solo = m.kind === 'solo' || (m.kind === 'horns' && P.hornOf(mu, S.recipe).solo); // Soliste, Cuivres soliste : une note à la fois, au clavier de pads
     const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
@@ -3222,11 +3226,63 @@
   }
   /** Écran d'un musicien, scène en boucle : ‹ son › pour en changer sans arrêter. */
   function sndBarHtml() {
-    if (view() !== 'partie' || !play || play.id !== DRAFT) return '';
+    if (view() !== 'partie') return '';
     const mu = S.cell.mu;
+    // à l'arrêt, la barre ne prend de la place que sur Motifs (ou les réglages ouverts) et s'il y a de quoi régler
+    if ((!play || play.id !== DRAFT) && !S.sd.open && (S.tab !== 'motifs' || !sdTrack(mu))) return '';
     if (!S.recipe.mus[mu] || P.kindOf(mu) === 'sampler') return '';
     const snd = curSnd(mu);
-    return `<div class="ph-sndbar"><button data-act="sndstep" data-d="-1" aria-label="Son précédent">‹</button><button class="name" data-act="snd" data-id="${mu}" aria-label="Son : ${esc(snd.label)}"><span>${esc(snd.label)}</span><i>▴</i></button><button data-act="sndstep" data-d="1" aria-label="Son suivant">›</button></div><div class="ph-meta ph-sndwait">${play.next ? 'Nouveau son en préparation…' : ''}</div>`;
+    return sndBarOf(mu, snd);
+  }
+  function sndBarOf(mu, snd) {
+    const shape = !!sdTrack(mu);
+    const fx = shape ? `<button class="ph-sdbtn${S.sd.open ? ' on' : ''}" data-act="sdopen" aria-expanded="${S.sd.open}">${!S.sd.open && SS.phoneSd.changed(S.recipe, mu) ? '● ' : ''}Réglages ${S.sd.open ? '▾' : '▴'}</button>` : '';
+    return `<div class="ph-sndbar${shape ? ' shape' : ''}"><button data-act="sndstep" data-d="-1" aria-label="Son précédent">‹</button><button class="name" data-act="snd" data-id="${mu}" aria-label="Son : ${esc(snd.label)}"><span>${esc(snd.label)}</span><i>▴</i></button><button data-act="sndstep" data-d="1" aria-label="Son suivant">›</button>${fx}</div><div class="ph-meta ph-sndwait">${play && play.next ? 'Nouveau son en préparation…' : ''}</div>`;
+  }
+  /* ---------- Réglages du son du musicien ouvert (js/phonesd.js, js/phonesdui.js) ---------- */
+  /** Sa piste aux réglages d'origine (null : Batterie, Sampler… rien à régler). Refaite quand la chanson change. */
+  let sdBase = null;
+  function sdTrack(id) {
+    if (!SS.phoneSd || !S.recipe.mus[id] || P.kindOf(id) === 'drums' || P.kindOf(id) === 'sampler') return null;
+    const mus = Object.fromEntries(Object.entries(S.recipe.mus).map(([k, v]) => [k, { ...v, shape: undefined, tenue: undefined }]));
+    const r = { ...S.recipe, mus };
+    const key = JSON.stringify(r);
+    if (!sdBase || sdBase.key !== key) sdBase = { key, proj: P.build(r, { id: 'telephone', title: 'Réglages' }) };
+    P.useMeter(S.recipe);
+    return (sdBase.proj && sdBase.proj.tracks.find((t) => P.playerOfTrack(t) === id && SS.phoneSd.canShape(t))) || null;
+  }
+  function sdShut() {
+    S.sd.open = false;
+    S.sd.orig = false;
+  }
+  /** Après un réglage : la scène qui tourne passe sur le nouveau son sans s'arrêter. */
+  function sdCommit() {
+    S.padProj = null;
+    S.warm = null;
+    if (play && play.id === DRAFT) playDraft(play.scene ? play.sec : null, { swap: true });
+    else renderPlayer();
+  }
+  const sdUi = SS.phoneSdUi({
+    recipe: () => S.recipe,
+    track: sdTrack,
+    commit: sdCommit,
+    orig: () => S.sd.orig,
+    setOrig: (v) => (S.sd.orig = v),
+    tab: () => S.sd.tab,
+    setTab: (t) => (S.sd.tab = t),
+  });
+  function sdToggle() {
+    const orig = S.sd.orig; // on écoutait l'origine : la scène reprend le son réglé
+    if (S.sd.open) sdShut();
+    else {
+      S.sd.open = true;
+      S.rec = false;
+      S.counting = false;
+      pedalUp(true);
+      tiltOff();
+    }
+    render();
+    if (orig && play && play.id === DRAFT) playDraft(play.scene ? play.sec : null, { swap: true });
   }
   /** Type de scène écouté en boucle depuis l'écran ouvert (partie d'un musicien, ou Accords). */
   const loopSc = () => (view() === 'accords' ? S.chSc : S.cell.sc);
@@ -4245,7 +4301,9 @@
     const cut = !!sceneType && smpJouer();
     const solo = S.mix.solo.filter((x) => x !== 'sampler');
     const mix = cut ? { mute: S.mix.solo.includes('sampler') && !solo.length ? P.players(S.recipe).map((m) => m.id) : [...S.mix.mute, 'sampler'], solo } : S.mix;
-    const proj = P.listenMix(P.build(S.recipe, { id: 'telephone', title: 'Écoute' }), mix);
+    // « Écouter l'origine » : la même chanson sans les réglages du musicien ouvert
+    const r = S.sd.open && S.sd.orig ? { ...S.recipe, mus: { ...S.recipe.mus, [S.cell.mu]: { ...S.recipe.mus[S.cell.mu], shape: undefined } } } : S.recipe;
+    const proj = P.listenMix(P.build(r, { id: 'telephone', title: 'Écoute' }), mix);
     if (!proj) return;
     const sc = sceneType ? proj.scenes.find((x) => x.sec === sceneType) : null;
     startPlay(DRAFT, proj, sc ? sc.id : null, { ...(opts || {}), noSmp: cut });
@@ -4511,7 +4569,7 @@
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
-    songSnd, sndBack, sndPreview, sndSheet, sndStep, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
+    sdToggle, songSnd, sndBack, sndPreview, sndSheet, sndStep, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
     trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, varyScene, velIdx, view,
     get play() { return play; },
     get hist() { return hist; },
