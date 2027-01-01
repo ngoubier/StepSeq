@@ -4145,87 +4145,32 @@
   }
 
   /* ---------- Importer un MIDI (tuile de l'écran Style, js/phonemidi.js) ----------
-   * Le fichier est lu sur le téléphone ; la feuille « Qui joue quoi » confie chaque piste à un musicien, choisit les
-   * « Notes du fichier » ou le « Jeu StepSeq » et le style des sons, puis « Créer la chanson » remplit la recette.
+   * Choisir le fichier crée la chanson : ses notes, un musicien par piste (deviné), enregistrée et jouée depuis
+   * l'accueil comme après « Créer la chanson ». Les musiciens et les sons se changent ensuite avec « Modifier ».
    */
   function mdOpen() {
     const inp = document.createElement('input');
     inp.type = 'file';
     inp.accept = '.mid,.midi,audio/midi,audio/x-midi';
-    inp.onchange = () => inp.files[0] && mdRead(inp.files[0]);
+    inp.onchange = () => inp.files[0] && mdImport(inp.files[0]);
     inp.click();
   }
-  async function mdRead(file) {
+  async function mdImport(file) {
+    let res = null;
+    let odd = null;
     try {
       const an = SS.phoneMidi.read(await file.arrayBuffer(), file.name);
-      S.md = { an, notes: true, style: S.recipe && S.recipe.style ? S.recipe.style : 'pop', roles: Object.fromEntries(an.rows.map((x) => [x.id, x.guess])) };
-      mdSheet();
+      odd = an.odd;
+      res = SS.phoneMidi.recipeOf(an, 'pop');
     } catch (e) {
       console.warn(e);
-      toast(/aucune note/.test(e.message) ? e.message : 'Ce fichier MIDI est illisible');
+      return toast(/aucune note/.test(e.message) ? e.message : 'Ce fichier MIDI est illisible');
     }
-  }
-  const mdKind = (k) => P.MUSICIANS.find((m) => m.id === k);
-  function mdSheet() {
-    const me = S.md;
-    const who = SS.phoneMidi.assign(me.an.rows, me.roles);
-    const rows = me.an.rows.map((x) => {
-      const m = who[x.id] && mdKind(me.roles[x.id]);
-      const label = m ? `${m.icon} ${m.label}${/2$/.test(who[x.id]) ? ' 2' : ''}` : 'Ignorée';
-      return `<div class="ph-mdrow${m ? '' : ' off'}"><span class="n"><b>${esc(x.name)}</b><small>${esc(x.info)}</small></span>${x.drum ? `<button data-act="mdtoggle" data-id="${esc(x.id)}">${label}</button>` : `<button data-act="mdwho" data-id="${esc(x.id)}">${label} ▾</button>`}</div>`;
-    }).join('');
-    const seg = [[true, 'Notes du fichier'], [false, 'Jeu StepSeq']].map(([v, l]) => `<button data-act="mdnotes" data-v="${v ? 1 : 0}" class="${me.notes === v ? 'on' : ''}" aria-pressed="${me.notes === v}">${l}</button>`).join('');
-    const styles = P.STYLES.map((st) => `<button data-act="mdstyle" data-id="${st.id}" class="${me.style === st.id ? 'on' : ''}" aria-pressed="${me.style === st.id}">${st.icon} ${esc(st.label)}</button>`).join('');
-    const any = Object.values(who).some(Boolean);
-    const old = document.querySelector('.ph-mdsheet');
-    const top = old ? old.scrollTop : 0;
-    const el = rpSheet(`<h3><span>${esc(me.an.name)}</span></h3><div class="ph-meta">${esc(SS.phoneMidi.summary(me.an))}</div><div class="ph-seg">${seg}</div>${rows}<div class="ph-lbl">Sons</div><div class="ph-mdchips">${styles}</div><button class="ph-next" data-act="mdgo"${any ? '' : ' disabled'}>Créer la chanson</button><button class="ph-more" data-act="mdno">Annuler</button>`, 'Qui joue quoi');
-    el.firstChild.classList.add('ph-mdsheet');
-    el.firstChild.scrollTop = top;
-    el.querySelector('h3').appendChild(SS.helpTip('Chaque piste du fichier est confiée à un musicien. « Notes du fichier » garde les notes, calées sur la double-croche et retouchables dans Pas et Jouer (la Nappe et la section de Cuivres suivent les accords). « Jeu StepSeq » garde le tempo, la tonalité, les accords et les parties, et les musiciens jouent à leur façon.', 'Importer un MIDI'));
-  }
-  /** Choix du musicien d'une piste. */
-  function mdWho(rowId) {
-    const me = S.md;
-    const row = me.an.rows.find((x) => x.id === rowId);
-    const opts = [...P.MUSICIANS.filter((m) => m.id !== 'drums' && m.id !== 'sampler'), { id: '', icon: '✕', label: 'Ignorer' }];
-    const btns = opts.map((m) => `<button class="ph-mo${(me.roles[rowId] || '') === m.id ? ' on' : ''}" data-act="mdset" data-id="${esc(rowId)}" data-k="${m.id}"><span class="e">${m.icon}</span><span class="ph-sx"><span class="t">${m.label}</span></span></button>`).join('');
-    rpSheet(`<h3>« ${esc(row.name)} » : qui la joue ?</h3>${btns}`, 'Qui la joue ?');
-  }
-  function mdSet(rowId, kind) {
-    const me = S.md;
-    const roles = { ...me.roles, [rowId]: kind || null };
-    if (kind && !SS.phoneMidi.assign(me.an.rows, roles)[rowId]) toast(`${P.MAX_PLAYERS} musiciens au plus`);
-    else me.roles = roles;
-    mdSheet();
-  }
-  function mdGo() {
-    const me = S.md;
-    if (!me) return;
-    let res = null;
-    try {
-      res = SS.phoneMidi.recipeOf(me.an, me.style, { roles: me.roles, notes: me.notes });
-    } catch (e) {
-      console.warn(e);
-    }
-    S.md = null;
-    closeSheet();
     if (!res) return toast('Impossible de créer la chanson avec ce fichier');
     startFrom(res.recipe);
-    toast(res.cut ? `Fichier trop long : les 24 premières scènes sont gardées` : `Chanson prête · ${res.recipe.scenes.length} scène${res.recipe.scenes.length > 1 ? 's' : ''}`);
-  }
-  /** Gestes de l'import MIDI ; false : pas pour lui. */
-  function mdAct(act, b) {
-    if (act === 'mdopen') return mdOpen();
-    if (!S.md) return false;
-    if (act === 'mdno') return (S.md = null), closeSheet();
-    if (act === 'mdnotes') return (S.md.notes = b.dataset.v === '1'), mdSheet();
-    if (act === 'mdstyle') return (S.md.style = b.dataset.id), mdSheet();
-    if (act === 'mdtoggle') return mdSet(b.dataset.id, S.md.roles[b.dataset.id] ? '' : 'drums');
-    if (act === 'mdwho') return mdWho(b.dataset.id);
-    if (act === 'mdset') return mdSet(b.dataset.id, b.dataset.k);
-    if (act === 'mdgo') return void mdGo();
-    return false;
+    await create();
+    if (S.recipe) return; // pas enregistrée : la feuille d'échec est ouverte
+    toast(res.cut ? 'Fichier trop long : les 24 premières scènes sont gardées' : odd ? `Chanson créée · ${odd} posé en 4/4` : 'Chanson créée');
   }
 
   /** Accords d'une scène pour l'écran Scènes, les douteux soulignés en pointillé. */
@@ -4382,7 +4327,7 @@
     }
     if (!b || e.target.closest('select')) return;
     const act = b.dataset.act;
-    if (act.startsWith('md') && mdAct(act, b) !== false) return;
+    if (act === 'mdopen') return void mdOpen();
     if ((act.startsWith('rp') || act === 'reprise') && repriseAct(act, b) !== false) return;
     runAct(act, b); // toutes les actions : js/phoneactions.js
   });

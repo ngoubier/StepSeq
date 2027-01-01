@@ -14,9 +14,8 @@ const sources = read('js/phone.js') + read('telephone.html');
 test('chaque data-act écrit dans la page téléphone a une action', () => {
   const acts = new Set([...sources.matchAll(/data-act="([a-z]+)"/g)].map((m) => m[1]));
   assert.ok(acts.size > 80, `${acts.size} boutons trouvés`);
-  // rp… et reprise : écran « Reprendre un MP3 » (repriseAct) ; md… : « Importer un MIDI » (mdAct, js/phone.js), chacun cherché par son nom
-  const mdAct = /function mdAct\([\s\S]*?\n  }/.exec(sources)[0];
-  const missing = [...acts].filter((a) => !names.includes(a) && !a.startsWith('rp') && a !== 'reprise' && !(a.startsWith('md') && mdAct.includes(`'${a}'`)));
+  // rp… et reprise : écran « Reprendre un MP3 » (repriseAct, js/phone.js) ; mdopen : « Importer un MIDI » (mdOpen)
+  const missing = [...acts].filter((a) => !names.includes(a) && !a.startsWith('rp') && a !== 'reprise' && a !== 'mdopen');
   assert.deepEqual(missing, []);
 });
 

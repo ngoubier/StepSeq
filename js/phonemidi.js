@@ -11,7 +11,7 @@
  *     notes : false = « Jeu StepSeq » (tempo, tonalité, accords et parties seulement) ; cut : scènes laissées de côté
  *   SS.phoneMidi.summary(analyse)                 « 120 BPM · La mineur · 40 mesures »
  *
- * L'écran (tuile « Importer un MIDI », feuille « Qui joue quoi ») est dans js/phone.js.
+ * L'écran (tuile « Importer un MIDI » : la chanson est créée dès le choix du fichier) est dans js/phone.js.
  */
 window.SS = window.SS || {};
 SS.phoneMidi = (() => {
@@ -50,9 +50,6 @@ SS.phoneMidi = (() => {
     return row.mono ? 'solo' : 'keys';
   }
 
-  /** Résumé d'une piste pour la feuille « Qui joue quoi ». */
-  const infoOf = (row) => `${row.drum ? 'batterie' : row.median < 52 ? 'notes graves' : row.mono ? 'mélodie' : 'accords'} · ${row.notes} note${row.notes > 1 ? 's' : ''}`;
-
   function read(buf, file) {
     const name = SS.phoneReprise.titleOf(file);
     // LinnDrum : chaque piste de batterie garde son élément (bd, sd…) ; similar : des parties qui diffèrent restent à part
@@ -77,12 +74,10 @@ SS.phoneMidi = (() => {
       const m = /\(GM (\d+)\)$/.exec(rep.sound || '');
       const row = { id: t.id, tracks: [t.id], drum: false, name: t.name, notes: rep.notes, program: m ? +m[1] - 1 : 0, mono: chords < list.length * 0.1, median: pitches[Math.floor(pitches.length / 2)] || 60 };
       row.guess = guessRole(row);
-      row.info = infoOf(row);
       rows.push(row);
     });
     if (drums.length) {
       const row = { id: 'drums', tracks: drums.map((d) => d.t.id), drum: true, name: 'Batterie', notes: drums.reduce((a, d) => a + d.notes, 0), guess: 'drums' };
-      row.info = infoOf(row);
       rows.unshift(row);
     }
     // au plus 6 musiciens : les pistes en trop (les moins fournies) sont ignorées au départ
