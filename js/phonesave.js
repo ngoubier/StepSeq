@@ -14,7 +14,7 @@
  * Après chaque geste (touch), la recette est posée tout de suite dans js/phoneunsaved.js (page rechargée au mauvais
  * moment : recover la range au démarrage), puis la chanson complète est écrite par js/store.js un peu plus tard.
  * Une écriture à la fois ; refusée, la chanson reste en attente et le geste suivant réessaie.
- * Plus : Renommer, Versions, Supprimer. Versions : celles de js/store.js, à écouter et à reprendre.
+ * Plus : les envois vers le Looper et la Session jam (js/phonesend.js), Renommer, Versions, Supprimer. Versions : celles de js/store.js, à écouter et à reprendre.
  * Utilisé par js/phone.js et js/phoneactions.js. Test : node tests/e2e/phone-brouillon.js.
  */
 window.SS = window.SS || {};
@@ -240,7 +240,7 @@ SS.phoneSave = (ctx) => {
   }
   function moreSheet(s) {
     const row = (act, ic, label, cls = '') => `<button class="ph-morerow ${cls}" data-act="${act}" data-id="${esc(s.id)}"><b>${ic}</b>${label}</button>`;
-    sheet('Plus', `<h3>${esc(s.title)}</h3>${row('songren', 'Aa', 'Renommer')}${row('versions', '↺', 'Versions')}${row('del', '🗑', 'Supprimer', 'del')}`);
+    sheet('Plus', `<h3>${esc(s.title)}</h3>${ctx.sendRows(s, row)}${row('songren', 'Aa', 'Renommer')}${row('versions', '↺', 'Versions')}${row('del', '🗑', 'Supprimer', 'del')}`);
   }
   const plural = (n, w) => `${n} ${w}${n > 1 ? 's' : ''}`;
   const infoOf = (p) => `${p.tempo} BPM · ${plural((p.song || p.scenes || []).length, 'scène')}`;

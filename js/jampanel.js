@@ -94,10 +94,12 @@ SS.jamPanel = (() => {
     gridPer: 1, // grilles toutes faites : mesures par accord
     parts: J().PARTS.slice(0, 2).map((x) => ({ ...x, grid: null })), // Couplet, Refrain (＋ : Pont, Intro) : grille et énergie de chacune
     partNo: 0, // partie en cours
+    partBar: 0, // mesures jouées depuis l'entrée dans la partie (couches du Looper)
     partNext: null, // partie demandée en jouant : { i, at } (at : mesures avant le passage)
     tiltMode: 'energy', // 📱 pencher : 'energy' (Calme / Normal / Énergique) ou 'filter' (son étouffé ou brillant)
     tiltOn: false,
     tiltVal: 0,
+    sent: null, // chanson reçue (js/songsend.js) : { title, layers (pistes du Looper ou null), parts, mine (couches allumées) }
     advice: 'soft', // accords conseillés : 'off' | 'soft' (contours) | 'strong' (les autres assombris)
   };
   try {
@@ -109,6 +111,7 @@ SS.jamPanel = (() => {
     /* stockage indisponible */
   }
   const savePrefs = () => {
+    if (st.sent) return; // chanson reçue : ses réglages ne remplacent pas les tiens
     try {
       const { style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice, tiltMode } = st;
       localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice, tiltMode }));
@@ -181,6 +184,7 @@ SS.jamPanel = (() => {
     pj.title = 'Session jam';
     pj.playMode = 'scene';
     nameArp(pj);
+    addLayers(pj); // couches du Looper : avant le Soliste et ton clavier MIDI (les deux dernières pistes)
     const solo = SS.newTrack({ ...SS.Band.choiceOpts(st.soloSnd), name: 'Solo', color: 'var(--c-pink)' }, pj);
     solo.volume = (typeof solo.volume === 'number' ? solo.volume : 0.8) * soloLevel(st.soloSnd);
     pj.tracks.push(solo); // le Soliste (pads en mode Soliste), avant ton clavier MIDI
@@ -191,6 +195,72 @@ SS.jamPanel = (() => {
     J().partsFor(r, 0, MUS); // parties du Calme calculées d'avance (pas pendant la lecture)
     return pj;
   }
+  /* ---------------- Chanson reçue du téléphone (Looper, « Plus ») ---------------- */
+  /** Les couches du Looper : des pistes à part du groupe (sans musicien), remplies mesure par mesure. */
+  function addLayers(pj) {
+    ((st.sent && st.sent.layers) || []).forEach((src) => {
+      const t = JSON.parse(JSON.stringify(src));
+      delete t.band;
+      delete t.auto;
+      delete t.autoLen;
+      t.looperId = src.id;
+      t.mute = !st.sent.mine;
+      if (t.type === 'drum') t.steps = new Array(16).fill(0);
+      else t.events = [];
+      pj.tracks.push(t);
+    });
+  }
+  /** La mesure n° bar de la boucle de la partie en cours, dans chaque couche. */
+  function putLayers(bar, silent) {
+    if (!st.sent || !st.sent.layers || !st.proj) return;
+    const id = (st.parts[st.partNo] || {}).id;
+    const part = st.sent.parts.find((x) => x.id === id);
+    st.proj.tracks.forEach((t) => {
+      if (!t.looperId) return;
+      const d = part && !silent ? part.data[t.looperId] : null;
+      const drum = t.type === 'drum';
+      const x = d ? SS.songSend.slice(d, part.len, bar, drum) : drum ? { steps: new Array(16).fill(0) } : { events: [] };
+      Object.assign(t, x);
+    });
+  }
+  /** Bouton « Mes couches » : les boucles du Looper jouent ou se taisent. */
+  function toggleLayers() {
+    if (!st.sent || !st.sent.layers) return;
+    st.sent.mine = !st.sent.mine;
+    if (st.proj) st.proj.tracks.forEach((t) => t.looperId && (t.mute = !st.sent.mine));
+    if (st.proj) SS.audio.applyMutes(st.proj);
+    render();
+  }
+  /**
+   * Reçoit une chanson (js/songsend.js jamFromRecipe, jamFromLooper) : style, tempo, tonalité, sons, et une grille par
+   * partie qui tourne au lancement. Avec des couches du Looper, les musiciens qui les doublent sont éteints au départ.
+   */
+  function load(o) {
+    if (st.playing) halt();
+    st.sent = { title: o.title, layers: null, parts: o.parts, mine: true }; // dès maintenant : tes réglages ne sont pas touchés
+    if (o.style && P().STYLES.some((s) => s.id === o.style)) setStyle(o.style);
+    st.sent.layers = o.layers;
+    st.tempo = Math.max(P().TEMPO_MIN, Math.min(P().TEMPO_MAX, Math.round(o.tempo)));
+    st.key = { ...o.key };
+    Object.entries(o.picks || {}).forEach(([mu, x]) => {
+      st.on[mu] = x.on;
+      if (x.pick != null) st.pick[mu] = x.pick;
+    });
+    st.parts = J().PARTS.filter((x, i) => i < 2 || o.parts.some((p) => p.id === x.id)).map((x) => {
+      const p = o.parts.find((y) => y.id === x.id);
+      return { ...x, grid: p ? p.grid : null };
+    });
+    st.partNo = Math.max(0, st.parts.findIndex((x) => x.grid));
+    const first = st.parts[st.partNo];
+    if (first.energy !== undefined) st.energy = st.energy === 'auto' ? st.energy : first.energy;
+    st.grid = null;
+    st.hist = [];
+    st.first = first.grid ? { ...first.grid[0][0].chord } : null;
+    rebuild();
+    render();
+    if (st.first) renderChord(st.first);
+  }
+
   /** La piste du second clavier s'appelle « Arpège » (sinon « Piano 2 »…). */
   const nameArp = (pj) => pj.tracks.forEach((t) => P().playerOfTrack(t) === 'keys2' && (t.name = 'Arpège'));
   const mineTrack = () => st.proj && st.proj.tracks[st.proj.tracks.length - 1];
@@ -318,6 +388,7 @@ SS.jamPanel = (() => {
         st.ending = 2;
         if (st.pending) commitChord(st.pending.chord, abs);
         putEnd();
+        putLayers(0, true);
         return null;
       }
       if (st.partNext && --st.partNext.at <= 0) {
@@ -336,6 +407,7 @@ SS.jamPanel = (() => {
       }
       if (st.pending) commitChord(st.pending.chord, abs);
       J().histPush(st.hist, st.chord);
+      putLayers(st.partBar++, false);
       const silent = st.brk;
       st.brk = false;
       const fill = st.fill === 'next';
@@ -417,7 +489,12 @@ SS.jamPanel = (() => {
     st.hist = [];
     st.gridIdx = -1;
     st.e = energyNow();
+    st.partBar = 0;
+    // chanson reçue : la grille de la partie tourne dès le départ, si on part de son 1er accord
+    const g = st.sent && st.parts[st.partNo].grid;
+    st.grid = g && J().same(g[0][0].chord, first) ? { bars: g, i: 0 } : null;
     put(measure(first, st.e), 0);
+    putLayers(0, false);
     st.starting = true;
     SS.audio.start(() => st.proj, onStep, {
       preroll: st.start === 'count' ? SPB : 0,
@@ -710,6 +787,7 @@ SS.jamPanel = (() => {
     // la partie quittée garde ses dernières mesures jouées comme grille (elle tournera au retour)
     if (!st.grid && st.hist.length >= 2) old.grid = J().gridOf(st.hist, st.gridLen);
     st.partNo = i;
+    st.partBar = 0;
     const p = st.parts[i];
     st.hist = [];
     st.gsel = null;
@@ -873,7 +951,8 @@ SS.jamPanel = (() => {
     // le Soliste : sa piste « Solo », scène par scène
     const soloed = (res.take.solo || []).length > 0;
     if (soloed) {
-      const solo = SS.newTrack({ ...SS.Band.choiceOpts(st.soloSnd), name: 'Solo', color: 'var(--c-pink)' }, pj);
+      addLayers(pj); // couches du Looper : avant le Soliste et ton clavier MIDI (les deux dernières pistes)
+    const solo = SS.newTrack({ ...SS.Band.choiceOpts(st.soloSnd), name: 'Solo', color: 'var(--c-pink)' }, pj);
       pj.tracks.push(solo);
       const take = { ...res.take, notes: res.take.solo };
       pj.scenes.forEach((sc, i) => {
@@ -925,6 +1004,7 @@ SS.jamPanel = (() => {
         <div class="jm-modes">${seg('jmPlayMode', [['chords', 'Accords'], ['solo', 'Soliste']], st.playMode)}</div>
         <div class="jm-solobar" id="jmSoloBar"><select id="jmSoloSnd" aria-label="Son du Soliste"></select><span class="jm-oct"><button type="button" class="btn" id="jmOctDn" aria-label="Octave plus grave">−</button><b id="jmOct"></b><button type="button" class="btn" id="jmOctUp" aria-label="Octave plus aiguë">＋</button></span><span id="jmHelpSolo"></span></div>
         <div class="jm-pads" id="jmPads"></div>
+        <button type="button" class="jm-layers" id="jmLayers" hidden><span>⟲ Mes couches</span><i></i></button>
         <div class="jm-row jm-band" id="jmBand"></div>
         <div class="jm-grid" id="jmGrid">
           <div class="jm-parts" id="jmParts"></div>
@@ -1158,6 +1238,7 @@ SS.jamPanel = (() => {
     if (SS.midiIn) SS.midiIn.onChange(() => dlg.open && render());
     $('#jmMic').addEventListener('click', () => (typeof mic.off === 'function' ? micStop() : micStart()));
     dlg.addEventListener('close', micStop);
+    $('#jmLayers').addEventListener('click', toggleLayers);
     $('#jmBand').addEventListener('click', (e) => {
       const tg = e.target.closest('[data-on]');
       if (!tg) return;
@@ -1483,6 +1564,9 @@ SS.jamPanel = (() => {
     $('#jmOctUp').disabled = st.soloOct >= 2;
     $('#jmPads').classList.toggle('solo', solo);
     if (!solo) delete $('#jmPads').dataset.sig;
+    $('#jmLayers').hidden = !(st.sent && st.sent.layers);
+    $('#jmLayers').classList.toggle('on', !!(st.sent && st.sent.mine));
+    $('#jmLayers').setAttribute('aria-pressed', String(!!(st.sent && st.sent.mine)));
     renderBand();
     renderChord();
     renderPos();
@@ -1586,6 +1670,7 @@ SS.jamPanel = (() => {
   return {
     init: (a) => (app = a),
     open,
+    load,
     close: () => {
       if (!dlg || !dlg.open) return;
       dlg.close();

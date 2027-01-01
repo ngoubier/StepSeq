@@ -22,7 +22,7 @@ SS.phoneActions = (ctx) => {
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
-    sdToggle, songSnd, sndBack, sndStep,
+    sdToggle, sender, songSnd, sndBack, sndStep,
     sndPreview, sndSheet, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
     trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, varyScene, velIdx, view,
   } = ctx;
@@ -111,6 +111,10 @@ SS.phoneActions = (ctx) => {
     songsnd: (b) => songSnd(b.dataset.id),
     play: (b) => (ctx.play && ctx.play.id === b.dataset.id ? stopPlay() : startPlay(b.dataset.id)),
     stop: () => stopPlay(),
+    songloop: (b) => sender.looper(b.dataset.id),
+    songjam: (b) => sender.jam(b.dataset.id),
+    loopsc: (b) => sender.toggle(b.dataset.id),
+    loopok: () => sender.looperOk(),
     songren: (b) => {
       const s = S.songs.find((x) => x.id === b.dataset.id);
       return s && renameSongSheet(s);

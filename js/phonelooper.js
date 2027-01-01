@@ -91,6 +91,18 @@ SS.phoneLooper = (() => {
       songLabel: '✓ Garder',
       modes: true, // trois écrans : Pads, Mixeur, Effets
       songToast: () => `« ${proj.title} » est dans Mes chansons.`,
+      // la jam lit la chanson dans « Mes chansons » : rangée d'abord
+      toJam: () => {
+        save().then((id) => {
+          if (!id) return;
+          SS.audio.stop();
+          sessionStorage.setItem('stepseq.jamFrom', id);
+          location.href = 'jam.html';
+        }, (e) => {
+          console.warn('Looper', e);
+          SS.phoneLooper.toast(`Pas enregistré : ${SS.phoneUnsaved.why(e).toLowerCase()}`);
+        });
+      },
       onClose: async () => {
         const p = proj;
         const id = await save().then((x) => {

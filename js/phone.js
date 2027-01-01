@@ -70,8 +70,11 @@
   const saver = SS.phoneSave({
     $, S, STEPS, closeSheet, copyTitle, delNow, elsewhereSheet, failSheet, hideToast, loadSongs, render, startPlay, stepsBack: () => stepsBack(), stopPlay, toast,
     view: () => view(),
+    sendRows: (s, row) => sender.rows(s, row),
     get play() { return play; },
   });
+  // « Plus » : envoyer la chanson dans le Looper ou la Session jam (js/phonesend.js)
+  const sender = SS.phoneSend({ S, closeSheet, openLooper: (...a) => openLooper(...a), stopPlay: () => stopPlay(), toast: (msg) => toast(msg) });
 
   /* ---------- Écrans ---------- */
   const view = () => {
@@ -4549,7 +4552,7 @@
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
-    sdToggle, songSnd, sndBack, sndPreview, sndSheet, sndStep, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
+    sdToggle, sender, songSnd, sndBack, sndPreview, sndSheet, sndStep, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
     trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, varyScene, velIdx, view,
     get play() { return play; },
     get hist() { return hist; },
