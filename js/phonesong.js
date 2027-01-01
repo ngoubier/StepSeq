@@ -31,6 +31,9 @@
 window.SS = window.SS || {};
 SS.phoneSong = (() => {
   const B = () => SS.Band;
+  const K = () => SS.phoneKey; // tonalité et modes (js/phonekey.js)
+  /** La tonique écrite comme dans SS.TONIC_NAMES (Do♯ mineur, mais Ré♭ majeur). */
+  const tonicName = (r) => SS.TONIC_NAMES[K().famOf(r.mode)][r.tonic];
   const PRESET = 'zero'; // inspiration « Créer de zéro » : la structure des scènes (longueurs, accords du Pop rock)
   const VERSION = 1;
   const TEMPO_MIN = 40;
@@ -638,7 +641,7 @@ SS.phoneSong = (() => {
         outro: { drums: 'main', bass: 'rootfifth', keys: 'k:rocktenu', pad: 'sustain' },
       },
       chords: {
-        major: { intro: 'I | VII | IV | I', verse: 'I | VII | IV | I', chorus: 'IV | I | V | vi', bridge: 'vi | IV | I | V', outro: 'I | VII | IV | I' },
+        major: { intro: 'I | bVII | IV | I', verse: 'I | bVII | IV | I', chorus: 'IV | I | V | vi', bridge: 'vi | IV | I | V', outro: 'I | bVII | IV | I' },
         minor: { intro: 'i | VII | VI | VII', verse: 'i | VII | VI | VII', chorus: 'VI | VII | i | i', bridge: 'iv | VI | III | VII', outro: 'i | VII | VI | i' },
       },
     },
@@ -951,7 +954,7 @@ SS.phoneSong = (() => {
     const tok = smpTok(r);
     const d = /^user:/.test(tok) ? null : SB().departOf(tok);
     const ton = (d && d.tonalite) || null;
-    const fit = SB().keyFit(ton, `${SS.TONIC_NAMES[r.mode][r.tonic]} ${r.mode}`);
+    const fit = SB().keyFit(ton, `${tonicName(r)} ${K().famOf(r.mode)}`);
     const played = fit.ok || (r.mus.sampler && r.mus.sampler.orig) ? 0 : fit.shift;
     return { tonalite: ton, ...fit, played, now: ton ? SB().tonaliteShift(ton, played) : null };
   }
@@ -1137,13 +1140,19 @@ SS.phoneSong = (() => {
     Object.entries((r.bars && typeof r.bars === 'object' && r.bars) || {}).forEach(([sc, n]) => {
       if (sceneType(sc) && (BARS.includes(n) || (pc && Number.isInteger(n) && n >= 1 && n <= 64)) && n !== barsOf(sc)) bars[sc] = n;
     });
+    const mode = K().modeOf(r.mode);
+    const up = K().normUp(int(r.up, -11, 11, 0));
     const tmp = { bars, chords: {}, chordLen: {}, pc };
+    const chordMode = {};
     Object.entries((r.chords && typeof r.chords === 'object' && r.chords) || {}).forEach(([sc, list]) => {
       if (!sceneType(sc) || !Array.isArray(list)) return;
       setChords(tmp, sc, list, r.chordLen && Array.isArray(r.chordLen[sc]) ? r.chordLen[sc] : null);
     });
     const chords = tmp.chords;
     const chordLen = tmp.chordLen || {};
+    Object.entries((r.chordMode && typeof r.chordMode === 'object' && r.chordMode) || {}).forEach(([sc, m]) => {
+      if (chords[sc] && m !== mode && K().MODES.some(([id]) => id === m)) chordMode[sc] = m;
+    });
     const types = {};
     Object.entries((r.types && typeof r.types === 'object' && r.types) || {}).forEach(([sc, t]) => {
       if (!sceneType(sc) || !t || typeof t !== 'object') return;
@@ -1183,15 +1192,17 @@ SS.phoneSong = (() => {
       wheels[sc] = state;
     });
     const cover = SS.phoneReprise ? SS.phoneReprise.cleanCover(r.cover, scenes) : null; // reprise d'un MP3 (js/phonereprise.js)
-    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}) };
+    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode, ...(up ? { up } : {}), mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(Object.keys(chordMode).length ? { chordMode } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
   function keyLabel(r) {
-    const name = SS.TONIC_NAMES[r.mode][r.tonic];
-    return `${SS.LETTER_FR[name[0]]}${name.slice(1)} ${r.mode === 'minor' ? 'mineur' : 'majeur'}`;
+    const name = tonicName(r);
+    return `${SS.LETTER_FR[name[0]]}${name.slice(1)} ${K().MODES.find(([id]) => id === K().modeOf(r.mode))[1].toLowerCase()}`;
   }
   /** Nom d'une tonique pour la grille des 12 notes (Do, Do♯, Ré, Mi♭…). */
+  /** Les accords d'une scène, l'un après l'autre : [{ name, color }], color : il porte la note typique du mode. */
+  const chordLine = (r, id) => chordList(r, id).map((tok) => ({ name: chordName(r, tok), color: K().isColor(tok, r.mode) }));
   const tonicLabel = (pc) => SS.NOTE_NAMES_FR[pc];
 
   /** Plan de la chanson (format SS.BandSongs) : la tonalité, les scènes choisies et leur ordre. */
@@ -1202,7 +1213,7 @@ SS.phoneSong = (() => {
     r.scenes.forEach((id) => {
       if (!sections[id]) sections[id] = secOf(r, id);
     });
-    return { ...base, key: `${SS.TONIC_NAMES[r.mode][r.tonic]} ${r.mode}`, sections, form: r.scenes.map((id, i) => (repOf(r, i) > 1 ? `${id}*${repOf(r, i)}` : id)).join(' ') };
+    return { ...base, key: `${tonicName(r)} ${r.mode}`, sections, form: r.scenes.map((id, i) => (repOf(r, i) > 1 ? `${id}*${repOf(r, i)}` : id)).join(' ') };
   }
   /** Une scène du plan : longueur de « Créer de zéro », jeux du style, accords du style ou choisis. */
   function secOf(r, id) {
@@ -1210,11 +1221,12 @@ SS.phoneSong = (() => {
     const b = baseOf(id) || id; // une scène dupliquée part du jeu de son type d'origine
     const sec = { ...plan().sections[b], ...(st.sec[b] || {}) };
     Object.keys(sec).forEach((k) => sec[k] === null && delete sec[k]);
-    const ch = st.chords[r.mode] && st.chords[r.mode][b];
-    if (ch) sec.chords = ch;
-    const own = r.chords && r.chords[id];
+    const fam = K().famOf(r.mode);
+    const ch = st.chords[fam] && st.chords[fam][b];
+    sec.chords = K().convertGrid(ch || sec.chords, fam, r.mode); // Dorien, Mixolydien : les accords du style, à leur couleur
+    const own = ownChords(r, id);
     if (own && own.length) sec.chords = barTokens(own, (r.chordLen && r.chordLen[id]) || []).join(' | '); // accords choisis à l'écran Accords
-    else if (r.pc && r.pc.ch[id]) sec.chords = r.pc.ch[id].join(' | '); // accords entendus dans la chanson de l'ordinateur
+    else if (r.pc && r.pc.ch[id]) sec.chords = K().convertGrid(r.pc.ch[id].join(' | '), r.pc.mode, r.mode); // accords entendus dans la chanson de l'ordinateur
     sec.bars = barsOf(id, r);
     const e = energySet(r, id); // les autres musiciens : buildParts
     if (e) {
@@ -1240,13 +1252,13 @@ SS.phoneSong = (() => {
     if (!Object.keys(r.bars).length) delete r.bars;
     // la grille d'accords ne dépasse pas la scène
     const g = r.chords && r.chords[id];
-    if (g) setChords(r, id, g, r.chordLen && r.chordLen[id]);
+    if (g) setChords(r, id, g, r.chordLen && r.chordLen[id], r.chordMode && r.chordMode[id]);
   }
 
   /** Accords d'une scène par leur nom (« Am | F | C | G »). */
   function chordsOf(r, id) {
     const sp = spec(r);
-    const key = { tonic: SS.TONIC_NAMES[r.mode][r.tonic], mode: r.mode };
+    const key = keyOf(r);
     const sec = sp.sections[id];
     if (!sec) return '';
     const toks = chordList(r, id); // une fois chaque case de la grille
@@ -1259,9 +1271,17 @@ SS.phoneSong = (() => {
   const PALETTE = {
     major: { own: ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'V7'], borrowed: ['bVII', 'iv', 'bVI', 'III'] },
     minor: { own: ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII', 'V7'], borrowed: ['V', 'IV', 'bII', 'I'] },
+    dorian: { own: ['i', 'ii', 'III', 'IV', 'v', 'VII', 'i7', 'IV7'], borrowed: ['V', 'iv', 'VI', 'bII'] },
+    mixolydian: { own: ['I', 'ii', 'IV', 'v', 'vi', 'bVII', 'I7', 'v7'], borrowed: ['V', 'iv', 'bVI', 'bIII'] },
   };
   const CHORDS_MAX = 8;
-  const keyOf = (r) => ({ tonic: SS.TONIC_NAMES[r.mode][r.tonic], mode: r.mode });
+  const keyOf = (r) => ({ tonic: tonicName(r), mode: r.mode });
+  /** Accords choisis d'une scène, dans le mode de la chanson (rangés dans celui où ils ont été choisis : r.chordMode). */
+  const ownChords = (r, id) => {
+    const own = r.chords && r.chords[id];
+    const from = (r.chordMode && r.chordMode[id]) || r.mode;
+    return own && from !== r.mode ? own.map((t) => K().convert(t, from, r.mode)) : own;
+  };
   const MINORISH = /^(min|m7|m9|m6|madd9|madd4|dim|dim7|m7b5)$/;
   const SUFFIX_OF = { maj: '', min: '', 7: '7', m7: '7', maj7: 'maj7', dim: '°', m7b5: 'ø', dim7: 'dim7', 9: '9', m9: '9', 6: '6', m6: '6', sus2: 'sus2', sus4: 'sus4', add9: 'add9', madd9: 'add9', maj9: 'maj9' };
   /** Chiffre romain d'un accord rangé par degré (0–6), type et altération (format des grilles de js/harmony.js), ou null. */
@@ -1289,7 +1309,7 @@ SS.phoneSong = (() => {
   }
   /** Nom d'un accord dans la tonalité de la chanson (« Am », « B♭ », « G7 »). */
   function chordName(r, tok) {
-    const key = keyOf(r);
+    const key = { ...keyOf(r), mode: K().famOf(r.mode) }; // les chiffres romains se lisent en majeur ou en mineur naturel
     const c = SS.bandSong.parseChord(tok, key);
     const m = tok.match(/^([b#]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)/);
     try {
@@ -1308,7 +1328,7 @@ SS.phoneSong = (() => {
    * modèle (une mesure chacun ; « A/B » : deux demi-mesures).
    */
   function chordGrid(r, id) {
-    const own = r.chords && r.chords[id];
+    const own = ownChords(r, id);
     if (own && own.length) {
       const lens = (r.chordLen && r.chordLen[id]) || [];
       return own.map((tok, i) => ({ tok, len: lens[i] || 1 }));
@@ -1372,8 +1392,8 @@ SS.phoneSong = (() => {
   const gridBars = (lens) => lens.reduce((a, l) => a + l, 0);
   /** Les accords de la scène ont-ils été changés ? */
   const chordsEdited = (r, id) => !!(r.chords && r.chords[id] && r.chords[id].length);
-  /** Range les accords d'une scène (null : ceux du modèle). Au plus une mesure par accord, 8 au plus. */
-  function setChords(r, id, toks, lens) {
+  /** Range les accords d'une scène (null : ceux du modèle). Au plus une mesure par accord, 8 au plus. mode : celui où ils sont écrits. */
+  function setChords(r, id, toks, lens, mode = r.mode) {
     r.chords = r.chords || {};
     r.chordLen = r.chordLen || {};
     const ok = (toks || []).map((t, i) => [t, (lens || [])[i]]).filter(([t]) => validRoman(t));
@@ -1384,6 +1404,9 @@ SS.phoneSong = (() => {
     if (list.length && L.some((l) => l !== 1)) r.chordLen[id] = L;
     else delete r.chordLen[id];
     if (!Object.keys(r.chordLen).length) delete r.chordLen;
+    if (r.chordMode) delete r.chordMode[id];
+    if (list.length && mode && mode !== r.mode) r.chordMode = { ...r.chordMode, [id]: mode };
+    if (r.chordMode && !Object.keys(r.chordMode).length) delete r.chordMode;
   }
   /** Palette de l'écran Accords : { tok, name, numeral, borrowed }. */
   function palette(r) {
@@ -1392,8 +1415,14 @@ SS.phoneSong = (() => {
   }
   /** Grilles toutes prêtes de l'assistant (js/harmony.js), dans le mode de la chanson : { id, style, toks, names }. */
   function readyGrids(r) {
-    return SS.harmony.progressions(keyOf(r)).map((pr) => {
-      const toks = pr.seq.map(([d, t, a]) => romanOf(d, t, a || 0));
+    const fam = K().famOf(r.mode);
+    const ref = K().scaleOf(fam);
+    const iv = K().scaleOf(r.mode);
+    const list = SS.harmony.progressions(keyOf(r));
+    // Mixolydien : les grilles rock du majeur, avec leur ♭VII
+    if (r.mode === 'mixolydian') SS.harmony.progressions({ ...keyOf(r), mode: fam }).filter((pr) => pr.seq.some(([d, , a]) => d === 6 && a === -1)).forEach((pr) => list.push({ ...pr, major: true }));
+    return list.map((pr) => {
+      const toks = pr.seq.map(([d, t, a]) => romanOf(d, t, (a || 0) + (pr.major ? 0 : iv[d] - ref[d]))); // degré du mode, écrit dans sa famille
       return toks.every((t) => t && validRoman(t)) ? { id: pr.id, style: pr.style, toks, names: toks.map((t) => chordName(r, t)) } : null;
     }).filter(Boolean);
   }
@@ -2269,7 +2298,7 @@ SS.phoneSong = (() => {
   function chordAt(r, sc, step) {
     const sec = spec(r).sections[sc];
     if (!sec) return null;
-    const key = { tonic: SS.TONIC_NAMES[r.mode][r.tonic], mode: r.mode };
+    const key = keyOf(r);
     const sp = SS.bandSong.spansOf(sec, key, barsOf(sc, r));
     const s = sp.find((x) => step >= x.step && step < x.step + x.len) || sp[0];
     return s ? { rootPc: s.chord.rootPc, type: s.chord.type, name: nameOf(r, s.chord, key) } : null;
@@ -2414,7 +2443,7 @@ SS.phoneSong = (() => {
     storeReps(r, [...list, 1]);
   }
   /** Réglages rangés par type de scène. */
-  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'bars', 'types', 'flanger', 'breaks', 'wheels', 'energy'];
+  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'chordMode', 'bars', 'types', 'flanger', 'breaks', 'wheels', 'energy'];
   /** Retire la scène n° i ; la dernière d'un type dupliqué emporte ses réglages. */
   function removeScene(r, i) {
     const list = repList(r);
@@ -2593,7 +2622,7 @@ SS.phoneSong = (() => {
     return cleanAbs(out, kindOf(mu), n).abs;
   }
   /** Notes de la gamme de la chanson (classes de hauteur, la tonique d'abord). */
-  const scalePcs = (r) => (r.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map((d) => (r.tonic + d) % 12);
+  const scalePcs = (r) => K().scaleOf(r.mode).map((d) => (r.tonic + d) % 12);
 
   /* ---------- Mixeur : une tranche par musicien, par-dessus le mix automatique ----------
    * recipe.mixer = { [musicien]: { db: -30..+6 (-30 : coupé), pan: -100..100 } } ; absent : 0 dB, panoramique du mix auto.
@@ -2631,5 +2660,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { COPY_COLORS, smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, setOrder, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, isOrd, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, empty, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, pack, sceneIn, typeIn, originOf, tonicPc, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, ENERGIES, levelOf, setEnergy, calmParts, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids, setWheel, wheelOf };
+  return { COPY_COLORS, smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, setOrder, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, isOrd, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, empty, clean, keyLabel, tonicLabel, chordLine, spec, barsOf, chordsOf, trackOpts, build, pack, sceneIn, typeIn, originOf, tonicPc, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, ENERGIES, levelOf, setEnergy, calmParts, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids, setWheel, wheelOf };
 })();

@@ -71,12 +71,20 @@ button { cursor: pointer; }
 .ph-tempo output { font-size: 48px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: center; }
 .ph-tempo button { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--c-line); background: var(--c-panel-2); font-size: var(--fs-xl); }
 .ph-range { width: 100%; accent-color: var(--c-amber); }
-.ph-tap { align-self: center; border: 1px solid var(--c-line); background: var(--c-panel-2); color: var(--c-text-2); border-radius: 18px; padding: 8px 22px; font-size: var(--fs-md); }
+.ph-tap { margin-left: auto; min-height: 44px; border: 1px solid var(--c-line); background: var(--c-panel-2); color: var(--c-text-2); border-radius: 18px; padding: 8px 22px; font-size: var(--fs-md); }
 .ph-tap:active { background: var(--c-amber); color: var(--c-bg-deep); }
 .ph-notes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
 .ph-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .ph-seg4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ph-seg5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ph-seg.ph-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ph-seg.ph-modes button { min-height: 44px; padding: 0; font-size: var(--fs-sm); }
+.ph-keyn { margin-left: auto; font-size: var(--fs-lg); font-weight: 800; color: var(--c-text); }
+.ph-keyn small { margin-left: 8px; font-size: var(--fs-sm); color: var(--c-amber); }
+.ph-keych { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; border-top: 1px solid var(--c-line); padding-top: 9px; font-size: var(--fs-md); }
+.ph-keych span { color: var(--c-muted); white-space: nowrap; }
+.ph-keych b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-keych u { text-decoration: none; color: var(--c-amber); }
 .ph-notes button, .ph-seg button { border: 0; border-radius: 9px; background: var(--c-panel-2); color: var(--c-text-2); font-size: var(--fs-md); padding: 11px 0; }
 .ph-notes button.on, .ph-seg button.on { background: var(--c-amber); color: var(--c-bg-deep); font-weight: 700; }
 
@@ -549,7 +557,7 @@ button { cursor: pointer; }
 .ph-cpsc.on .ck::after { content: "✓"; }
 .ph-cpsc.me { opacity: 0.45; }
 .ph-toast { position: fixed; left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 19; display: flex; align-items: center; gap: 10px; background: var(--c-panel-3); color: var(--c-text); border-radius: 12px; padding: 8px 8px 8px 14px; font-size: var(--fs-md); box-shadow: 0 6px 20px color-mix(in srgb, var(--c-bg-deep) 60%, transparent); }
-body:has(.ph-unsaved) > .ph-toast { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; } /* en haut : « Reprendre » reste libre en bas */
+body:has(.ph-unsaved) > .ph-toast, body:has(.ph-key) > .ph-toast { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; } /* en haut : « Reprendre », ou les accords du mode, restent visibles */
 .ph-tabbed .ph-toast { bottom: calc(122px + env(safe-area-inset-bottom, 0px)); } /* au-dessus des onglets et de la ligne ▶ */
 .ph-toast button { margin-left: auto; border: none; background: none; color: var(--c-amber); font-weight: 700; font-size: var(--fs-md); padding: 8px 10px; }
 .ph-toast .ph-toastt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

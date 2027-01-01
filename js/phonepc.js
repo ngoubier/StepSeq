@@ -230,7 +230,7 @@ SS.phonePc = (() => {
   /** Le son choisi d'un musicien, et ses réglages (réglages du son, tenue), en texte. */
   const sndOf = (m) => text({ ...m, on: 0, name: 0, shape: 0, tenue: 0, tilt: 0 });
   const adjOf = (m) => text({ shape: m.shape, tenue: m.tenue });
-  const famOf = (mode) => ((SS.harmony.MODES.find((m) => m.id === mode) || {}).fam === 'minor' ? 'minor' : 'major');
+  const K = () => SS.phoneKey;
 
   /**
    * Recette d'une chanson de l'ordinateur, ou null (mesure que le téléphone n'a pas, chanson sans piste). r0, sig0 : la
@@ -264,7 +264,7 @@ SS.phonePc = (() => {
     // tonalité : celle de la première scène, sinon celle que l'on entend
     const key = sceneOf(blocks[0].scene).key || (SS.harmony.detect(p) || {}).key || { tonic: 'C', mode: 'major' };
     r.tonic = P().tonicPc(key.tonic) || 0;
-    r.mode = famOf(key.mode);
+    r.mode = K().modeOf(key.mode);
 
     // musiciens
     const groups = groupsOf(p, r0, sig0);
@@ -327,9 +327,13 @@ SS.phonePc = (() => {
       });
       if (kept) {
         ['chords', 'chordLen'].forEach((k) => r0[k] && put(k, clone(r0[k][type])));
-        if (r0.pc && r0.pc.ch[type]) pc.ch[type] = clone(r0.pc.ch[type]);
+        if (r0.chords && r0.chords[type]) {
+          const m = (r0.chordMode && r0.chordMode[type]) || r0.mode;
+          if (m !== r.mode) put('chordMode', m);
+        }
+        if (r0.pc && r0.pc.ch[type]) pc.ch[type] = r0.pc.ch[type].map((t) => K().convertGrid(t, r0.pc.mode, r.mode));
       } else {
-        const bars = chordsIn(p, sc, { pc: r.tonic, mode: r.mode });
+        const bars = chordsIn(p, sc, { pc: r.tonic, mode: K().famOf(r.mode) });
         if (bars) setGrid(r, type, bars);
       }
     });
@@ -382,16 +386,20 @@ SS.phonePc = (() => {
       proj.tempo = r.tempo;
       proj.scenes.forEach((sc) => sc.tempo && (sc.tempo = Math.min(300, Math.max(20, Math.round(sc.tempo * k)))));
     }
-    const up = mod(r.tonic - pc.tonic + 6, 12) - 6;
+    const up = K().normUp(r.tonic - pc.tonic);
     if (up || r.mode !== pc.mode) {
       proj.scenes.forEach((sc) => {
-        if (up) proj.tracks.filter((t) => t.type !== 'drum' && !['sampler', 'ambient'].includes(t.family)).forEach((t) => {
+        // le mode change dans les scènes qui étaient dans celui de la chanson : chaque note garde sa place dans la gamme
+        const was = sc.key ? sc.key.mode : pc.mode;
+        const turn = r.mode !== pc.mode && [K().modeOf(was), K().famOf(was)].includes(pc.mode);
+        const tonic = sc.key ? p.tonicPc(sc.key.tonic) || 0 : pc.tonic;
+        if (up || turn) proj.tracks.filter((t) => t.type !== 'drum' && !['sampler', 'ambient'].includes(t.family)).forEach((t) => {
           touched.add(t.id);
-          ((sc.data[t.id] || {}).events || []).forEach((e) => (e.notes = e.notes.map((m) => m + up)));
+          ((sc.data[t.id] || {}).events || []).forEach((e) => (e.notes = [...new Set(e.notes.map((m) => (turn ? K().mapNote(m, tonic, was, r.mode) : m) + up))]));
         });
         if (!sc.key) return;
-        const mode = r.mode !== pc.mode && famOf(sc.key.mode) === pc.mode ? r.mode : sc.key.mode;
-        sc.key = { tonic: SS.TONIC_NAMES[famOf(mode)][mod((p.tonicPc(sc.key.tonic) || 0) + up, 12)], mode };
+        const mode = turn ? r.mode : was;
+        sc.key = { tonic: SS.TONIC_NAMES[K().famOf(mode)][mod((p.tonicPc(sc.key.tonic) || 0) + up, 12)], mode };
       });
     }
     const from = clone(proj.scenes); // les scènes d'origine, à la bonne hauteur
@@ -615,7 +623,7 @@ SS.phonePc = (() => {
       src: pc.src,
       tempo: +pc.tempo || 120,
       tonic: mod(Math.round(+pc.tonic || 0), 12),
-      mode: pc.mode === 'minor' ? 'minor' : 'major',
+      mode: K().modeOf(pc.mode),
       form: str(pc.form, 20000) || '',
       tr: mapOf(pc.tr, (k) => k.length <= 80, (v) => (mu(v) ? v : null)),
       sc: mapOf(pc.sc, type, (v) => str(v)),
