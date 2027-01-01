@@ -364,6 +364,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonepc.js` | `SS.phonePc` | pur : chansons de l'ordinateur sur le téléphone : les ouvrir en recette, ne refaire que ce qui est touché, empreinte d'une chanson |
 | `js/phonepcui.js` | `SS.phonePcUi` | téléphone : icône d'écran « fait sur l'ordinateur », dessin des notes, carte « De l'ordinateur » |
 | `js/phoneset.js` | `SS.phoneSet` | téléphone : les réglages de Pas et de Jouer sur une ligne (tuiles et leurs choix), pages et repère de la piste, téléphone couché |
+| `js/phonelist.js` | `SS.phoneList` | téléphone : « Mes chansons » (date, durée, groupes par date, Récentes ou A – Z, Chercher par titre ou tonalité) |
 | `js/phoneexport.js` | `SS.phoneExport` | téléphone : exporter une chanson (Léger .mp3, Studio .wav, MIDI, fichier StepSeq ; téléphone ou Drive), « Audio prêt » (écouter, envoyer, garder) |
 | `js/mp3.js` | `SS.mp3` | un .wav 16 bits devient un .mp3 (LAME, `vendor/lamejs/`), dans un Worker : ce même fichier chargé une seconde fois |
 | `js/phonetabs.js` | `SS.phoneTabs` | téléphone : les cinq onglets du bas (Tempo, Pistes, Song, Scènes, Mixeur) et la ligne ▶ avec la chanson en blocs |
