@@ -96,7 +96,7 @@ const SHOTS = process.argv[2];
   let d = await stored(id);
   ok(d.title === 'Aller-retour' && !d.phoneHere && !!d.phone, 'ouverte et renommée sur l’ordinateur : la recette la suit');
   await phone();
-  ok(!(await has('.ph-song .ph-pc')), 'au retour, rien n’a changé : pas d’icône d’écran');
+  ok(!(await has('.ph-song .ph-pcico')), 'au retour, rien n’a changé : pas d’icône d’écran');
 
   // 2. l'ordinateur écrit une basse et ajoute des cordes
   const pc = await onPc(id, () => {
@@ -111,7 +111,7 @@ const SHOTS = process.argv[2];
   ok(pc.ok, `sur l’ordinateur : ${pc.msg}`);
   d = await stored(id);
   await phone();
-  ok((await page.getAttribute('.ph-song .ph-pc', 'aria-label')) === 'Retouchée sur l’ordinateur', 'icône d’écran dans Mes chansons');
+  ok((await page.getAttribute('.ph-song .ph-pcico', 'aria-label')) === 'Retouchée sur l’ordinateur', 'icône d’écran dans Mes chansons');
   await sel(id);
   await shot('1-mes-chansons');
   await c('edit');
@@ -220,7 +220,7 @@ const SHOTS = process.argv[2];
     await goTo('musiciens');
     await shot('7-modele-musiciens');
     // le son de l'ordinateur, un autre, puis ↶
-    const snd = () => page.$eval('.ph-snd[data-id="bass"]', (x) => ({ name: x.querySelector('span').textContent, pc: !!x.querySelector('.ph-pc') }));
+    const snd = () => page.$eval('.ph-snd[data-id="bass"]', (x) => ({ name: x.querySelector('span').textContent, pc: !!x.querySelector('.ph-pcico') }));
     const was = await snd();
     await c('snd', '[data-id="bass"]');
     const first = await page.$eval('.sp-row.on', (x) => x.textContent);
