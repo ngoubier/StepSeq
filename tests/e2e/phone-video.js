@@ -58,7 +58,7 @@ const ok = (c, m) => {
   await page.waitForSelector('[data-act="new"]');
   await page.click('[data-act="new"]');
   await page.click('[data-act="style"][data-id="dance"]');
-  await page.click('#phFoot [data-act="next"]');
+  await page.click('[data-act="step"][data-v="musiciens"]');
   await page.click('[data-act="madd"]');
   await page.click('[data-act="maddk"][data-k="sampler"]');
   await page.click('[data-act="snd"][data-id="sampler"]');

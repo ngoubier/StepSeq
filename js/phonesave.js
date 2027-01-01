@@ -1,11 +1,11 @@
 /*
  * Téléphone : la chanson en cours s'enregistre toute seule dans « Mes chansons », et on y revient.
- *   SS.phoneSave(ctx) → { song, open, resume, touch, leave, finish, recover, statusHtml, fix, moreSheet, versionsSheet,
+ *   SS.phoneSave(ctx) → { song, open, resume, touch, leave, finish, recover, title, statusHtml, fix, moreSheet, versionsSheet,
  *                         playVersion, restore, putBack, paint }
  *     ctx : l'état et les fonctions de js/phone.js (S, go, toast, stopPlay, startPlay…), ctx.play
  *
  * La chanson en cours (S.song) : { id, title, todo, view, started, stored, state, json, kept, before }
- *   todo     étape la plus avancée d'une chanson pas terminée (« À finir · Scènes »), null une fois « Terminé » touché ;
+ *   todo     étape la plus avancée d'une chanson pas terminée (« À finir · Song »), null une fois « Terminé » touché ;
  *            rangée dans la chanson (project.phoneTodo) ; l'ordinateur ne la garde pas
  *   started  au moins un choix après le style : avant, rien n'est gardé (pas de brouillon vide)
  *   stored, born  elle est déjà dans « Mes chansons » ; née dans cette page
@@ -29,7 +29,7 @@ SS.phoneSave = (ctx) => {
   let timer = null;
   let queue = /** @type {Promise<any>} */ (Promise.resolve());
 
-  /** L'étape du parcours où l'on est (l'écran d'un musicien compte pour « Qui joue quoi », les accords pour Scènes). */
+  /** L'étape du parcours où l'on est (l'écran d'un musicien compte pour l'onglet Scènes, les accords pour Song). */
   const stepOf = (v) => (v === 'partie' ? 'parties' : v === 'accords' ? 'scenes' : STEPS.includes(v) ? v : null);
 
   /* ---------- Ouvrir ---------- */
@@ -53,7 +53,7 @@ SS.phoneSave = (ctx) => {
   }
 
   /* ---------- Enregistrer ---------- */
-  const item = (s, r) => ({ id: s.id, title: s.title, recipe: r, editId: s.stored ? s.id : null, entry: S.entry, view: s.todo || s.view, mix: S.mix, todo: s.todo, base: SS.store.known(s.id) });
+  const item = (s, r) => ({ id: s.id, title: s.title, recipe: r, editId: s.stored ? s.id : null, view: s.todo || s.view, mix: S.mix, todo: s.todo, base: SS.store.known(s.id) });
 
   /** Après un geste : la chanson a-t-elle changé ? Si oui, elle est gardée (tout de suite en attente, puis pour de bon). */
   function touch(act = '') {
@@ -211,6 +211,8 @@ SS.phoneSave = (ctx) => {
   }
 
   /* ---------- État, en haut de l'écran ---------- */
+  /** Le nom de la chanson, en haut des onglets ; « Nouvelle chanson » tant qu'elle n'en a pas. */
+  const titleOf = () => (S.song && S.song.title) || 'Nouvelle chanson';
   function statusHtml() {
     const st = S.song && S.song.state;
     if (!st) return '';
@@ -224,6 +226,7 @@ SS.phoneSave = (ctx) => {
       box.innerHTML = statusHtml();
       box.classList.remove('tight');
       const title = $('#phTop .ph-title');
+      if (title && title.hasAttribute('data-song')) title.firstChild.nodeValue = titleOf(); // « ? » à côté : gardé
       if (title && title.scrollWidth > title.clientWidth + 1) box.classList.add('tight');
     }
     const on = ctx.play && ctx.play.id === VER ? S.verPlay : null;
@@ -328,5 +331,5 @@ SS.phoneSave = (ctx) => {
     await swap(b.id, b.data).catch((e) => toast(`Pas annulé : ${U.why(e).toLowerCase()}`));
   }
 
-  return { VER, open, resume, touch, leave, finish, recover, statusHtml, fix, moreSheet, versionsSheet, playVersion, restore, putBack, paint };
+  return { VER, open, resume, touch, leave, finish, recover, title: titleOf, statusHtml, fix, moreSheet, versionsSheet, playVersion, restore, putBack, paint };
 };

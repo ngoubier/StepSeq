@@ -70,10 +70,8 @@ const SHOTS = process.argv[2];
     await wait(500); // pas un double toucher
   };
   const goTo = async (step) => {
-    for (let i = 0; i < 6 && (await page.evaluate(() => location.hash)) !== '#' + step; i++) {
-      await c('next');
-      await wait(120);
-    }
+    await c('step', `[data-v="${step}"]`);
+    await wait(120);
   };
   /** Ce que jouent les pistes d'un nom donné, scène par scène. */
   const notes = (d, name) => JSON.stringify(d.tracks.filter((t) => t.name === name).map((t) => d.scenes.map((s) => [s.name, (s.data || {})[t.id]])));
@@ -117,7 +115,7 @@ const SHOTS = process.argv[2];
   await sel(id);
   await shot('1-mes-chansons');
   await c('edit');
-  await page.waitForFunction(() => location.hash === '#tempo');
+  await page.waitForFunction(() => location.hash === '#parties');
   ok(!(await has('.ph-veil')), 'Modifier ouvre la chanson, sans avertissement');
   await goTo('musiciens');
   const mus = await page.$$eval('.ph-mus .t', (l) => l.map((x) => x.textContent));
@@ -158,10 +156,8 @@ const SHOTS = process.argv[2];
 
   // 4. rechargée juste après un geste
   await page.goBack();
-  await page.goBack();
-  await page.goBack();
-  await page.goBack();
-  await page.waitForFunction(() => location.hash === '#tempo');
+  await page.waitForFunction(() => location.hash === '#parties');
+  await goTo('tempo');
   await c('tempo', '[data-d="1"]');
   await phone();
   await wait(900);
@@ -220,7 +216,7 @@ const SHOTS = process.argv[2];
     await sel('modele01');
     await shot('6-modele-mes-chansons');
     await c('edit');
-    await page.waitForFunction(() => location.hash === '#tempo');
+    await page.waitForFunction(() => location.hash === '#parties');
     await goTo('musiciens');
     await shot('7-modele-musiciens');
     // le son de l'ordinateur, un autre, puis ↶
@@ -252,7 +248,7 @@ const SHOTS = process.argv[2];
     await goTo('mix');
     await shot('10-modele-mixeur');
     ok(await page.evaluate(() => [...document.querySelectorAll('.ph-strip')].every((x) => x.scrollWidth <= x.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth), 'Mixeur : les tranches ne se chevauchent pas');
-    for (let i = 0; i < 5; i++) await page.goBack();
+    await c('back');
     await wait(600);
     ok(music(await stored('modele01')) === music(src), 'un son changé puis ↶ : la chanson rangée est la même');
   }

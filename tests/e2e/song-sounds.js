@@ -148,13 +148,13 @@ const openFile = async (page, file) => {
     });
     await ph.click('[data-act="new"]');
     await ph.click('[data-act="style"][data-id="dance"]');
-    await ph.click('#phFoot [data-act="next"]');
+    await ph.click('[data-act="step"][data-v="musiciens"]');
     await ph.click('[data-act="madd"]');
     await ph.click('[data-act="maddk"][data-k="sampler"]');
     await ph.click('[data-act="snd"][data-id="sampler"]');
     await ph.click('.ph-sndsheet .ph-chip:nth-child(2)');
     await ph.click('.ph-sndsheet [data-act="sndpick"]');
-    for (let k = 0; k < 4 && !(await ph.isVisible('#phFoot [data-act="create"]')); k++) await ph.click('#phFoot [data-act="next"]', { timeout: 3000 }).catch(() => {});
+    await ph.click('[data-act="step"][data-v="mix"]');
     await ph.click('#phFoot [data-act="create"]');
     await ph.click('[data-act="send"]');
     await ph.click('[data-act="fmt"][data-f="ss"]');

@@ -17,7 +17,7 @@
  *     Session jam, js/jampanel.js).
  *     « keys2 » : un second Clavier (PLAYERS)
  *   parts = { [type de scène]: { [musicien]: motif | 'off' } } : la partie jouée par chaque musicien dans chaque type de
- *     scène (« Qui joue quoi ») ; absente, le musicien joue la partie du plan. Les scènes de même type (deux couplets)
+ *     scène (onglet Scènes) ; absente, le musicien joue la partie du plan. Les scènes de même type (deux couplets)
  *     jouent la même partie, comme dans l'assistant.
  *   edits = { [type de scène]: { drums: { K, S, C?, H, O }, bass: [[pas, durée, ligne, vélocité]], keys: 'motif' } } : la partie
  *     retouchée dans l'écran Pas (ou jouée au doigt dans Jouer), une mesure qui se répète sur la scène. Batterie : pistes de
@@ -1621,7 +1621,7 @@ SS.phoneSong = (() => {
     return (Object.entries(pcMap(proj)).find(([, id]) => id === sc.id) || [])[0] || sc.sec || null;
   }
 
-  /* ---------- Qui joue quoi : la partie de chaque musicien dans chaque type de scène ----------
+  /* ---------- Onglet Scènes : la partie de chaque musicien dans chaque type de scène ----------
    * Les motifs sont ceux de l'assistant : motifs de batterie du style pop (celui de « Créer de zéro », js/drum-patterns.js,
    * ★ = la nuance de la scène), modes de basse (js/bassmotifs.js, ★ de js/scenestars.js), motifs du Clavier
    * (js/keyboardist.js, Accords puis Arpèges, ★ du fichier de motifs). */

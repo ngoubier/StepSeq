@@ -48,10 +48,10 @@ const FAKE = () => {
     else await page.addInitScript(() => delete Navigator.prototype.requestMIDIAccess);
     await page.goto(url);
     await page.waitForSelector('[data-act="new"]');
-    // nouvelle chanson jusqu'à « Qui joue quoi »
+    // nouvelle chanson jusqu'à l'onglet Scènes
     await page.click('[data-act="new"]');
     await page.click('[data-act="style"]');
-    for (let i = 0; i < 3; i++) await page.click('#phFoot [data-act="next"]');
+    await page.click('[data-act="step"][data-v="parties"]');
     await page.waitForSelector('[data-act="cell"]');
     return page;
   };

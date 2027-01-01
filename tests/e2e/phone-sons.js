@@ -33,16 +33,14 @@ const ok = (c, m) => {
     const errs = [];
     page.on('pageerror', (e) => errs.push(e.message));
     const shot = async (n) => SHOTS && page.screenshot({ path: path.join(SHOTS, n + '.png') });
-    const next = async () => {
-      await page.click('[data-act="next"]');
+    const tab = async (v) => {
+      await page.click(`[data-act="step"][data-v="${v}"]`);
       await page.waitForTimeout(200);
     };
     await page.goto(`http://localhost:${server.address().port}/telephone.html`);
     await page.click('[data-act="new"]');
     await page.click('.ph-style[data-act="style"]');
-    await next();
-    await next();
-    await next();
+    await tab('parties');
 
     // 1. ‹ › pendant la boucle
     await page.locator('[data-act="cell"][data-mu="bass"]').nth(1).click(); // le Couplet (l'Intro n'a pas de basse)
@@ -117,7 +115,7 @@ const ok = (c, m) => {
     // 3. chanson enregistrée
     await page.click('[data-act="stop"]');
     await page.click('[data-act="back"]');
-    await next();
+    await tab('mix');
     await page.click('[data-act="create"]');
     await page.waitForSelector('[data-act="songsnd"]', { timeout: 60000 });
     await page.waitForTimeout(2000);

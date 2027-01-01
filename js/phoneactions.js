@@ -16,7 +16,7 @@ SS.phoneActions = (ctx) => {
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
     delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, exportSheet, exportSong, go, hideToast,
-    histApply, histReset, openAt, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
+    histApply, histReset, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
@@ -40,7 +40,6 @@ SS.phoneActions = (ctx) => {
       S.recipe = P.fresh();
       S.scSel = null;
       S.mix = { mute: [], solo: [] };
-      S.entry = 'style';
       saver.open();
       histReset();
       go('style');
@@ -130,10 +129,14 @@ SS.phoneActions = (ctx) => {
     expno: () => closeSheet(),
   };
 
-  /* ---------- Tous les écrans : retour, suivant, fermer, Annuler ---------- */
+  /* ---------- Tous les écrans : retour, onglets, ligne ▶, fermer, Annuler ---------- */
   const PARTOUT = {
-    back: () => (S.sd.open ? sdToggle() : history.back()),
-    next: () => go(STEPS[STEPS.indexOf(view()) + 1]),
+    // un onglet : ‹ ramène à « Mes chansons » ; l'écran d'une piste ou Accords : à son onglet
+    back: () => (S.sd.open ? sdToggle() : STEPS.includes(view()) ? history.go(-stepsBack()) : history.back()),
+    step: (b) => {
+      if (b.dataset.v === view()) S.scSel = S.muSel = null; // l'onglet ouvert, touché encore : plus de sélection
+      go(b.dataset.v);
+    },
     sheetno: () => closeSheet(),
     nameidea: (b) => {
       const inp = $('#phName');
@@ -146,6 +149,7 @@ SS.phoneActions = (ctx) => {
       histApply(H.jump(ctx.hist, +b.dataset.n), +b.dataset.n > 0 ? 'undo' : 'redo');
     },
     draft: () => (ctx.play && ctx.play.id === DRAFT ? stopPlay() : playDraft(null)),
+    from: (b) => playDraft(null, { from: +b.dataset.i }), // la ligne ▶ : à partir de ce bloc
     loop: () => playDraft(loopSc()),
   };
 
@@ -210,7 +214,7 @@ SS.phoneActions = (ctx) => {
     },
   };
 
-  /* ---------- Qui joue quoi, Direct ---------- */
+  /* ---------- Onglet Scènes, Direct ---------- */
   const TABLEAU = {
     cell: (b) => {
       S.cell = { mu: b.dataset.mu, sc: b.dataset.sc };
@@ -218,7 +222,7 @@ SS.phoneActions = (ctx) => {
       go('partie');
     },
     mxplay: (b) => {
-      // Qui joue quoi : le nom d'une scène la joue en boucle (ou l'arrête)
+      // onglet Scènes : le nom d'une scène la joue en boucle (ou l'arrête)
       if (ctx.play && ctx.play.id === DRAFT && ctx.play.sec === b.dataset.sc) {
         stopPlay();
         return render();

@@ -54,7 +54,7 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
     const t = document.querySelectorAll('#phBody .ph-sc');
     return { n: t.length, txt: [...t].map((x) => x.textContent).join(' / '), doubt: document.querySelectorAll('#phBody .ph-doubt').length };
   });
-  ok(r.n >= 3 && /Fm/.test(r.txt) && /D♭/.test(r.txt), `écran Scènes rempli (${r.n} scènes) : ${r.txt.slice(0, 160)}`);
+  ok(r.n >= 3 && /Fm/.test(r.txt) && /D♭/.test(r.txt), `onglet Song rempli (${r.n} scènes) : ${r.txt.slice(0, 160)}`);
   await page.waitForTimeout(400);
   await shot(page, '4-scenes.png');
 
@@ -109,10 +109,7 @@ const shot = async (page, name) => SHOTS && page.screenshot({ path: path.join(SH
   await page.waitForTimeout(300);
   await page.evaluate(() => document.getElementById('phBody').click()); // plus de scène sélectionnée
   await page.waitForTimeout(500);
-  for (let k = 0; k < 4 && !(await page.isVisible('[data-act="create"]')); k++) {
-    await page.click('#phFoot [data-act="next"]');
-    await page.waitForTimeout(400);
-  }
+  await page.click('[data-act="step"][data-v="mix"]');
   await page.click('[data-act="create"]');
   await page.waitForFunction(() => !location.hash, null, { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(800);
