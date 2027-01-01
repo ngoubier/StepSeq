@@ -6,7 +6,8 @@
  *   rhymes(mot, { max })      mots qui riment, les rimes riches d'abord : [{ word, riche }]
  *   scan(vers, { sung })      syllabes chantées du vers (moteur de l'étape Mélodie : SS.melody.scanLine)
  *   scheme(vers[])            lettres de rime par vers (« A », « B »…, « · » pour un vers qui ne rime avec aucun autre)
- *   phrases(events, { spb })  la mélodie d'une scène découpée en phrases (une phrase = un vers)
+ *   phrases(events, { spb, every })  la mélodie d'une scène découpée en phrases (une phrase = un vers) ; every : pas par vers,
+ *                             pour une mélodie créée sur les vers (js/phonelyrics.js)
  *   analyse(vers[], events, opts)  par vers : syllabes, nombre de notes de sa phrase, lettre de rime
  *   fit(events, i, n, opts)   la phrase i adaptée à n syllabes (une note longue coupée en deux, une note de passage fondue)
  *   apply(events, vers[], opts)    les notes avec leur syllabe (ev.lyric), une syllabe par note, phrase par phrase
@@ -125,9 +126,18 @@ SS.lyrics = (() => {
    * une phrase de plus de 12 notes est coupée en deux (split).
    * Rend des listes d'indices dans les notes triées par pas.
    */
-  function phrases(events, { spb = 16 } = {}) {
+  function phrases(events, { spb = 16, every = 0 } = {}) {
     const ev = sorted(events);
     const out = [];
+    if (every > 0) {
+      // un vers tous les `every` pas ; null : aucune note pour ce vers
+      ev.forEach((e, i) => {
+        const k = Math.floor(e.step / every);
+        while (out.length <= k) out.push(null);
+        (out[k] = out[k] || []).push(i);
+      });
+      return out;
+    }
     let cur = [];
     ev.forEach((e, i) => {
       const prev = ev[i - 1];

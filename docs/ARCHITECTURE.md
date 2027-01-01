@@ -365,6 +365,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonepcui.js` | `SS.phonePcUi` | téléphone : icône d'écran « fait sur l'ordinateur », dessin des notes, carte « De l'ordinateur » |
 | `js/phonetabs.js` | `SS.phoneTabs` | téléphone : les cinq onglets du bas (Tempo, Pistes, Song, Scènes, Mixeur) et la ligne ▶ avec la chanson en blocs |
 | `js/phonearpui.js` | `SS.phoneArpUi` | téléphone : écran Motifs de l'Arpège (vitesse, octaves, motifs en tuiles dessinées) |
+| `js/phonelyrics.js` | `SS.phoneLyrics` | téléphone, pur : paroles par scène (`recipe.lyrics`), mélodie créée sur les vers, « Caler », syllabes posées sous les notes, rimes |
+| `js/phonelyricsui.js` | `SS.phoneLyricsUi` | téléphone : écran Paroles d'une scène (vers, barre de rimes, mots qui s'allument) ; charge `js/rimes.js` à l'ouverture |
 | `js/phonetable.js` | `SS.phoneTable` | téléphone : l'onglet Scènes, tableau scènes × pistes avec le dessin des notes, la scène choisie et ses boutons |
 | `js/phonesave.js` | `SS.phoneSave` | téléphone : enregistrement automatique de la chanson en cours, « À finir » et Reprendre, Terminé, Plus et Versions |
 | `js/songsend.js` | `SS.songSend` | Envoyer une chanson (ou un rythme de la Rhythm Wheel) vers le Looper (une boucle par scène) ou la Session jam (parties, accords, couches) ; fonctions pures |

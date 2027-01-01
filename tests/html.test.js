@@ -30,7 +30,7 @@ const ASSISTANT = ['develop', 'orchestra', 'orchJeux', 'transitions', 'lyrics'];
 const RENDU = ['renderHost'];
 const ABSENTS = {
   'index.html': [...RENDU, 'phoneTilt', 'phoneReprise', 'phoneSd', 'songSend', 'phonePc'], // propres au téléphone (songSend : chanson reçue, jam.html seulement)
-  'telephone.html': [...ORDINATEUR, ...ASSISTANT, ...RENDU, 'micPitch', 'jam'], // jam : les envois vers la jam se calculent sur jam.html
+  'telephone.html': [...ORDINATEUR, ...ASSISTANT.filter((x) => x !== 'lyrics'), ...RENDU, 'micPitch', 'jam', 'RIMES'], // jam : les envois vers la jam se calculent sur jam.html ; RIMES : chargé à l'ouverture de l'écran Paroles (#phRimes)
   // sons et kits ne s'exportent pas depuis la Jam
   'jam.html': [...ORDINATEUR.filter((x) => x !== 'song'), ...ASSISTANT, 'songSounds', 'render', 'scoreRead', 'phoneSd', 'midi', 'midiFile'],
   // le rendu joue une chanson déjà composée : ni composition, ni enregistrement

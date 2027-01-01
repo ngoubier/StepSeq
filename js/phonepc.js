@@ -16,6 +16,7 @@
  *   tr      { piste: musicien }    sc { type de scène: scène d'origine }    dup { type: scène dont elle est la copie }
  *   nm      { type: nom à l'ouverture }   mn { musicien: nom à l'ouverture }
  *   base    { musicien: [son, réglages] }  sons du téléphone que l'ordinateur n'a pas changés
+ *   ly      vrai : les paroles des scènes ont été lues (des vers absents de la recette ont été effacés au téléphone)
  *   ch      { type: [accords, un par mesure] }  accords entendus dans la scène : ceux du « modèle » à l'écran Accords
  * }
  * Partie d'une case : « pc:<scène d'origine> » = la partie faite sur l'ordinateur. mus[id].son = 'pc' : le son de
@@ -62,7 +63,7 @@ SS.phonePc = (() => {
   function cellSig(t, sc) {
     const d = (sc.data || {})[t.id] || {};
     const steps = (d.steps || []).some(Boolean) ? d.steps.map((v) => v || 0) : undefined;
-    return hash(text({ bars: sc.bars, steps, events: d.events && d.events.length ? d.events : undefined, auto: d.auto, autoLen: d.autoLen, rat: d.rat, cond: d.cond, shf: d.shf, mute: (sc.mute || {})[t.id] }));
+    return hash(text({ bars: sc.bars, steps, events: d.events && d.events.length ? d.events.map((e) => ({ ...e, lyric: undefined })) : undefined, auto: d.auto, autoLen: d.autoLen, rat: d.rat, cond: d.cond, shf: d.shf, mute: (sc.mute || {})[t.id] }));
   }
   /** Empreinte d'une chanson normalisée : ce que l'ordinateur pourrait changer, piste par piste et scène par scène. */
   function sig(p) {
@@ -242,7 +243,7 @@ SS.phonePc = (() => {
     PHONE.forEach((k) => delete p[k]);
     const meter = p.timeSig.join('/');
     if (!P().METERS.includes(meter)) return null;
-    const pc = { src: keyOf(d), tr: {}, sc: {}, dup: {}, nm: {}, mn: {}, base: {}, ch: {} };
+    const pc = { src: keyOf(d), ly: true, tr: {}, sc: {}, dup: {}, nm: {}, mn: {}, base: {}, ch: {} };
     // style : celui du modèle de l'assistant
     const tb = (p.tracks.find((t) => t.band && t.band.style) || { band: null }).band;
     const st = tb && (P().STYLES.find((x) => x.band === tb.style && x.preset === tb.preset) || P().STYLES.find((x) => x.band === tb.style));
@@ -308,6 +309,7 @@ SS.phonePc = (() => {
       const own = { ...(nm && nm !== P().sceneType(type).label ? { name: nm } : {}), ...(color ? { color } : {}) };
       if (Object.keys(own).length) put('types', own);
       pc.nm[type] = P().sceneType(type, r).label;
+      if (SS.phoneLyrics) put('lyrics', SS.phoneLyrics.read(sc, pc.tr));
       if (sc.bars !== P().barsOf(type)) put('bars', sc.bars);
       const c0 = (sig0 && sig0.c[id]) || null;
       const untouched = (g) => !!r0 && !!c0 && g.tracks.every((t) => c0[t.id] === cellSig(t, sc)) && !Object.keys(c0).some((tid) => sig0.t[tid] && sig0.t[tid][0] === g.mu && !p.tracks.some((t) => t.id === tid));
@@ -621,6 +623,7 @@ SS.phonePc = (() => {
     const mu = (k) => isOrd(k) || P().PLAYERS.includes(k);
     return {
       src: pc.src,
+      ...(pc.ly === true ? { ly: true } : {}),
       tempo: +pc.tempo || 120,
       tonic: mod(Math.round(+pc.tonic || 0), 12),
       mode: K().modeOf(pc.mode),

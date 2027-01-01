@@ -42,7 +42,7 @@ SS.lyricsPanel = (() => {
     const sl = scene().lyrics;
     const spb = SS.stepsPerBar(p);
     const beat = SS.stepsPerBeat(p) * (p.timeSig[1] === 8 && p.timeSig[0] % 3 === 0 ? 3 : 1);
-    return { sung: !!(sl && sl.sung), spb, beat };
+    return { sung: !!(sl && sl.sung), spb, beat, every: (sl && sl.every) || 0 };
   };
   /** Pose les syllabes des vers sous les notes de la piste (mêmes objets : la sélection de la Grille reste valable). */
   function writeSyllables(t, lines) {
@@ -61,7 +61,7 @@ SS.lyricsPanel = (() => {
     const sc = scene();
     const t = melodyTrack(p, sc);
     const cur = sc.lyrics || {};
-    const ly = SS.cleanSceneLyrics({ lines, sung: 'sung' in patch ? patch.sung : cur.sung, track: t ? t.id : cur.track });
+    const ly = SS.cleanSceneLyrics({ lines, sung: 'sung' in patch ? patch.sung : cur.sung, track: t ? t.id : cur.track, every: cur.every });
     if (ly) sc.lyrics = ly;
     else delete sc.lyrics;
     writeSyllables(t, ly ? ly.lines : []);
@@ -75,6 +75,7 @@ SS.lyricsPanel = (() => {
     const t = p.tracks.find((x) => x.id === id) || null;
     if (old && old !== t) clearSyllables(old);
     sc.lyrics = { ...(sc.lyrics || { lines: [] }), track: id };
+    delete sc.lyrics.every; // les vers se calent sur les phrases de la nouvelle piste
     if (!sc.lyrics.lines.length) sc.lyrics.lines = [''];
     writeSyllables(t, sc.lyrics.lines);
     app.changed();
