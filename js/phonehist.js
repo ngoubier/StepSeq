@@ -77,6 +77,7 @@
       }
     } else if (keys.some((k) => ['scenes', 'reps', 'bars', 'types'].includes(k))) label = 'Scènes';
     else if (keys.some((k) => k === 'chords' || k === 'chordLen')) label = 'Accords';
+    else if (only('lyrics')) label = 'Paroles';
     else if (only('mixer')) label = 'Mixeur';
     else if (cells.length) label = 'Partie';
     if (info.label) label = info.label;

@@ -1177,7 +1177,8 @@ const cleanFilm = (f) => {
 const level5 = (v) => (Number.isInteger(v) && v >= 1 && v <= 5 ? v : null);
 
 /**
- * Paroles d'une scène (étape Paroles de l'Assistant, tiroir Paroles de la Grille) : { lines: [vers], sung?, track? }.
+ * Paroles d'une scène (étape Paroles de l'Assistant, tiroir Paroles de la Grille, téléphone) : { lines: [vers], sung?, track?, every? }.
+ * every : pas par vers, quand la mélodie a été créée sur ces vers (js/phonelyrics.js) ; absent : phrases cherchées dans les notes.
  * track : la piste qui les chante (ses notes portent les syllabes, ev.lyric). wiz : écrites par l'Assistant, pas retouchées
  * dans la Grille depuis (js/gridsync.js). Rien d'écrit : null.
  */
@@ -1189,6 +1190,7 @@ SS.cleanSceneLyrics = (ly, trackIds) => {
   const o = { lines };
   if (ly.sung) o.sung = true;
   if (ly.wiz === true) o.wiz = true;
+  if (Number.isInteger(ly.every) && ly.every >= 8 && ly.every <= 256) o.every = ly.every;
   if (typeof ly.track === 'string' && (!trackIds || trackIds.has(ly.track))) o.track = ly.track;
   return o;
 };

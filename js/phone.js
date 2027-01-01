@@ -59,6 +59,7 @@
     clic: clicSaved(), // Clic (métronome) de Jouer : retenu sur ce téléphone, pas dans la chanson
     padProj: null, // chanson qui donne le son des pads quand rien ne joue
     chSc: null, // type de scène ouvert à l'écran Accords (#accords)
+    lySc: null, // et à l'écran Paroles (#paroles)
     slot: 0, // case d'accord choisie à l'écran Accords
     gridsOpen: false, // « Grilles toutes prêtes » dépliées
     mxSel: null, // onglet Scènes : le type de scène choisi, ses boutons en bas
@@ -80,6 +81,14 @@
   const tabs = SS.phoneTabs({ S, DRAFT: '__draft', view: () => view(), player: () => player(), get play() { return play; } });
   // l'onglet Scènes : tableau, dessins, scène choisie (js/phonetable.js)
   const table = SS.phoneTable({ S, DRAFT: '__draft', $, icon: (m) => icon(m), player: () => player(), get play() { return play; } });
+  // l'écran Paroles d'une scène (js/phonelyricsui.js)
+  const words = SS.phoneLyricsUi({
+    S, DRAFT: '__draft', $, closeSheet, playDraft, toast, go: (v) => go(v), top: (t) => top(t), view: () => view(), player: () => player(),
+    sheet: (html) => openSheet(html),
+    saveSoon: () => (clearTimeout(lyTimer), (lyTimer = setTimeout(() => S.recipe && checkpoint('lytype'), 500))),
+    get play() { return play; },
+  });
+  let lyTimer = null;
   // « Plus » : envoyer la chanson dans le Looper ou la Session jam (js/phonesend.js)
   const sender = SS.phoneSend({ S, closeSheet, openLooper: (...a) => openLooper(...a), stopPlay: () => stopPlay(), toast: (msg) => toast(msg), loadSongs: () => loadSongs() });
 
@@ -88,6 +97,7 @@
     const h = location.hash.slice(1);
     if (h === 'partie') return S.recipe && S.cell ? h : 'home';
     if (h === 'accords') return S.recipe && S.chSc ? h : 'home';
+    if (h === 'paroles') return S.recipe && S.lySc ? h : 'home';
     return STEPS.includes(h) && S.recipe ? h : 'home';
   };
   /*
@@ -137,6 +147,7 @@
     else if (v === 'parties') renderParts();
     else if (v === 'mix') renderMixer();
     else if (v === 'accords') renderChords();
+    else if (v === 'paroles') words.render();
     else renderPart();
     renderFoot();
     tabs.paint(v);
@@ -718,6 +729,15 @@
     el.addEventListener('click', (e) => e.target === el && closeSheet());
     document.body.appendChild(el);
   }
+  /** Une feuille du bas, fermée en touchant à côté. */
+  function openSheet(html) {
+    closeSheet();
+    const el = document.createElement('div');
+    el.className = 'ph-veil';
+    el.innerHTML = `<div class="ph-sheet" role="dialog">${html}</div>`;
+    el.addEventListener('click', (e) => e.target === el && closeSheet());
+    document.body.appendChild(el);
+  }
   /** Retire un musicien ; avec des parties retouchées (Pas, Jouer), on demande d'abord (pas de Ctrl+Z sur le téléphone). */
   function removeMus(id, sure = false) {
     const r = S.recipe;
@@ -751,7 +771,7 @@
       const t = P.sceneType(id, r);
       const n = P.repOf(r, i);
       const sel = S.scSel === i;
-      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesure${P.barsOf(id, r) > 1 ? 's' : ''} · <span class="ch">${chordsHtml(r, id)}${P.chordsEdited(r, id) && !(r.cover && (!r.cover.src || r.cover.spans[id])) ? ' ✎' : ''}</span></div></div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
+      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesure${P.barsOf(id, r) > 1 ? 's' : ''} · <span class="ch">${chordsHtml(r, id)}${P.chordsEdited(r, id) && !(r.cover && (!r.cover.src || r.cover.spans[id])) ? ' ✎' : ''}</span></div>${r.lyrics && r.lyrics[id] ? `<div class="ly">« ${esc(r.lyrics[id].lines.find((l) => l.trim()))} »</div>` : ''}</div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
     }).join('');
     const sec = P.seconds(r);
     $('#phBody').innerHTML = `<div class="ph-sclist">${rows || '<div class="ph-empty">Aucune scène</div>'}</div>
@@ -760,14 +780,14 @@
   }
   /** La longueur de scène d'avant (d = -1) ou d'après ; une scène de l'ordinateur peut en avoir une hors de la liste. */
   const nearBars = (n, d) => (d < 0 ? [...P.BARS].reverse().find((x) => x < n) : P.BARS.find((x) => x > n)) || null;
-  /** Barre du bas de l'écran Scènes quand une scène est sélectionnée : Répéter, Mesures, Accords, Dupliquer, Renommer, Supprimer. */
+  /** Barre du bas de l'écran Scènes quand une scène est sélectionnée : Répéter, Mesures, Accords, Paroles, Dupliquer, Renommer, Supprimer. */
   function sceneBar() {
     const r = S.recipe;
     const i = S.scSel;
     const n = P.repOf(r, i);
     const label = esc(P.sceneType(r.scenes[i], r).label);
     const bars = P.barsOf(r.scenes[i], r);
-    return `<div class="ph-acts ph-scacts2"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="scbars" data-d="-1" aria-label="${label} : moins de mesures"${nearBars(bars, -1) ? '' : ' disabled'}>−</button><b aria-label="${label} : ${bars} mesures">${bars}</b><button data-act="scbars" data-d="1" aria-label="${label} : plus de mesures"${nearBars(bars, 1) ? '' : ' disabled'}>＋</button></span>Mesures</div></div><div class="ph-acts ph-scacts3"><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act" data-act="scren"><b>✎</b>Renommer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
+    return `<div class="ph-acts ph-scacts2"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="scbars" data-d="-1" aria-label="${label} : moins de mesures"${nearBars(bars, -1) ? '' : ' disabled'}>−</button><b aria-label="${label} : ${bars} mesures">${bars}</b><button data-act="scbars" data-d="1" aria-label="${label} : plus de mesures"${nearBars(bars, 1) ? '' : ' disabled'}>＋</button></span>Mesures</div></div><div class="ph-acts ph-scacts3"><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="lyrics" data-id="${r.scenes[i]}"><b>❝</b>Paroles</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act" data-act="scren"><b>✎</b>Renommer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
   }
   const sceneChanged = () => {
     renderScenes();
@@ -3334,20 +3354,21 @@
     render();
     if (orig && play && play.id === DRAFT) playDraft(play.scene ? play.sec : null, { swap: true });
   }
-  /** Type de scène écouté en boucle depuis l'écran ouvert (partie d'un musicien, ou Accords). */
-  const loopSc = () => (view() === 'accords' ? S.chSc : S.cell.sc);
+  /** Type de scène écouté en boucle depuis l'écran ouvert (partie d'un musicien, Accords ou Paroles). */
+  const loopSc = () => (view() === 'accords' ? S.chSc : view() === 'paroles' ? S.lySc : S.cell.sc);
   /** Écoute de la chanson en cours de création (pas encore enregistrée). */
   const DRAFT = '__draft';
   function renderPlayer() {
     const v = view();
     if (v === 'parties') table.sync();
+    if (v === 'paroles') words.sync();
     if (tabs.is(v)) return tabs.sync(); // la ligne ▶ suit la lecture (js/phonetabs.js)
     if (v === 'accords' && S.orig) {
       const on = !!S.origOn;
       $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'rpstop' : 'rploop'}" aria-label="${on ? 'Arrêter' : 'Écouter l’original'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(S.chSc, S.recipe).label)} en boucle · original</div></div></div>`;
       return;
     }
-    if (v === 'partie' || v === 'accords') {
+    if (v === 'partie' || v === 'accords' || v === 'paroles') {
       const on = !!play;
       $('#phFoot').innerHTML = `${sndBarHtml()}<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc(), S.recipe).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : S.counting ? '<div class="ph-meta">Décompte…</div>' : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper cette piste à l’écoute') + msBtn('solo', 'S', 'N’entendre que cette piste') : ''}</div>`;
       return;
@@ -3628,6 +3649,9 @@
     if (act === 'rep') return { merge: 'rep', label: 'Répétitions' };
     if (act === 'scbars') return { merge: 'bars', label: 'Mesures de la scène' };
     if (act === 'dkeep') return { label: 'Ordre joué en Direct' };
+    if (act === 'lytype' || (v === 'paroles' && !/^ly/.test(act))) return { label: 'Paroles', merge: 'lyrics' };
+    if (act === 'lysing') return { label: 'Mélodie des paroles' };
+    if (act === 'lyfit') return { label: 'Mélodie calée' };
     if (act === 'chlen') return { label: 'Longueur des accords' };
     if (act === 'tenue') return { label: 'Tenue' };
     if (act === 'padkit') return { label: 'Son du pad' };
@@ -3679,6 +3703,7 @@
     if (v === 'partie' && way === 'undo' && res.entry.cell) S.cell = { ...res.entry.cell }; // copie annulée : retour sur la scène copiée
     const has = (mu, sc) => P.players(r).some((m) => m.id === mu) && r.scenes.includes(sc);
     if (v === 'partie' && !has(S.cell.mu, S.cell.sc)) history.replaceState(history.state, '', '#parties');
+    if (v === 'paroles' && !r.scenes.includes(S.lySc)) history.replaceState(history.state, '', '#scenes');
     if (v === 'accords' && !r.scenes.includes(S.chSc)) history.replaceState(history.state, '', '#scenes');
     saver.touch('undo');
     if (S.scSel != null && S.scSel >= r.scenes.length) S.scSel = null;
@@ -3688,7 +3713,7 @@
     toast(`${way === 'undo' ? '↶' : '↷'} ${e.label} ${way === 'undo' ? 'annulé' : 'rétabli'}`, null, e.sub);
     if (play && play.id === DRAFT) {
       const vv = view();
-      if (vv === 'partie' || vv === 'accords') playDraft(loopSc());
+      if (vv === 'partie' || vv === 'accords' || vv === 'paroles') playDraft(loopSc());
       else replay();
     }
   }
@@ -4677,7 +4702,7 @@
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved, setKey,
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
     sdToggle, sender, songSnd, sndBack, sndPreview, sndSheet, sndStep, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
-    trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, velIdx, view,
+    trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, velIdx, view, words,
     get play() { return play; },
     get hist() { return hist; },
     get relTimer() { return relTimer; },
@@ -4704,6 +4729,7 @@
     const act = b.dataset.act;
     if (act === 'mdopen') return void mdOpen();
     if ((act.startsWith('rp') || act === 'reprise') && repriseAct(act, b) !== false) return;
+    if (words.act(act, b)) return;
     runAct(act, b); // toutes les actions : js/phoneactions.js
   });
 

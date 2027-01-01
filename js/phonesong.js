@@ -1204,8 +1204,9 @@ SS.phoneSong = (() => {
       state.wheels.forEach((x) => x.hands.forEach((h) => delete h.track));
       wheels[sc] = state;
     });
+    const words = SS.phoneLyrics ? SS.phoneLyrics.clean(r.lyrics, (sc) => !!sceneType(sc), (id) => PLAYERS.includes(id) || (!!pc && isOrd(id))) : null; // paroles (js/phonelyrics.js)
     const cover = SS.phoneReprise ? SS.phoneReprise.cleanCover(r.cover, scenes) : null; // reprise d'un MP3 (js/phonereprise.js)
-    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode, ...(up ? { up } : {}), mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(Object.keys(chordMode).length ? { chordMode } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(arp).length ? { arp } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}) };
+    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode, ...(up ? { up } : {}), mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(words ? { lyrics: words } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(Object.keys(chordMode).length ? { chordMode } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(arp).length ? { arp } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -1625,6 +1626,8 @@ SS.phoneSong = (() => {
       if (!made) return null;
       const song = PC().merge(made, r);
       song.phone = JSON.parse(JSON.stringify(r));
+      if (SS.phoneLyrics) SS.phoneLyrics.attach(song, r);
+      SS.loadScene(song, song.current, { commit: false });
       return song;
     }
     const opts = trackOpts(r);
@@ -1670,6 +1673,7 @@ SS.phoneSong = (() => {
     applyFlanger(proj, r);
     proj.groove = { ...(proj.groove || { res: 0, swing: 0.5 }), human: 0.15 };
     proj.phone = JSON.parse(JSON.stringify(r));
+    if (SS.phoneLyrics) SS.phoneLyrics.attach(proj, r); // vers dans les scènes, syllabes sous les notes
     if (SS.myBass) mine.forEach((m) => SS.myBass.toProject(proj, m.id)); // ils voyagent avec la chanson (Grille)
     SS.loadScene(proj, proj.scenes[0].id, { commit: false });
     return proj;
@@ -2495,7 +2499,7 @@ SS.phoneSong = (() => {
     storeReps(r, [...list, 1]);
   }
   /** Réglages rangés par type de scène. */
-  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'chordMode', 'bars', 'types', 'flanger', 'arp', 'breaks', 'wheels', 'energy'];
+  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'chordMode', 'bars', 'types', 'flanger', 'arp', 'breaks', 'wheels', 'energy', 'lyrics'];
   /** Retire la scène n° i ; la dernière d'un type dupliqué emporte ses réglages. */
   function removeScene(r, i) {
     const list = repList(r);

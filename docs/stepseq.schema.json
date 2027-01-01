@@ -651,6 +651,12 @@
        "wiz": {
         "type": "boolean",
         "description": "Écrites par l'Assistant et pas retouchées dans la Grille depuis (js/gridsync.js)."
+       },
+       "every": {
+        "type": "integer",
+        "minimum": 8,
+        "maximum": 256,
+        "description": "Pas par vers quand la mélodie a été créée sur les vers (téléphone) ; absent : un vers par phrase de la mélodie."
        }
       }
      },
@@ -993,6 +999,10 @@
     "arp": {
      "type": "object",
      "description": "Arpège : ce que l'on a choisi, { [scène]: { arp | arp2: { rate: 0.5 (1/8) | 1 (1/16) | 1.5 (triolet) | 2 (1/32), oct: 1 à 3 } } } ; absent : selon l'énergie de la scène."
+    },
+    "lyrics": {
+     "type": "object",
+     "description": "Paroles : { [scène]: { lines: [vers], sung, by: piste qui chante, every: pas par vers de la mélodie créée, seed } } (js/phonelyrics.js)."
     },
     "breaks": {
      "type": "object"

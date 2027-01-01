@@ -24,7 +24,7 @@ SS.phoneActions = (ctx) => {
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
     sdToggle, sender, songSnd, sndBack, sndStep,
     sndPreview, sndSheet, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
-    trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, velIdx, view,
+    trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, velIdx, view, words,
   } = ctx;
 
   /* ---------- Accueil et « Mes chansons » ---------- */
@@ -639,6 +639,7 @@ SS.phoneActions = (ctx) => {
   const SCENES_FEUILLES = {
     scren: () => renameSheet(S.recipe.scenes[S.scSel]),
     create: () => saver.finish(),
+    lyrics: (b) => words.open(b.dataset.id), // écran Paroles : js/phonelyricsui.js, avec ses propres actions (ly…)
   };
 
   /* ---------- Table ---------- */

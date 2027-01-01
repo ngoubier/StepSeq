@@ -171,7 +171,7 @@ SS.gridSync = (() => {
     if (track) sc.lyrics.track = track;
     else delete sc.lyrics.track;
     const d = track && !kept && sc.data && sc.data[track];
-    if (d && d.events && SS.lyrics) d.events = SS.lyrics.apply(d.events, sc.lyrics.lines, { sung: !!sc.lyrics.sung, spb: SS.stepsPerBar(p) });
+    if (d && d.events && SS.lyrics) d.events = SS.lyrics.apply(d.events, sc.lyrics.lines, { sung: !!sc.lyrics.sung, spb: SS.stepsPerBar(p), every: sc.lyrics.every });
   }
   /**
    * Automation par temps : celle d'une piste gardée la suit ; celle d'une piste régénérée aussi si elle a été dessinée à la

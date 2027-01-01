@@ -29,8 +29,8 @@ SS.phoneSave = (ctx) => {
   let timer = null;
   let queue = /** @type {Promise<any>} */ (Promise.resolve());
 
-  /** L'étape du parcours où l'on est (l'écran d'un musicien compte pour l'onglet Scènes, les accords pour Song). */
-  const stepOf = (v) => (v === 'partie' ? 'parties' : v === 'accords' ? 'scenes' : STEPS.includes(v) ? v : null);
+  /** L'étape du parcours où l'on est (l'écran d'un musicien compte pour l'onglet Scènes, les accords et les paroles pour Song). */
+  const stepOf = (v) => (v === 'partie' ? 'parties' : v === 'accords' || v === 'paroles' ? 'scenes' : STEPS.includes(v) ? v : null);
 
   /* ---------- Ouvrir ---------- */
   /** Une autre chanson prend la place de celle en cours (importer un MIDI depuis Style) : son dernier geste est écrit. */
