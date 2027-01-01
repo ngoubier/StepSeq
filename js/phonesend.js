@@ -46,16 +46,17 @@ SS.phoneSend = (ctx) => {
     const seen = new Set();
     const scenes = SS.songSend.scenesOf(data).filter((sc) => !seen.has(sc.sec || sc.name) && seen.add(sc.sec || sc.name));
     if (scenes.length <= MAX) return send(data, scenes.map((sc) => sc.id));
-    pick = { id, data, scenes, sel: new Set(scenes.slice(0, MAX).map((sc) => sc.id)) };
+    const own = P.fromProject(data);
+    pick = { id, data, r: own && own.recipe, scenes, sel: new Set(scenes.slice(0, MAX).map((sc) => sc.id)) };
     sheet();
   }
 
   function sheet() {
-    const s = S.songs.find((x) => x.id === pick.id);
-    const r = s && s.edit ? s.edit.recipe : null;
     const row = (sc) => {
-      const t = r && sc.sec ? P.sceneType(sc.sec, r) : null;
-      const chords = r && sc.sec ? ` · ${esc(P.chordsOf(r, sc.sec))}` : '';
+      const r = pick.r;
+      const type = r && P.typeIn({ phone: r, scenes: pick.scenes }, sc.id); // chanson de l'ordinateur : le type de sa scène est dans la recette
+      const t = type ? P.sceneType(type, r) : null;
+      const chords = type ? ` · ${esc(P.chordsOf(r, type))}` : '';
       const on = pick.sel.has(sc.id);
       return `<button class="ph-pickrow${on ? ' on' : ''}" data-act="loopsc" data-id="${esc(sc.id)}" aria-pressed="${on}" style="--sc:${t ? t.color : 'var(--c-line-strong)'}"><span><b>${esc(sc.name)}</b><small>${sc.bars} mesure${sc.bars > 1 ? 's' : ''}${chords}</small></span><i>${on ? '✓' : ''}</i></button>`;
     };
@@ -106,7 +107,7 @@ SS.phoneSend = (ctx) => {
   }
 
   /** Les chansons qui peuvent recevoir un rythme : faites au téléphone, à 4 temps. */
-  const hosts = () => S.songs.filter((s) => s.edit && s.edit.phone && P.meterOf(s.edit.recipe) === '4/4');
+  const hosts = () => S.songs.filter((s) => s.phone && P.meterOf(s.phone) === '4/4');
 
   /** « Dans quelle scène ? » ; sheet(titre, html) et close() sont ceux de la roue. */
   function wheelSong(q, sheet, close) {
@@ -117,7 +118,7 @@ SS.phoneSend = (ctx) => {
     const row = (id, name, sub, color) => `<button class="ph-pickrow${sc === id ? ' on' : ''}" data-sc="${esc(id)}" aria-pressed="${sc === id}" style="--sc:${color}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><i>${sc === id ? '✓' : ''}</i></button>`;
     const body = () => {
       const song = songs.find((s) => s.id === songId);
-      const r = song && song.edit.recipe;
+      const r = song && song.phone;
       const rows = r ? [...new Set(r.scenes)].map((id) => {
         const t = P.sceneType(id, r);
         const n = P.barsOf(id, r);
@@ -176,7 +177,7 @@ SS.phoneSend = (ctx) => {
     }
     try {
       if (!P.setWheel(r, sc, state)) return void toast('Ce rythme ne va pas dans cette chanson');
-      const proj = P.build(r, home);
+      const proj = P.pack(r, home);
       if (data && data.phoneTodo) proj.phoneTodo = data.phoneTodo;
       if (data) await SS.store.keepVersion(id); // l'état d'avant reste dans Versions
       await SS.store.put(proj, SS.serialize(proj));

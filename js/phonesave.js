@@ -23,7 +23,7 @@ SS.phoneSave = (ctx) => {
   const P = SS.phoneSong;
   const U = SS.phoneUnsaved;
   const esc = SS.esc;
-  const { $, S, STEPS, closeSheet, copyTitle, delNow, elsewhereSheet, failSheet, loadSongs, render, startPlay, stopPlay, toast, view } = ctx;
+  const { $, S, STEPS, closeSheet, copyTitle, delNow, elsewhereSheet, failSheet, loadSongs, pcSource, render, startPlay, stopPlay, toast, view } = ctx;
   const DELAY = 700; // après le dernier geste
   const VER = 'version'; // écoute d'une version : identifiant de lecture
   let timer = null;
@@ -91,7 +91,7 @@ SS.phoneSave = (ctx) => {
   async function writeNow(s, r, it, how) {
     const json = JSON.stringify(r);
     const todo = s.todo;
-    const proj = P.build(r, { id: s.id, title: s.title });
+    const proj = P.pack(r, { id: s.id, title: s.title });
     if (S.recipe) P.useMeter(S.recipe); // la mesure de l'écran ouvert
     if (!proj) return (s.state = ''); // plus aucune scène : « Mes chansons » garde l'état d'avant
     if (todo) proj.phoneTodo = todo;
@@ -201,6 +201,7 @@ SS.phoneSave = (ctx) => {
     for (const it of U.list().filter((x) => x.pend && x.recipe)) {
       const s = { id: it.id, title: it.title, todo: it.todo || null, view: it.view, started: true, stored: !!it.editId, state: '', json: '', kept: '', before: null };
       try {
+        if (!(await pcSource(it.recipe, it.id))) continue; // chanson de l'ordinateur introuvable : elle reste en attente
         if (it.base) SS.store.adopt(it.id, it.base);
         if ((await write(s, it.recipe)) === 'else') await write(fork(s), it.recipe);
       } catch (e) {

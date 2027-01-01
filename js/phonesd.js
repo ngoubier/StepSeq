@@ -72,6 +72,7 @@ SS.phoneSd = (() => {
   function tokOf(r, id) {
     const st = r.mus[id];
     if (!st) return null;
+    if (st.son === 'pc') return 'pc'; // son réglé sur l'ordinateur (js/phonepc.js)
     if (typeof st.snd === 'string') return st.snd; // son imposé hors de la liste
     const list = SS.phoneSong.sounds(id, r);
     return (list[st.pick] || list[0] || {}).tok || null;

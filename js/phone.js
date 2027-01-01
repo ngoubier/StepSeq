@@ -31,6 +31,8 @@
 (() => {
   const P = SS.phoneSong;
   const U = SS.phoneUnsaved;
+  const X = SS.phonePc; // chansons de l'ordinateur
+  const pcUi = SS.phonePcUi;
   // Le moteur complet ne sert qu'au jeu en direct : il garde la fréquence de la carte son (sortie rapide d'Android)
   if (SS.audio && SS.audio.setTouchRate) SS.audio.setTouchRate(null);
   const $ = (q) => document.querySelector(q);
@@ -68,7 +70,7 @@
 
   // enregistrement automatique, reprise, Versions (js/phonesave.js)
   const saver = SS.phoneSave({
-    $, S, STEPS, closeSheet, copyTitle, delNow, elsewhereSheet, failSheet, hideToast, loadSongs, render, startPlay, stepsBack: () => stepsBack(), stopPlay, toast,
+    $, S, STEPS, closeSheet, copyTitle, delNow, elsewhereSheet, failSheet, hideToast, loadSongs, pcSource, render, startPlay, stepsBack: () => stepsBack(), stopPlay, toast,
     view: () => view(),
     sendRows: (s, row) => sender.rows(s, row),
     get play() { return play; },
@@ -140,7 +142,7 @@
       ? S.songs.map((s, i) => {
         const meta = s.phone ? `${s.phone.tempo} BPM · ${P.keyLabel(s.phone)}${P.meterOf(s.phone) !== '4/4' ? ' · ' + P.meterOf(s.phone) : ''}` : `${s.tempo} BPM · ${s.tracks} piste${s.tracks > 1 ? 's' : ''}`;
         const playing = play && play.id === s.id;
-        return `<button class="ph-song${s.id === S.sel ? ' on' : ''}" data-act="sel" data-id="${esc(s.id)}" aria-pressed="${s.id === S.sel}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(s.title)}</span><span class="m">${playing ? '♪ ' : ''}${esc(meta)}</span></span>${s.todo ? `<span class="ph-todo">À finir · ${STEP_NAMES[s.todo]}</span>` : ''}${cloud(s)}</button>`;
+        return `<button class="ph-song${s.id === S.sel ? ' on' : ''}" data-act="sel" data-id="${esc(s.id)}" aria-pressed="${s.id === S.sel}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(s.title)}</span><span class="m">${playing ? '♪ ' : ''}${esc(meta)}</span></span>${s.todo ? `<span class="ph-todo">À finir · ${STEP_NAMES[s.todo]}</span>` : ''}${s.pc ? pcUi.icon(s.pc) : ''}${cloud(s)}</button>`;
       }).join('')
       : '<div class="ph-empty">Aucune chanson</div>';
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
@@ -226,14 +228,14 @@
         <input class="ph-range" id="phTempo" type="range" min="${P.TEMPO_MIN}" max="${P.TEMPO_MAX}" value="${r.tempo}" aria-label="Tempo">
         <button class="ph-tap" data-act="tap">Taper</button></div>
       <div class="ph-card"><div class="ph-lbl" id="phMeterLbl">Mesure</div>
-        <div class="ph-seg ph-seg5">${P.METERS.map((m) => `<button data-act="meter" data-m="${m}" class="${m === P.meterOf(r) ? 'on' : ''}" aria-pressed="${m === P.meterOf(r)}">${m}</button>`).join('')}</div></div>
+        <div class="ph-seg ph-seg5">${P.METERS.map((m) => `<button data-act="meter" data-m="${m}" class="${m === P.meterOf(r) ? 'on' : ''}" aria-pressed="${m === P.meterOf(r)}"${r.pc && m !== P.meterOf(r) ? ' disabled' : ''}>${m}</button>`).join('')}</div></div>
       <div class="ph-card"><div class="ph-lbl">Tonalité</div>
         <div class="ph-notes">${Array.from({ length: 12 }, (_, pc) => `<button data-act="tonic" data-pc="${pc}" class="${pc === r.tonic ? 'on' : ''}">${P.tonicLabel(pc)}</button>`).join('')}</div>
         <div class="ph-seg"><button data-act="mode" data-m="major" class="${r.mode === 'major' ? 'on' : ''}">Majeur</button><button data-act="mode" data-m="minor" class="${r.mode === 'minor' ? 'on' : ''}">Mineur</button></div></div>`;
     $('#phTempo').addEventListener('input', (e) => setTempo(+e.target.value, true));
     const lbl = $('#phBody .ph-card .ph-lbl');
     lbl.appendChild(SS.helpTip('« Taper » : touche le bouton en rythme, quatre fois ou plus, pour donner le tempo au doigt.', 'Tempo'));
-    $('#phMeterLbl').appendChild(SS.helpTip('3/4 : la valse, trois temps. 5/4 : cinq temps, trois puis deux. 6/8 et 12/8 : chaque temps se divise en trois (ballade, slow, shuffle). Le tempo se compte toujours à la noire, comme dans l’Assistant.', 'Mesure'));
+    $('#phMeterLbl').appendChild(SS.helpTip('3/4 : la valse, trois temps. 5/4 : cinq temps, trois puis deux. 6/8 et 12/8 : chaque temps se divise en trois (ballade, slow, shuffle). Le tempo se compte toujours à la noire, comme dans l’Assistant. Une chanson venue de l’ordinateur garde sa mesure.', 'Mesure'));
   }
   /** Change la mesure ; des parties écrites (Pas, Jouer) seraient effacées : on demande d'abord. */
   function setMeter(m, sure = false) {
@@ -282,7 +284,7 @@
     // Sampler : quatre pads d'une MPC
     sampler: '<rect x="4" y="4" width="24" height="24" rx="3"/><rect x="8" y="8" width="6" height="6" rx="1"/><rect x="18" y="8" width="6" height="6" rx="1"/><rect x="8" y="18" width="6" height="6" rx="1"/><rect x="18" y="18" width="6" height="6" rx="1"/>',
   };
-  const icon = (m) => `<svg class="ph-ico" viewBox="0 0 32 32" aria-hidden="true">${ICONS[m.kind || m.id] || ''}</svg>`;
+  const icon = (m) => `<svg class="ph-ico" viewBox="0 0 32 32" aria-hidden="true">${m.kind === 'ord' ? pcUi.ICONS[(S.recipe && S.recipe.mus[m.id] || {}).role] || pcUi.ICONS.other : ICONS[m.kind || m.id] || ''}</svg>`;
 
   function renderMus() {
     const r = S.recipe;
@@ -294,8 +296,11 @@
       const lb = esc(m.label);
       const sel = S.muSel === m.id;
       const snd = curSnd(m.id);
+      const name = `<span>${esc(snd.label)}</span>${snd.tok === 'pc' ? pcUi.icon('Son réglé sur l’ordinateur') : tagHtml(snd.tag)}`;
+      // un musicien que le téléphone ne connaît pas garde son son
+      const sndRow = m.kind === 'ord' ? `<div class="ph-snd fix">${name}</div>` : `<button class="ph-snd" data-act="snd" data-id="${m.id}" aria-label="Son : ${lb}, ${esc(snd.label)}">${name}<i>›</i></button>`;
       // toucher la ligne sélectionne le musicien (Renommer, Retirer en bas) ; le bouton du son ouvre la feuille des sons
-      return `<div class="ph-mus on${sel ? ' sel' : ''}" style="--mc:${m.vivid}" data-act="musel" data-id="${m.id}" role="button" aria-pressed="${sel}">${icon(m)}<div><div class="t">${lb}</div><button class="ph-snd" data-act="snd" data-id="${m.id}" aria-label="Son : ${lb}, ${esc(snd.label)}"><span>${esc(snd.label)}</span>${tagHtml(snd.tag)}<i>›</i></button></div></div>`;
+      return `<div class="ph-mus on${sel ? ' sel' : ''}" style="--mc:${m.vivid}" data-act="musel" data-id="${m.id}" role="button" aria-pressed="${sel}">${icon(m)}<div><div class="t">${lb}</div>${sndRow}</div></div>`;
     }).join('');
     const full = list.length >= P.MAX_PLAYERS;
     $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter un musicien</button>`;
@@ -306,9 +311,22 @@
     return r.mus[id].pick;
   }
   const curSnd = (id) => {
+    if (S.recipe.mus[id].son === 'pc') return pcSnd(id, S.recipe);
     const list = P.sounds(id, S.recipe);
     return list[curIdx(id, list)] || list[0] || { label: '' };
   };
+  /** Le son réglé sur l'ordinateur, tel que la liste des sons le montre. */
+  const pcSnd = (id, r) => ({ tok: 'pc', label: X.soundOf(r, id), detail: 'De l’ordinateur', tag: '' });
+  /** Les sons d'un musicien ; celui de l'ordinateur, s'il y en a un, est le dernier (les autres gardent leur numéro). */
+  function sndList(id, r) {
+    const list = P.sounds(id, r);
+    return r.pc && !X.isOrd(id) && X.soundOf(r, id) ? [...list, pcSnd(id, r)] : list;
+  }
+  /** Donne le son n° i de sndList au musicien. Cuivres, Guitariste : les parties qui ne vont plus sont oubliées. */
+  function setSnd(r, id, i) {
+    if ((sndList(id, r)[i] || {}).tok === 'pc') r.mus[id].son = 'pc';
+    else P.setPick(r, id, i);
+  }
   /* ---------- Feuille « Son de … » : les sons d'un musicien par familles, ▶ pour écouter ---------- */
   const TAGS = { rec: 'enregistré', syn: 'synthé', gm: 'GM' };
   const tagHtml = (tag) => (TAGS[tag] ? `<em class="ph-tag ${tag}">${TAGS[tag]}</em>` : '');
@@ -369,14 +387,14 @@
    * S.snd = { id, live, before: { musicien: son à l'ouverture }, home?: { id, title, r, saved, dirty } (chanson enregistrée) }
    */
   const sndR = () => (S.snd && S.snd.home ? S.snd.home.r : S.recipe);
-  const sndMus = () => P.players(sndR()).filter((m) => m.kind !== 'sampler');
+  const sndMus = () => P.players(sndR()).filter((m) => m.kind !== 'sampler' && m.kind !== 'ord');
   /** Les sons d'un musicien pour le panneau, avec « Du style » et leurs familles (les basses ont leurs catégories). */
   function sndItems(id, r) {
-    const list = P.sounds(id, r);
+    const list = sndList(id, r);
     const fams = P.soundFamilies(id, r);
     const style = new Set((fams.find((f) => f.id === 'style') || { idx: [] }).idx);
     const cats = P.kindOf(id) === 'bass' ? null : fams.filter((f) => f.id !== 'style').map((f) => ({ id: f.id, label: f.label, toks: f.idx.map((i) => list[i].tok) }));
-    return { list, cats, items: list.map((o, i) => ({ tok: o.tok, label: o.label, detail: o.detail || '', tag: o.tag || '', style: style.has(i) })) };
+    return { list, cats, items: list.map((o, i) => ({ tok: o.tok, label: o.label, detail: o.detail || '', tag: o.tag || '', style: style.has(i) || o.tok === 'pc' })).sort((a, b) => (b.tok === 'pc' ? 1 : 0) - (a.tok === 'pc' ? 1 : 0)) };
   }
   const sndTitle = (id, r) => {
     const m = P.playerInfo(id, r);
@@ -404,8 +422,8 @@
         cats: () => sndItems(S.snd.id, sndR()).cats,
         current: () => sndTok(S.snd.id, sndR()),
         onPick: (tok) => sndChoose(S.snd.id, tok),
-        onPlay: S.snd.live ? null : (tok) => sndPreview(P.sounds(S.snd.id, sndR()).findIndex((o) => o.tok === tok)),
-        playing: (tok) => !!sndPrev && (P.sounds(S.snd.id, sndR())[sndPrev.i] || {}).tok === tok,
+        onPlay: S.snd.live ? null : (tok) => sndPreview(sndList(S.snd.id, sndR()).findIndex((o) => o.tok === tok)),
+        playing: (tok) => !!sndPrev && (sndList(S.snd.id, sndR())[sndPrev.i] || {}).tok === tok,
       });
     }
     S.snd.id = id;
@@ -419,6 +437,7 @@
     sndStatus();
   }
   const sndTok = (id, r) => {
+    if (r.mus[id].son === 'pc') return 'pc';
     const list = P.sounds(id, r);
     return (list[curIdx(id, list, r)] || list[0] || { tok: '' }).tok;
   };
@@ -432,22 +451,24 @@
     const r = sndR();
     const was = S.snd.before[S.snd.id];
     const back = /** @type {HTMLButtonElement} */ (el.querySelector('.ph-sndback'));
-    const o = was !== sndTok(S.snd.id, r) && P.sounds(S.snd.id, r).find((x) => x.tok === was);
+    const o = was !== sndTok(S.snd.id, r) && sndList(S.snd.id, r).find((x) => x.tok === was);
     back.hidden = !o;
     if (o) back.textContent = `↶ Revenir à « ${o.label} »`;
   }
   /** Son touché dans la feuille : à l'arrêt elle se ferme (chanson en création), pendant l'écoute elle reste. */
   function sndChoose(id, tok) {
-    const i = P.sounds(id, sndR()).findIndex((o) => o.tok === tok);
+    const i = sndList(id, sndR()).findIndex((o) => o.tok === tok);
     if (i < 0) return;
-    if (!S.snd.live) return pickSnd(i);
-    sndApply(id, i, S.snd.home);
+    const { live, home } = S.snd;
+    if (!live && !home) return pickSnd(i);
+    sndApply(id, i, home);
+    if (!live) return closeSnd(); // chanson enregistrée, à l'arrêt : le son est gardé avec elle
     sndStatus();
   }
   /** Donne le son i au musicien ; ce qui joue passe sur lui sans s'arrêter. */
   function sndApply(id, i, home) {
     const r = home ? home.r : S.recipe;
-    P.setPick(r, id, i); // Cuivres, Guitariste : les parties qui ne vont plus sont oubliées
+    setSnd(r, id, i);
     S.padProj = null;
     S.warm = null;
     if (home) {
@@ -473,17 +494,18 @@
     sndApply(id, list.findIndex((o) => o.tok === tok), null);
   }
   /** « ♪ Sons » d'une chanson de « Mes chansons » en cours d'écoute (chansons du téléphone, import MIDI compris). */
-  function songSnd(songId) {
+  async function songSnd(songId) {
     const s = S.songs.find((x) => x.id === songId);
-    if (!s || !s.phone) return;
+    if (!s || !s.phone || !(await pcSource(s.phone, s.id))) return;
+    if (view() !== 'home' || !play || play.id !== s.id) return; // arrêtée, ou une autre, pendant la lecture du fichier
     const home = { id: s.id, title: s.title, r: JSON.parse(JSON.stringify(s.phone)), saved: s.saved || s.updated, dirty: false };
-    const first = P.players(home.r).find((m) => m.kind !== 'sampler');
+    const first = P.players(home.r).find((m) => m.kind !== 'sampler' && m.kind !== 'ord');
     if (first) sndPanel(first.id, home);
   }
   /** La feuille d'une chanson enregistrée se ferme : les sons choisis sont gardés avec elle (ancienne version gardée). */
   async function sndSave(home) {
     P.useMeter(home.r);
-    const proj = P.build(home.r, { id: home.id, title: home.title });
+    const proj = P.pack(home.r, { id: home.id, title: home.title });
     if (!proj) return;
     const was = S.songs.find((x) => x.id === home.id);
     if (was && was.todo) proj.phoneTodo = was.todo;
@@ -509,7 +531,7 @@
     const id = S.snd && S.snd.id;
     if (!id) return;
     closeSnd();
-    P.setPick(S.recipe, id, i); // Cuivres, Guitariste : les parties qui ne vont plus sont oubliées
+    setSnd(S.recipe, id, i);
     S.padProj = null;
     S.warm = null;
     if (view() !== 'musiciens') return render();
@@ -540,22 +562,22 @@
     const r = sndR();
     const kind = P.kindOf(id);
     if (kind === 'sampler') return smpListen(id, i);
-    const tracks = P.soundTrackOpts(r, id, i).map((o) => {
-      const t = SS.newTrack(o, { timeSig: [4, 4], bars: 1 });
+    const tok = sndList(id, r)[i].tok;
+    const tracks = (tok === 'pc' ? X.tracksOf(r, id) : P.soundTrackOpts(r, id, i)).map((o) => {
+      const t = tok === 'pc' ? JSON.parse(JSON.stringify(o)) : SS.newTrack(o, { timeSig: [4, 4], bars: 1 });
       delete t.id; // pas de tranche de console pour une écoute
       return t;
     });
     if (!tracks.length) return;
     const me = { i, timers: [] };
     sndPrev = me;
-    const tok = P.sounds(id, r)[i].tok;
     const btn = () => document.querySelector(`.ph-sndpl[data-i="${i}"], .sp-pl[data-play="${tok}"]`);
     if (btn()) {
       btn().classList.add('wait');
       btn().textContent = '…';
     }
     SS.audio.ensureCtx();
-    const plan = sndPlan(kind, r, tracks, P.sounds(id, r)[i].tok);
+    const plan = sndPlan(kind, r, tracks, tok);
     try {
       await Promise.all(tracks.map((t) => SS.audio.preparePreview(t, t.type === 'drum' ? undefined : plan.notesOf(t)).catch(() => {})));
     } catch (e) {
@@ -698,6 +720,8 @@
       <div class="ph-adds">${[...P.SCENES.map((s) => s.id), ...P.sceneTypes(r).filter((id) => id !== P.baseOf(id))].map((id) => `<button data-act="add" data-id="${id}">＋ ${esc(P.sceneType(id, r).label)}</button>`).join('')}</div>
       ${r.scenes.length ? `<div class="ph-sum">${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, '0')}</div>` : ''}`;
   }
+  /** La longueur de scène d'avant (d = -1) ou d'après ; une scène de l'ordinateur peut en avoir une hors de la liste. */
+  const nearBars = (n, d) => (d < 0 ? [...P.BARS].reverse().find((x) => x < n) : P.BARS.find((x) => x > n)) || null;
   /** Barre du bas de l'écran Scènes quand une scène est sélectionnée : Répéter, Mesures, Accords, Dupliquer, Renommer, Supprimer. */
   function sceneBar() {
     const r = S.recipe;
@@ -705,8 +729,7 @@
     const n = P.repOf(r, i);
     const label = esc(P.sceneType(r.scenes[i], r).label);
     const bars = P.barsOf(r.scenes[i], r);
-    const bi = P.BARS.indexOf(bars);
-    return `<div class="ph-acts ph-scacts2"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="scbars" data-d="-1" aria-label="${label} : moins de mesures"${bi > 0 ? '' : ' disabled'}>−</button><b aria-label="${label} : ${bars} mesures">${bars}</b><button data-act="scbars" data-d="1" aria-label="${label} : plus de mesures"${bi < P.BARS.length - 1 ? '' : ' disabled'}>＋</button></span>Mesures</div></div><div class="ph-acts ph-scacts3"><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act" data-act="scren"><b>✎</b>Renommer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
+    return `<div class="ph-acts ph-scacts2"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="scbars" data-d="-1" aria-label="${label} : moins de mesures"${nearBars(bars, -1) ? '' : ' disabled'}>−</button><b aria-label="${label} : ${bars} mesures">${bars}</b><button data-act="scbars" data-d="1" aria-label="${label} : plus de mesures"${nearBars(bars, 1) ? '' : ' disabled'}>＋</button></span>Mesures</div></div><div class="ph-acts ph-scacts3"><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act" data-act="scren"><b>✎</b>Renommer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
   }
   const sceneChanged = () => {
     renderScenes();
@@ -877,13 +900,14 @@
         const ed = p.plays && !!P.editOf(r, m.id, sc); // partie retouchée (Pas, Jouer)
         const bk = p.plays && P.kindOf(m.id) === 'drums' ? P.breakOf(r, sc).t : 'auto';
         const bkName = bk !== 'auto' ? P.BREAKS.find(([k]) => k === bk)[1] : '';
+        if (p.pc) return `<button class="ph-mxc pc" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${esc(m.label)}, ${lb} : faite sur l’ordinateur">${pcUi.cell(X.points(r, m.id, sc, 40))}</button>`;
         return `<button class="ph-mxc${p.plays ? '' : ' off'}${(p.id && p.id !== 'off') || ed ? ' own' : ''}" style="--mc:${m.color}" data-act="cell" data-mu="${m.id}" data-sc="${sc}" aria-label="${esc(m.label)}, ${lb} : ${esc(p.name)}${ed ? ' retouchée' : ''}${bkName ? `, break : ${esc(bkName)}` : ''}"><span class="ph-mxt">${p.plays ? esc(p.name) + (ed ? ' ✎' : '') + (P.flangerOf(r, m.id, sc) ? ' ∿' : '') : '—'}</span>${bkName ? `<span class="ph-mxbk">↯ ${esc(bkName)}</span>` : ''}</button>`;
       }).join('');
     }).join('');
-    $('#phBody').innerHTML = `<div class="ph-mx" style="grid-template-columns:64px repeat(${mus.length},minmax(0,1fr))"><span></span>${head}${rows}</div>`;
+    $('#phBody').innerHTML = `<div class="ph-mx${mus.length > P.MAX_PLAYERS ? ' wide' : ''}" style="--n:${mus.length}"><span></span>${head}${rows}</div>`;
     const lbl = document.createElement('div');
     lbl.className = 'ph-lbl';
-    lbl.append('Parties', SS.helpTip('Chaque case est la partie d’un musicien dans un type de scène (les deux couplets jouent la même). Touchez une case pour la changer, le nom d’une scène pour l’écouter en boucle ; 🎲 tire au hasard d’autres motifs pour tous ses musiciens (sauf les parties retouchées) ; ↶ en haut revient en arrière. ↯ : le break de fin de la batterie. En clair : la partie du modèle ; en couleur : celle que vous avez choisie.', 'Qui joue quoi'));
+    lbl.append('Parties', SS.helpTip((r.pc ? 'Écran bleu : la partie faite sur l’ordinateur, gardée telle quelle. ' : '') + 'Chaque case est la partie d’un musicien dans un type de scène (les deux couplets jouent la même). Touchez une case pour la changer, le nom d’une scène pour l’écouter en boucle ; 🎲 tire au hasard d’autres motifs pour tous ses musiciens (sauf les parties retouchées) ; ↶ en haut revient en arrière. ↯ : le break de fin de la batterie. En clair : la partie du modèle ; en couleur : celle que vous avez choisie.', 'Qui joue quoi'));
     $('#phBody').prepend(lbl);
   }
 
@@ -925,7 +949,7 @@
     if (S.sd.open) return sdUi.mount($('#phBody'), mu);
     S.page = Math.min(S.page, PPB() * loopN() - 1);
     const solo = m.kind === 'solo' || (m.kind === 'horns' && P.hornOf(mu, S.recipe).solo); // Soliste, Cuivres soliste : une note à la fois, au clavier de pads
-    const motifsOnly = m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
+    const motifsOnly = m.kind === 'ord' || m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
     if (motifsOnly) S.tab = 'motifs';
     const tabs = [['motifs', 'Motifs'], ['pas', 'Pas'], ['jouer', 'Jouer']].map(([id, l]) => `<button data-act="tab" data-tab="${id}" class="${S.tab === id ? 'on' : ''}"${motifsOnly && id !== 'motifs' ? ' disabled' : ''}>${l}</button>`).join('');
     const inst = smpInst(mu); // Sampler en Instrument : des notes, comme le Clavier
@@ -980,6 +1004,9 @@
   function motifsHtml() {
     const r = S.recipe;
     const { mu, sc } = S.cell;
+    const pcCard = r.pc ? pcUi.card(r, mu, sc) : ''; // la partie faite sur l'ordinateur reste en tête, choisie ou non
+    if (X.isOrd(mu)) return `${pcCard}<div class="ph-trio one"><button class="${P.partLabel(r, mu, sc).plays ? '' : 'on'}" data-act="motif" data-id="off">Ne joue pas</button></div>`;
+    const pc = P.partLabel(r, mu, sc).pc;
     const edited = !!P.editOf(r, mu, sc) && P.partLabel(r, mu, sc).plays;
     const cur = edited ? '__edit' : P.partLabel(r, mu, sc).id; // motif, 'off' ou null (le modèle)
     const stars = P.stars(mu, sc, r);
@@ -988,16 +1015,17 @@
       `<button class="ph-mo${cur === id ? ' on' : ''}" data-act="motif" data-id="${id === null ? '' : esc(id)}">${svg ? `<span class="ph-mosvg">${svg}</span>` : ''}<span class="t">${esc(name)}${id && id !== 'off' && P.motifSub(mu, id) ? `<small>${esc(P.motifSub(mu, id))}</small>` : ''}</span>${star ? '<span class="ph-star">★</span>' : ''}</button>`;
     const all = P.motifs(mu, r).filter((id) => !stars.includes(id));
     return [
+      pcCard,
       edited ? `<button class="ph-mo on" data-act="tab" data-tab="pas"><span class="t">✎ Ma version (${esc(P.partLabel(r, mu, sc).name)} retouché)</span></button>` : '',
       // une ligne : le modèle, Varier (un motif au hasard), Ne joue pas (↶ en haut revient en arrière)
       `<div class="ph-trio"><button class="${cur === null ? 'on' : ''}" data-act="motif" data-id=""${plan.id ? '' : ' disabled'}>Modèle<small>${esc(plan.id ? plan.name : '—')}</small></button><button class="ph-vary" data-act="vary"${P.motifs(mu, r).length > 1 ? '' : ' disabled'}>🎲 Varier</button><button class="${cur === 'off' ? 'on' : ''}" data-act="motif" data-id="off">Ne joue pas</button></div>`,
-      P.kindOf(mu) === 'drums' && cur !== 'off' ? breakHtml(r, sc) : '',
+      P.kindOf(mu) === 'drums' && cur !== 'off' && !pc ? breakHtml(r, sc) : '',
       stars.length ? '<div class="ph-lbl">★ Pour cette scène</div>' : '',
       ...stars.map((id) => row(id, P.motifName(mu, id, r), { star: true, svg: motifSvg(mu, id) })),
       S.allOpen ? `<div class="ph-lbl">Tous les motifs (${all.length})</div>` : `<button class="ph-more" data-act="more">Tous les motifs (${all.length})</button>`,
       ...(S.allOpen ? all.map((id) => row(id, P.motifName(mu, id, r), { svg: motifSvg(mu, id) })) : []),
-      P.kindOf(mu) === 'pad' ? flangerHtml(r, mu, sc) : '',
-      P.canBend(r, mu) ? `<button class="ph-mo ph-bendsw" data-act="bends" aria-pressed="${P.bendsOn(r, mu)}"><span class="t" id="phBendsLbl">Bends dans les solos</span><span class="ph-tg${P.bendsOn(r, mu) ? ' on' : ''}"></span></button>` : '',
+      P.kindOf(mu) === 'pad' && !pc ? flangerHtml(r, mu, sc) : '',
+      P.canBend(r, mu) && !pc ? `<button class="ph-mo ph-bendsw" data-act="bends" aria-pressed="${P.bendsOn(r, mu)}"><span class="t" id="phBendsLbl">Bends dans les solos</span><span class="ph-tg${P.bendsOn(r, mu) ? ' on' : ''}"></span></button>` : '',
     ].join('');
   }
 
@@ -1119,6 +1147,7 @@
   /** Longueur et mesures écrites de la partie retouchée, gardées quand on réécrit ses notes. */
   function loopMeta() {
     const e = P.editOf(S.recipe, S.cell.mu, S.cell.sc);
+    if (!e && loopN() > 1) return { len: loopN(), top: loopN() }; // partie de l'ordinateur, longue : on la garde entière
     return e && P.isAbs(e) ? { ...(e.len ? { len: e.len } : {}), ...(e.top ? { top: e.top } : {}) } : {};
   }
   /** Ligne Longueur : les longueurs qui tombent juste dans la scène (8 → 1, 2, 4, 8). */
@@ -1434,10 +1463,10 @@
     if (mute.includes(mu) || (solo.length && !solo.includes(mu))) return null; // le musicien ne s'entend pas
     const me = (tilt.loop = { play: pp, mu, ctl: null });
     const others = solo.filter((x) => x !== mu);
-    const backMix = solo.length && !others.length ? { mute: [...P.PLAYERS], solo: [] } : { mute: [...mute, mu], solo: others };
+    const backMix = solo.length && !others.length ? { mute: P.players(S.recipe).map((m) => m.id), solo: [] } : { mute: [...mute, mu], solo: others };
     const part = (mix) => {
       const proj = P.listenMix(P.build(S.recipe, { id: 'telephone', title: 'Écoute' }), mix);
-      const sc = proj && proj.scenes.find((x) => x.sec === pp.sec);
+      const sc = proj && P.sceneIn(proj, pp.sec);
       if (!sc) return Promise.resolve(null);
       proj.playMode = 'song';
       SS.loadScene(proj, sc.id, { commit: false });
@@ -2096,12 +2125,13 @@
       const snd = DRUM_SND[id];
       const kit = P.padKitOf(S.recipe, S.cell.mu, snd);
       // la piste de la chanson, si elle joue déjà ce son ; sinon la pièce seule (pad hors du kit, son de pad tout juste changé)
-      const t = tracks.find((x) => x.type === 'drum' && x.band && x.band.key === 'drums:' + snd && SS.Band.pieceOpts(kit, snd).opts.bank === x.bank && SS.Band.pieceOpts(kit, snd).opts.machine === x.machine) || soloTrack(snd, kit);
+      const own = S.recipe.mus[S.cell.mu].son === 'pc' && tracks.find((x) => x.type === 'drum' && x.sound === snd); // batterie de l'ordinateur
+      const t = own || tracks.find((x) => x.type === 'drum' && x.band && x.band.key === 'drums:' + snd && SS.Band.pieceOpts(kit, snd).opts.bank === x.bank && SS.Band.pieceOpts(kit, snd).opts.machine === x.machine) || soloTrack(snd, kit);
       return SS.audio.liveNoteOn(t, null, vel == null ? 0.9 : vel); // la force du doigt ou de la touche MIDI
     }
     const chord = step == null ? curChord() : P.chordAt(S.recipe, sc, step);
     if (!chord) return;
-    const t = tracks.find((x) => x.band && x.band.key === mu && P.playerOfTrack(x) === S.cell.mu); // Clavier 2 : sa propre piste
+    const t = tracks.find((x) => x.band && x.band.key === mu && P.playerOfTrack(x) === S.cell.mu) || tracks.find((x) => x.type !== 'drum' && P.playerOfTrack(x) === S.cell.mu); // Clavier 2 : sa propre piste
     if (!t) return;
     if (mu === 'bass') return SS.audio.preview(t, 36 + chord.rootPc + P.rowSemis(typeof id === 'string' && /^-?\d+$/.test(id) ? +id : id, chord), 0.4, { now: true });
     const third = P.rowSemis('t', chord);
@@ -3240,7 +3270,7 @@
   }
   /** « ♪ » à côté de ▶ pendant l'écoute de la chanson : les sons des musiciens. */
   function sndBtnHtml() {
-    const m = P.players(S.recipe).find((x) => x.kind !== 'sampler');
+    const m = P.players(S.recipe).find((x) => x.kind !== 'sampler' && x.kind !== 'ord');
     return m ? `<button class="ph-ic" data-act="snd" data-id="${m.id}" aria-label="Sons">♪</button>` : '';
   }
   /** Écran d'un musicien, scène en boucle : ‹ son › pour en changer sans arrêter. */
@@ -3249,20 +3279,20 @@
     const mu = S.cell.mu;
     // à l'arrêt, la barre ne prend de la place que sur Motifs (ou les réglages ouverts) et s'il y a de quoi régler
     if ((!play || play.id !== DRAFT) && !S.sd.open && (S.tab !== 'motifs' || !sdTrack(mu))) return '';
-    if (!S.recipe.mus[mu] || P.kindOf(mu) === 'sampler') return '';
+    if (!S.recipe.mus[mu] || P.kindOf(mu) === 'sampler' || X.isOrd(mu)) return '';
     const snd = curSnd(mu);
     return sndBarOf(mu, snd);
   }
   function sndBarOf(mu, snd) {
     const shape = !!sdTrack(mu);
     const fx = shape ? `<button class="ph-sdbtn${S.sd.open ? ' on' : ''}" data-act="sdopen" aria-expanded="${S.sd.open}">${!S.sd.open && SS.phoneSd.changed(S.recipe, mu) ? '● ' : ''}Réglages ${S.sd.open ? '▾' : '▴'}</button>` : '';
-    return `<div class="ph-sndbar${shape ? ' shape' : ''}"><button data-act="sndstep" data-d="-1" aria-label="Son précédent">‹</button><button class="name" data-act="snd" data-id="${mu}" aria-label="Son : ${esc(snd.label)}"><span>${esc(snd.label)}</span><i>▴</i></button><button data-act="sndstep" data-d="1" aria-label="Son suivant">›</button>${fx}</div><div class="ph-meta ph-sndwait">${play && play.next ? 'Nouveau son en préparation…' : ''}</div>`;
+    return `<div class="ph-sndbar${shape ? ' shape' : ''}"><button data-act="sndstep" data-d="-1" aria-label="Son précédent">‹</button><button class="name" data-act="snd" data-id="${mu}" aria-label="Son : ${esc(snd.label)}">${snd.tok === 'pc' ? pcUi.icon('Son réglé sur l’ordinateur') : ''}<span>${esc(snd.label)}</span><i>▴</i></button><button data-act="sndstep" data-d="1" aria-label="Son suivant">›</button>${fx}</div><div class="ph-meta ph-sndwait">${play && play.next ? 'Nouveau son en préparation…' : ''}</div>`;
   }
   /* ---------- Réglages du son du musicien ouvert (js/phonesd.js, js/phonesdui.js) ---------- */
   /** Sa piste aux réglages d'origine (null : Batterie, Sampler… rien à régler). Refaite quand la chanson change. */
   let sdBase = null;
   function sdTrack(id) {
-    if (!SS.phoneSd || !S.recipe.mus[id] || P.kindOf(id) === 'drums' || P.kindOf(id) === 'sampler') return null;
+    if (!SS.phoneSd || !S.recipe.mus[id] || P.kindOf(id) === 'drums' || P.kindOf(id) === 'sampler' || X.isOrd(id)) return null;
     const mus = Object.fromEntries(Object.entries(S.recipe.mus).map(([k, v]) => [k, { ...v, shape: undefined, tenue: undefined }]));
     const r = { ...S.recipe, mus };
     const key = JSON.stringify(r);
@@ -3359,9 +3389,12 @@
         const proj = await projectOf(s.id);
         const looper = !!(proj && SS.phoneLooper && SS.phoneLooper.isLooper(proj)); // chanson du Looper : Modifier la rouvre là
         const wheel = !!(proj && SS.phoneWheel && SS.phoneWheel.isWheel(proj)); // chanson de la Rhythm Wheel : idem
-        const edit = proj && !looper && !wheel ? recipeOf(proj) : null;
-        const todo = edit && edit.phone && STEP_NAMES[proj.phoneTodo] ? proj.phoneTodo : null; // pas terminée : l'étape atteinte
-        return { ...s, edit, looper, wheel, todo, phone: edit && edit.phone ? edit.recipe : null };
+        const from = proj && !looper && !wheel ? P.originOf(proj) : null; // null : mesure que le téléphone n'a pas
+        // les sons et l'étape atteinte : chansons que le téléphone a enregistrées le dernier
+        const phone = from && proj.phone && (from === 'phone' || proj.phoneHere || unchanged(proj)) ? P.clean(proj.phone) : null;
+        const todo = phone && STEP_NAMES[proj.phoneTodo] ? proj.phoneTodo : null; // pas terminée
+        const pc = from && (!phone || phone.pc) ? (proj.phone ? 'Retouchée sur l’ordinateur' : 'Faite sur l’ordinateur') : '';
+        return { ...s, edit: !!from, looper, wheel, todo, phone, pc };
       }));
     } catch (e) {
       S.songs = [];
@@ -3371,7 +3404,15 @@
       renderFoot();
     }
   }
-  /** Recette d'une chanson pour la modifier ici ({ recipe, phone }), null si le téléphone ne sait pas la refaire. */
+  /** Chanson du téléphone passée par l'ordinateur, qui n'y a rien changé. */
+  function unchanged(d) {
+    try {
+      return !!d.phoneSig && !d.phone.pc && X.same(d.phoneSig, X.sig(SS.normalizeProject(JSON.parse(JSON.stringify(d)))));
+    } catch (e) {
+      return false;
+    }
+  }
+  /** Une chanson de « Mes chansons », telle qu'elle est rangée. */
   async function projectOf(id) {
     try {
       return JSON.parse(await SS.store.get(id));
@@ -3379,28 +3420,49 @@
       return null;
     }
   }
-  function recipeOf(proj) {
+  /** Modifier : la recette de la chanson ; faite sur l'ordinateur, tout ce qu'il a fait est gardé (js/phonepc.js). */
+  async function editSong(id) {
+    let info = null;
+    let got = null;
     try {
-      return P.fromProject(proj);
+      info = await SS.store.peek(id); // contenu et date ensemble : un autre onglet peut l'avoir changée depuis
+      got = info && P.fromProject(JSON.parse(info.data));
     } catch (e) {
-      return null;
+      console.warn('ouvrir pour modifier', e);
     }
+    if (view() !== 'home') return;
+    if (!got) return toast('Cette chanson ne peut pas être modifiée sur le téléphone');
+    const s = S.songs.find((x) => x.id === id) || { id, title: info.title };
+    stopPlay();
+    S.recipe = got.recipe;
+    S.scSel = null;
+    S.muSel = null;
+    S.entry = 'tempo';
+    S.mix = { mute: [], solo: [] };
+    saver.resume(s);
+    SS.store.adopt(id, info.saved); // la recette vient de cet enregistrement
+    histReset();
+    openAt(s.todo || 'tempo');
+  }
+  /**
+   * La chanson d'origine d'une recette venue de l'ordinateur, remise en mémoire si la page a été rechargée : rangée avec la
+   * chanson (phoneSrc), ou la chanson elle-même si le téléphone n'a encore rien écrit. false : introuvable.
+   */
+  async function pcSource(r, id) {
+    const key = r && r.pc && r.pc.src;
+    if (!key || X.get(key)) return true;
+    const found = (d) => {
+      if (!d) return false;
+      if (d.phoneSrc && d.phone && d.phone.pc && d.phone.pc.src === key) X.load(key, d.phoneSrc);
+      else if (X.keyOf(d) === key) X.load(key, SS.normalizeProject(JSON.parse(JSON.stringify(d))));
+      return !!X.get(key);
+    };
+    if (found(await projectOf(id))) return true;
+    for (const v of await SS.store.versions(id).catch(() => [])) if (found(JSON.parse((await SS.store.getVersion(v.vid)) || 'null'))) return true;
+    for (const x of await SS.store.list().catch(() => [])) if (found(await projectOf(x.id))) return true; // « Garder les deux » : la copie a un autre identifiant
+    return false;
   }
 
-
-  /** Avertissement avant de modifier une chanson faite sur l'ordinateur : ce qui est gardé, ce qui est refait. */
-  function editSheet(s) {
-    closeSheet();
-    const el = document.createElement('div');
-    el.className = 'ph-veil';
-    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Modifier sur le téléphone"><h3>Modifier « ${esc(s.title)} » sur le téléphone</h3>
-      <div class="ph-keep"><div>Tempo, tonalité, scènes</div><div>Les musiciens et leurs motifs</div></div>
-      <div class="ph-lose"><div>Mix, effets et réglages fins faits sur l’ordinateur : refaits par le téléphone</div></div>
-      <div class="ph-meta">L’ancienne version reste dans les versions de la chanson.</div>
-      <button class="ph-next" data-act="editok" data-id="${esc(s.id)}">Modifier</button><button class="ph-more" data-act="sheetno">Annuler</button></div>`;
-    el.addEventListener('click', (e) => e.target === el && closeSheet());
-    document.body.appendChild(el);
-  }
   /** Idées de noms en un toucher : scènes, puis musiciens par type. */
   const NAME_IDEAS = ['Pré-refrain', 'Solo', 'Break', 'Refrain final', 'Couplet calme', 'Montée'];
   const MU_IDEAS = {
@@ -3783,6 +3845,7 @@
     await delNow();
     hideToast();
     if (it.looper) return SS.phoneWheel && SS.phoneWheel.isWheel(it.looper) ? openWheel(null, it.looper) : openLooper(null, it.looper);
+    if (!(await pcSource(it.recipe, it.id))) return toast('La chanson de l’ordinateur est introuvable');
     stopPlay();
     S.recipe = JSON.parse(JSON.stringify(it.recipe));
     S.entry = STEPS.includes(it.entry) ? it.entry : 'style';
@@ -4045,7 +4108,7 @@
       scenes: [...new Set(snap.scenes)].map((id) => ({ key: id, label: P.sceneType(id, snap).label, color: P.sceneType(id, snap).color, bars: P.barsOf(id, snap) })),
       render: (key, signal, onPc) => {
         const proj = P.listenMix(P.build(snap, { id: 'telephone', title: 'Écoute' }), mix);
-        const sc = proj && proj.scenes.find((x) => x.sec === key);
+        const sc = proj && P.sceneIn(proj, key);
         if (!sc) return Promise.resolve(null);
         proj.playMode = 'song';
         SS.loadScene(proj, sc.id, { commit: false });
@@ -4247,7 +4310,7 @@
     }
     stopPlay();
     const s = S.songs.find((x) => x.id === id);
-    const sec = built && scene ? (built.scenes.find((x) => x.id === scene) || {}).sec : null; // type de la scène en boucle
+    const sec = built && scene ? P.typeIn(built, scene) : null; // type de la scène en boucle
     const me = (play = { id, title: s ? s.title : (built && built.title) || '', proj: null, block: 0, scene, sec, calc: 0, ctrl: new AbortController(), live: false, count, noSmp: noSmp && !!scene });
     player().resume(); // dans le geste de l'utilisateur (politique autoplay)
     if (SS.phoneWake) SS.phoneWake.hold(true); // écran allumé pendant l'écoute
@@ -4325,9 +4388,7 @@
     const proj = P.listenMix(P.build(S.recipe, { id: 'telephone', title: 'Écoute' }), S.mix);
     if (!proj) return;
     const i = proj.song.findIndex((blk, k) => {
-      const a = proj.scenes.find((x) => x.id === blk.scene);
-      const n = proj.song[k + 1] && proj.scenes.find((x) => x.id === proj.song[k + 1].scene);
-      return a && n && a.sec === sc && n.sec === next;
+      return P.typeIn(proj, blk.scene) === sc && !!proj.song[k + 1] && P.typeIn(proj, proj.song[k + 1].scene) === next;
     });
     if (i < 0) return playDraft(sc);
     proj.song = proj.song.slice(i, i + 2).map((blk) => ({ ...blk, repeat: 1 }));
@@ -4345,7 +4406,7 @@
     const r = S.sd.open && S.sd.orig ? { ...S.recipe, mus: { ...S.recipe.mus, [S.cell.mu]: { ...S.recipe.mus[S.cell.mu], shape: undefined } } } : S.recipe;
     const proj = P.listenMix(P.build(r, { id: 'telephone', title: 'Écoute' }), mix);
     if (!proj) return;
-    const sc = sceneType ? proj.scenes.find((x) => x.sec === sceneType) : null;
+    const sc = sceneType ? P.sceneIn(proj, sceneType) : null;
     startPlay(DRAFT, proj, sc ? sc.id : null, { ...(opts || {}), noSmp: cut });
   }
 
@@ -4602,9 +4663,9 @@
   const runAct = SS.phoneActions({
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSheet, exportSheet, exportSong, go, hideToast,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, exportSheet, exportSong, go, hideToast,
     histApply, histReset, openAt, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
-    micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, openDirect, openLooper, openWheel, padSheet,
+    micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,

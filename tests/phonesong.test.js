@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js'].forEach((f) => require('../js/' + f));
+['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesong.js', 'phonepc.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const P = SS.phoneSong;
 
@@ -160,32 +160,20 @@ test('Jouer : accord du pas et lignes de basse', () => {
   assert.deepEqual(P.toggleKeys(['C', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''], 0, 'rh', { tok: 'c', keep: true })[0], 'c');
 });
 
-test('Modifier une chanson existante : compatible ou non', () => {
-  const r = { ...P.fresh(), tempo: 92, tonic: 2, mode: 'minor' };
-  r.mus.drums.pick = 2;
-  r.mus.keys.pick = 1;
+test('Modifier une chanson existante : celle du téléphone, celle de l’ordinateur', () => {
+  const r = { ...P.fresh(), tempo: 92, tonic: 2, mode: 'minor', scenes: ['intro', 'verse', 'chorus', 'bridge', 'chorus', 'outro'] };
   const d = JSON.parse(SS.serialize(P.build(r)));
+  assert.equal(P.originOf(d), 'phone');
   assert.equal(P.fromProject(d).phone, true, 'faite sur le téléphone');
-  delete d.phone; // comme une chanson de l'assistant
+  delete d.phone; // comme une chanson de l'assistant (le détail : tests/phonepc.test.js)
+  assert.equal(P.originOf(d), 'pc');
   const x = P.fromProject(d);
   assert.equal(x.phone, false);
   assert.deepEqual([x.recipe.tempo, x.recipe.tonic, x.recipe.mode, x.recipe.scenes], [92, 2, 'minor', r.scenes]);
-  assert.deepEqual(P.MUSICIANS.map((m) => x.recipe.mus[m.id]), P.MUSICIANS.map((m) => r.mus[m.id]), 'mêmes musiciens et mêmes sons');
-  // motifs choisis dans l'assistant (brouillon rangé dans la chanson)
-  const wd = { state: { w: { parts: { verse: { drums: { pattern: P.stars('drums', 'verse')[0], style: 'pop' }, inst: { 'bass:bass': { mode: 'gallop' }, 'keys:keys': { mode: 'block4', keys: { pat: 'C . . . C . . . C . . . C . . .' } } } }, chorus: { off: ['keys'] } } } } };
-  const y = P.fromProject({ ...d, wizard: wd }).recipe;
-  assert.equal(P.partLabel(y, 'bass', 'verse').name, 'Galop');
-  assert.equal(P.partLabel(y, 'drums', 'verse').id, P.stars('drums', 'verse')[0]);
-  assert.ok(P.editOf(y, 'keys', 'verse'), 'motif réécrit du Clavier');
-  assert.equal(P.partLabel(y, 'keys', 'chorus').id, 'off');
-  // incompatibles
-  const no = (patch, msg) => assert.equal(P.fromProject({ ...d, ...patch }), null, msg);
-  no({ timeSig: [7, 8] }, '7/8');
+  assert.equal(P.partLabel(x.recipe, 'bass', 'verse').name, 'De l’ordinateur');
+  assert.equal(P.fromProject({ ...d, timeSig: [7, 8] }), null, '7/8');
   assert.equal(P.fromProject({ ...d, timeSig: [6, 8] }).recipe.meter, '6/8', 'une chanson en 6/8 se modifie aussi');
-  no({ tracks: [...d.tracks, { type: 'instrument', name: 'Ajoutée', family: 'keys', instrument: 'piano' }] }, 'piste de la Grille');
-  no({ tracks: [...d.tracks, { ...d.tracks[5], band: { ...d.tracks[5].band, key: 'lead' } }] }, 'autre musicien');
-  no({ scenes: d.scenes.map((s, i) => (i ? s : { ...s, key: { tonic: 'E', mode: 'minor' } })) }, 'changement de tonalité');
-  no({ scenes: d.scenes.map((s, i) => (i ? s : { ...s, sec: 'prechorus' })) }, 'type de scène inconnu');
+  assert.equal(P.fromProject({ ...d, tracks: [] }), null, 'sans piste');
 });
 
 test('Écoute : M et S coupent ou isolent un musicien sans toucher à la recette', () => {
@@ -341,7 +329,7 @@ test('Musiciens : ajouter et retirer, un second Clavier avec sa propre partie', 
   assert.deepEqual(P.players(P.fromProject(d).recipe).map((m) => m.id), ['drums', 'bass', 'keys', 'keys2']);
   delete d.phone;
   assert.deepEqual(P.players(P.fromProject(d).recipe).map((m) => m.id), ['drums', 'bass', 'keys', 'keys2']);
-  assert.equal(P.fromProject({ ...d, tracks: [...d.tracks, { ...k2, id: 'zz', band: { ...k2.band, musician: 'x7' } }] }), null, 'trois Claviers');
+  assert.deepEqual(P.players(P.fromProject({ ...d, tracks: [...d.tracks, { ...k2, id: 'zz', band: { ...k2.band, musician: 'x7' } }] }).recipe).map((m) => m.id), ['drums', 'bass', 'keys', 'keys2', 'ordA'], 'un troisième Clavier, gardé tel quel');
   // retirer oublie ses parties et ses retouches ; il reste toujours un musicien
   P.setEdit(r, 'keys2', 'chorus', 'C . . . C . . . C . . . C . . .');
   assert.equal(P.hasEdits(r, 'keys2'), true);

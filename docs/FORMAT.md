@@ -91,9 +91,12 @@ sont convertis scène par scène.
 ## Recette du téléphone (`phone`)
 
 La page téléphone écrit une recette courte (`js/phonesong.js` : `v`, `style`, `meter`, `tempo`, `tonic`, `mode`,
-`mus`, `scenes`, `parts`, `edits`…) et la chanson complète qu'elle donne. Elle relit la recette **avant**
-`SS.normalizeProject`, qui ne la garde pas : une chanson du téléphone ouverte puis enregistrée sur l'ordinateur
-redevient une chanson de l'ordinateur (le téléphone la reprend alors depuis ses pistes).
+`mus`, `scenes`, `parts`, `edits`…) et la chanson complète qu'elle donne, avec son empreinte (`phoneSig`).
+`SS.normalizeProject` garde les deux, ensemble ou pas du tout : quand la chanson revient de l'ordinateur, le téléphone
+voit ce qui y a changé et le garde tel quel (`js/phonepc.js`). Il relit la chanson **avant** `SS.normalizeProject`, qui
+enlève trois champs à lui : `phoneHere` (il l'a enregistrée le dernier), `phoneTodo` (étape atteinte) et `phoneSrc` (la
+chanson de l'ordinateur d'où vient la recette ; `phone.pc.src` est sa clé). Une piste reprise de l'ordinateur porte
+`tel`, son musicien sur le téléphone.
 Une reprise d'un MP3 y ajoute `cover` (`js/phonereprise.js`) : le MP3 dans Mes sons, le passage repris par chaque
 scène et les accords encore douteux.
 

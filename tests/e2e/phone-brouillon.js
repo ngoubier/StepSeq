@@ -162,6 +162,7 @@ const SHOTS = process.argv[2];
   // 5. un autre onglet l'a modifiée entre-temps
   const other = await open();
   await c('edit');
+  await page.waitForFunction(() => location.hash === '#tempo');
   await other.evaluate(async (i) => {
     const p = JSON.parse(await SS.store.get(i));
     p.tempo = 61;

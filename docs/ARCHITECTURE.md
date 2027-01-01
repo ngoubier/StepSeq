@@ -50,7 +50,8 @@ project
 ├─ song[]            l'arrangement : [{ scene, repeat, bauto? }], joué dans l'ordre
 ├─ playMode          'loop' (la scène en boucle) | 'song' (l'arrangement)
 ├─ wizard?           brouillon de l'Assistant (js/wizdraft.js) : son état, sans créer de piste
-└─ phone?            recette du téléphone (js/phonesong.js), pour reprendre la chanson sur le téléphone
+└─ phone?            recette du téléphone (js/phonesong.js), pour reprendre la chanson sur le téléphone ;
+                     phoneSig : son empreinte, pour voir au retour ce que l'ordinateur a changé (js/phonepc.js)
 ```
 
 **À retenir** : le contenu de la scène en cours vit dans les pistes, pas dans `scenes[i].data`.
@@ -122,6 +123,13 @@ aussi être chargé par `render.html`.
 la recette est transformée en projet ordinaire par le même moteur que l'Assistant (plan « Créer de zéro »,
 `SS.bandSong.build`, `js/bandmix.js`), écoutée par `js/phoneplayer.js` (écoute pré-calculée). La chanson s'ouvre
 telle quelle dans la Grille de l'ordinateur.
+
+Aller-retour (`js/phonepc.js`) : le téléphone enregistre la chanson avec sa recette et une **empreinte**
+(`SS.phoneSong.pack`). L'ordinateur garde les deux. Au retour, `SS.phoneSong.fromProject` compare : rien n'a changé, la
+recette revient ; sinon `SS.phonePc.importer` fait une recette où chaque case touchée vaut « De l'ordinateur »
+(`pc:<scène>`), et `SS.phonePc.merge` reconstruit la chanson d'origine avec seulement ce que le téléphone a changé. La
+chanson d'origine voyage dans `phoneSrc`. Une chanson faite sur l'ordinateur passe par le même chemin. Lire une scène
+d'une chanson construite par `P.sceneIn(projet, type)` et `P.typeIn(projet, scène)`, pas par `scene.sec`.
 
 ### Claude dans Chrome
 
@@ -351,6 +359,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet (chargé aussi par `index.html` pour la Session jam) ; STYLES (15 styles : modèle de l'assistant, sons de départ `first`, musiciens de la jam `jamOn`, jeux par scène `sec`) |
 | `js/phonereprise.js` | `SS.phoneReprise` | pur : reprendre un MP3 sur téléphone (analyse de `js/audiochords.js` → recette, accords douteux, passage de chaque scène) |
 | `js/phonemidi.js` | `SS.phoneMidi` | pur : démarrer une chanson sur téléphone depuis un MIDI (`SS.midi.importFile` → recette : scènes, accords lus dans les notes, parties écrites ou non) |
+| `js/phonepc.js` | `SS.phonePc` | pur : chansons de l'ordinateur sur le téléphone : les ouvrir en recette, ne refaire que ce qui est touché, empreinte d'une chanson |
+| `js/phonepcui.js` | `SS.phonePcUi` | téléphone : icône d'écran « fait sur l'ordinateur », dessin des notes, carte « De l'ordinateur » |
 | `js/phonesave.js` | `SS.phoneSave` | téléphone : enregistrement automatique de la chanson en cours, « À finir » et Reprendre, Terminé, Plus et Versions |
 | `js/songsend.js` | `SS.songSend` | Envoyer une chanson (ou un rythme de la Rhythm Wheel) vers le Looper (une boucle par scène) ou la Session jam (parties, accords, couches) ; fonctions pures |
 | `js/phonesend.js` | `SS.phoneSend` | Téléphone : les envois du menu « Plus » et de la Rhythm Wheel, le choix des scènes |

@@ -15,9 +15,9 @@ SS.phoneActions = (ctx) => {
   const {
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSheet, exportSheet, exportSong, go, hideToast,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, exportSheet, exportSong, go, hideToast,
     histApply, histReset, openAt, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
-    micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, openDirect, openLooper, openWheel, padSheet,
+    micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
@@ -48,21 +48,12 @@ SS.phoneActions = (ctx) => {
     looper: () => openLooper(null),
     wheel: () => openWheel(null),
     jam: () => (location.href = 'jam.html'), // page à part (js/jampage.js) ; ✕ ramène ici par index.html
-    'edit editok': (b, act) => {
+    edit: (b) => {
       const s = S.songs.find((x) => x.id === b.dataset.id);
       closeSheet();
       if (s && s.looper) return openLooper(s.id);
       if (s && s.wheel) return openWheel(s.id);
-      if (!s || !s.edit) return;
-      if (!s.edit.phone && act === 'edit') return editSheet(s); // chanson de l'ordinateur : on prévient une fois
-      S.recipe = JSON.parse(JSON.stringify(s.edit.recipe));
-      S.scSel = null;
-      S.entry = 'tempo';
-      S.mix = { mute: [], solo: [] };
-      saver.resume(s);
-      SS.store.adopt(s.id, s.saved || s.updated); // la recette vient de cet enregistrement
-      histReset();
-      openAt(s.todo || 'tempo');
+      if (s && s.edit) editSong(s.id);
     },
     createboth: () => saver.finish('both'),
     createreplace: () => saver.finish('replace'),
@@ -622,7 +613,8 @@ SS.phoneActions = (ctx) => {
     rep: (b) => P.setRep(S.recipe, S.scSel, P.repOf(S.recipe, S.scSel) + +b.dataset.d),
     scbars: (b) => {
       const id = S.recipe.scenes[S.scSel];
-      P.setBars(S.recipe, id, P.BARS[P.BARS.indexOf(P.barsOf(id, S.recipe)) + +b.dataset.d]); // tous les Couplets (ou Refrains…) ensemble
+      const n = nearBars(P.barsOf(id, S.recipe), +b.dataset.d);
+      if (n) P.setBars(S.recipe, id, n); // tous les Couplets (ou Refrains…) ensemble
     },
     scdup: () => {
       S.scSel = Math.max(S.scSel, P.duplicateScene(S.recipe, S.scSel)); // une nouvelle scène indépendante (« Couplet 2 »)

@@ -259,9 +259,6 @@ button { cursor: pointer; }
 .ph-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
 .ph-ideas button { border: 1px solid var(--c-line-strong); background: none; color: var(--c-text-2); border-radius: 16px; padding: 6px 11px; font-size: var(--fs-sm); }
 .ph-btns2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ph-keep, .ph-lose { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-md); }
-.ph-keep div::before { content: "✓ "; color: var(--c-green); font-weight: 700; }
-.ph-lose div::before { content: "↺ "; color: var(--c-amber); font-weight: 700; }
 
 /* Accueil : les quatre actions sur la chanson sélectionnée, en bas */
 .ph-now { margin-bottom: 8px; }
@@ -352,8 +349,8 @@ button { cursor: pointer; }
 /* Mixeur : une tranche par musicien */
 .ph-mxauto { border: 1px dashed var(--c-line-strong); background: none; color: var(--c-text-2); border-radius: 999px; padding: 4px 10px; font-size: var(--fs-sm); margin-right: 8px; }
 .ph-mxauto:disabled { opacity: 0.35; }
-.ph-mixer { display: flex; gap: 5px; flex: 1; min-height: 420px; height: 100%; }
-.ph-strip { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; border-radius: 12px; background: var(--c-panel); border-top: 3px solid var(--mc); }
+.ph-mixer { display: flex; gap: 5px; flex: 1; min-height: 420px; height: 100%; overflow-x: auto; scrollbar-width: none; }
+.ph-strip { flex: 1 0 54px; min-width: 54px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; border-radius: 12px; background: var(--c-panel); border-top: 3px solid var(--mc); }
 .ph-strip.quiet { opacity: 0.45; }
 .ph-strip .ic { font-size: var(--fs-xl); line-height: 1; }
 .ph-strip .nm { font-size: var(--fs-xs); color: var(--c-muted); text-align: center; line-height: 1.1; min-height: 2.2em; }
@@ -770,3 +767,20 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 .ph-sndbar .name { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; font-size: var(--fs-md); border: 1px solid var(--c-violet); min-width: 0; }
 .ph-sndbar .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-sndbar .name i { font-style: normal; color: var(--c-muted); }
+
+/* ---------- Ce qui vient de l'ordinateur (js/phonepcui.js) ---------- */
+.ph-pc { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--c-cyan); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ph-song .ph-pc { width: 24px; height: 24px; margin-right: 6px; }
+.ph-snd .ph-pc, .ph-sndbar .name .ph-pc { width: 17px; height: 17px; }
+.ph-snd.fix { background: none; border-color: transparent; padding-left: 0; }
+.ph-mxc.pc { flex-direction: column; gap: 3px; }
+.ph-pcroll, .ph-pcmini { flex: none; fill: none; stroke: var(--c-cyan); stroke-width: 2.2; }
+.ph-pcroll path, .ph-pcmini path { vector-effect: non-scaling-stroke; }
+.ph-pcroll { width: 88px; height: 30px; }
+.ph-pcmini { width: 40px; max-width: 100%; height: 16px; opacity: 0.75; }
+.ph-mo.ph-pcmo { min-height: 58px; }
+.ph-trio.one { grid-template-columns: minmax(0, 1fr); }
+.ph-mx { grid-template-columns: 64px repeat(var(--n), minmax(0, 1fr)); }
+.ph-mx.wide { grid-template-columns: 64px repeat(var(--n), minmax(50px, 1fr)); overflow-x: auto; scrollbar-width: none; }
+.ph-mx.wide .ph-mxs, .ph-mx.wide > :first-child { position: sticky; left: 0; z-index: 1; background: var(--c-bg); }
+.ph-mx.wide .ph-mxs.on { background: var(--c-amber-bg); }
