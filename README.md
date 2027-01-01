@@ -197,7 +197,7 @@ centre, les variantes à droite, les réglages de la piste en bas. Elle demande 
 2. un nom et une couleur ;
 3. pour une piste **Drum** : le type de son (Kick, Snare, Clap, Hi-Hat, Toms, Crash, Ride…),
    la boîte à rythmes (TR-808, TR-909, LinnDrum, …) et la variation ;
-4. pour une piste **Instrument** : la famille (Bass, Synth Lead, Pads, Keys, Mallets, Strings, Brass & Winds,
+4. pour une piste **Instrument** : la famille (Bass, Synth Lead, Nappes, Keys, Mallets, Strings, Brass & Winds,
    Guitar) puis l'instrument ;
 5. pour une piste **Synthé** : le synthé analogique (pour l'instant le **Roland Juno-106**) et son patch ; une fiche
    affiche la configuration du synthé ;
@@ -1284,7 +1284,7 @@ onglet utilisé (flèches et Début / Fin pour passer d'un onglet à l'autre) :
 - Préréglages d'envois **Ambient** et **Dub techno** ; l'envoi vers le Cosmos s'automatise aussi par pas.
 
 Presets qui s'en servent : **PWM Bass**, **Evolving Bass**, **Wobble Bass**, **PWM Reese** (Bass), **PWM Strings**,
-**Breathing Pad** et **Drone** (Pads).
+**Breathing Pad** et **Drone** (Nappes).
 
 Sur une piste **Synthé**, ce bouton ouvre la façade du synthé : pour le Juno-106, les sections LFO, DCO
 (16'/8'/4', impulsion + PWM, dent de scie, sous-oscillateur, bruit), HPF, VCF 24 dB/oct, VCA, ENV, chorus I / II,
@@ -1654,15 +1654,15 @@ choisie (1, 2, 4 ou 8 mesures) ou, en **Libre**, au deuxième toucher (arrondie 
 **＋ Ajouter** enregistre une couche par-dessus, un toucher de plus la garde. On joue sur 16 pads en 4×4 (souris, doigt,
 touches 1 2 3 4 / A Z E R / Q S D F / W X C V) ou au clavier MIDI branché : **Batterie** (16 éléments d'un kit au choix,
 Kick Snare Clap Rimshot en bas comme les pads de Jouer), **Basse** et **Clavier** (la gamme de la scène sur deux
-octaves, les graves en bas, un son au choix parmi ceux du téléphone ; à droite du son, **Gamme / Notes** passe aux 16 demi-tons depuis la tonique et **− n ＋** change d'octave, deux au plus de chaque côté) ; **Pads** et **Guitare** (chaque pad joue un accord
+octaves, les graves en bas, un son au choix parmi ceux du téléphone ; à droite du son, **Gamme / Notes** passe aux 16 demi-tons depuis la tonique et **− n ＋** change d'octave, deux au plus de chaque côté) ; **Nappe** et **Guitare** (chaque pad joue un accord
 de la tonalité de la scène : en bas les 7 accords de la gamme et la tonique à l'octave, en haut les mêmes « colorés »,
 7e, sus4, add9 ou sus2 ; **− note ＋** change la hauteur d'un renversement à la fois, la note la plus grave affichée ;
-**⚙** ouvre les réglages : son, hauteur, couleur des accords du haut, volume de la prochaine couche ; Pads : tenue
+**⚙** ouvre les réglages : son, hauteur, couleur des accords du haut, volume de la prochaine couche ; Nappe : tenue
 « doigt posé » ou « jusqu'au suivant » et attaque ; Guitare : gratté ou plaqué, rythme quand on tient le pad, une fois,
 croches ou doubles croches calées sur le tempo, et étouffé ; au clavier MIDI, une note joue l'accord de son degré) ; **Micro** enregistre une boucle entière au micro (voix,
 guitare…), calée sur le début de la boucle, avec un vumètre : la prise devient une piste Échantillonneur (rangée dans
 Mes sons) qui ne joue que dans cette scène. **Clic** (métronome), **Calé** (notes sur la double croche),
-**Tempo** (toucher la valeur ouvre − / valeur / ＋ et **Tap tempo**) et **Tonalité** (propres à la scène ; la tonalité, choisie parmi 12 toniques et 9 modes, donne la gamme des pads de Basse et Clavier, notes écrites dans la tonalité, et se change à l'arrêt même après les couches : Batterie, Basse, Clavier, Pads et Guitare suivent, notes transposées au même degré ; pas avec une couche Micro, qui est un enregistrement). Chaque couche a son volume (sur téléphone : **appui long** sur la couche → curseur, − / ＋), **M** (couper) et **×** (retirer). La même fenêtre de l'**appui long** (clic maintenu sur ordinateur) change le **son** d'une couche déjà jouée (**‹ ›** ou la liste, pendant que la boucle tourne ; un kit pour la batterie ; pas pour une couche Micro) et la **⧉ Duplique** (mêmes notes et même son, en bas de la liste : changer ensuite le son de la copie pour la doubler) ; à l'arrêt, un **double toucher** sur une couche ouvre son éditeur (`js/looperedit.js`) : deux petits boutons **✏ Écrire** / **⌫ Effacer** (touche E, clic droit = effacer) ; en ✏, toucher une case vide pose et glisser le long d'une ligne pose à chaque case (une note déjà là reste) ; en ⌫, toucher ou glisser efface ce que le doigt touche ; Batterie en lignes par instrument (tenir = force ; **＋ Instrument** ouvre les 16 pads : un pad éteint ajoute la piste, un pad allumé la retire avec ses coups, ↶ la remet), Basse et Clavier en rouleau de notes sur la gamme (durée, poignée pour allonger, tenir puis glisser pour déplacer, « Toutes » pour les notes hors gamme, **Transposer − ½ ton / ＋ ½ ton** pour toutes les notes de la couche), une page par mesure, ▶ écoute seule ou avec tout, ↶ ↷, ✓ OK ; **↶ Annuler** (Ctrl+Z)
+**Tempo** (toucher la valeur ouvre − / valeur / ＋ et **Tap tempo**) et **Tonalité** (propres à la scène ; la tonalité, choisie parmi 12 toniques et 9 modes, donne la gamme des pads de Basse et Clavier, notes écrites dans la tonalité, et se change à l'arrêt même après les couches : Batterie, Basse, Clavier, Nappe et Guitare suivent, notes transposées au même degré ; pas avec une couche Micro, qui est un enregistrement). Chaque couche a son volume (sur téléphone : **appui long** sur la couche → curseur, − / ＋), **M** (couper) et **×** (retirer). La même fenêtre de l'**appui long** (clic maintenu sur ordinateur) change le **son** d'une couche déjà jouée (**‹ ›** ou la liste, pendant que la boucle tourne ; un kit pour la batterie ; pas pour une couche Micro) et la **⧉ Duplique** (mêmes notes et même son, en bas de la liste : changer ensuite le son de la copie pour la doubler) ; à l'arrêt, un **double toucher** sur une couche ouvre son éditeur (`js/looperedit.js`) : deux petits boutons **✏ Écrire** / **⌫ Effacer** (touche E, clic droit = effacer) ; en ✏, toucher une case vide pose et glisser le long d'une ligne pose à chaque case (une note déjà là reste) ; en ⌫, toucher ou glisser efface ce que le doigt touche ; Batterie en lignes par instrument (tenir = force ; **＋ Instrument** ouvre les 16 pads : un pad éteint ajoute la piste, un pad allumé la retire avec ses coups, ↶ la remet), Basse et Clavier en rouleau de notes sur la gamme (durée, poignée pour allonger, tenir puis glisser pour déplacer, « Toutes » pour les notes hors gamme, **Transposer − ½ ton / ＋ ½ ton** pour toutes les notes de la couche), une page par mesure, ▶ écoute seule ou avec tout, ↶ ↷, ✓ OK ; **↶ Annuler** (Ctrl+Z)
 retire la dernière, **↷** la remet ; **Tout effacer** (deux touchers). Les couches sont des pistes ordinaires de la
 Grille, rangées dans une scène « Looper 1 » où les autres pistes se taisent (`scene.looper`) ; **→ Chanson** ajoute
 cette scène à l'arrangement. Rouvrir le Looper depuis cette scène reprend ses couches ; fermé sans couche, la scène
@@ -1726,7 +1726,7 @@ retouchées dans la Grille. Sans Garder, la roue en cours est retrouvée à la p
 
 Menu principal ▸ **Session jam…** ouvre une fenêtre simple : au centre, l'accord entendu avec **▶** et **● Enregistrer** ;
 à sa gauche l'énergie du groupe (**Calme**, **Normal**, **Énergique** ; en Calme, tout le groupe joue moins fort et chacun prend sa partie la plus tranquille : basse en rondes, clavier et nappe tenus, guitare en arpège), à sa droite **Roulement**, **Break** et **Finir**
-(le groupe conclut au temps 1 suivant). Dessous, **16 pavés d'accords** rangés comme ceux du Looper : en bas les 7
+(le groupe conclut au temps 1 suivant). Dessous, **16 pads d'accords** rangés comme ceux du Looper : en bas les 7
 accords de la tonalité et la tonique à l'octave, en haut les mêmes avec une couleur (7e par défaut : Cmaj7, Dm7, G7… ;
 touches 1 2 3 4 / A Z E R / Q S D F / W X C V). À l'arrêt, un toucher choisit l'accord de départ et ▶ (ou Espace) lance le groupe, même deux touchers rapides ne le lancent pas ;
 ensuite, un toucher et le groupe suit, dans un style (Pop rock, Dance, Latino, **Ambient** : nappes lentes, piano épars,
@@ -1744,14 +1744,14 @@ ne joue que des arpèges, avec ses 20 sons à lui : synthés d'arpège, plucks, 
 au départ Arpège années 80 en Pop rock, Arpège trance en Dance, Pluck tropical en Latino, Célesta en Ambient). **⚙ Paramètres** regroupe le reste : style, tempo, tonalité, couleur des accords, **🎤 Micro**
 et **clavier MIDI** (StepSeq reconnaît l'accord joué : renversements, basse à part = C/E, **Un doigt** = une note donne
 l'accord de la tonalité ; **Suit ta force** : l'énergie suit la force du jeu), Mon son, Changement (tout de suite, au
-temps, à la mesure ; deux touchers rapides sur un pavé le font partir tout de suite), Départ, et le son, la partie et le volume de chaque musicien. **● Enregistrer** garde la prise ; à
+temps, à la mesure ; deux touchers rapides sur un pad le font partir tout de suite), Départ, et le son, la partie et le volume de chaque musicien. **● Enregistrer** garde la prise ; à
 la fin, elle est découpée en phrases de 4 mesures rangées en scènes (Couplet ×2, Refrain…) et **✓ Créer la chanson** en
 fait une nouvelle chanson de la Grille dans la tonalité choisie, avec les notes jouées au clavier MIDI sur la piste
 « Mon jeu ». La Session jam existe aussi en **page à part**, `jam.html`, plein écran sur ordinateur comme sur téléphone : la
 chanson créée y est rangée dans « Mes chansons » puis ouverte dans StepSeq. Sur le téléphone, le bouton **Session jam**
 de l'accueil (à côté de **Looper**) ouvre cette page.
 
-**Accords | Soliste** au-dessus des pavés : en **Soliste**, les 16 pavés jouent les notes de la gamme complète de la
+**Accords | Soliste** au-dessus des pads : en **Soliste**, les 16 pads jouent les notes de la gamme complète de la
 tonalité (le grave en bas, la tonique en bas à gauche), et les notes de l'accord en cours sont entourées en vert ; on
 choisit le son (Lead…) et l'octave (− 4 ＋). Tab passe d'un mode à l'autre. Le solo enregistré devient la piste « Solo ».
 Le Soliste a sa propre sortie audio, au délai le plus court (`SS.newAudioEngine`, `js/audio.js`) : la note part au toucher,
@@ -1759,14 +1759,14 @@ même si le groupe garde sur téléphone un tampon plus long pour ne pas grésil
 la place.
 En bas, la **Grille** garde les 4 (ou 8) dernières mesures jouées : **⟳ Faire tourner** les fait boucler seules (touche G),
 **Grilles ▾** propose des grilles toutes faites de la tonalité (un accord par mesure ou toutes les 2 mesures). Pendant que
-la grille tourne, un pavé touché joue son accord une seule mesure, puis la grille reprend ; **■ Grille** l'arrête.
-**Remplacer un accord** : toucher une case de la Grille (elle passe en orange), puis un pavé : la case prend cet accord pour
-de bon (la grille qui tourne le joue au prochain passage ; deux touchers rapides sur le pavé, si c'est la case en cours : tout de suite) ;
+la grille tourne, un pad touché joue son accord une seule mesure, puis la grille reprend ; **■ Grille** l'arrête.
+**Remplacer un accord** : toucher une case de la Grille (elle passe en orange), puis un pad : la case prend cet accord pour
+de bon (la grille qui tourne le joue au prochain passage ; deux touchers rapides sur le pad, si c'est la case en cours : tout de suite) ;
 retoucher la case annule le choix, **↶** annule le dernier remplacement.
-**Accords conseillés** : pendant le jeu, les pavés qui vont bien après l'accord en cours s'entourent de vert (vert pâle :
-possibles aussi) ; si les derniers accords commencent une grille connue (Am F C…), le pavé qui la termine prend une étoile
+**Accords conseillés** : pendant le jeu, les pads qui vont bien après l'accord en cours s'entourent de vert (vert pâle :
+possibles aussi) ; si les derniers accords commencent une grille connue (Am F C…), le pad qui la termine prend une étoile
 orange et la Grille montre « G ? » en pointillé. ⚙ Paramètres › Conseils : Non, Discrets (par défaut) ou Forts (les autres
-pavés assombris).
+pads assombris).
 **Couplet · Refrain · ＋** au-dessus de la Grille : chaque partie garde sa grille et son énergie (Couplet Normal,
 Refrain Énergique ; ＋ ajoute Pont puis Intro, 4 parties au plus). En jouant, toucher une partie la fait venir à la fin de
 la mesure, avec un roulement (le bouton clignote ; un 2e toucher annule) ; une partie vide garde les mesures qu'on y joue

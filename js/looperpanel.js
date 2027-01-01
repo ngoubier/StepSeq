@@ -16,8 +16,8 @@
  * Appui long sur une couche : sa fenêtre (son, volume, ⧉ Dupliquer) ; le son change sans toucher aux notes.
  * Toucher le nom du son : le panneau des sons (js/soundpanel.js, recherche et catégories) ; la boucle continue, les
  * pads restent dessous, le son touché va aux pads et à la couche de cet instrument (ou aux pads seulement).
- * Pads et Guitare : chaque pad joue un accord de la tonalité (SS.looper.chordPads) ; − / ＋ change sa hauteur, ⚙ ouvre
- * leurs réglages (son, couleur des accords du haut, volume ; Pads : tenue, attaque ; Guitare : gratté, rythme, étouffé).
+ * Nappe et Guitare : chaque pad joue un accord de la tonalité (SS.looper.chordPads) ; − / ＋ change sa hauteur, ⚙ ouvre
+ * leurs réglages (son, couleur des accords du haut, volume ; Nappe : tenue, attaque ; Guitare : gratté, rythme, étouffé).
  *
  *
  * SS.looperPanel.init({ project, changed, play, stop, switchScene, setBarsQuiet, removeTracks, renderAll, liveScene? })
@@ -46,7 +46,7 @@ SS.looperPanel = (() => {
     count: true,
     quant: true,
     kb: { bass: { chroma: false, oct: 0 }, keys: { chroma: false, oct: 0 } }, // pads de Basse / Clavier : Gamme ou Notes, octave
-    ch: {}, // réglages des Pads et de la Guitare (voir CH_DEF)
+    ch: {}, // réglages de la Nappe et de la Guitare (voir CH_DEF)
     cur: null, // couche en cours d'enregistrement : { layer, sound, first }
     free: false, // 1re prise en longueur Libre
     redo: [], // couches retirées par ↶ : { layer, tracks, index }
@@ -87,7 +87,7 @@ SS.looperPanel = (() => {
   const soundOf = (src) => st.sound[src] || L().srcOf(src).sound;
   /**
    * Réglages des sources d'accords : couleur des rangées du haut, hauteur (renversements), volume (0-150) ;
-   * Pads : tenue (latch = jusqu'à l'accord suivant), attaque ; Guitare : gratté (sinon plaqué), rythme quand on tient
+   * Nappe : tenue (latch = jusqu'à l'accord suivant), attaque ; Guitare : gratté (sinon plaqué), rythme quand on tient
    * le pad (1 = une fois, 2 = croches, 1/2… en pas : 0 une fois), étouffé.
    */
   const CH_DEF = {
@@ -97,7 +97,7 @@ SS.looperPanel = (() => {
   const chOf = (src) => ({ ...(CH_DEF[src] || {}), ...((st.ch && st.ch[src]) || {}) });
   const ATTACKS = { soft: 0.35, mid: 0.12, hard: 0.005 };
   /**
-   * Fin des notes des Pads : une nappe gardait la fin de son preset (2 à 3 s) ; les accords joués à la suite
+   * Fin des notes de la Nappe : une nappe gardait la fin de son preset (2 à 3 s) ; les accords joués à la suite
    * s'empilaient, le son montait et finissait par saturer (et le téléphone par craquer). La fin est linéaire
    * (relShape 'lin') : le volume baisse régulièrement sur toute la durée, au lieu de tomber d'un coup.
    */
@@ -121,7 +121,7 @@ SS.looperPanel = (() => {
   /* ---------------- Sons ---------------- */
   const COLOR = { drums: SS.COLORS[5], bass: SS.COLORS[8], keys: SS.COLORS[2], pad: SS.COLORS[6], guitar: SS.COLORS[4], mic: SS.COLORS[0] };
   const preview = new Map(); // `${src}|${son}|${pad}|${réglages}` -> piste hors projet, pour jouer les pads hors enregistrement
-  /** Réglages du son d'une piste de Pads ou de Guitare (attaque, strum) et son volume. */
+  /** Réglages du son d'une piste de Nappe ou de Guitare (attaque, strum) et son volume. */
   function chordKeep(src) {
     if (!L().isChord(src)) return null;
     const c = chOf(src);
@@ -173,9 +173,9 @@ SS.looperPanel = (() => {
     else warm(previewTrack(src, 0), padNotes());
   }
   const kbOf = (src) => (st.kb && st.kb[src]) || { chroma: false, oct: 0 };
-  /** Les 16 accords des pads (Pads, Guitare), dans l'ordre de l'écran. */
+  /** Les 16 accords des pads (Nappe, Guitare), dans l'ordre de l'écran. */
   const chordsOf = (src) => L().chordPads(curKey(), src, chOf(src));
-  /** Notes des 16 pads ; Pads et Guitare : toutes les notes de leurs accords. */
+  /** Notes des 16 pads ; Nappe et Guitare : toutes les notes de leurs accords. */
   const notesOf = (src) => (L().isChord(src) ? [...new Set(chordsOf(src).flatMap((c) => c.notes))] : L().gridNotes(SS.sceneKey(P(), scene() || undefined), src, kbOf(src)));
   const padNotes = () => notesOf(st.src);
 
@@ -731,9 +731,9 @@ SS.looperPanel = (() => {
     };
     wait();
   }
-  /* ---------- Accords (Pads, Guitare) : un pad = toutes les notes de son accord ---------- */
+  /* ---------- Accords (Nappe, Guitare) : un pad = toutes les notes de son accord ---------- */
   const groups = new Map(); // source (« pad:3 »…) -> { src, pad, notes, vel, next (pas du prochain coup, rythme), rate, t0 }
-  let latched = null; // Pads en « jusqu'au suivant » : la source de l'accord qui tient encore
+  let latched = null; // Nappe en « jusqu'au suivant » : la source de l'accord qui tient encore
   /** Source jouée maintenant : celle de la couche en cours d'enregistrement, sinon l'onglet choisi. */
   const srcNow = () => (st.cur && (recording() || st.mode === 'count') ? st.cur.layer.src : st.src);
   /** Instant en pas : position de la boucle si elle tourne, sinon le temps écoulé depuis le début de l'accord. */
@@ -745,7 +745,7 @@ SS.looperPanel = (() => {
     const src = srcNow();
     if (pad == null) pad = L().chordPadOfMidi(curKey(), midi);
     if (latched) {
-      // Pads tenus jusqu'au suivant : le nouvel accord remplace l'ancien ; le même pad l'arrête
+      // Nappe tenue jusqu'au suivant : le nouvel accord remplace l'ancien ; le même pad l'arrête
       const same = (groups.get(latched) || {}).pad === pad;
       chordRelease(latched);
       if (same) return;
@@ -807,7 +807,7 @@ SS.looperPanel = (() => {
       rateT = 0;
     }
   }
-  /** Pad, touche ou note MIDI : un accord pour Pads et Guitare, une note sinon. */
+  /** Pad, touche ou note MIDI : un accord pour Nappe et Guitare, une note sinon. */
   function padOn(key, pad, midi, vel) {
     if (L().isChord(srcNow())) chordOn(key, pad, midi, vel);
     else noteOn(key, pad, midi, vel);
@@ -1171,7 +1171,7 @@ SS.looperPanel = (() => {
     if (seq !== soundSeq) return false; // un autre son a été choisi entre-temps
     next.forEach(({ t, n }) => {
       if (!p.tracks.includes(t)) return;
-      // Pads et Guitare : tenue, attaque et gratté de la couche restent
+      // Nappe et Guitare : tenue, attaque et gratté de la couche restent
       const sd = L().isChord(src) ? t.sd : null;
       SS.audio.removeTrack(t.id);
       SOUND_KEYS.forEach((k) => delete t[k]);
@@ -1326,8 +1326,8 @@ SS.looperPanel = (() => {
     return copy;
   }
 
-  /* ---------- Réglages des Pads et de la Guitare (⚙) ---------- */
-  /** Change des réglages de la source en cours (Pads ou Guitare) ; quiet : sans redessiner la fenêtre (curseur du volume). */
+  /* ---------- Réglages de la Nappe et de la Guitare (⚙) ---------- */
+  /** Change des réglages de la source en cours (Nappe ou Guitare) ; quiet : sans redessiner la fenêtre (curseur du volume). */
   function setCh(patch, quiet) {
     const src = st.src;
     if (!L().isChord(src)) return;
@@ -1449,7 +1449,7 @@ SS.looperPanel = (() => {
       </div>`;
     document.body.append(dlg);
     $('#lpHelpTop').append(SS.helpTip('Longueur : Libre = la boucle prend la longueur de la 1re prise (1, 2, 4, 8 ou 16 mesures). 1-2-3-4 : une mesure de décompte avant la 1re prise et avant ▶ Lecture. Calé : les notes jouées tombent sur la double croche la plus proche. Le tempo et la tonalité sont ceux de la scène du Looper ; les pads de Basse et Clavier jouent la gamme de la tonalité. On les change à l’arrêt, même après les couches : Batterie, Basse et Clavier suivent (notes transposées) ; pas avec une couche Micro, qui est un enregistrement. Chaque passage enregistré est une couche : double toucher (à l’arrêt) pour voir et modifier ses notes (− / ＋ ½ ton les transpose toutes), appui long pour son volume, M la coupe, le curseur règle son volume, × la retire (↷ la remet). Les couches sont des pistes de la Grille, dans la scène « Looper » ; « → Chanson » ajoute cette scène à l’arrangement. Boucles A, B, C, D : ＋ en crée une (vide ou copie de la boucle en cours) ; en jouant, toucher une boucle la fait partir à la fin de la boucle en cours (une 2e fois : au temps suivant ; touches F1 à F4) ; appui long : renommer, dupliquer, déplacer, longueur, effacer. Chaque boucle est une scène.', 'Looper'));
-    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Pads et Guitare : chaque pad joue un accord de la tonalité ; − et ＋ changent sa hauteur, ⚙ ouvre les réglages. Espace : le gros bouton.', 'Jouer'));
+    $('#lpHelpSrc').append(SS.helpTip('Avec quoi on joue la prochaine couche. Pads à la souris ou au doigt, touches 1 2 3 4, A Z E R, Q S D F, W X C V (à la place des pads), ou clavier MIDI branché. Basse et Clavier : les pads jouent la gamme de la scène (Gamme) ou toutes les notes demi-ton par demi-ton (Notes) ; − et ＋ changent d’octave (au milieu : l’octave de la note la plus grave). Nappe et Guitare : chaque pad joue un accord de la tonalité ; − et ＋ changent sa hauteur, ⚙ ouvre les réglages. Espace : le gros bouton.', 'Jouer'));
     $('#lpBig').addEventListener('click', press);
     $('#lpStop').addEventListener('click', stopAll);
     $('#lpUndo').addEventListener('click', undo);
@@ -1601,7 +1601,7 @@ SS.looperPanel = (() => {
     $('#lpChroma').addEventListener('click', () => kb((k) => ({ ...k, chroma: !k.chroma })));
     $('#lpOctDn').addEventListener('click', () => kb((k) => ({ ...k, oct: Math.max(-2, (k.oct || 0) - 1) })));
     $('#lpOctUp').addEventListener('click', () => kb((k) => ({ ...k, oct: Math.min(2, (k.oct || 0) + 1) })));
-    // Pads et Guitare : hauteur des accords (un renversement par cran) et fenêtre des réglages
+    // Nappe et Guitare : hauteur des accords (un renversement par cran) et fenêtre des réglages
     $('#lpInvDn').addEventListener('click', () => setCh({ inv: Math.max(L().INV_MIN, chOf(st.src).inv - 1) }));
     $('#lpInvUp').addEventListener('click', () => setCh({ inv: Math.min(L().INV_MAX, chOf(st.src).inv + 1) }));
     $('#lpChSet').addEventListener('click', () => {
@@ -2487,9 +2487,9 @@ SS.looperPanel = (() => {
       if (b) /** @type {HTMLElement} */ (b).click();
       else st.src = src;
     },
-    /** Réglages des Pads ou de la Guitare : { color, inv, vol, latch, attack, strum, rate, mute } (source en cours). */
+    /** Réglages de la Nappe ou de la Guitare : { color, inv, vol, latch, attack, strum, rate, mute } (source en cours). */
     setChords: (patch) => {
-      if (!L().isChord(st.src)) throw new Error('choisis d’abord Pads ou Guitare');
+      if (!L().isChord(st.src)) throw new Error('choisis d’abord Nappe ou Guitare');
       setCh(patch || {});
     },
     /** Change le son d'une couche (par son nom), comme dans sa fenêtre (appui long) ; rend une promesse. */
@@ -2510,7 +2510,7 @@ SS.looperPanel = (() => {
     },
     /** Pistes d'une couche (par son nom), pour Claude et les tests. */
     tracksOf: (name) => layerTracks(layers().find((x) => x.name === name) || { tracks: [] }),
-    /** Joue (ou lâche) le pad i (0-15) comme un doigt : un accord pour Pads et Guitare. */
+    /** Joue (ou lâche) le pad i (0-15) comme un doigt : un accord pour Nappe et Guitare. */
     pad: (i, on = true) => (on ? padOn('claude:' + i, i, null, 0.85) : padOff('claude:' + i)),
     /** Tonalité de la scène du Looper ({ tonic, mode }) ; refusée une fois une couche de Basse, Clavier ou Micro jouée. */
     setKey: (k) => {

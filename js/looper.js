@@ -8,7 +8,7 @@
  * couches dans scene.looper = { layers: [{ name, src, tracks: [idPiste] }] }. La scène est donc jouée, exportée et
  * retouchée comme n'importe quelle autre.
  *
- * Pads et Guitare jouent des accords : les 16 pads sont les accords de la gamme de la scène (chordPads), voisés
+ * Nappe et Guitare jouent des accords : les 16 pads sont les accords de la gamme de la scène (chordPads), voisés
  * autour d'une hauteur réglable (un renversement par cran) ; la guitare double la basse une octave plus bas.
  *
  * Expose SS.looper : SRCS, DRUM_PADS, PAD_KEYS, LENGTHS, CHORD_COLORS, INV_MIN, INV_MAX, srcOf, isChord, padNotes, gridNotes,
@@ -22,12 +22,12 @@ SS.looper = (() => {
     { id: 'drums', label: 'Batterie', color: 'teal', sound: 'livePop' },
     { id: 'bass', label: 'Basse', color: 'violet', sound: 'syn_moogbass' },
     { id: 'keys', label: 'Clavier', color: 'amber', sound: 'vcsl_steinway' },
-    { id: 'pad', label: 'Pads', color: 'cyan', sound: 'syn_softpad', chords: true }, // accords tenus (nappe légère : 2 voix, filtre simple)
+    { id: 'pad', label: 'Nappe', color: 'cyan', sound: 'syn_softpad', chords: true }, // accords tenus (nappe légère : 2 voix, filtre simple)
     { id: 'guitar', label: 'Guitare', color: 'green', sound: 'gm_acoustic_guitar_steel', chords: true }, // accords grattés
     { id: 'mic', label: 'Micro', color: 'pink', sound: null }, // une prise d'une boucle entière : piste Échantillonneur
   ];
   const srcOf = (id) => SRCS.find((s) => s.id === id) || null;
-  /** Source qui joue des accords (Pads, Guitare). */
+  /** Source qui joue des accords (Nappe, Guitare). */
   const isChord = (id) => !!(srcOf(id) || {}).chords;
   /**
    * Les 16 pads de la batterie (4×4, rangés de haut en bas comme à l'écran ; identifiants des éléments de SS.Band) :
@@ -81,7 +81,7 @@ SS.looper = (() => {
   }
 
 
-  /* ---------- Accords (Pads, Guitare) ---------- */
+  /* ---------- Accords (Nappe, Guitare) ---------- */
   /** Couleur des deux rangées du haut : degrés de la gamme empilés au-dessus de la fondamentale (0 = fondamentale). */
   const CHORD_COLORS = [
     { id: '7', label: '7e', deg: [0, 2, 4, 6] },
