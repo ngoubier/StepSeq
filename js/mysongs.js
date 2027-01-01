@@ -19,19 +19,7 @@ SS.mySongs = (() => {
 
   const h = SS.h;
 
-  /** « à l'instant », « il y a 5 min », « hier à 21:04 », « 3 nov. à 10:12 » */
-  function when(t) {
-    const d = Date.now() - t;
-    if (d < 60e3) return 'à l’instant';
-    if (d < 3600e3) return `il y a ${Math.round(d / 60e3)} min`;
-    const date = new Date(t);
-    const hm = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    const today = new Date();
-    const yest = new Date(Date.now() - 864e5);
-    if (date.toDateString() === today.toDateString()) return `aujourd’hui à ${hm}`;
-    if (date.toDateString() === yest.toDateString()) return `hier à ${hm}`;
-    return `${date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' })} à ${hm}`;
-  }
+  const when = SS.whenText;
 
   async function refresh() {
     try {

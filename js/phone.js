@@ -3,16 +3,16 @@
  *
  *   Accueil     « Nouvelle chanson » et « Mes chansons » : toucher une chanson la sélectionne ; la barre du bas agit sur
  *               elle : Écouter (▶ / ■), Modifier (✎ : une chanson du téléphone, ou de l'assistant que le téléphone sait
- *               refaire, après un avertissement : son mix est refait), Renommer, Exporter (⇪ : audio .wav, MIDI ou
+ *               refaire, après un avertissement : son mix est refait ; Reprendre pour une chanson « À finir »), Exporter (⇪ : audio .wav, MIDI ou
  *               fichier .stepseq.json pour l'ordinateur ; Où : Téléphone (partage, sinon téléchargement) | Drive
- *               (dossier StepSeq de Google Drive, js/gdrive.js)), Supprimer (après confirmation) ; « Ouvrir depuis
+ *               (dossier StepSeq de Google Drive, js/gdrive.js)), Plus (Renommer, Versions, Supprimer) ; « Ouvrir depuis
  *               Drive » range une chanson du Drive dans « Mes chansons » ; un nuage dit ce qui est à jour sur Drive ;
  *               « Looper » ouvre le Looper (js/phonelooper.js), et Modifier rouvre là une chanson faite au Looper
  *               « Session jam » ouvre la page jam.html (js/jampage.js)
  *   #tempo      tempo (− / ＋, curseur, « Taper ») et tonalité (12 notes, Majeur | Mineur)
  *   #musiciens  Batterie, Basse, Clavier : présents ou non, et leur son
  *   #scenes     les scènes dans l'ordre (ajouter, monter, retirer)
- *   #parties    « Qui joue quoi » : un tableau musiciens × types de scène, puis « Créer la chanson »
+ *   #parties    « Qui joue quoi » : un tableau musiciens × types de scène, puis #mix (Mixeur) et « Terminé »
  *   #partie     la partie d'un musicien dans un type de scène, en trois onglets :
  *               Motifs  Ne joue pas, celle du modèle, ★ et tous les motifs ; toucher un motif le choisit et fait entendre
  *                       la scène en boucle
@@ -21,8 +21,8 @@
  *               Jouer   de grands pads qui sonnent au doigt ; ● enregistre ce qu'on joue pendant la boucle de la scène
  *
  * Ce que fait chaque bouton (data-act) est dans js/phoneactions.js, rangé par écran.
- * La recette et la chanson viennent de js/phonesong.js ; la chanson est enregistrée dans « Mes chansons » (js/store.js)
- * comme un projet ordinaire. L'écoute est toujours pré-calculée (js/prelisten.js), à fréquence réduite (RATE : moitié
+ * La recette et la chanson viennent de js/phonesong.js ; la chanson s'enregistre toute seule après chaque geste
+ * (js/phonesave.js) dans « Mes chansons » (js/store.js), comme un projet ordinaire. L'écoute est toujours pré-calculée (js/prelisten.js), à fréquence réduite (RATE : moitié
  * moins de calcul), et jouée par le lecteur léger (js/phoneplayer.js) : le moteur complet (js/audio.js) ne sert qu'aux
  * pads, et se met en veille quand on quitte Jouer (un moteur endormi met du temps à repartir au premier pad).
  * Le bouton Retour du téléphone suit les écrans (une entrée d'historique par écran).
@@ -36,11 +36,12 @@
   const $ = (q) => document.querySelector(q);
   const esc = SS.esc;
   const STEPS = ['style', 'tempo', 'musiciens', 'scenes', 'parties', 'mix'];
+  const STEP_NAMES = { tempo: 'Tempo', musiciens: 'Musiciens', scenes: 'Scènes', parties: 'Qui joue quoi', mix: 'Mixeur' };
   const COVERS = ['var(--c-violet)', 'var(--c-cyan)', 'var(--c-amber)', 'var(--c-green)', 'var(--c-pink)', 'var(--c-orange)', 'var(--c-blue)', 'var(--c-teal)'];
 
   const S = {
     recipe: null, // chanson en cours de création ou de retouche
-    editId: null, // chanson de « Mes chansons » retouchée (null : nouvelle)
+    song: null, // où en est l'enregistrement de cette chanson (js/phonesave.js)
     sel: null, // chanson sélectionnée dans « Mes chansons » (id)
     songs: [], // résumés de « Mes chansons » + recette du téléphone (phone) ou chanson de l'assistant compatible (edit)
     taps: [],
@@ -64,6 +65,13 @@
   };
   // lecture : { id, title, proj, block, calc (pourcent ou null), ctrl, live }
   let play = null;
+
+  // enregistrement automatique, reprise, Versions (js/phonesave.js)
+  const saver = SS.phoneSave({
+    $, S, STEPS, closeSheet, copyTitle, delNow, elsewhereSheet, failSheet, hideToast, loadSongs, render, startPlay, stepsBack: () => stepsBack(), stopPlay, toast,
+    view: () => view(),
+    get play() { return play; },
+  });
 
   /* ---------- Écrans ---------- */
   const view = () => {
@@ -100,7 +108,7 @@
       tiltOff();
     }
     if (v === 'home') {
-      parkAgain();
+      saver.leave(); // tout est gardé, sans question
       renderHome();
     } else if (v === 'style') renderStyle();
     else if (v === 'tempo') renderTempo();
@@ -111,10 +119,12 @@
     else if (v === 'accords') renderChords();
     else renderPart();
     renderFoot();
+    saver.paint();
   }
 
   function top(title) {
-    $('#phTop').innerHTML = `<button class="ph-back" data-act="back" aria-label="Retour">‹</button><span class="ph-title">${esc(title)}</span><span class="ph-ur">${urHtml()}</span>`;
+    $('#phTop').innerHTML = `<button class="ph-back" data-act="back" aria-label="Retour">‹</button><span class="ph-title">${esc(title)}</span><span class="ph-savebox">${saver.statusHtml()}</span><span class="ph-ur">${urHtml()}</span>`;
+    queueMicrotask(saver.paint); // une fois tous les boutons du haut posés
   }
 
   /* ---------- Accueil ---------- */
@@ -126,7 +136,7 @@
       ? S.songs.map((s, i) => {
         const meta = s.phone ? `${s.phone.tempo} BPM · ${P.keyLabel(s.phone)}${P.meterOf(s.phone) !== '4/4' ? ' · ' + P.meterOf(s.phone) : ''}` : `${s.tempo} BPM · ${s.tracks} piste${s.tracks > 1 ? 's' : ''}`;
         const playing = play && play.id === s.id;
-        return `<button class="ph-song${s.id === S.sel ? ' on' : ''}" data-act="sel" data-id="${esc(s.id)}" aria-pressed="${s.id === S.sel}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(s.title)}</span><span class="m">${playing ? '♪ ' : ''}${esc(meta)}</span></span>${cloud(s)}</button>`;
+        return `<button class="ph-song${s.id === S.sel ? ' on' : ''}" data-act="sel" data-id="${esc(s.id)}" aria-pressed="${s.id === S.sel}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(s.title)}</span><span class="m">${playing ? '♪ ' : ''}${esc(meta)}</span></span>${s.todo ? `<span class="ph-todo">À finir · ${STEP_NAMES[s.todo]}</span>` : ''}${cloud(s)}</button>`;
       }).join('')
       : '<div class="ph-empty">Aucune chanson</div>';
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
@@ -469,6 +479,8 @@
     P.useMeter(home.r);
     const proj = P.build(home.r, { id: home.id, title: home.title });
     if (!proj) return;
+    const was = S.songs.find((x) => x.id === home.id);
+    if (was && was.todo) proj.phoneTodo = was.todo;
     try {
       await SS.store.keepVersion(home.id);
       SS.store.adopt(home.id, home.saved);
@@ -3207,7 +3219,7 @@
     else if (v === 'tempo' || v === 'musiciens') {
       const none = v === 'musiciens' && !P.players(S.recipe).length;
       // sans musicien (Chanson vide) : la chanson s'enregistre telle quelle, sans piste
-      $('#phFoot').innerHTML = none ? `<button class="ph-next" data-act="create">${S.editId ? 'Mettre à jour la chanson' : 'Créer la chanson vide'}</button>` : '<button class="ph-next" data-act="next">Suivant</button>';
+      $('#phFoot').innerHTML = none ? `<button class="ph-next" data-act="create">Terminé</button>` : '<button class="ph-next" data-act="next">Suivant</button>';
     } else if (v === 'scenes') {
       $('#phFoot').innerHTML = S.scSel != null && S.scSel < S.recipe.scenes.length ? sceneBar() : `<div class="ph-row"><button class="ph-more ph-direct" data-act="direct"${S.recipe.scenes.length ? '' : ' disabled'}>▶ Direct</button><button class="ph-next" data-act="next"${S.recipe.scenes.length ? '' : ' disabled'}>Suivant</button></div>`;
     } else if (v === 'parties') {
@@ -3215,7 +3227,7 @@
       $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button>${on ? sndBtnHtml() : ''}<button class="ph-next" data-act="next">Suivant</button></div>${on ? playerMeta() : ''}`;
     } else if (v === 'mix') {
       const on = play && play.id === DRAFT;
-      $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button>${on ? sndBtnHtml() : ''}<button class="ph-next" data-act="create">${S.editId ? 'Mettre à jour la chanson' : 'Créer la chanson'}</button></div>${on ? playerMeta() : ''}`;
+      $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button>${on ? sndBtnHtml() : ''}<button class="ph-next" data-act="create">Terminé</button></div>${on ? playerMeta() : ''}`;
       vuLoop();
     } else renderPlayer();
   }
@@ -3321,14 +3333,15 @@
     const frise = proj ? proj.song.map((b, i) => `<i style="flex:${(proj.scenes.find((x) => x.id === b.scene) || { bars: 1 }).bars * b.repeat}" class="${i === play.block ? 'on' : i < play.block ? 'done' : ''}"></i>`).join('') : '';
     return `<div class="ph-player ph-now"><div><div class="t">${esc(play.title)}</div><div class="m">${esc(meta)}</div><div class="ph-frise">${frise}</div></div></div>`;
   }
-  /** Barre du bas de l'accueil : les cinq actions sur la chanson sélectionnée. */
+  /** Barre du bas de l'accueil : les actions sur la chanson sélectionnée (« Plus » : js/phonesave.js). */
   function actionBar() {
     const s = S.songs.find((x) => x.id === S.sel);
     if (!s) return '';
     const on = play && play.id === s.id;
     const b = (act, ic, label, { cls = '', off = false } = {}) => `<button class="ph-act ${cls}" data-act="${act}" data-id="${esc(s.id)}"${off ? ' disabled' : ''}><b>${ic}</b>${label}</button>`;
     const snd = on && s.phone ? b('songsnd', '♪', 'Sons') : ''; // pendant l'écoute : changer les sons
-    return `<div class="ph-acts ph-songacts${snd ? ' six' : ''}">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${snd}${b('edit', '✎', 'Modifier', { off: !s.edit && !s.looper && !s.wheel })}${b('songren', 'Aa', 'Renommer')}${b('send', '⇪', 'Exporter')}${b('del', '🗑', 'Supprimer', { cls: 'del' })}</div>`;
+    const edit = s.todo ? b('edit', '✎', 'Reprendre', { cls: 'todo' }) : b('edit', '✎', 'Modifier', { off: !s.edit && !s.looper && !s.wheel });
+    return `<div class="ph-acts ph-songacts${snd ? ' five' : ''}">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${snd}${edit}${b('send', '⇪', 'Exporter')}${b('songmore', '⋯', 'Plus')}</div>`;
   }
 
   /* ---------- Mes chansons ---------- */
@@ -3340,7 +3353,8 @@
         const looper = !!(proj && SS.phoneLooper && SS.phoneLooper.isLooper(proj)); // chanson du Looper : Modifier la rouvre là
         const wheel = !!(proj && SS.phoneWheel && SS.phoneWheel.isWheel(proj)); // chanson de la Rhythm Wheel : idem
         const edit = proj && !looper && !wheel ? recipeOf(proj) : null;
-        return { ...s, edit, looper, wheel, phone: edit && edit.phone ? edit.recipe : null };
+        const todo = edit && edit.phone && STEP_NAMES[proj.phoneTodo] ? proj.phoneTodo : null; // pas terminée : l'étape atteinte
+        return { ...s, edit, looper, wheel, todo, phone: edit && edit.phone ? edit.recipe : null };
       }));
     } catch (e) {
       S.songs = [];
@@ -3505,7 +3519,6 @@
   let hist = H.create(null, HIST_NAMES);
   function histReset() {
     hist = H.create(S.recipe, HIST_NAMES);
-    S.parkId = null; // une autre chanson s'ouvre (resumeUnsaved le remet)
     S.recTook = false;
     hideToast();
     updateUR();
@@ -3516,7 +3529,10 @@
   }
   function updateUR() {
     const el = $('#phTop .ph-ur');
-    if (el) el.innerHTML = urHtml();
+    const html = urHtml();
+    if (!el || el.childElementCount === (html.match(/<button/g) || []).length && el.querySelector('button').disabled === html.includes('disabled')) return;
+    el.innerHTML = html;
+    saver.paint();
   }
   /** Ce que le geste a fait, pour l'historique (le libellé par défaut vient de ce qui a changé dans la recette). */
   function histInfo(act) {
@@ -3576,6 +3592,7 @@
       if (top && info.kind) top.kind = info.kind;
     }
     updateUR();
+    saver.touch(act);
   }
   /** Remet la recette d'une étape : l'écran ouvert reste, sauf s'il montre ce qui n'existe plus. */
   function histApply(res, way) {
@@ -3591,6 +3608,7 @@
     const has = (mu, sc) => P.players(r).some((m) => m.id === mu) && r.scenes.includes(sc);
     if (v === 'partie' && !has(S.cell.mu, S.cell.sc)) history.replaceState(null, '', '#parties');
     if (v === 'accords' && !r.scenes.includes(S.chSc)) history.replaceState(null, '', '#scenes');
+    saver.touch('undo');
     if (S.scSel != null && S.scSel >= r.scenes.length) S.scSel = null;
     if (S.muSel && !(r.mus[S.muSel] && r.mus[S.muSel].on)) S.muSel = null;
     render();
@@ -3695,53 +3713,21 @@
     loadSongs();
   }
   window.addEventListener('pagehide', delNow);
-  window.addEventListener('pagehide', parkAgain);
+  window.addEventListener('pagehide', () => {
+    S.rec = false; // une prise en cours compte
+    saver.touch();
+  });
   window.addEventListener('pagehide', () => S.snd && S.snd.home && closeSheet());
   function closeSheet() {
     if (S.exp) S.exp.abort(); // un calcul d'audio en cours s'arrête avec sa feuille
     S.exp = null;
     document.querySelectorAll('.ph-veil').forEach((x) => x.remove());
+    if (play && play.id === saver.VER) stopPlay(); // écoute d'une version
     if (S.snd && S.snd.home) {
       const { home } = S.snd;
       S.snd = null;
       if (home.dirty) sndSave(home);
     }
-  }
-
-  /** how : 'both' (nouvelle chanson à côté) ou 'replace', quand la chanson a été modifiée ailleurs entre-temps. */
-  async function create(how) {
-    const r = S.recipe;
-    const back = stepsBack();
-    const parked = S.parkId ? U.get(S.parkId) : null; // déjà refusée une fois : même nom, même identifiant
-    const old = S.editId && how !== 'both' ? S.songs.find((s) => s.id === S.editId) : null;
-    const title = how === 'both' ? copyTitle() : old ? old.title : parked ? parked.title : r.cover && r.cover.name ? r.cover.name : SS.songName.invent(S.songs.map((s) => s.title));
-    const proj = P.build(r, { id: old ? old.id : parked && how !== 'both' ? parked.id : SS.uid(), title });
-    if (!proj) return;
-    try {
-      await delNow(); // une suppression en attente libère sa place tout de suite
-      hideToast();
-      if (old) await SS.store.keepVersion(old.id);
-      await SS.store.put(proj, SS.serialize(proj), { guard: how !== 'replace' });
-    } catch (e) {
-      if (e && e.elsewhere) return elsewhereSheet(title);
-      console.warn('enregistrement', e);
-      S.parkId = proj.id;
-      U.keep({ id: proj.id, title, recipe: r, editId: old ? old.id : null, entry: S.entry, view: view(), mix: S.mix });
-      return failSheet(proj, e);
-    }
-    closeSheet();
-    U.drop(proj.id);
-    if (parked) U.drop(parked.id);
-    S.parkId = null;
-    stopPlay();
-    S.recipe = null;
-    S.editId = null;
-    S.mix = { mute: [], solo: [] };
-    S.cell = null;
-    history.go(-back); // retour à l'accueil
-    await loadSongs();
-    S.sel = proj.id; // la chanson créée est sélectionnée (après la liste : sinon la première l'est)
-    startPlay(proj.id, proj);
   }
 
   /* ---------- Chanson pas enregistrée (js/phoneunsaved.js) ---------- */
@@ -3760,9 +3746,8 @@
     document.body.appendChild(el);
   }
   /** « Titre (2) », ou le premier numéro libre. */
-  function copyTitle() {
-    const s = S.songs.find((x) => x.id === S.editId);
-    const base = (s ? s.title : 'Chanson').replace(/ \(\d+\)$/, '');
+  function copyTitle(s) {
+    const base = (s.title || 'Chanson').replace(/ \(\d+\)$/, '');
     let n = 2;
     while (S.songs.some((x) => x.title === `${base} (${n})`)) n++;
     return `${base} (${n})`;
@@ -3777,14 +3762,9 @@
     el.addEventListener('click', (ev) => ev.target === el && closeSheet());
     document.body.appendChild(el);
   }
-  /** Retour à l'accueil avec la chanson pas enregistrée : ce qui a changé depuis l'échec est gardé aussi. */
-  function parkAgain() {
-    const it = S.parkId && S.recipe ? U.get(S.parkId) : null;
-    if (it) U.keep({ ...it, recipe: S.recipe, mix: S.mix });
-  }
   /** Bandeaux de l'accueil : une chanson en attente chacun. */
   function unsavedHtml() {
-    const l = U.list();
+    const l = U.list().filter((x) => !x.pend); // pend : en cours d'enregistrement
     if (!l.length) return '';
     return `<div class="ph-unsaved">${l.map((x) => `<div role="status"><span><b>${esc(x.title)}</b><small>Pas enregistrée</small></span><button data-act="unresume" data-id="${esc(x.id)}">Reprendre</button><button class="x" data-act="undrop" data-id="${esc(x.id)}" aria-label="Abandonner « ${esc(x.title)} »">✕</button></div>`).join('')}</div>`;
   }
@@ -3797,21 +3777,21 @@
     if (it.looper) return SS.phoneWheel && SS.phoneWheel.isWheel(it.looper) ? openWheel(null, it.looper) : openLooper(null, it.looper);
     stopPlay();
     S.recipe = JSON.parse(JSON.stringify(it.recipe));
-    S.editId = it.editId && S.songs.some((s) => s.id === it.editId) ? it.editId : null;
     S.entry = STEPS.includes(it.entry) ? it.entry : 'style';
     S.scSel = null;
     S.muSel = null;
     S.mix = it.mix || { mute: [], solo: [] };
+    saver.resume(S.songs.find((s) => s.id === it.id), it);
     histReset();
-    S.parkId = id;
-    // les étapes d'avant restent derrière : Retour passe par elles
-    const to = STEPS.includes(it.view) ? it.view : 'mix';
+    openAt(STEPS.includes(it.view) ? it.view : 'mix');
+  }
+  /** Ouvre la chanson en cours à une étape ; celles d'avant restent derrière : Retour passe par elles. */
+  function openAt(to) {
     STEPS.slice(STEPS.indexOf(S.entry), STEPS.indexOf(to) + 1).forEach((s) => history.pushState(null, '', '#' + s));
     render();
   }
   function dropUnsaved(id) {
     S.dropped = U.drop(id);
-    if (S.parkId === id) S.parkId = null;
     renderHome();
     if (S.dropped) toast(`« ${S.dropped.title} » abandonnée`, 'undropundo');
   }
@@ -4396,7 +4376,7 @@
   /** Recette tirée d'un fichier (MP3 ou MIDI) : elle remplace la chanson en cours, on arrive sur l'écran Scènes. */
   function startFrom(r) {
     S.recipe = r;
-    S.editId = null;
+    saver.open({ started: true });
     S.entry = 'style';
     S.scSel = null;
     S.orig = false;
@@ -4410,7 +4390,7 @@
 
   /* ---------- Importer un MIDI (tuile de l'écran Style, js/phonemidi.js) ----------
    * Choisir le fichier crée la chanson : ses notes, un musicien par piste (deviné), enregistrée et jouée depuis
-   * l'accueil comme après « Créer la chanson ». Les musiciens et les sons se changent ensuite avec « Modifier ».
+   * l'accueil comme après « Terminé ». Les musiciens et les sons se changent ensuite avec « Modifier ».
    */
   function mdOpen() {
     const inp = document.createElement('input');
@@ -4432,7 +4412,7 @@
     }
     if (!res) return toast('Impossible de créer la chanson avec ce fichier');
     startFrom(res.recipe);
-    await create();
+    await saver.finish();
     if (S.recipe) return; // pas enregistrée : la feuille d'échec est ouverte
     toast(res.cut ? 'Fichier trop long : les 24 premières scènes sont gardées' : odd ? `Chanson créée · ${odd} posé en 4/4` : 'Chanson créée');
   }
@@ -4561,9 +4541,9 @@
   // ce que fait chaque bouton (data-act) est dans js/phoneactions.js, rangé par écran
   const runAct = SS.phoneActions({
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
-    closeSnd, copyDo, copySheet, copyToggle, copyUndo, create, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
+    closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
     delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSheet, exportSheet, exportSong, go, hideToast,
-    histApply, histReset, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
+    histApply, histReset, openAt, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
@@ -4609,5 +4589,5 @@
   // un écran de création ouvert sans chanson en cours (rechargement de la page) : retour à l'accueil
   if (location.hash && view() === 'home') history.replaceState(null, '', location.pathname);
   render();
-  loadSongs();
+  saver.recover().then(loadSongs);
 })();

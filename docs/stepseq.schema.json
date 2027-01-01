@@ -865,6 +865,17 @@
     }
    }
   },
+  "phoneTodo": {
+   "type": "string",
+   "enum": [
+    "tempo",
+    "musiciens",
+    "scenes",
+    "parties",
+    "mix"
+   ],
+   "description": "Chanson du téléphone pas terminée : l'étape la plus avancée (« À finir · Scènes », js/phonesave.js). Absente une fois « Terminé » touché ; SS.normalizeProject ne la garde pas."
+  },
   "phone": {
    "type": "object",
    "description": "Recette du téléphone (js/phonesong.js). Rangée par le téléphone, lue AVANT SS.normalizeProject, qui ne la garde pas : une chanson du téléphone rouverte et enregistrée sur l'ordinateur redevient une chanson de l'ordinateur.",

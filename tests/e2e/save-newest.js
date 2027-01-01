@@ -84,7 +84,8 @@ const SONG = JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(ROOT, 'dem
       ok((await saved(page)).title === 'Départ', 'chanson de départ enregistrée');
       await go(page, 'telephone.html');
       await page.click('.ph-song');
-      await page.click('.ph-act[data-act="songren"]');
+      await page.click('.ph-act[data-act="songmore"]');
+      await page.click('[data-act="songren"]');
       await page.fill('.ph-sheet input', 'Renommée au téléphone');
       await page.click('.ph-sheet .ph-next');
       await wait(600);

@@ -3,6 +3,7 @@
  *   SS.esc(texte)                          → texte sans danger dans du HTML (contenu ou attribut entre guillemets)
  *   SS.h(balise, { attributs }, …enfants)  → élément ; attributs null ou false ignorés, true = attribut sans valeur
  *   SS.hc(balise, classe, { attributs }, …enfants) → pareil, classe d'abord ; true et false écrits « true » / « false »
+ *   SS.whenText(date)                      → « à l’instant », « il y a 5 min », « hier à 21:04 » (Mes chansons, Versions)
  * Attributs particuliers : class, style (texte), html, text, on<événement> (fonction).
  * Utilisé par presque toutes les fenêtres (toutes les pages) : chargé en premier.
  */
@@ -32,5 +33,19 @@ window.SS = window.SS || {};
     const out = { class: cls || null };
     for (const [k, v] of Object.entries(attrs || {})) out[k] = typeof v === 'boolean' ? String(v) : v;
     return SS.h(tag, out, ...kids);
+  };
+
+  /** « à l'instant », « il y a 5 min », « hier à 21:04 », « 3 nov. à 10:12 » */
+  SS.whenText = (t) => {
+    const d = Date.now() - t;
+    if (d < 60e3) return 'à l’instant';
+    if (d < 3600e3) return `il y a ${Math.round(d / 60e3)} min`;
+    const date = new Date(t);
+    const hm = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    const today = new Date();
+    const yest = new Date(Date.now() - 864e5);
+    if (date.toDateString() === today.toDateString()) return `aujourd’hui à ${hm}`;
+    if (date.toDateString() === yest.toDateString()) return `hier à ${hm}`;
+    return `${date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric' })} à ${hm}`;
   };
 })();
