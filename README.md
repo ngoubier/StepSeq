@@ -72,7 +72,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   comme le modèle ; Aucun ; Roulement ; Kick qui accélère ; Coupure ; Charleston ouvert ; Clap × 4 avec un kit qui a
   un clap), joué sur la dernière mesure de la scène (`r.breaks`, réglages `fill`/`fillType` du moteur), **Crash** (une
   cymbale au début de la scène, avec un kit qui en a une) et ▶ qui fait entendre la scène puis la suivante, une fois ;
-  le break choisi s'affiche « ↯ » sous la case de la batterie ; dans la barre de lecture en boucle (Motifs, Pas et Jouer), **M** coupe ce musicien et **S** n'entend que lui, pour l'écoute seulement), **Mixeur** (une tranche par musicien, par-dessus le mix automatique : panoramique, fader de coupé à +6 dB avec son vumètre, M et S ; double toucher pour revenir à 0, « Mix auto » remet tout à zéro ; les réglages sont rangés dans la chanson et deviennent le volume et le panoramique des pistes sur l'ordinateur), puis **Terminé** (▶ à côté écoute la chanson).
+  le break choisi s'affiche « ↯ » sous la case de la batterie ; dans la barre de lecture en boucle (Motifs, Pas et Jouer), **M** coupe ce musicien et **S** n'entend que lui, pour l'écoute seulement), **Mixeur** (une tranche par musicien, par-dessus le mix automatique : panoramique, fader de coupé à +6 dB avec son vumètre, M au-dessus de S en 44 px, test `node tests/e2e/phone-doigt.js` ; double toucher pour revenir à 0, « Mix auto » remet tout à zéro ; les réglages sont rangés dans la chanson et deviennent le volume et le panoramique des pistes sur l'ordinateur), puis **Terminé** (▶ à côté écoute la chanson).
 - La partie d'un musicien a trois onglets : **Motifs** (ci-dessus), **Pas** (la partie en mesures de 16 pas, qui se répète sur
   la scène ; **Longueur** choisit 1 mesure ou plus parmi celles qui tombent juste dans la scène — 8 mesures : 1, 2, 4
   ou 8 —, rallonger recopie, raccourcir garde les mesures en trop ; un plan d'une case par mesure, en deux moitiés de 8 pas,
@@ -1700,7 +1700,7 @@ chanson à part : **✓ Garder** la range dans **Mes chansons** (chaque boucle r
 **Modifier** la rouvre dans le Looper. La lecture passe par le moteur complet, en direct.
 
 Sur le téléphone, trois écrans sous les boucles, **Pads | Mixeur | Effets**, sans arrêter la boucle. **Pads** : les
-couches en fines lignes, les pads en grand. **Mixeur** : une tranche par couche avec curseur de volume, vumètre, **M**,
+couches en fines lignes, les pads en grand, la batterie avec les mêmes noms que dans Jouer (Grosse caisse, Caisse claire, Charleston fermé…). **Mixeur** : une tranche par couche avec curseur de volume, vumètre, **M**,
 **S** (solo d'écoute, jamais gardé), les effets gardés et **⋯** (son, ✎ notes, dupliquer, retirer ; aussi par appui long
 ou double toucher sur la tranche). **Effets** : la surface au doigt, la couche visée choisie en haut.
 
@@ -1732,7 +1732,7 @@ Menu principal ▸ **Session jam…** ouvre une fenêtre simple : au centre, l'a
 à sa gauche l'énergie du groupe (**Calme**, **Normal**, **Énergique** ; en Calme, tout le groupe joue moins fort et chacun prend sa partie la plus tranquille : basse en rondes, clavier et nappe tenus, guitare en arpège), à sa droite **Roulement**, **Break** et **Finir**
 (le groupe conclut au temps 1 suivant). Dessous, **16 pads d'accords** rangés comme ceux du Looper : en bas les 7
 accords de la tonalité et la tonique à l'octave, en haut les mêmes avec une couleur (7e par défaut : Cmaj7, Dm7, G7… ;
-touches 1 2 3 4 / A Z E R / Q S D F / W X C V). À l'arrêt, un toucher choisit l'accord de départ et ▶ (ou Espace) lance le groupe, même deux touchers rapides ne le lancent pas ;
+touches 1 2 3 4 / A Z E R / Q S D F / W X C V, cachées sur un écran tactile). À l'arrêt, un toucher choisit l'accord de départ et ▶ (ou Espace) lance le groupe, même deux touchers rapides ne le lancent pas ;
 ensuite, un toucher et le groupe suit, dans un style (Pop rock, Dance, Latino, **Ambient** : nappes lentes, piano épars,
 cloches, sans batterie en Calme ; **Rock** : guitare saturée, orgue ; **Ballade piano** : piano à queue, violons, balais
 seulement en Énergique ; **Soul & Jazz** : Rhodes, contrebasse, orgue, balais ; **Funk & Disco** : clavinet, slap, guitare

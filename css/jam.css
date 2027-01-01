@@ -69,6 +69,10 @@
 .jm-pads .jm-cpad.col small { color: var(--c-violet); }
 .jm-pads .jm-cpad small { color: var(--c-muted); font-size: var(--fs-xs); }
 .jm-pads .jm-cpad kbd { font: inherit; font-size: var(--fs-xs); color: var(--c-muted); border: 1px solid var(--c-line); border-radius: 4px; padding: 0 5px; }
+@media (pointer: coarse) { /* au doigt : pas de touches de clavier */
+  .jm-pads .jm-cpad kbd { display: none; }
+  .jm-dialog .jm-pads .jm-cpad { justify-content: center; }
+}
 .jm-dialog .jm-pads .jm-cpad.on { background: var(--c-blue-bg); border-color: var(--c-blue); }
 .jm-pads .jm-cpad.on b { color: var(--c-blue-soft); }
 .jm-dialog .jm-pads .jm-cpad.next { border-color: var(--c-amber); }

@@ -2015,7 +2015,7 @@ SS.phoneSong = (() => {
    * rangées sous l'identifiant de leur son (comme la grille de l'assistant, voir gridSteps de js/bandsong.js).
    */
   const DRUM_LANES = [['K', 'bd', 'Grosse caisse'], ['S', 'sd', 'Caisse claire'], ['C', 'cp', 'Clap'], ['H', 'hh', 'Charleston fermé'], ['O', 'oh', 'Charleston ouvert'],
-    ['rim', 'rim', 'Rim'], ['lt', 'lt', 'Tom grave'], ['mt', 'mt', 'Tom médium'], ['ht', 'ht', 'Tom aigu'], ['cr', 'cr', 'Crash'], ['rd', 'rd', 'Ride'],
+    ['rim', 'rim', 'Rimshot'], ['lt', 'lt', 'Tom grave'], ['mt', 'mt', 'Tom médium'], ['ht', 'ht', 'Tom aigu'], ['cr', 'cr', 'Crash'], ['rd', 'rd', 'Ride'],
     ['cb', 'cb', 'Cloche'], ['tb', 'tb', 'Tambourin'], ['sh', 'sh', 'Shaker'], ['perc', 'perc', 'Percussion'], ['misc', 'misc', 'Divers']];
   /** Les cinq pistes d'origine : toujours dans le point de départ d'une partie (les autres pièces gardent le jeu du modèle tant qu'on ne les écrit pas). */
   const FIRST_LANES = DRUM_LANES.slice(0, 5);
