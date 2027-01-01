@@ -14,6 +14,8 @@
  * (opts.live de SS.audio.start, comme js/scenelive.js). ＋ crée une boucle vide ou la copie de la boucle en cours ;
  * l'appui long sur une boucle : la renommer, la dupliquer, la déplacer, changer sa longueur, l'effacer.
  * Appui long sur une couche : sa fenêtre (son, volume, ⧉ Dupliquer) ; le son change sans toucher aux notes.
+ * Toucher le nom du son : le panneau des sons (js/soundpanel.js, recherche et catégories) ; la boucle continue, les
+ * pads restent dessous, le son touché va aux pads et à la couche de cet instrument (ou aux pads seulement).
  * Pads et Guitare : chaque pad joue un accord de la tonalité (SS.looper.chordPads) ; − / ＋ change sa hauteur, ⚙ ouvre
  * leurs réglages (son, couleur des accords du haut, volume ; Pads : tenue, attaque ; Guitare : gratté, rythme, étouffé).
  *
@@ -1100,13 +1102,7 @@ SS.looperPanel = (() => {
     $('#lpVolDot').className = 'lp-dot ' + l.src;
     // une couche Micro est un enregistrement : pas de son à choisir
     $('#lpVolSndRow').hidden = l.src === 'mic';
-    if (l.src !== 'mic') {
-      const sel = /** @type {HTMLSelectElement} */ ($('#lpVolSnd'));
-      sel.innerHTML = soundOptions(l.src);
-      const cur = layerSound(l);
-      if (cur && ![...sel.options].some((o) => o.value === cur)) sel.append(new Option(soundLabel(cur, l.src), cur));
-      sel.value = cur || '';
-    }
+    if (l.src !== 'mic') showLayerSound(l.src, layerSound(l));
     pop.hidden = false;
     dlg.querySelectorAll('.lp-layer').forEach((el) => el.classList.toggle('sel', el === row));
     // sous la couche touchée (au-dessus si elle est trop bas, sans sortir de la fenêtre)
@@ -1188,19 +1184,122 @@ SS.looperPanel = (() => {
     });
     if (st.cur && st.cur.layer === layer) st.cur.sound = sound;
     if (st.fx && st.fxLayer === layer) fxTarget(layer);
+    if (!$('#lpVolPop').hidden && layers()[volAt] === layer) showLayerSound(layer.src, sound);
     app.renderAll();
     app.changed();
     render();
     return true;
   }
-  /** Son suivant (d = 1) ou précédent (-1) dans la liste de la fenêtre de la couche. */
-  function stepSound(d) {
-    const sel = /** @type {HTMLSelectElement} */ ($('#lpVolSnd'));
-    const n = sel.options.length;
-    if (!n) return;
-    sel.selectedIndex = (sel.selectedIndex + d + n) % n;
-    setLayerSound(layers()[volAt], sel.value);
+  /** Son suivant (d = 1) ou précédent (-1) de la couche de la fenêtre, dans l'ordre du panneau. */
+  async function stepSound(d) {
+    const l = layers()[volAt];
+    if (!l || l.src === 'mic') return;
+    const next = SS.soundPanel.neighbour(l.src, sndItems(l.src), $('#lpVolSnd').dataset.tok, d);
+    showLayerSound(l.src, next);
+    await setLayerSound(l, next);
   }
+  function showLayerSound(src, tok) {
+    const b = $('#lpVolSnd');
+    b.dataset.tok = tok || '';
+    b.textContent = tok ? soundLabel(tok, src) : '—';
+    b.setAttribute('aria-label', 'Son de la couche : ' + b.textContent);
+  }
+
+  /* ---------- Panneau des sons (js/soundpanel.js) : recherche et catégories, la boucle continue ---------- */
+  let snd = null; // { layer, pad, layerSound } : la couche visée et les sons à l'ouverture
+  let sndPanel = null;
+  let both = true; // le son choisi va aussi sur la couche déjà enregistrée
+  /** Les sons d'une source pour le panneau (ceux de ses familles, plus le son en cours s'il n'y est pas). */
+  function sndItems(src) {
+    const toks = SS.phoneSounds.allOf(src);
+    const cur = soundOf(src);
+    if (cur && !toks.includes(cur)) toks.push(cur);
+    return toks.map((tok) => ({ tok, ...SS.phoneSounds.info(tok, src) }));
+  }
+  /** La couche que le nouveau son peut changer : celle de la prise en cours, sinon la dernière de cet instrument. */
+  function sndLayer(src) {
+    if (src === 'mic') return null;
+    if (st.cur && st.cur.layer.src === src) return st.cur.layer;
+    return [...layers()].reverse().find((l) => l.src === src) || null;
+  }
+  /** Pendant une prise, les pads sonnent par la couche : le son va forcément aux deux. */
+  const toBoth = (layer) => !!layer && (both || !!(st.cur && st.cur.layer === layer));
+  function chooseSound(sound, layer) {
+    const src = st.src;
+    const old = soundOf(src);
+    st.sound[src] = sound;
+    savePrefs();
+    if (old !== sound) dropPreviews(src, old);
+    preload();
+    const done = toBoth(layer) ? setLayerSound(layer, sound) : null;
+    render();
+    renderSnd();
+    return done;
+  }
+  function openSnd(layer) {
+    if (layer) {
+      if (layer.src === 'mic') return;
+      if (app.modes) setView('pads');
+      st.src = layer.src;
+      both = true;
+      meterOff();
+    } else layer = sndLayer(st.src);
+    if (st.src === 'mic' || st.fx) return;
+    closePop();
+    $('#lpChPop').hidden = true;
+    snd = { layer, pad: soundOf(st.src), layerSound: layer ? layerSound(layer) : null };
+    if (!sndPanel) sndPanel = SS.soundPanel.create($('#lpSndBody'), { kind: () => st.src, items: () => sndItems(st.src), current: () => soundOf(st.src), onPick: (tok) => chooseSound(tok, snd.layer) });
+    dlg.classList.add('sndmode');
+    $('#lpSnd').hidden = false;
+    preload();
+    render();
+    renderSnd();
+    sndPanel.reset();
+  }
+  function closeSnd() {
+    snd = null;
+    if (!dlg) return;
+    dlg.classList.remove('sndmode');
+    $('#lpSnd').hidden = true;
+    render();
+  }
+  /** « Mes pads seulement » rend à la couche son son d'avant ; « Pads + couche » lui donne celui des pads. */
+  function setBoth(on) {
+    both = on;
+    const l = snd && snd.layer;
+    if (l) setLayerSound(l, on ? soundOf(st.src) : snd.layerSound);
+    renderSnd();
+  }
+  function backSound() {
+    if (!snd) return;
+    const src = st.src;
+    const old = soundOf(src);
+    st.sound[src] = snd.pad;
+    savePrefs();
+    if (old !== snd.pad) dropPreviews(src, old);
+    preload();
+    if (snd.layer && snd.layerSound) setLayerSound(snd.layer, snd.layerSound);
+    render();
+    renderSnd();
+    sndPanel.render();
+  }
+  function renderSnd() {
+    if (!snd) return;
+    const src = st.src;
+    const sc = scene();
+    const on = st.mode !== 'idle';
+    $('#lpSndNow').innerHTML = `<span class="lp-dot ${src}"></span>${esc(L().srcOf(src).label)}${on && sc ? ` · ${esc(sc.name)} en cours` : ''}`;
+    $('#lpSndStop').disabled = !on;
+    const l = snd.layer && layers().includes(snd.layer) ? snd.layer : null;
+    const recording = !!(l && st.cur && st.cur.layer === l);
+    $('#lpSndTo').hidden = !l || recording;
+    if (l) $('#lpSndLayer').textContent = `Pads + couche « ${l.name} »`;
+    $('#lpSndTo').querySelectorAll('button').forEach((b) => b.classList.toggle('on', (b.dataset.both === '1') === both));
+    const back = soundOf(src) !== snd.pad;
+    $('#lpSndBack').hidden = !back;
+    if (back) $('#lpSndBack').textContent = `↶ Revenir à « ${soundLabel(snd.pad, src)} »`;
+  }
+
   /** Copie d'une couche (mêmes notes, même son) en bas de la liste de la même boucle. */
   function duplicateLayer(layer) {
     const p = P();
@@ -1311,7 +1410,7 @@ SS.looperPanel = (() => {
       </div>
       <div class="lp-keypop" id="lpKeyPop" hidden></div>
       <div class="lp-keypop lp-volpop" id="lpVolPop" hidden><div class="lp-volname"><span id="lpVolDot"></span><span id="lpVolName"></span><span class="spacer"></span><button type="button" class="btn" id="lpVolClose" aria-label="Fermer">✕</button></div>
-        <div class="lp-sndrow" id="lpVolSndRow"><button type="button" class="btn" data-snd="-1" aria-label="Son précédent">‹</button><select id="lpVolSnd" aria-label="Son de la couche"></select><button type="button" class="btn" data-snd="1" aria-label="Son suivant">›</button></div>
+        <div class="lp-sndrow" id="lpVolSndRow"><button type="button" class="btn" data-snd="-1" aria-label="Son précédent">‹</button><button type="button" class="btn lp-sndname" id="lpVolSnd" aria-haspopup="true"></button><button type="button" class="btn" data-snd="1" aria-label="Son suivant">›</button></div>
         <div class="lp-volrow"><button type="button" class="btn" data-dv="-10" aria-label="Moins fort">−</button><input type="range" id="lpVolIn" min="0" max="150" step="1" aria-label="Volume"><button type="button" class="btn" data-dv="10" aria-label="Plus fort">＋</button><b id="lpVolV"></b></div>
         <button type="button" class="btn lp-dup" id="lpDup">⧉ Dupliquer</button>
         <div class="lp-poprow" id="lpPopRow" hidden><button type="button" class="btn" id="lpPopEdit">✎ Notes</button><button type="button" class="btn" id="lpPopDel">× Retirer</button></div>
@@ -1338,7 +1437,13 @@ SS.looperPanel = (() => {
           <div class="lp-loops" id="lpLoops"></div>
           <div class="lp-views" id="lpViews" hidden><button type="button" class="btn" data-view="pads">▦ Pads</button><button type="button" class="btn" data-view="mix">🎚 Mixeur</button><button type="button" class="btn" data-view="fx">✦ Effets</button></div>
           <div class="lp-layers" id="lpLayers"></div>
-          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><select id="lpSound" aria-label="Son"></select><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span><span class="lp-kb lp-ch" id="lpCh"><button type="button" class="btn" id="lpChSet" aria-haspopup="true" aria-label="Réglages">⚙</button><button type="button" class="btn" id="lpInvDn" aria-label="Accords plus graves">−</button><span class="lp-oct lp-low" id="lpLow" title="Note la plus grave des accords"></span><button type="button" class="btn" id="lpInvUp" aria-label="Accords plus aigus">＋</button></span><span class="lp-fxbar" id="lpFxBar" hidden><span class="lp-fxtgt" id="lpFxTgt"></span><button type="button" class="btn lp-tog" id="lpFxLock" aria-label="Tenir les effets">🔒<span class="lp-long"> Tenir</span></button><span id="lpFxHelp"></span></span><button type="button" class="btn lp-fxb" id="lpFx" aria-label="Effets au doigt">✦</button></div>
+          <div class="lp-head lp-srcs"><span class="lp-tabs" id="lpTabs"></span><span id="lpHelpSrc"></span><span class="spacer"></span><span class="lp-sndpick" id="lpSound"><button type="button" class="btn" data-snd="-1" aria-label="Son précédent">‹</button><button type="button" class="btn lp-sndname" id="lpSndBtn" aria-haspopup="true"></button><button type="button" class="btn" data-snd="1" aria-label="Son suivant">›</button></span><span class="lp-kb" id="lpKb"><button type="button" class="btn" id="lpChroma" aria-label="Notes des pads"></button><button type="button" class="btn" id="lpOctDn" aria-label="Octave plus grave">−</button><span class="lp-oct" id="lpOct" title="Octave de la note la plus grave"></span><button type="button" class="btn" id="lpOctUp" aria-label="Octave plus aiguë">＋</button></span><span class="lp-kb lp-ch" id="lpCh"><button type="button" class="btn" id="lpChSet" aria-haspopup="true" aria-label="Réglages">⚙</button><button type="button" class="btn" id="lpInvDn" aria-label="Accords plus graves">−</button><span class="lp-oct lp-low" id="lpLow" title="Note la plus grave des accords"></span><button type="button" class="btn" id="lpInvUp" aria-label="Accords plus aigus">＋</button></span><span class="lp-fxbar" id="lpFxBar" hidden><span class="lp-fxtgt" id="lpFxTgt"></span><button type="button" class="btn lp-tog" id="lpFxLock" aria-label="Tenir les effets">🔒<span class="lp-long"> Tenir</span></button><span id="lpFxHelp"></span></span><button type="button" class="btn lp-fxb" id="lpFx" aria-label="Effets au doigt">✦</button></div>
+          <div class="lp-snd" id="lpSnd" hidden>
+            <div class="lp-sndhead"><span class="lp-sndnow" id="lpSndNow"></span><span class="spacer"></span><button type="button" class="btn" id="lpSndStop" aria-label="Stop">■</button><button type="button" class="btn" id="lpSndOk">✓ OK</button></div>
+            <div class="lp-sndto" id="lpSndTo"><button type="button" class="btn" data-both="0">Mes pads seulement</button><button type="button" class="btn" data-both="1" id="lpSndLayer"></button></div>
+            <div class="lp-sndbody" id="lpSndBody"></div>
+            <button type="button" class="btn lp-sndback" id="lpSndBack" hidden></button>
+          </div>
           <div class="lp-pads" id="lpPads"></div>
         </div>
       </div>`;
@@ -1429,7 +1534,11 @@ SS.looperPanel = (() => {
     $('#lpVolIn').addEventListener('input', (e) => setVol(+(/** @type {HTMLInputElement} */ (e.target).value), false));
     $('#lpVolIn').addEventListener('change', (e) => setVol(+(/** @type {HTMLInputElement} */ (e.target).value), true));
     $('#lpVolClose').addEventListener('click', closePop);
-    $('#lpVolSnd').addEventListener('change', (e) => setLayerSound(layers()[volAt], /** @type {HTMLSelectElement} */ (e.target).value));
+    $('#lpVolSnd').addEventListener('click', () => {
+      const l = layers()[volAt];
+      closePop();
+      openSnd(l);
+    });
     $('#lpDup').addEventListener('click', () => {
       // la fenêtre passe sur la copie : on lui change de son tout de suite
       if (!duplicateLayer(layers()[volAt])) return;
@@ -1505,12 +1614,25 @@ SS.looperPanel = (() => {
       const t = /** @type {HTMLInputElement} */ (e.target);
       if (t.id === 'lpChVol') setCh({ vol: +t.value }, true);
     });
-    $('#lpSound').addEventListener('change', (e) => {
-      const old = soundOf(st.src);
-      st.sound[st.src] = e.target.value;
-      savePrefs();
-      dropPreviews(st.src, old);
-      preload();
+    $('#lpSound').addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? /** @type {HTMLElement} */ (e.target.closest('button')) : null;
+      if (!b) return;
+      if (b.id === 'lpSndBtn') return openSnd();
+      const layer = sndLayer(st.src);
+      chooseSound(SS.soundPanel.neighbour(st.src, sndItems(st.src), soundOf(st.src), +b.dataset.snd), layer);
+    });
+    $('#lpSndOk').addEventListener('click', closeSnd);
+    $('#lpSndStop').addEventListener('click', stopAll);
+    $('#lpSndTo').addEventListener('click', (e) => {
+      const b = e.target instanceof Element ? /** @type {HTMLElement} */ (e.target.closest('button[data-both]')) : null;
+      if (b) setBoth(b.dataset.both === '1');
+    });
+    $('#lpSndBack').addEventListener('click', backSound);
+    // Échap ferme d'abord le panneau des sons, pas le Looper
+    dlg.addEventListener('cancel', (e) => {
+      if (!snd) return;
+      e.preventDefault();
+      closeSnd();
     });
     const pads = $('#lpPads');
     pads.addEventListener('pointerdown', (e) => {
@@ -2181,9 +2303,7 @@ SS.looperPanel = (() => {
     if (sc && d.a === 'del') return deleteLoop(sc);
     renderLoopPop();
   }
-  let soundSrc = '';
   function renderSound() {
-    const sel = $('#lpSound');
     $('#lpFx').classList.toggle('on', st.fx);
     $('#lpFxBar').hidden = !st.fx;
     dlg.querySelector('.lp-srcs').classList.toggle('fxmode', st.fx);
@@ -2202,25 +2322,18 @@ SS.looperPanel = (() => {
     $('#lpOctUp').disabled = (k.oct || 0) >= 2;
     if (st.src === 'bass' || st.src === 'keys') $('#lpOct').textContent = String(Math.floor(Math.min(...padNotes()) / 12) - 1);
     $('#lpChroma').classList.toggle('on', !!k.chroma);
-    sel.hidden = st.src === 'mic' || st.fx;
+    $('#lpSound').hidden = st.src === 'mic' || st.fx;
     if (st.fx) {
       $('#lpKb').hidden = true;
       $('#lpCh').hidden = true;
     }
     if (st.src === 'mic') return;
-    if (soundSrc !== st.src) {
-      soundSrc = st.src;
-      sel.innerHTML = soundOptions(st.src);
-      if (![...sel.options].some((o) => o.value === soundOf(st.src))) sel.append(new Option(soundOf(st.src), soundOf(st.src)));
-    }
-    sel.value = soundOf(st.src);
+    const name = soundLabel(soundOf(st.src), st.src);
+    $('#lpSndBtn').innerHTML = `<span>${esc(name)}</span><i>▴</i>`;
+    $('#lpSndBtn').setAttribute('aria-label', 'Son : ' + name);
+    renderSnd();
   }
   const soundLabel = (tok, src) => SS.phoneSounds.info(tok, src).label;
-  /** Les sons proposés pour une source, par familles (options d'une liste). */
-  function soundOptions(src) {
-    const fams = (SS.phoneSounds && SS.phoneSounds.FAMS[src]) || [];
-    return fams.map((f) => `<optgroup label="${esc(f[1])}">${f[2].map((tok) => `<option value="${esc(tok)}">${esc(soundLabel(tok, src))}</option>`).join('')}</optgroup>`).join('');
-  }
   /** Les notes de chaque couche, en petits traits sur toute la boucle. */
   function renderLanes() {
     if (!dlg || !dlg.open) return;
@@ -2336,6 +2449,7 @@ SS.looperPanel = (() => {
   function onClose() {
     if (SS.looperEdit.isOpen()) SS.looperEdit.close();
     closePop();
+    if (snd) closeSnd();
     if (st.fx) {
       st.fx = false;
       SS.perfFx.detach();

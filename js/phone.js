@@ -285,9 +285,9 @@
     $('#phBody').innerHTML = `${rows}<button class="ph-addmu" data-act="madd"${full ? ' disabled' : ''}>＋ Ajouter un musicien</button>`;
   }
   /** Son choisi d'un musicien : indice dans sa liste (le Sampler : par son nom, la liste change avec Mes sons). */
-  function curIdx(id, list = P.sounds(id, S.recipe)) {
-    if (P.kindOf(id) === 'sampler') return list.findIndex((o) => o.tok === P.smpTok(S.recipe));
-    return S.recipe.mus[id].pick;
+  function curIdx(id, list = P.sounds(id, S.recipe), r = S.recipe) {
+    if (P.kindOf(id) === 'sampler') return list.findIndex((o) => o.tok === P.smpTok(r));
+    return r.mus[id].pick;
   }
   const curSnd = (id) => {
     const list = P.sounds(id, S.recipe);
@@ -299,6 +299,7 @@
   const OF = { drums: 'de la ', bass: 'de la ', keys: 'du ', pad: 'de la ', horns: 'des ', guitar: 'du ', solo: 'du ', sampler: 'du ' };
   /** Ouvre (ou redessine) la feuille des sons du musicien id, sur la famille fam (sinon celle du son choisi). */
   function sndSheet(id, fam) {
+    if (P.kindOf(id) !== 'sampler') return sndPanel(id); // recherche, catégories, favoris (js/soundpanel.js)
     const r = S.recipe;
     const m = P.playerInfo(id, r);
     if (!m || !r.mus[id]) return;
@@ -340,8 +341,148 @@
   }
   function closeSnd() {
     stopSndPreview();
-    S.snd = null;
     closeSheet();
+    S.snd = null;
+  }
+
+  /*
+   * La feuille des sons d'un musicien (sauf le Sampler) : le panneau de recherche (js/soundpanel.js). À l'arrêt, ▶ fait
+   * entendre un son et toucher son nom le choisit. Pendant l'écoute (scène en boucle, chanson, « Mes chansons »), la
+   * feuille reste ouverte, la musique continue et chaque son touché est joué par elle.
+   * S.snd = { id, live, before: { musicien: son à l'ouverture }, home?: { id, title, r, saved, dirty } (chanson enregistrée) }
+   */
+  const sndR = () => (S.snd && S.snd.home ? S.snd.home.r : S.recipe);
+  const sndMus = () => P.players(sndR()).filter((m) => m.kind !== 'sampler');
+  /** Les sons d'un musicien pour le panneau, avec « Du style » et leurs familles (les basses ont leurs catégories). */
+  function sndItems(id, r) {
+    const list = P.sounds(id, r);
+    const fams = P.soundFamilies(id, r);
+    const style = new Set((fams.find((f) => f.id === 'style') || { idx: [] }).idx);
+    const cats = P.kindOf(id) === 'bass' ? null : fams.filter((f) => f.id !== 'style').map((f) => ({ id: f.id, label: f.label, toks: f.idx.map((i) => list[i].tok) }));
+    return { list, cats, items: list.map((o, i) => ({ tok: o.tok, label: o.label, detail: o.detail || '', tag: o.tag || '', style: style.has(i) })) };
+  }
+  const sndTitle = (id, r) => {
+    const m = P.playerInfo(id, r);
+    return `Son ${m.label !== P.playerLabel(id) ? 'de ' : OF[P.kindOf(id)] || 'de '}${m.label}`;
+  };
+  function sndPanel(id, home = S.snd && S.snd.home) {
+    const r = home ? home.r : S.recipe;
+    if (!r || !r.mus[id]) return;
+    let el = document.querySelector('.ph-sndveil');
+    if (el && !el.querySelector('.sp')) el = null; // feuille du Sampler : refaite
+    if (!el) {
+      closeSheet();
+      const live = !!play && play.id === (home ? home.id : DRAFT);
+      S.snd = { id, live, before: {}, home: home || null };
+      el = document.createElement('div');
+      el.className = 'ph-veil ph-sndveil';
+      el.innerHTML = `<div class="ph-sheet ph-sndsheet ph-livesnd${live ? ' live' : ''}" role="dialog"><div class="ph-sndhd"><h3></h3><span class="ph-sndq"></span><button class="ph-sndx${live ? ' ok' : ''}" data-act="sndclose" aria-label="Fermer">${live ? '✓ OK' : '✕'}</button></div>
+        <div class="ph-sndmus"></div><div class="ph-sndstate" aria-live="polite"></div><div class="ph-sndbody"></div><button class="ph-more ph-sndback" data-act="sndback" hidden></button></div>`;
+      el.addEventListener('click', (e) => e.target === el && closeSnd());
+      document.body.appendChild(el);
+      el.querySelector('.ph-sndq').appendChild(SS.helpTip(live ? 'Touchez un son : la musique continue et le nouveau son arrive dès qu’il est calculé. ☆ met un son dans vos favoris (★), retrouvés aussi dans le Looper. ↶ revient au son d’avant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré ; « GM » : General MIDI, plus léger. « Du style » : les sons conseillés pour le style de la chanson. ☆ met un son dans vos favoris (★).', 'Sons'));
+      S.snd.panel = SS.soundPanel.create(el.querySelector('.ph-sndbody'), {
+        kind: () => P.kindOf(S.snd.id),
+        items: () => sndItems(S.snd.id, sndR()).items,
+        cats: () => sndItems(S.snd.id, sndR()).cats,
+        current: () => sndTok(S.snd.id, sndR()),
+        onPick: (tok) => sndChoose(S.snd.id, tok),
+        onPlay: S.snd.live ? null : (tok) => sndPreview(P.sounds(S.snd.id, sndR()).findIndex((o) => o.tok === tok)),
+        playing: (tok) => !!sndPrev && (P.sounds(S.snd.id, sndR())[sndPrev.i] || {}).tok === tok,
+      });
+    }
+    S.snd.id = id;
+    if (!S.snd.before[id]) S.snd.before[id] = sndTok(id, r);
+    el.querySelector('.ph-sheet').setAttribute('aria-label', sndTitle(id, r));
+    el.querySelector('h3').textContent = sndTitle(id, r);
+    el.querySelector('.ph-sndmus').innerHTML = S.snd.live ? sndMus().map((m) => `<button class="ph-sndmu${m.id === id ? ' on' : ''}" style="--mc:${m.vivid}" data-act="sndmu" data-id="${m.id}" aria-pressed="${m.id === id}">${esc(m.label)}</button>`).join('') : '';
+    stopSndPreview();
+    S.snd.panel.reset();
+    sndStatus();
+  }
+  const sndTok = (id, r) => {
+    const list = P.sounds(id, r);
+    return (list[curIdx(id, list, r)] || list[0] || { tok: '' }).tok;
+  };
+  /** Ligne d'état de la feuille et de la barre : le son en préparation ; « ↶ Revenir » quand le son a changé. */
+  function sndStatus() {
+    const wait = !!(play && play.next);
+    document.querySelectorAll('.ph-sndwait').forEach((x) => (x.textContent = wait ? 'Nouveau son en préparation…' : ''));
+    const el = document.querySelector('.ph-livesnd');
+    if (!el || !S.snd) return;
+    el.querySelector('.ph-sndstate').textContent = S.snd.live && wait ? 'Nouveau son en préparation, la musique continue…' : '';
+    const r = sndR();
+    const was = S.snd.before[S.snd.id];
+    const back = /** @type {HTMLButtonElement} */ (el.querySelector('.ph-sndback'));
+    const o = was !== sndTok(S.snd.id, r) && P.sounds(S.snd.id, r).find((x) => x.tok === was);
+    back.hidden = !o;
+    if (o) back.textContent = `↶ Revenir à « ${o.label} »`;
+  }
+  /** Son touché dans la feuille : à l'arrêt elle se ferme (chanson en création), pendant l'écoute elle reste. */
+  function sndChoose(id, tok) {
+    const i = P.sounds(id, sndR()).findIndex((o) => o.tok === tok);
+    if (i < 0) return;
+    if (!S.snd.live) return pickSnd(i);
+    sndApply(id, i, S.snd.home);
+    sndStatus();
+  }
+  /** Donne le son i au musicien ; ce qui joue passe sur lui sans s'arrêter. */
+  function sndApply(id, i, home) {
+    const r = home ? home.r : S.recipe;
+    P.setPick(r, id, i); // Cuivres, Guitariste : les parties qui ne vont plus sont oubliées
+    S.padProj = null;
+    S.warm = null;
+    if (home) {
+      home.dirty = true;
+      if (!play || play.id !== home.id) return;
+      P.useMeter(r);
+      const proj = P.build(r, { id: home.id, title: home.title });
+      if (proj) startPlay(home.id, proj, null, { swap: true });
+      return;
+    }
+    checkpoint('');
+    if (play && play.id === DRAFT) playDraft(play.scene ? play.sec : null, { swap: true });
+    if (view() === 'partie') renderPart();
+    renderFoot();
+    if (view() === 'parties') renderParts();
+    if (view() === 'mix') renderMixer();
+  }
+  /** ‹ › de la barre d'un musicien : le son d'avant ou d'après dans l'ordre du panneau. */
+  function sndStep(d) {
+    const id = S.cell.mu;
+    const { list, cats, items } = sndItems(id, S.recipe);
+    const tok = SS.soundPanel.neighbour(P.kindOf(id), items, sndTok(id, S.recipe), d, cats);
+    sndApply(id, list.findIndex((o) => o.tok === tok), null);
+  }
+  /** « ♪ Sons » d'une chanson de « Mes chansons » en cours d'écoute (chansons du téléphone, import MIDI compris). */
+  function songSnd(songId) {
+    const s = S.songs.find((x) => x.id === songId);
+    if (!s || !s.phone) return;
+    const home = { id: s.id, title: s.title, r: JSON.parse(JSON.stringify(s.phone)), saved: s.saved || s.updated, dirty: false };
+    const first = P.players(home.r).find((m) => m.kind !== 'sampler');
+    if (first) sndPanel(first.id, home);
+  }
+  /** La feuille d'une chanson enregistrée se ferme : les sons choisis sont gardés avec elle (ancienne version gardée). */
+  async function sndSave(home) {
+    P.useMeter(home.r);
+    const proj = P.build(home.r, { id: home.id, title: home.title });
+    if (!proj) return;
+    try {
+      await SS.store.keepVersion(home.id);
+      SS.store.adopt(home.id, home.saved);
+      await SS.store.put(proj, SS.serialize(proj), { guard: true });
+    } catch (e) {
+      console.warn('enregistrement des sons', e);
+      toast(e && e.elsewhere ? 'Chanson modifiée ailleurs : les sons n’ont pas été gardés' : 'Les sons n’ont pas pu être gardés');
+    }
+    await loadSongs();
+  }
+  /** « ↶ Revenir » : le son du musicien à l'ouverture de la feuille. */
+  function sndBack() {
+    const was = S.snd && S.snd.before[S.snd.id];
+    if (!was) return;
+    sndChoose(S.snd.id, was);
+    if (S.snd && S.snd.panel) S.snd.panel.render();
   }
   /** Choisit le son i du musicien de la feuille : la feuille se ferme. */
   function pickSnd(i) {
@@ -350,6 +491,7 @@
     closeSnd();
     P.setPick(S.recipe, id, i); // Cuivres, Guitariste : les parties qui ne vont plus sont oubliées
     S.padProj = null;
+    S.warm = null;
     if (view() !== 'musiciens') return render();
     renderMus();
     renderFoot();
@@ -365,7 +507,7 @@
     if (!sndPrev) return;
     sndPrev.timers.forEach(clearTimeout);
     sndPrev = null;
-    document.querySelectorAll('.ph-sndpl.go, .ph-sndpl.wait').forEach((b) => {
+    document.querySelectorAll('.ph-sndpl.go, .ph-sndpl.wait, .sp-pl.go, .sp-pl.wait').forEach((b) => {
       b.classList.remove('go', 'wait');
       b.textContent = '▶';
     });
@@ -375,7 +517,7 @@
     const again = sndPrev && sndPrev.i === i;
     stopSndPreview();
     if (!id || again) return;
-    const r = S.recipe;
+    const r = sndR();
     const kind = P.kindOf(id);
     if (kind === 'sampler') return smpListen(id, i);
     const tracks = P.soundTrackOpts(r, id, i).map((o) => {
@@ -386,7 +528,8 @@
     if (!tracks.length) return;
     const me = { i, timers: [] };
     sndPrev = me;
-    const btn = () => document.querySelector(`.ph-sndpl[data-i="${i}"]`);
+    const tok = P.sounds(id, r)[i].tok;
+    const btn = () => document.querySelector(`.ph-sndpl[data-i="${i}"], .sp-pl[data-play="${tok}"]`);
     if (btn()) {
       btn().classList.add('wait');
       btn().textContent = '…';
@@ -3065,12 +3208,25 @@
       $('#phFoot').innerHTML = S.scSel != null && S.scSel < S.recipe.scenes.length ? sceneBar() : `<div class="ph-row"><button class="ph-more ph-direct" data-act="direct"${S.recipe.scenes.length ? '' : ' disabled'}>▶ Direct</button><button class="ph-next" data-act="next"${S.recipe.scenes.length ? '' : ' disabled'}>Suivant</button></div>`;
     } else if (v === 'parties') {
       const on = play && play.id === DRAFT;
-      $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button><button class="ph-next" data-act="next">Suivant</button></div>${on ? playerMeta() : ''}`;
+      $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button>${on ? sndBtnHtml() : ''}<button class="ph-next" data-act="next">Suivant</button></div>${on ? playerMeta() : ''}`;
     } else if (v === 'mix') {
       const on = play && play.id === DRAFT;
-      $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button><button class="ph-next" data-act="create">${S.editId ? 'Mettre à jour la chanson' : 'Créer la chanson'}</button></div>${on ? playerMeta() : ''}`;
+      $('#phFoot').innerHTML = `<div class="ph-row"><button class="ph-ic play${on ? ' on' : ''}" data-act="draft" aria-label="${on ? 'Arrêter' : 'Écouter la chanson'}">${on ? '■' : '▶'}</button>${on ? sndBtnHtml() : ''}<button class="ph-next" data-act="create">${S.editId ? 'Mettre à jour la chanson' : 'Créer la chanson'}</button></div>${on ? playerMeta() : ''}`;
       vuLoop();
     } else renderPlayer();
+  }
+  /** « ♪ » à côté de ▶ pendant l'écoute de la chanson : les sons des musiciens. */
+  function sndBtnHtml() {
+    const m = P.players(S.recipe).find((x) => x.kind !== 'sampler');
+    return m ? `<button class="ph-ic" data-act="snd" data-id="${m.id}" aria-label="Sons">♪</button>` : '';
+  }
+  /** Écran d'un musicien, scène en boucle : ‹ son › pour en changer sans arrêter. */
+  function sndBarHtml() {
+    if (view() !== 'partie' || !play || play.id !== DRAFT) return '';
+    const mu = S.cell.mu;
+    if (!S.recipe.mus[mu] || P.kindOf(mu) === 'sampler') return '';
+    const snd = curSnd(mu);
+    return `<div class="ph-sndbar"><button data-act="sndstep" data-d="-1" aria-label="Son précédent">‹</button><button class="name" data-act="snd" data-id="${mu}" aria-label="Son : ${esc(snd.label)}"><span>${esc(snd.label)}</span><i>▴</i></button><button data-act="sndstep" data-d="1" aria-label="Son suivant">›</button></div><div class="ph-meta ph-sndwait">${play.next ? 'Nouveau son en préparation…' : ''}</div>`;
   }
   /** Type de scène écouté en boucle depuis l'écran ouvert (partie d'un musicien, ou Accords). */
   const loopSc = () => (view() === 'accords' ? S.chSc : S.cell.sc);
@@ -3094,7 +3250,7 @@
     }
     if (v === 'partie' || v === 'accords') {
       const on = !!play;
-      $('#phFoot').innerHTML = `<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc(), S.recipe).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : S.counting ? '<div class="ph-meta">Décompte…</div>' : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
+      $('#phFoot').innerHTML = `${sndBarHtml()}<div class="ph-player"><button class="ph-ic play${on ? ' on' : ''}" data-act="${on ? 'stop' : 'loop'}" aria-label="${on ? 'Arrêter' : 'Écouter la scène'}">${on ? '■' : '▶'}</button><div><div class="t">${esc(P.sceneType(loopSc(), S.recipe).label)} en boucle</div>${on && play.calc != null ? `<div class="ph-meta">Calcul de l’écoute… ${play.calc} %</div>` : S.counting ? '<div class="ph-meta">Décompte…</div>' : ''}</div>${mixTag()}${v === 'partie' ? msBtn('mute', 'M', 'Couper ce musicien à l’écoute') + msBtn('solo', 'S', 'N’entendre que ce musicien') : ''}</div>`;
       return;
     }
     if (STEPS.includes(v)) return;
@@ -3115,7 +3271,8 @@
     if (!s) return '';
     const on = play && play.id === s.id;
     const b = (act, ic, label, { cls = '', off = false } = {}) => `<button class="ph-act ${cls}" data-act="${act}" data-id="${esc(s.id)}"${off ? ' disabled' : ''}><b>${ic}</b>${label}</button>`;
-    return `<div class="ph-acts ph-songacts">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${b('edit', '✎', 'Modifier', { off: !s.edit && !s.looper && !s.wheel })}${b('songren', 'Aa', 'Renommer')}${b('send', '⇪', 'Exporter')}${b('del', '🗑', 'Supprimer', { cls: 'del' })}</div>`;
+    const snd = on && s.phone ? b('songsnd', '♪', 'Sons') : ''; // pendant l'écoute : changer les sons
+    return `<div class="ph-acts ph-songacts${snd ? ' six' : ''}">${b('play', on ? '■' : '▶', on ? 'Arrêter' : 'Écouter', { cls: 'play' })}${snd}${b('edit', '✎', 'Modifier', { off: !s.edit && !s.looper && !s.wheel })}${b('songren', 'Aa', 'Renommer')}${b('send', '⇪', 'Exporter')}${b('del', '🗑', 'Supprimer', { cls: 'del' })}</div>`;
   }
 
   /* ---------- Mes chansons ---------- */
@@ -3483,10 +3640,16 @@
   }
   window.addEventListener('pagehide', delNow);
   window.addEventListener('pagehide', parkAgain);
+  window.addEventListener('pagehide', () => S.snd && S.snd.home && closeSheet());
   function closeSheet() {
     if (S.exp) S.exp.abort(); // un calcul d'audio en cours s'arrête avec sa feuille
     S.exp = null;
     document.querySelectorAll('.ph-veil').forEach((x) => x.remove());
+    if (S.snd && S.snd.home) {
+      const { home } = S.snd;
+      S.snd = null;
+      if (home.dirty) sndSave(home);
+    }
   }
 
   /** how : 'both' (nouvelle chanson à côté) ou 'replace', quand la chanson a été modifiée ailleurs entre-temps. */
@@ -3931,6 +4094,7 @@
     if (metro) metro.stop();
     if (!play) return;
     if (play.ctrl) play.ctrl.abort();
+    if (play.next) play.next.abort();
     player().stop();
     if (play.live) SS.audio.stop();
     play = null;
@@ -3951,7 +4115,42 @@
       () => P.meterOf(S.recipe)
     );
   }
-  async function startPlay(id, built = null, scene = null, { count = false, noSmp = false } = {}) {
+  /*
+   * Un son changé pendant l'écoute : la musique continue avec l'ancien calcul, et le nouveau prend le relais au même
+   * endroit dès qu'il a assez d'avance (SS.phonePlayer : swap). Chanson : recalculée à partir du bloc en cours.
+   */
+  function swapPlay(proj, scene) {
+    const me = play;
+    if (me.next) me.next.abort();
+    const ctrl = (me.next = new AbortController());
+    const from = scene ? 0 : me.block;
+    proj.playMode = 'song';
+    SS.loadScene(proj, scene || proj.song[from].scene, { commit: false });
+    let done = false;
+    const go = (backing) => {
+      if (done) return void player().fed();
+      if (play !== me || me.next !== ctrl || !player().swap(backing)) return;
+      done = true;
+      me.ctrl.abort(); // l'ancien calcul ne sert plus
+      me.ctrl = ctrl;
+      me.next = null;
+      me.proj = proj;
+      me.scene = scene;
+      tilt.loop = null; // Pencher : la boucle à part est à refaire
+      renderPlayer();
+      sndStatus();
+    };
+    SS.preListen.render(proj, scene ? 'scene' : 'song', from, { signal: ctrl.signal, ctx: player().ctx, fed: go, ready: go, sampleRate: RATE, trust: 0.75, margin: 3 }).then(go, (e) => {
+      if (ctrl.signal.aborted) return;
+      console.warn('nouveau son', e);
+      me.next = null;
+      sndStatus();
+      toast('Le nouveau son n’a pas pu être calculé');
+    });
+    sndStatus();
+  }
+  async function startPlay(id, built = null, scene = null, { count = false, noSmp = false, swap = false } = {}) {
+    if (swap && built && play && play.id === id && play.proj && play.calc == null && !play.live && !scene === !play.scene) return swapPlay(built, scene);
     stopPlay();
     const s = S.songs.find((x) => x.id === id);
     const sec = built && scene ? (built.scenes.find((x) => x.id === scene) || {}).sec : null; // type de la scène en boucle
@@ -3978,7 +4177,7 @@
       me.block = i;
       renderPlayer();
     };
-    const onEnd = () => play === me && stopPlay();
+    const onEnd = () => play === me && (S.snd && S.snd.live ? startPlay(id, me.proj, scene) : stopPlay());
     let started = false;
     const begin = (backing) => {
       if (started || play !== me || me.ctrl.signal.aborted) return;
@@ -4312,7 +4511,7 @@
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
-    sndPreview, sndSheet, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
+    songSnd, sndBack, sndPreview, sndSheet, sndStep, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
     trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, varyScene, velIdx, view,
     get play() { return play; },
     get hist() { return hist; },

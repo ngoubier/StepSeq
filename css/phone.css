@@ -259,6 +259,7 @@ button { cursor: pointer; }
 .ph-now { margin-bottom: 8px; }
 .ph-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .ph-acts.ph-songacts { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.ph-acts.ph-songacts.six { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .ph-songacts .ph-act { font-size: var(--fs-xs); }
 /* Exporter : le format (Audio, MIDI, Fichier StepSeq), puis le calcul de l'audio */
 .ph-fmts { display: flex; flex-direction: column; gap: 8px; }
@@ -727,3 +728,18 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 /* barre « Nouvelle version » (js/appversion.js), en bas au centre */
 .app-update { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--c-amber-deep); border-radius: 12px; background: var(--c-panel-2); color: var(--c-text); font: inherit; font-size: var(--fs-md); white-space: nowrap; box-shadow: 0 6px 24px rgba(0, 0, 0, .45); cursor: pointer; }
 .app-update b { color: var(--c-amber); }
+
+/* Changer de son (js/soundpanel.js) : feuille des sons, barre ‹ son › de l'écran d'un musicien. */
+.ph-livesnd .ph-sndx.ok { width: auto; padding: 0 12px; white-space: nowrap; border-radius: 10px; }
+.ph-sndmus { display: flex; gap: 5px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.ph-sndmus:empty, .ph-sndstate:empty, .ph-sndwait:empty { display: none; }
+.ph-sndmu { flex: 1 0 auto; height: 36px; padding: 0 10px; border: 0; border-bottom: 3px solid var(--mc); border-radius: 8px; background: var(--c-panel-2); color: var(--c-text); font: inherit; font-size: var(--fs-sm); }
+.ph-sndmu.on { background: var(--c-panel-3); font-weight: 700; outline: 1px solid var(--mc); }
+.ph-sndstate, .ph-sndwait { font-size: var(--fs-sm); color: var(--c-amber); }
+.ph-sndbody { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ph-sndback[hidden] { display: none; }
+.ph-sndbar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px; margin-bottom: 8px; }
+.ph-sndbar button { height: 40px; border: 0; border-radius: 10px; background: var(--c-panel-2); color: var(--c-text); font: inherit; font-size: var(--fs-lg); }
+.ph-sndbar .name { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; font-size: var(--fs-md); border: 1px solid var(--c-violet); min-width: 0; }
+.ph-sndbar .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-sndbar .name i { font-style: normal; color: var(--c-muted); }

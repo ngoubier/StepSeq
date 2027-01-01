@@ -1,0 +1,26 @@
+/* Panneau de choix d'un son (js/soundpanel.js) : recherche, catégories, filtres, liste. */
+.sp { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.sp-search { display: flex; gap: 6px; flex: none; }
+.sp .sp-search input { flex: 1; min-width: 0; height: 40px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-bg-deep); color: var(--c-text); font: inherit; padding: 0 10px; user-select: text; }
+.sp button { font: inherit; color: var(--c-text); cursor: pointer; }
+.sp .sp-clear { flex: none; width: 40px; border: 0; border-radius: 8px; background: var(--c-panel-3); }
+.sp .sp-clear[hidden] { display: none; }
+.sp-chips { display: flex; gap: 5px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.sp-chips:empty { display: none; }
+.sp-chips::-webkit-scrollbar { display: none; }
+.sp .sp-chip { flex: none; white-space: nowrap; height: 32px; border: 1px solid var(--c-line); border-radius: 16px; background: none; padding: 0 12px; font-size: var(--fs-sm); }
+.sp .sp-chip.on { background: var(--c-violet); border-color: var(--c-violet); color: var(--c-bg-deep); font-weight: 700; }
+.sp-chip b { font-weight: 400; opacity: 0.65; margin-left: 4px; }
+.sp-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--c-line); overscroll-behavior: contain; }
+.sp-grp { position: sticky; top: 0; z-index: 1; background: var(--c-panel); color: var(--c-muted); font-size: var(--fs-xs); font-weight: 700; padding: 7px 4px 3px; text-transform: uppercase; }
+.sp-row { display: flex; align-items: center; gap: 6px; min-height: 44px; border-radius: 8px; padding: 1px 2px; }
+.sp-row.on { background: var(--c-panel-3); box-shadow: inset 0 0 0 1px var(--c-violet); }
+.sp .sp-pk { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 4px 6px; min-height: 42px; }
+.sp-pk span, .sp-pk small { display: block; }
+.sp-pk small { color: var(--c-muted); font-size: var(--fs-xs); }
+.sp .sp-pl { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--c-panel-3); }
+.sp .sp-pl.go { background: var(--c-violet); color: var(--c-bg-deep); }
+.sp .sp-fav { flex: none; width: 40px; height: 40px; background: none; border: 0; font-size: var(--fs-xl); color: var(--c-muted); }
+.sp .sp-fav.on { color: var(--c-amber); }
+.sp-tag { flex: none; font-style: normal; font-size: var(--fs-xs); color: var(--c-muted); border: 1px solid var(--c-line); border-radius: 4px; padding: 0 4px; }
+.sp-empty { color: var(--c-muted); text-align: center; padding: 24px; }

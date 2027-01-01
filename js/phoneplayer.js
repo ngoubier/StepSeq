@@ -7,6 +7,7 @@
  *   const pl = SS.phonePlayer.create()          // dans le geste de l'utilisateur
  *   pl.play(backing, { blocks, onBlock, onEnd }) // backing : SS.preListen.render ; blocks : nombre de blocs (chanson)
  *   pl.fed()                                     // un nouveau morceau du rendu est arrivé
+ *   pl.swap(backing)                             // un son changé : le nouveau calcul prend le relais au même endroit
  *   pl.pos()                                     // { sec, block, step } entendus, ou null ; pl.stop()
  *   pl.layers(back, stem)                        // scène en boucle, téléphone penché : le musicien à part (tone, vib)
  *   pl.play(backing, { lead })                   // lead : secondes de silence avant le départ (décompte de ●)
@@ -18,6 +19,7 @@
 window.SS = window.SS || {};
 SS.phonePlayer = (() => {
   const LEAD = 0.06; // départ (s) et rattrapage d'un morceau en retard
+  const AHEAD = 2; // avance (s) qu'il faut à un nouveau calcul pour prendre le relais en cours de route
 
   function create() {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -106,7 +108,12 @@ SS.phonePlayer = (() => {
       const p = (cur = { b, gain, srcs: [], next: 0, when: ctx.currentTime + LEAD + Math.max(0, lead), offset, looped: false, blocks, onBlock, onEnd, block: 0 });
       if (b.buffer && !b.chunks) b.chunks = [{ start: 0, buf: b.buffer }]; // déjà calculé (cache) : un seul morceau
       feed(p);
-      // bloc entendu (frise) et fin de la chanson
+      watch(p);
+    }
+
+    /** Bloc entendu (frise) et fin de la chanson. */
+    function watch(p) {
+      const { b, blocks, onBlock, onEnd } = p;
       p.timer = setInterval(() => {
         if (cur !== p || !blocks) return;
         const sec = heard(p);
@@ -122,6 +129,42 @@ SS.phonePlayer = (() => {
           onEnd();
         }
       }, 100);
+    }
+
+    /**
+     * Passe sur un autre calcul de la même musique (un son changé) sans s'arrêter : même endroit, court fondu. Le
+     * nouveau calcul peut commencer au bloc en cours (chanson). false tant qu'il n'a pas assez d'avance.
+     */
+    function swap(b) {
+      const p = cur;
+      if (!p) return false;
+      const T = ctx.currentTime + 0.12;
+      let sec = p.offset + (T - p.when);
+      if (sec < p.offset) return false; // pas encore parti
+      const L = p.b.loop;
+      if (L && sec >= L.end) sec = L.start + ((sec - L.start) % (L.end - L.start));
+      const offset = sec - p.b.timeOf(p.block, 0, 0) + b.timeOf(p.block, 0, 0);
+      const last = b.chunks && b.chunks[b.chunks.length - 1];
+      if (!b.buffer && !(last && last.start + last.buf.duration >= offset + AHEAD)) return false;
+      if (b.buffer && !b.chunks) b.chunks = [{ start: 0, buf: b.buffer }];
+      clearInterval(p.timer);
+      p.gain.gain.setTargetAtTime(0, T, 0.015);
+      p.srcs.forEach((s) => {
+        try {
+          s.stop(T + 0.1);
+        } catch (e) {
+          /* déjà arrêté */
+        }
+      });
+      setTimeout(() => p.gain.disconnect(), 500);
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(1, T, 0.015);
+      gain.connect(ctx.destination);
+      const n = (cur = { b, gain, srcs: [], next: 0, when: T, offset, looped: false, blocks: p.blocks, onBlock: p.onBlock, onEnd: p.onEnd, block: p.block });
+      feed(n);
+      watch(n);
+      return true;
     }
 
     /**
@@ -198,7 +241,8 @@ SS.phonePlayer = (() => {
     function clock() {
       const p = cur;
       if (!p) return null;
-      return { when: p.when, step: p.b.timeOf(0, 0, 1) - p.offset, lat: ctx.outputLatency || ctx.baseLatency || 0 };
+      const t0 = p.b.timeOf(0, 0, 0);
+      return { when: p.when - (p.offset - t0), step: p.b.timeOf(0, 0, 1) - t0, lat: ctx.outputLatency || ctx.baseLatency || 0 };
     }
 
     return {
@@ -206,6 +250,7 @@ SS.phonePlayer = (() => {
       clock,
       layers,
       play,
+      swap,
       stop,
       pos,
       fed: () => cur && feed(cur),

@@ -63,26 +63,35 @@ const ok = (c, m) => {
       await page.waitForTimeout(700);
       await page.mouse.up();
     };
+    // le nom du son ouvre le panneau des sons : on y cherche, on touche, la boucle continue
+    const pickSound = async (i, tok) => {
+      await page.click('#lpVolSnd');
+      await page.click(`#lpSnd .sp-pk[data-tok="${tok}"]`);
+      await page.click('#lpSndOk');
+      await page.tap('#lpViews [data-view="mix"]');
+      await longPress(i);
+    };
+    const shown = () => page.getAttribute('#lpVolSnd', 'data-tok');
     await longPress(1);
     ok((await page.isVisible('#lpVolSnd')) && (await page.isVisible('#lpDup')), 'appui long : son, volume, Dupliquer');
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'looper-son-fenetre.png') });
 
-    const first = await page.inputValue('#lpVolSnd');
+    const first = await shown();
     await page.click('#lpVolPop [data-snd="1"]');
     await page.waitForFunction((f) => SS.looperPanel.tracksOf('Basse 1')[0].instrument !== f, first);
     let after = await tracks('Basse 1');
     ok(after[0].id === before[0].id && after[0].notes === before[0].notes && after[0].volume === before[0].volume, '› : autre son, mêmes piste, notes et volume');
     ok((await state()).mode !== 'idle', 'la boucle tourne toujours');
-    await page.selectOption('#lpVolSnd', 'syn_sub');
+    await pickSound(1, 'syn_sub');
     await page.waitForFunction(() => SS.looperPanel.tracksOf('Basse 1')[0].instrument === 'syn_sub');
-    ok((await state()).couches[1].son === 'syn_sub', 'liste : le son choisi est celui de la couche');
+    ok((await state()).couches[1].son === 'syn_sub', 'panneau : le son choisi est celui de la couche');
 
     await longPress(0);
-    await page.selectOption('#lpVolSnd', 'RolandTR909');
+    await pickSound(0, 'RolandTR909');
     await page.waitForFunction(() => SS.looperPanel.tracksOf('Batterie 1').every((t) => t.machine === 'RolandTR909'));
     after = await tracks('Batterie 1');
     ok(after.length === drumsBefore.length && after.every((t, i) => t.notes === drumsBefore[i].notes), 'batterie : tous les éléments changent de kit, mêmes coups');
-    ok((await page.inputValue('#lpVolSnd')) === 'RolandTR909', 'la liste montre le nouveau kit');
+    ok((await shown()) === 'RolandTR909', 'la fenêtre montre le nouveau kit');
 
     await page.click('#lpVolClose');
     await longPress(1);
@@ -90,7 +99,7 @@ const ok = (c, m) => {
     let s = await state();
     ok(s.couches.length === 3 && s.couches[2].nom === 'Basse 2' && s.couches[2].son === 'syn_sub', '⧉ : « Basse 2 » en bas, même son');
     ok((await page.textContent('#lpVolName')) === 'Basse 2', 'la fenêtre passe sur la copie');
-    await page.selectOption('#lpVolSnd', 'syn_reese');
+    await pickSound(2, 'syn_reese');
     await page.waitForFunction(() => SS.looperPanel.tracksOf('Basse 2')[0].instrument === 'syn_reese');
     const copy = await tracks('Basse 2');
     const orig = await tracks('Basse 1');
