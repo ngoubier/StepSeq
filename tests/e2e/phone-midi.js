@@ -63,10 +63,10 @@ const FAKE = () => {
 
   const page = await open(true);
   await cell(page, 'bass');
-  ok(await page.isVisible('.ph-chordrow [data-act="midi"]'), 'Jouer : bouton MIDI à côté de l’accord');
+  ok(await page.isVisible('.ph-sets [data-act="midi"]'), 'Jouer : bouton MIDI à côté de l’accord');
   await page.click('[data-act="midi"]');
   await page.waitForSelector('.ph-midibtn.on');
-  ok((await page.textContent('.ph-midibtn.on')).trim() === 'MiniFreak', 'après l’accord : « MiniFreak », voyant allumé');
+  ok((await page.textContent('.ph-midibtn.on b')).trim() === 'MiniFreak', 'après l’accord : « MiniFreak », voyant allumé');
   ok((await page.evaluate(() => window.__asked)) === 1, 'l’accord est demandé une fois');
 
   // jouer : la note sonne (liveNoteOn) avec sa force, le pad s'éclaire

@@ -81,6 +81,7 @@
     "js/phoneclick.js",
     "js/phonepc.js",
     "js/phonepcui.js",
+    "js/phoneset.js",
     "js/phonetabs.js",
     "js/phonetable.js",
     "js/phonearpui.js",

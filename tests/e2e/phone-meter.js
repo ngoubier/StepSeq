@@ -55,6 +55,7 @@ const shot = async (page, name) => SHOTS && (await page.waitForTimeout(300), awa
   const xs = await page.$$eval('[data-act="pas"][data-i="16"]', (l) => [...new Set(l.map((x) => Math.round(x.getBoundingClientRect().left)))]);
   ok(xs.length === 1, 'les lignes de la grille restent alignées');
   await shot(page, '3-pas-temps-5.png');
+  await page.click('.ph-set[data-k="len"]');
   await page.click('[data-act="len"][data-n="2"]');
   ok((await page.$$('[data-act="page"]')).length === 6, 'piste de deux mesures : six pages');
   await page.click('[data-act="page"][data-p="3"]');

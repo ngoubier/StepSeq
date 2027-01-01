@@ -71,14 +71,14 @@ const ok = (c, m) => {
   ok((await page.evaluate(() => (window.__on.at(-1) || [])[0])) === 'cb', 'un pad hors du kit sonne (Cloche)');
 
   // Répéter 1/16 : le pad tenu se répète
-  await page.click('[data-act="padmenu"][data-k="rep"]');
+  await page.click('[data-act="setopen"][data-k="rep"]');
   await page.click('[data-act="padset"][data-k="1"]');
-  ok((await page.textContent('[data-act="padmenu"][data-k="rep"]')).includes('1/16'), 'Répéter : 1/16');
+  ok((await page.textContent('[data-act="setopen"][data-k="rep"]')).includes('1/16'), 'Répéter : 1/16');
   await page.evaluate(() => (window.__on = []));
   await tap('H', 0.5, 700);
   const n = await page.evaluate(() => window.__on.length);
   ok(n >= 4 && n <= 8, `pad tenu 0,7 s : ${n} coups`);
-  await page.click('[data-act="padmenu"][data-k="rep"]');
+  await page.click('[data-act="setopen"][data-k="rep"]');
   await page.click('[data-act="padset"][data-k="0"]');
 
   // Sons : un autre kit pour la caisse claire

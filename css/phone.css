@@ -252,15 +252,14 @@ button { cursor: pointer; }
 /* Partie : onglets Motifs | Pas | Jouer */
 .ph-tabrow { display: flex; align-items: center; gap: 4px; }
 .ph-tabs { flex: 1; grid-template-columns: repeat(3, 1fr); }
-.ph-pages { grid-template-columns: 1fr 1fr; }
-.ph-pages button { padding: 7px 0; font-size: var(--fs-sm); }
 
 /* Pas : une mesure de 16 pas, 8 à l'écran */
-.ph-pas { display: grid; grid-template-columns: 74px repeat(var(--pg, 8), minmax(0, 1fr)); gap: 4px; align-items: center; }
+.ph-pas { display: grid; grid-template-columns: repeat(var(--pg, 8), minmax(0, 1fr)); gap: 4px; align-items: center; } /* le nom au-dessus, les cases sur toute la largeur */
+.ph-pas > :first-child { display: none; }
 .ph-pash { text-align: center; font-size: var(--fs-xs); color: var(--c-muted); border-radius: 4px; }
 .ph-pash.beat { color: var(--c-text-2); font-weight: 700; }
 .ph-pash.now { background: var(--c-amber); color: var(--c-bg-deep); }
-.ph-pasl { font-size: var(--fs-xs); color: var(--c-text-2); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
+.ph-pasl { grid-column: 1 / -1; margin-top: 2px; font-size: var(--fs-xs); color: var(--c-text-2); line-height: 1.15; overflow: hidden; text-overflow: ellipsis; }
 .ph-pc { height: 44px; border: 0; border-radius: 7px; background: var(--c-panel-2); color: var(--c-bg-deep); font-size: var(--fs-xs); font-weight: 700; padding: 0; overflow: hidden; }
 .ph-pc.beat { background: var(--c-panel-3); }
 .ph-pc.on { background: var(--mc); }
@@ -270,15 +269,11 @@ button { cursor: pointer; }
 .ph-row .ph-more { flex: 1; }
 
 /* Jouer : de grands pads */
-.ph-chord { font-size: var(--fs-md); color: var(--c-muted); }
-.ph-chord b { color: var(--c-text); font-size: var(--fs-xl); }
 .ph-pads { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ph-pads.bass { grid-template-columns: 1fr 1fr 1fr; }
 .ph-pad {
   min-height: 84px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--mc) 22%, var(--c-panel-2)); color: var(--c-text);
   font-size: var(--fs-md); font-weight: 600; touch-action: manipulation;
 }
-.ph-pads.bass .ph-pad { min-height: 64px; }
 .ph-pad.hit { background: var(--mc); color: var(--c-bg-deep); }
 .ph-rec { width: 56px; height: 48px; flex: none; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-panel-2); color: var(--c-red); font-size: var(--fs-xl); }
 .ph-rec.on { background: var(--c-red); border-color: var(--c-red); color: var(--c-text); }
@@ -292,12 +287,7 @@ button { cursor: pointer; }
 .ph-pads, .ph-kbwrap.jouer { position: relative; }
 .ph-count { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; border-radius: 12px; background: color-mix(in srgb, var(--c-bg) 72%, transparent); pointer-events: none; }
 .ph-count b { font-size: 96px; line-height: 1; font-weight: 800; color: var(--c-text); }
-/* Jouer : tenue des notes et pédale */
-.ph-tenue { display: flex; flex-direction: column; gap: 5px; }
-.ph-tenue .ph-lbl { gap: 6px; margin-top: 0; }
-.ph-tenue .ph-seg { display: flex; gap: 3px; background: var(--c-panel); border-radius: 9px; padding: 3px; }
-.ph-tenue .ph-seg button { flex: 1; padding: 7px 0; font-size: var(--fs-sm); border-radius: 7px; white-space: nowrap; }
-.ph-tenue .ph-seg button.on { background: var(--mc, var(--c-amber)); color: var(--c-bg-deep); }
+/* Jouer : pédale */
 .ph-pedal { flex: 2; height: 48px; border: 1px solid var(--c-line); border-radius: 12px; background: var(--c-panel-2); color: var(--c-muted); font-size: var(--fs-md); font-weight: 700; touch-action: none; }
 .ph-pedal.on { background: var(--c-amber); border-color: var(--c-amber); color: var(--c-bg-deep); }
 .ph-row .ph-more.ph-clear { flex: 1; }
@@ -423,8 +413,6 @@ button { cursor: pointer; }
 .ph-msrow .ph-ms { width: 100%; font-size: var(--fs-md); padding: 0; }
 
 /* Basse et Clavier : pas + clavier de pads (façon Novation Circuit Tracks) */
-.ph-pages:has(.ph-follow) { grid-template-columns: 1fr 1fr auto; }
-.ph-pages .ph-follow { color: var(--c-amber); padding: 7px 10px; }
 .ph-achs { display: grid; grid-template-columns: repeat(var(--pg, 8), minmax(0, 1fr)); gap: 4px; }
 .ph-achs b { text-align: center; font-size: var(--fs-xs); color: var(--c-text-2); background: var(--c-panel); border-radius: 5px; padding: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph-asteps { display: grid; grid-template-columns: repeat(var(--pg, 8), minmax(0, 1fr)); gap: 4px; }
@@ -475,13 +463,6 @@ button { cursor: pointer; }
 
 /* Longueur de la scène (titre) et de la piste (Pas, Jouer) : une case par mesure, en deux moitiés de 8 pas */
 .ph-scbars { flex: none; font-size: var(--fs-xs); font-weight: 600; color: var(--c-text); background: var(--c-panel-2); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
-.ph-plen { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--c-text-2); }
-.ph-plen > span { display: flex; align-items: center; gap: 3px; }
-.ph-plen .ph-seg { flex: 1; display: flex; gap: 3px; background: var(--c-panel); border-radius: 9px; padding: 3px; }
-.ph-plen .ph-seg button { flex: 1; padding: 5px 0; font-size: var(--fs-sm); border-radius: 7px; }
-.ph-plen small { white-space: nowrap; color: var(--c-muted); font-size: var(--fs-xs); }
-.ph-maprow { display: flex; align-items: flex-end; gap: 6px; padding-top: 14px; }
-.ph-maprow .ph-follow { flex: none; padding: 4px 8px; color: var(--c-amber); }
 .ph-map { flex: 1; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 14px 3px; }
 .ph-mbar { position: relative; display: grid; grid-template-columns: var(--pp, 1fr 1fr); gap: 1px; background: var(--c-panel); border-radius: 7px; padding: 2px; }
 .ph-mbar b { position: absolute; top: -14px; left: 0; right: 0; text-align: center; font-size: var(--fs-xs); color: var(--c-muted); font-weight: 600; line-height: 1; }
@@ -490,19 +471,6 @@ button { cursor: pointer; }
 .ph-mbar .on { background: var(--c-amber-bg); outline: 1.5px solid var(--c-amber); }
 .ph-mbar .play { box-shadow: inset 0 -3px 0 var(--c-cyan); }
 
-/* Jouer : pencher le téléphone (Filtre ou Vibrato) */
-.ph-chordrow { display: flex; align-items: center; gap: 8px; }
-.ph-chordrow .ph-chord { flex: 1; }
-.ph-tiltbtn { display: flex; align-items: center; gap: 6px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel); color: var(--c-muted); padding: 6px 10px; font-size: var(--fs-sm); font-weight: 600; }
-.ph-tiltbtn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.ph-tiltbtn.on { background: var(--c-blue); border-color: var(--c-blue); color: var(--c-text); }
-.ph-tilt { display: flex; align-items: center; gap: 8px; background: var(--c-panel); border-radius: 10px; padding: 4px 8px 4px 4px; }
-.ph-tilt .ph-seg { display: flex; gap: 3px; flex: none; }
-.ph-tilt .ph-seg button { padding: 6px 10px; font-size: var(--fs-sm); border-radius: 7px; }
-.ph-tilt .ph-seg button.on { background: var(--c-blue); color: var(--c-text); }
-.ph-tilt .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--c-panel-2); position: relative; overflow: hidden; }
-.ph-tilt .bar::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--c-line-strong); }
-.ph-tilt .bar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--c-blue); }
 /* Nappe : Flanger par scène */
 .ph-flsw .ph-tg.on { background: var(--c-green); }
 .ph-flseg button.on { background: var(--c-green); color: var(--c-bg-deep); }
@@ -587,12 +555,6 @@ body:has(.ph-unsaved) > .ph-toast, body:has(.ph-key) > .ph-toast { top: calc(60p
 .ph-hi.origin { background: none; color: var(--c-muted); font-size: var(--fs-sm); padding: 6px 11px; }
 
 /* Jouer : clavier MIDI branché (bouton à côté de Pencher, feuille d'état) */
-.ph-midibtn { display: flex; align-items: center; gap: 6px; max-width: 46%; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel); color: var(--c-muted); padding: 6px 10px; font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
-.ph-midibtn span { overflow: hidden; text-overflow: ellipsis; }
-.ph-midibtn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
-.ph-midibtn.on { background: var(--c-amber-bg); border-color: var(--c-amber); color: var(--c-amber); }
-.ph-midibtn.none { border-style: dashed; }
-.ph-midibtn .led { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--c-green); box-shadow: 0 0 6px var(--c-green); }
 .ph-pad { position: relative; }
 .ph-padkey { position: absolute; right: 8px; bottom: 6px; font-size: var(--fs-xs); font-weight: 600; opacity: .7; }
 .ph-midisheet h3 { display: flex; align-items: center; gap: 6px; }
@@ -685,12 +647,6 @@ body:has(.ph-unsaved) > .ph-toast, body:has(.ph-key) > .ph-toast { top: calc(60p
 .ph-mictrim { filter: none; color: var(--c-text); }
 
 /* Batterie : 16 pads (force au doigt, Répéter, Sons, éclairage avec la boucle) */
-.ph-padtools { display: flex; gap: 6px; }
-.ph-padtool { flex: 1; min-height: 40px; border: 1px solid var(--c-line); border-radius: 11px; background: var(--c-panel-2); color: var(--c-text); font-size: var(--fs-md); font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px; }
-.ph-padtool b { color: var(--c-amber); }
-.ph-padtool.set, .ph-padtool.open { border-color: var(--c-amber); color: var(--c-amber); }
-.ph-padseg { display: flex; flex-wrap: wrap; gap: 4px; background: var(--c-panel); border-radius: 10px; padding: 4px; }
-.ph-padseg button { flex: 1 0 22%; padding: 9px 0; }
 .ph-pads.ph-drum16 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .ph-drum16 .ph-pad { min-height: 74px; padding: 4px; font-size: var(--fs-sm); line-height: 1.15; overflow: hidden; touch-action: none; display: flex; align-items: center; justify-content: center; text-align: center; }
 .ph-drum16 .ph-pad .t { position: relative; z-index: 1; }
@@ -888,3 +844,98 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
 .ph-rhy > div { display: flex; gap: 6px; overflow-x: auto; padding: 0 12px; scrollbar-width: none; }
 .ph-rhy > div button { flex: none; min-height: 44px; border: 0; border-radius: 22px; padding: 0 15px; background: var(--c-line); color: var(--c-text); font-size: var(--fs-md); }
 .ph-rhy > div span { color: var(--c-muted); padding: 10px 0; font-size: var(--fs-md); }
+
+/* ---------- Pas et Jouer : les réglages sur une ligne (js/phoneset.js) ---------- */
+.ph-setbox { position: relative; flex: none; }
+.ph-sets { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.ph-sets.rest { display: flex; }
+.ph-sets.rest > .ph-set { flex: 0 0 72px; }
+.ph-sets.rest > .ph-line { flex: 1; align-self: center; }
+.ph-set { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 44px; padding: 0 2px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel-2); color: var(--c-text); line-height: 1.15; touch-action: manipulation; }
+.ph-set small { font-size: var(--fs-xs); color: var(--c-muted); white-space: nowrap; }
+.ph-set b { max-width: 100%; font-size: var(--fs-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ph-set svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ph-set.on b { color: var(--c-amber); }
+.ph-set.open, .ph-set.lit { border-color: var(--c-amber); }
+.ph-set.info { border-color: transparent; background: none; }
+.ph-set.info b { font-size: var(--fs-lg); }
+.ph-set .bar { position: absolute; left: 6px; right: 6px; bottom: 3px; height: 3px; border-radius: 2px; background: var(--c-panel-3); overflow: hidden; }
+.ph-set .bar i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--c-blue); }
+.ph-set.lit[data-k="tilt"] { border-color: var(--c-blue); padding-bottom: 5px; }
+.ph-midibtn { color: var(--c-muted); }
+.ph-midibtn.on { border-color: var(--c-amber); }
+.ph-midibtn.on b { font-size: var(--fs-sm); }
+.ph-midibtn.none { border-style: dashed; }
+.ph-midibtn .led { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--c-green); }
+.ph-setpop { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; padding: 8px; border: 1px solid var(--c-amber); border-radius: 12px; background: var(--c-panel); box-shadow: 0 10px 30px var(--c-bg-deep); }
+.ph-setpop p { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 8px; font-size: var(--fs-sm); color: var(--c-text-2); }
+.ph-setpop p span { display: flex; align-items: center; gap: 6px; }
+.ph-setpop p small { font-size: var(--fs-sm); color: var(--c-muted); }
+.ph-setopts { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.ph-setopts button { min-height: 46px; padding: 0 2px; border: 0; border-radius: 10px; background: var(--c-panel-2); color: var(--c-text); font-size: var(--fs-md); white-space: nowrap; }
+.ph-setopts button.on { background: var(--c-amber); color: var(--c-bg-deep); font-weight: 700; }
+.ph-setnote { flex: 1; align-self: center; font-size: var(--fs-sm); color: var(--c-muted); }
+/* pages de Pas */
+.ph-pgs { flex: 1; display: grid; gap: 4px; }
+.ph-pgs button { position: relative; min-height: 44px; padding: 0 2px; border: 0; border-radius: 10px; background: var(--c-panel-2); color: var(--c-text-2); font-size: var(--fs-sm); white-space: nowrap; }
+.ph-pgs .has::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.ph-pgs .on { background: var(--c-amber); color: var(--c-bg-deep); font-weight: 700; }
+.ph-pgs .play { box-shadow: inset 0 -3px 0 var(--c-cyan); }
+.ph-sets.rest .ph-map { padding-top: 14px; }
+.ph-sets.rest .ph-follow { flex: none; align-self: center; min-height: 44px; padding: 0 6px; color: var(--c-amber); font-size: var(--fs-sm); }
+/* repère de Jouer : suit la lecture */
+.ph-line { flex: none; display: flex; gap: 3px; height: 6px; }
+.ph-line i { flex: 1; border-radius: 3px; background: var(--c-panel-3); }
+.ph-line i.play { background: var(--c-amber); }
+/* Jouer : tout tient dans l'écran, les pads prennent la place qui reste */
+.ph-body.fit { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+.ph-body.fit > * { flex: none; }
+.ph-body.fit .ph-drum16 { flex: 1 0 auto; max-height: 480px; margin-top: auto; grid-template-rows: repeat(4, minmax(54px, 1fr)); }
+.ph-body.fit .ph-drum16 .ph-pad { min-height: 0; }
+.ph-body.fit .ph-kbwrap { flex: 1 0 auto; max-height: 340px; display: flex; }
+.ph-body.fit .ph-kb { flex: 1; }
+.ph-body.fit .ph-kps { flex: 1; grid-template-rows: repeat(2, minmax(54px, 1fr)); }
+.ph-body.fit .ph-kp { height: auto; }
+.ph-kbrow .ph-pedal { flex: 1; height: 44px; margin-left: 6px; font-size: var(--fs-md); }
+[data-part="jouer"] .ph-kbrow button { min-height: 44px; min-width: 48px; }
+[data-part="jouer"] .ph-body:not(.fit) > .ph-row { position: sticky; bottom: -14px; padding: 8px 0; background: var(--c-bg); } /* Sampler : ● reste visible */
+
+/* Téléphone couché (même condition que SS.phoneSet.wide) : onglets, ▶, M et S dans la barre du haut */
+@media (max-height: 480px) and (orientation: landscape) {
+  body[data-part] { position: relative; display: grid; grid-template: 48px minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  [data-part] .ph-top { grid-area: 1 / 1; min-height: 48px; padding-right: 262px; }
+  [data-part] .ph-scbars, [data-part] .ph-player > div, [data-part] .ph-mixtag, [data-part] .ph-sndbar, [data-part] .ph-saved span { display: none; }
+  [data-part] .ph-foot { grid-area: 1 / 2; border: 0; border-bottom: 1px solid var(--c-line); background: none; padding: 1px max(12px, env(safe-area-inset-right, 0px)) 1px 0; }
+  [data-part] .ph-player { gap: 6px; }
+  [data-part] .ph-body { grid-area: 2 / 1 / auto / -1; padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); gap: 6px; }
+  [data-part] .ph-tabrow { position: absolute; z-index: 1; top: max(2px, env(safe-area-inset-top, 0px)); right: calc(150px + max(12px, env(safe-area-inset-right, 0px))); width: 250px; }
+  [data-part] .ph-tabrow .ph-seg button { min-height: 44px; padding: 0; }
+  [data-part="motifs"] .ph-sndbar { display: grid; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; margin: 0; padding: 6px max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px)); background: var(--c-surface-1); border-top: 1px solid var(--c-line); }
+  [data-part="motifs"] .ph-body { padding-bottom: 62px; }
+  /* Jouer : les réglages et ● à gauche, les pads à droite */
+  .ph-body.fit { display: grid; grid-template: "sets line" 6px "sets pads" auto "bend pads" auto "rec pads" minmax(0, 1fr) / 168px minmax(0, 1fr); gap: 6px 10px; }
+  .fit .ph-setbox { grid-area: sets; align-self: start; }
+  .fit .ph-sets { grid-template-columns: 1fr 1fr; }
+  .fit .ph-setpop { right: auto; width: 360px; }
+  .fit .ph-line { grid-area: line; }
+  .fit .ph-bendg { grid-area: bend; }
+  .ph-body.fit .ph-pads, .ph-body.fit .ph-kbwrap { grid-area: pads; max-height: none; margin: 0; }
+  .ph-body.fit .ph-drum16 { grid-template-rows: repeat(4, minmax(44px, 1fr)); }
+  .fit .ph-row { grid-area: rec; align-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .fit .ph-row > * { width: auto; height: 44px; padding: 0 4px; }
+  [data-part] .ph-pads.ph-smppads .ph-pad { aspect-ratio: auto; height: 66px; }
+  /* Pas : la mesure entière ; les noms à gauche, comme sur l'ordinateur */
+  .ph-pas { grid-template-columns: 88px repeat(var(--pg, 16), minmax(0, 1fr)); gap: 3px 4px; }
+  .ph-pas > :first-child { display: block; }
+  .ph-pasl { grid-column: auto; margin: 0; }
+  [data-part="pas"] .ph-kps { grid-template-columns: repeat(16, minmax(0, 1fr)); }
+  [data-part="pas"] .ph-kp.lo { order: -1; }
+  [data-part="pas"] .ph-ast { height: 52px; }
+  /* Longueur, pages, Effacer et Revenir au motif sur une même ligne (sous la grille de la Batterie) */
+  [data-part="pas"] .ph-body:not(:has(.ph-smpmode)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; }
+  [data-part="pas"] .ph-body:not(:has(.ph-smpmode)) > * { grid-column: 1 / -1; }
+  [data-part="pas"] .ph-body:not(:has(.ph-smpmode)) > .ph-pas { order: -3; }
+  [data-part="pas"] .ph-body:not(:has(.ph-smpmode)) > .ph-setbox { order: -2; grid-column: 1; }
+  [data-part="pas"] .ph-body:not(:has(.ph-smpmode)) > .ph-row { order: -1; grid-column: 2; }
+  [data-part="pas"] .ph-body > .ph-row .ph-more { min-height: 44px; padding: 0 16px; }
+}
