@@ -21,6 +21,14 @@ button { cursor: pointer; }
 .ph-sp { flex: 1; }
 .ph-full { color: var(--c-muted); font-size: var(--fs-sm); text-decoration: none; padding: 8px 4px; }
 .ph-ur { display: flex; gap: 4px; flex: none; }
+/* Enregistrement automatique (js/phonesave.js) : ✓ Enregistré, ou seulement ✓ quand le titre manque de place */
+.ph-savebox { flex: none; }
+.ph-saved { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm); color: var(--c-green); white-space: nowrap; }
+.ph-saved.run { color: var(--c-muted); }
+.ph-saved.run b { width: 10px; height: 10px; border: 2px solid var(--c-muted); border-top-color: transparent; border-radius: 50%; animation: ph-save 0.6s linear infinite; }
+.ph-saved.bad { min-height: 36px; padding: 0 8px; border: 1px solid var(--c-red-deep); border-radius: 9px; background: var(--c-red-bg); color: var(--c-red-soft); }
+.ph-savebox.tight .ph-saved span { display: none; }
+@keyframes ph-save { to { transform: rotate(1turn); } }
 .ph-urb { width: 36px; height: 32px; border: 0; border-radius: 9px; background: var(--c-panel-2); color: var(--c-text); font-size: var(--fs-xl); line-height: 1; touch-action: manipulation; -webkit-touch-callout: none; }
 .ph-urb:disabled { color: var(--c-panel-3); }
 
@@ -258,9 +266,28 @@ button { cursor: pointer; }
 /* Accueil : les quatre actions sur la chanson sélectionnée, en bas */
 .ph-now { margin-bottom: 8px; }
 .ph-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.ph-acts.ph-songacts { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
-.ph-acts.ph-songacts.six { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-.ph-songacts .ph-act { font-size: var(--fs-xs); }
+.ph-acts.ph-songacts.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.ph-songacts .ph-act.todo { box-shadow: inset 0 0 0 2px var(--c-amber); }
+/* Chanson pas terminée, dans Mes chansons */
+.ph-todo { flex: none; margin-right: 4px; padding: 3px 9px; border: 1px dashed var(--c-amber); border-radius: 999px; color: var(--c-amber); font-size: var(--fs-sm); white-space: nowrap; }
+/* « Plus » et « Versions » (js/phonesave.js) */
+.ph-morerow { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--c-panel-2); font-size: var(--fs-lg); text-align: left; }
+.ph-morerow b { width: 28px; text-align: center; font-weight: 400; font-size: var(--fs-xl); }
+.ph-morerow.del b { color: var(--c-red); }
+/* Envoyer vers le Looper : les scènes à cocher */
+.ph-pickrow { display: flex; align-items: center; gap: 10px; flex: none; min-height: 52px; padding: 8px 12px; border: 0; border-left: 4px solid var(--sc); border-radius: 10px; background: var(--c-panel-2); text-align: left; }
+.ph-pickrow > span { flex: 1; }
+.ph-pickrow small { display: block; font-size: var(--fs-sm); color: var(--c-muted); }
+.ph-pickrow i { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border: 2px solid var(--c-line-strong); border-radius: 7px; font-style: normal; font-weight: 800; }
+.ph-pickrow.on i { background: var(--c-amber); border-color: var(--c-amber); color: var(--c-bg-deep); }
+.ph-vers { display: flex; flex-direction: column; gap: 10px; }
+.ph-ver { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 10px 8px 14px; border: 2px solid transparent; border-radius: 12px; background: var(--c-panel-2); }
+.ph-ver.now { background: var(--c-amber-bg); border-color: var(--c-amber); }
+.ph-ver > span { flex: 1; }
+.ph-ver span b { display: block; font-size: var(--fs-md); }
+.ph-ver span b::first-letter { text-transform: uppercase; }
+.ph-ver small { display: block; min-height: 18px; color: var(--c-muted); font-size: var(--fs-sm); }
+.ph-ver .ph-more { flex: none; width: auto; min-height: 44px; padding: 0 12px; }
 /* Exporter : le format (Audio, MIDI, Fichier StepSeq), puis le calcul de l'audio */
 .ph-fmts { display: flex; flex-direction: column; gap: 8px; }
 .ph-fmt { display: flex; align-items: center; gap: 8px; background: var(--c-panel-2); border-radius: 12px; padding-right: 10px; }

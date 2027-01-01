@@ -72,6 +72,7 @@ SS.phoneSong = (() => {
     else r.meter = m;
     useMeter(r);
     r.edits = {};
+    delete r.wheels; // la Rhythm Wheel tourne en mesures à 4 temps
     Object.entries(r.parts || {}).forEach(([sc, row]) => Object.entries(row).forEach(([mu, v]) => v !== 'off' && !motifs(mu, r).includes(v) && delete row[mu]));
     Object.keys(r.parts || {}).forEach((sc) => !Object.keys(r.parts[sc]).length && delete r.parts[sc]);
     return true;
@@ -1150,8 +1151,15 @@ SS.phoneSong = (() => {
       const c = { db: int(m.db, DB_MIN, DB_MAX, 0), pan: int(m.pan, -100, 100, 0) };
       if (c.db || c.pan) mixer[id] = c;
     });
+    const wheels = {};
+    Object.entries((r.wheels && typeof r.wheels === 'object' && r.wheels) || {}).forEach(([sc, w]) => {
+      const state = sceneType(sc) && meter === '4/4' && SS.wheel ? SS.wheel.normalize(w) : null;
+      if (!state) return;
+      state.wheels.forEach((x) => x.hands.forEach((h) => delete h.track));
+      wheels[sc] = state;
+    });
     const cover = SS.phoneReprise ? SS.phoneReprise.cleanCover(r.cover, scenes) : null; // reprise d'un MP3 (js/phonereprise.js)
-    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(cover ? { cover } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(mixer).length ? { mixer } : {}) };
+    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode: r.mode === 'minor' ? 'minor' : 'major', mus, scenes, parts, edits, ...(cover ? { cover } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -1387,6 +1395,34 @@ SS.phoneSong = (() => {
    * La snare ajoutée à un kit qui n'en a pas ne joue que ce qu'on lui donne (motif choisi, partie écrite dans Pas ou Jouer) :
    * le jeu du modèle, écrit sans elle, reste celui d'origine.
    */
+  /**
+   * Les rythmes de la Rhythm Wheel (recipe.wheels) : une piste de batterie par aiguille, qui ne joue que dans sa scène ; la
+   * Batterie du groupe s'y tait. Les pistes comptent pour la Batterie (M, S, Mixeur).
+   */
+  function addWheels(proj, r) {
+    if (!r.wheels || !SS.wheel) return;
+    const spb = SS.stepsPerBar(proj);
+    const drums = proj.tracks.filter((t) => t.type === 'drum' && playerOfTrack(t) === 'drums');
+    proj.scenes.forEach((sc) => {
+      const state = r.wheels[sc.sec || sc.id];
+      if (!state) return;
+      drums.forEach((t) => sc.data[t.id] && (sc.data[t.id] = { steps: sc.data[t.id].steps.map(() => 0) }));
+      const tmp = SS.newProject();
+      tmp.tracks = [];
+      SS.wheel.build(tmp, JSON.parse(JSON.stringify(state)), { len: sc.bars, color: (c) => `var(--c-${c})` });
+      tmp.tracks.forEach((t) => {
+        const n = spb * sc.bars;
+        t.id = SS.uid();
+        t.band = { key: 'drums:wheel' };
+        const own = SS.wheel.unroll(t, n);
+        proj.scenes.forEach((x) => (x.data[t.id] = x === sc ? own : { steps: new Array(spb * x.bars).fill(0) }));
+        delete t.shf;
+        delete t.length; // déroulée sur toute la scène
+        t.steps = new Array(spb * proj.bars).fill(0);
+        proj.tracks.push(t);
+      });
+    });
+  }
   function quietAdded(proj, parts) {
     proj.tracks.filter((t) => t.band && t.band.added).forEach((t) => proj.scenes.forEach((sc) => {
       const dp = parts[sc.sec || sc.id] && parts[sc.sec || sc.id].drums;
@@ -1510,6 +1546,7 @@ SS.phoneSong = (() => {
     applyBends(proj, r);
     applyAbs(proj, r);
     if (smpMode(r) === 'instrument') smpNotesOnly(proj);
+    addWheels(proj, r);
     applyMixer(proj, r);
     if (SS.phoneSd) SS.phoneSd.apply(proj, r); // réglages du son, avant la tenue qui allonge son relâchement
     applyTenue(proj, r);
@@ -1681,6 +1718,7 @@ SS.phoneSong = (() => {
   const partOf = (r, mu, sc) => (r.parts && r.parts[sc] && r.parts[sc][mu]) || null;
   /** Partie à l'écran : { id (motif, 'off' ou null : plan), name, plays }. */
   function partLabel(r, mu, sc) {
+    if (wheelOf(r, mu, sc)) return { id: 'wheel', name: 'Rythme Wheel', plays: true };
     const p = partOf(r, mu, sc);
     if (p === 'off') return { id: 'off', name: 'Ne joue pas', plays: false };
     if (p) return { id: p, name: motifName(mu, p, r), plays: true };
@@ -1689,7 +1727,27 @@ SS.phoneSong = (() => {
     return { id: null, name: pl.name, plays: !!pl.id };
   }
   /** Choisit la partie (motif, 'off' ou null pour revenir au plan). */
+  /** Le rythme de la Rhythm Wheel d'une scène (il remplace la Batterie) est retiré : un motif ou une retouche le remplace. */
+  function dropWheel(r, mu, sc) {
+    if (kindOf(mu) !== 'drums' || !r.wheels || !r.wheels[sc]) return;
+    delete r.wheels[sc];
+    if (!Object.keys(r.wheels).length) delete r.wheels;
+  }
+  /** Met un rythme de la Rhythm Wheel (état de js/rhythmwheel.js) à la place de la Batterie d'un type de scène. */
+  function setWheel(r, sc, state) {
+    const w = SS.wheel.normalize(JSON.parse(JSON.stringify(state)));
+    if (!w || !sceneType(sc) || meterOf(r) !== '4/4') return false;
+    w.wheels.forEach((x) => x.hands.forEach((h) => delete h.track));
+    setPart(r, 'drums', sc, null);
+    // Batterie pas encore là : elle arrive pour ce rythme seulement, les autres scènes restent sans
+    if (!r.mus.drums.on) r.scenes.filter((x) => x !== sc && !wheelOf(r, 'drums', x)).forEach((x) => setPart(r, 'drums', x, 'off'));
+    r.mus.drums.on = true;
+    r.wheels = { ...(r.wheels || {}), [sc]: w };
+    return true;
+  }
+  const wheelOf = (r, mu, sc) => (kindOf(mu) === 'drums' && r.wheels && r.wheels[sc]) || null;
   function setPart(r, mu, sc, v) {
+    dropWheel(r, mu, sc);
     setEdit(r, mu, sc, null); // un autre motif : la retouche est oubliée
     r.parts = r.parts || {};
     const row = { ...(r.parts[sc] || {}) };
@@ -1712,10 +1770,11 @@ SS.phoneSong = (() => {
     return pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))];
   }
   /** Ce qu'il faut garder pour revenir en arrière après Varier : le motif choisi et la partie retouchée. */
-  const partState = (r, mu, sc) => ({ part: partOf(r, mu, sc), edit: editOf(r, mu, sc) ? JSON.parse(JSON.stringify(editOf(r, mu, sc))) : null });
+  const partState = (r, mu, sc) => ({ part: partOf(r, mu, sc), edit: editOf(r, mu, sc) ? JSON.parse(JSON.stringify(editOf(r, mu, sc))) : null, wheel: wheelOf(r, mu, sc) });
   /** Remet un état rangé par partState. */
   function restorePart(r, mu, sc, st) {
     setPart(r, mu, sc, st.part);
+    if (st.wheel) setWheel(r, sc, st.wheel);
     if (st.edit) setEdit(r, mu, sc, st.edit);
   }
   /** Musiciens que le 🎲 d'une scène fait varier : ceux qui y jouent, sauf une partie retouchée (Pas, Jouer). */
@@ -1996,6 +2055,7 @@ SS.phoneSong = (() => {
     r.edits = r.edits || {};
     const row = { ...(r.edits[sc] || {}) };
     const c = v == null ? null : cleanEdit(mu, v);
+    if (c) dropWheel(r, mu, sc);
     if (c) row[mu] = c;
     else delete row[mu];
     if (Object.keys(row).length) r.edits[sc] = row;
@@ -2271,7 +2331,7 @@ SS.phoneSong = (() => {
     storeReps(r, [...list, 1]);
   }
   /** Réglages rangés par type de scène. */
-  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'bars', 'types', 'flanger', 'breaks'];
+  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'bars', 'types', 'flanger', 'breaks', 'wheels'];
   /** Retire la scène n° i ; la dernière d'un type dupliqué emporte ses réglages. */
   function removeScene(r, i) {
     const list = repList(r);
@@ -2322,10 +2382,11 @@ SS.phoneSong = (() => {
   /* ---------- Copier la partie d'un musicien vers une autre scène (bouton ⧉ de l'écran du musicien) ----------
    * La scène visée reçoit le motif choisi, « Ne joue pas » ou la partie retouchée (avec sa longueur, rejouée à la
    * longueur qui tombe juste dans la scène), et le Flanger de la Nappe. C'est une copie : retoucher l'une ne change pas l'autre. */
-  const partSnap = (r, mu, sc) => ({ part: partOf(r, mu, sc), edit: editOf(r, mu, sc) && JSON.parse(JSON.stringify(editOf(r, mu, sc))), flanger: flangerOf(r, mu, sc) });
+  const partSnap = (r, mu, sc) => ({ part: partOf(r, mu, sc), edit: editOf(r, mu, sc) && JSON.parse(JSON.stringify(editOf(r, mu, sc))), flanger: flangerOf(r, mu, sc), wheel: wheelOf(r, mu, sc) });
   /** Remet la partie d'un musicien dans une scène telle qu'elle était (partSnap) : sert aussi à « Annuler ». */
   function putPart(r, mu, sc, snap) {
     setPart(r, mu, sc, snap.part);
+    if (snap.wheel) setWheel(r, sc, snap.wheel);
     if (snap.edit) {
       r.edits = r.edits || {};
       r.edits[sc] = { ...(r.edits[sc] || {}), [mu]: JSON.parse(JSON.stringify(snap.edit)) };
@@ -2335,7 +2396,7 @@ SS.phoneSong = (() => {
   /** La partie de `from` telle qu'elle doit arriver dans `to` (le modèle de `from` devient son motif, nommé). */
   function copySnap(r, mu, from, to) {
     const s = partSnap(r, mu, from);
-    if (s.part || s.edit) return s;
+    if (s.part || s.edit || s.wheel) return s;
     const src = planPart(mu, from, r).id;
     if (src === planPart(mu, to, r).id) return s; // le même modèle des deux côtés
     if (!src) return { ...s, part: 'off' };
@@ -2481,5 +2542,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { COPY_COLORS, smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, setOrder, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, varyPlayers, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, empty, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
+  return { COPY_COLORS, smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, setOrder, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, varyPlayers, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, empty, clean, keyLabel, tonicLabel, spec, barsOf, chordsOf, trackOpts, build, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, setWheel, wheelOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids };
 })();

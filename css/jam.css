@@ -128,6 +128,14 @@
 .jm-gbar.ghost { border-style: dashed; background: none; color: var(--c-amber); }
 /* Parties Couplet · Refrain · ＋ (au-dessus de la Grille) */
 .jm-parts { display: flex; gap: 6px; }
+/* Couches d'une chanson du Looper : elles jouent avec le groupe */
+.jm-layers { display: flex; align-items: center; justify-content: space-between; flex: none; min-height: 44px; padding: 0 14px; border: 2px solid var(--c-line); border-radius: 12px; background: var(--c-panel-2); color: var(--c-text); font: inherit; font-weight: 700; }
+.jm-layers[hidden] { display: none; }
+.jm-layers i { width: 42px; height: 24px; border-radius: 12px; background: var(--c-panel-3); position: relative; }
+.jm-layers i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--c-text); }
+.jm-layers.on { border-color: var(--c-teal); background: var(--c-teal-bg); }
+.jm-layers.on i { background: var(--c-teal); }
+.jm-layers.on i::after { left: auto; right: 3px; }
 .jm-part { flex: 1 1 0; min-width: 0; height: 42px; border-radius: 9px; border: 2px solid transparent; background: var(--c-panel-2); color: var(--c-text); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; cursor: pointer; touch-action: manipulation; }
 .jm-part b { font-size: var(--fs-md); }
 .jm-part small { font-size: var(--fs-xs); color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; padding: 0 4px; }

@@ -121,14 +121,15 @@ const SHOTS = process.argv[2];
         p.tempo = t;
         await SS.store.put(p, SS.serialize(p));
       }, [first.id, tempo]);
-    const edit = async () => {
+    const edit = async (before = null) => {
       await page.click(`.ph-song[data-id="${first.id}"]`);
       await page.click('.ph-act[data-act="edit"]');
       await wait(300);
+      if (before) await before();
+      await page.click('[data-act="tempo"][data-d="1"]'); // sans changement, rien ne serait réécrit
       for (let i = 0; i < 5 && !(await page.$('#phFoot [data-act="create"]')); i++) await page.click('#phFoot .ph-next');
     };
-    await edit();
-    await elsewhere(61);
+    await edit(() => elsewhere(61));
     await page.click('#phFoot [data-act="create"]');
     await page.waitForSelector('.ph-elsesheet');
     ok((await songs())[0].tempo === 61, `téléphone : ${(await page.textContent('.ph-elsesheet')).replace(/\s+/g, ' ')}`);
@@ -142,8 +143,7 @@ const SHOTS = process.argv[2];
     await wait(1200);
     l = await songs();
     ok(!(await page.$('.ph-elsesheet')) && l.length === 2, 'personne d’autre n’a écrit : enregistrée sans question');
-    await edit();
-    await elsewhere(62);
+    await edit(() => elsewhere(62));
     await page.click('#phFoot [data-act="create"]');
     await page.click('[data-act="createreplace"]');
     await wait(1200);
