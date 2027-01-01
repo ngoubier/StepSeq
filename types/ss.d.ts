@@ -264,6 +264,7 @@ interface StepSeqBandSong {
   fitMode(kind?: any, mode?: any): any;
   backbeats(): number[];
   halfBar(): number;
+  splitBar(n?: any): any;
   levelStep(lv?: any): any;
   levelPer(lv?: any): number;
   fitLanes(l?: any): any;
@@ -476,9 +477,9 @@ interface StepSeqKeyboardist {
   fileEvents(spans?: any, m?: any, ctx?: any): any[];
   meterOf(mode?: any): any;
   sceneKind(sec?: any): string;
-  stars(sec?: any, jeu?: any, style?: any, ok?: any): string[];
+  stars(sec?: any, jeu?: any, style?: any, ok?: any): any;
   styleOfPreset(presetId?: any): any;
-  sceneDefault(sec?: any, planMode?: any, presetId?: any, ok?: any): string;
+  sceneDefault(sec?: any, planMode?: any, presetId?: any, ok?: any): any;
   DEF: any;
   LH: any[];
   normalize(s?: any): any;

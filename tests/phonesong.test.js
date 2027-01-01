@@ -180,7 +180,7 @@ test('Modifier une chanson existante : compatible ou non', () => {
   assert.equal(P.partLabel(y, 'keys', 'chorus').id, 'off');
   // incompatibles
   const no = (patch, msg) => assert.equal(P.fromProject({ ...d, ...patch }), null, msg);
-  no({ timeSig: [5, 4] }, '5/4');
+  no({ timeSig: [7, 8] }, '7/8');
   assert.equal(P.fromProject({ ...d, timeSig: [6, 8] }).recipe.meter, '6/8', 'une chanson en 6/8 se modifie aussi');
   no({ tracks: [...d.tracks, { type: 'instrument', name: 'Ajoutée', family: 'keys', instrument: 'piano' }] }, 'piste de la Grille');
   no({ tracks: [...d.tracks, { ...d.tracks[5], band: { ...d.tracks[5].band, key: 'lead' } }] }, 'autre musicien');
@@ -753,12 +753,12 @@ test('Pencher le téléphone : angle → valeur de -1 à 1, zone morte et pleine
   assert.equal(v.lr, 1);
 });
 
-test('mesure de la chanson : 4/4 par défaut, 3/4, 6/8, 12/8 (pas par mesure, motifs, chanson construite)', () => {
+test('mesure de la chanson : 4/4 par défaut, 3/4, 5/4, 6/8, 12/8 (pas par mesure, motifs, chanson construite)', () => {
   const r = P.fresh();
   assert.equal(P.meterOf(r), '4/4');
   assert.equal(r.meter, undefined, '4/4 : rien dans la recette');
-  const spb = { '4/4': 16, '3/4': 12, '6/8': 12, '12/8': 24 };
-  for (const m of ['3/4', '6/8', '12/8', '4/4']) {
+  const spb = { '4/4': 16, '3/4': 12, '5/4': 20, '6/8': 12, '12/8': 24 };
+  for (const m of ['3/4', '5/4', '6/8', '12/8', '4/4']) {
     assert.ok(P.setMeter(r, m) || m === '4/4');
     assert.equal(P.STEPS, spb[m]);
     const proj = P.build(r);
@@ -768,7 +768,7 @@ test('mesure de la chanson : 4/4 par défaut, 3/4, 6/8, 12/8 (pas par mesure, mo
     if (m !== '4/4') assert.ok(P.motifs('bass', r).every((id) => SS.bandSong.meterOK('bass', id, m)), 'basse dans la mesure');
   }
   assert.equal(P.setMeter(r, '4/4'), false, 'déjà en 4/4');
-  assert.equal(P.setMeter(r, '5/4'), false, 'mesure inconnue');
+  assert.equal(P.setMeter(r, '7/8'), false, 'mesure inconnue');
 });
 
 test('changer de mesure efface les parties écrites et les motifs qui n’y vont pas ; la recette garde sa mesure', () => {

@@ -59,7 +59,7 @@ d'écrire `project.scenes`, appeler `SS.commitScene` ; après avoir écrit une a
 chanson, le séquenceur (`js/audio.js`, `tickSong`) charge chaque bloc de l'arrangement dans les pistes juste avant
 de le jouer.
 
-Unités : un pas = une double-croche (`SS.stepsPerBar`, `SS.stepsPerBeat` gèrent 3/4, 6/8, 12/8) ; une note
+Unités : un pas = une double-croche (`SS.stepsPerBar`, `SS.stepsPerBeat` gèrent 3/4, 5/4, 6/8, 12/8 ; 5/4 = 20 pas, appui sur le 1 et le 4) ; une note
 d'instrument = `{ step, len, notes: [midi], vel, shift?, acc?, rat?, cond? }`.
 
 **Annuler** (`js/main.js`) : des instantanés JSON du projet (sans le brouillon de l'Assistant). Toute écriture passe

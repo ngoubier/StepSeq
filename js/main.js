@@ -924,7 +924,7 @@
     // pistes d'un musicien verrouillé qui ne jouent que ses scènes déverrouillées : marquées part (elles ne sont pas « ses » pistes)
     (only || []).forEach((o) => created.forEach((t) => t.band && t.band.col === o.col && (t.band.part = true)));
     // scènes déverrouillées (sc.sec) : la piste verrouillée s'y tait, le musicien de l'assistant n'y joue que là (only)
-    const empty = (d, bars) => ({ ...(Array.isArray(d.steps) ? { steps: new Array(bars * 16).fill(0) } : {}), ...(Array.isArray(d.events) ? { events: [] } : {}) });
+    const empty = (d, bars) => ({ ...(Array.isArray(d.steps) ? { steps: new Array(bars * SS.stepsPerBar(project)).fill(0) } : {}), ...(Array.isArray(d.events) ? { events: [] } : {}) });
     project.scenes.forEach((sc) => {
       locks.forEach((l, id) => (l.free || []).includes(sc.sec) && sc.data && sc.data[id] && (sc.data[id] = empty(sc.data[id], sc.bars)));
       (only || []).forEach((o) => created.forEach((t) => t.band && t.band.col === o.col && !o.secs.includes(sc.sec) && sc.data && sc.data[t.id] && (sc.data[t.id] = empty(sc.data[t.id], sc.bars))));

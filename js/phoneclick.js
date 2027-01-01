@@ -14,12 +14,13 @@
 window.SS = window.SS || {};
 SS.phoneClick = (() => {
   /*
-   * Tics d'une mesure : en 4/4 et 3/4 un par noire (4 pas) ; en 6/8 et 12/8 un par croche (2 pas), le temps (noire
+   * Tics d'une mesure : en 4/4, 3/4 et 5/4 un par noire (4 pas) ; en 6/8 et 12/8 un par croche (2 pas), le temps (noire
    * pointée) plus marqué. levels : 2 = premier temps, 1 = autre temps, 0 = croche du temps.
    */
   const PATTERNS = {
     '4/4': { ticks: 4, every: 4, beat: 1 },
     '3/4': { ticks: 3, every: 4, beat: 1 },
+    '5/4': { ticks: 5, every: 4, beat: 1 },
     '6/8': { ticks: 6, every: 2, beat: 3 },
     '12/8': { ticks: 12, every: 2, beat: 3 },
   };

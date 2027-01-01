@@ -5005,7 +5005,7 @@ SS.ui = (() => {
     const cur = dlg.s.motif || null;
     const ts = app.project().timeSig || [4, 4];
     const sig = `${ts[0]}/${ts[1]}`; // 3/4 et 6/8 ont tous deux 12 pas : la mesure choisit les motifs
-    const PICK = { '4/4': M.PICKS, '3/4': ['valse', 'valsepop', 'valsejazz'], '6/8': ['ballade68', 'galop68', 'tarentelle'], '12/8': ['slow128', 'shuffle128', 'boogie128'] };
+    const PICK = { '4/4': M.PICKS, '3/4': ['valse', 'valsepop', 'valsejazz'], '5/4': ['balance54', 'ballade54', 'octaves54'], '6/8': ['ballade68', 'galop68', 'tarentelle'], '12/8': ['slow128', 'shuffle128', 'boogie128'] };
     const meterOK = (id) => !SS.bandSong || !SS.bandSong.meterOK || sig === '4/4' || SS.bandSong.meterOK('bass', id, sig);
     $('#dlgMotifs').replaceChildren(
       ...[null, ...(PICK[sig] || ['whole', 'quarter', '8'])].map((id) =>

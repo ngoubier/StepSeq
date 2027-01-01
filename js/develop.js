@@ -16,7 +16,7 @@
 window.SS = window.SS || {};
 
 SS.develop = (() => {
-  // mesure de la chanson (js/bandsong.js setMeter) : 16 pas en 4/4, 12 en 3/4 et 6/8, 24 en 12/8
+  // mesure de la chanson (js/bandsong.js setMeter) : 16 pas en 4/4, 12 en 3/4 et 6/8, 20 en 5/4, 24 en 12/8
   let SPB = 16;
   let SEG = 2 * SPB; // un segment de phrase = 2 mesures
   const setMeter = (spb) => ((SPB = spb || 16), (SEG = 2 * SPB));
@@ -92,10 +92,11 @@ SS.develop = (() => {
   function syncopate(M) {
     const out = copy(M);
     let n = 0;
+    const WEAK = SPB === 20 ? [8, 16] : [4, 12]; // en 5/4 (3 + 2) : les 3e et 5e temps
     for (let i = 1; i < out.length; i++) {
       const x = out[i];
       const prev = out[i - 1];
-      if ((x.step % SPB === 4 || x.step % SPB === 12) && x.step - 2 > prev.step) {
+      if (WEAK.includes(x.step % SPB) && x.step - 2 > prev.step) {
         x.step -= 2;
         x.len += 2;
         prev.len = Math.min(prev.len, x.step - prev.step);

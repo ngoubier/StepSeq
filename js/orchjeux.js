@@ -11,7 +11,7 @@
  * Le jeu choisit le son : une note pincée des violons part sur le pupitre « Violons (pizzicato) » de l'effectif, une note
  * sautillée sur « Violons (spiccato) »… Sans ce pupitre dans l'effectif, la note reste à l'archet (courte pour le
  * pizzicato et le spiccato). Les jeux suivent les accords de la scène ; chaque pupitre bouge le moins possible d'un
- * accord à l'autre et reste dans son registre. Mesures : 4/4, 3/4, 6/8, 12/8 (spb pas par mesure, beat pas par temps).
+ * accord à l'autre et reste dans son registre. Mesures : 4/4, 3/4, 5/4 (3 + 2), 6/8, 12/8 (spb pas par mesure, beat pas par temps).
  * Fonctions pures (aucun DOM) : tests/orchjeux.test.js.
  */
 window.SS = window.SS || {};
@@ -131,7 +131,7 @@ SS.orchJeux = (() => {
     const nBeats = Math.max(1, Math.round(spb / beat));
     const strong = (st) => {
       const bi = Math.floor((st % spb) / beat);
-      return nBeats === 3 ? bi === 0 : bi % 2 === 0;
+      return nBeats === 5 ? bi === 0 || bi === 3 : nBeats === 3 ? bi === 0 : bi % 2 === 0;
     };
     const L = (id, role) => parts.includes(id) && (out[id] = { role, events: [] });
     const add = (id, step, len, m, v, art = 'arco', x = {}) => {
@@ -195,15 +195,15 @@ SS.orchJeux = (() => {
       if (out.vc)
         each((st, v) => {
           const kk = Math.floor((st % spb) / 2);
-          const o = spb === 16 ? MOT[kk % 8] : kk % 3 === 2 ? 12 : 0;
-          const acc = spb === 16 ? [0, 3, 6].includes(kk) : kk % 3 === 0;
+          const o = spb === 16 ? MOT[kk % 8] : spb === 20 ? [0, 0, 12, 0, 0, 12, 0, 12, 0, 7][kk] : kk % 3 === 2 ? 12 : 0;
+          const acc = spb === 16 ? [0, 3, 6].includes(kk) : spb === 20 ? [0, 3, 6, 8].includes(kk) : kk % 3 === 0;
           add('vc', st, 2, fit((v.vc > 52 ? v.vc - 12 : v.vc) + o, 36, 64), acc ? 0.95 : 0.6, 'spic');
         }, 2);
       hold('va', 0.55, 'arco', { cres: true });
       hold('cb', 0.75);
     } else if (jeu === 'coups') {
       role({ cb: 'bass', other: 'hits' });
-      const HITS = spb === 16 ? [[0, 2, 1], [6, 2, 0.8], [10, 1, 0.7], [12, 3, 0.9]] : Array.from({ length: nBeats }, (_, i) => [i * beat, 2, i ? 0.8 : 1]);
+      const HITS = spb === 16 ? [[0, 2, 1], [6, 2, 0.8], [10, 1, 0.7], [12, 3, 0.9]] : spb === 20 ? [[0, 2, 1], [6, 2, 0.8], [12, 3, 0.9], [16, 2, 0.75]] : Array.from({ length: nBeats }, (_, i) => [i * beat, 2, i ? 0.8 : 1]);
       for (let b = 0; b < bars; b++)
         HITS.forEach(([s, d, a]) => {
           const st = b * spb + s;
@@ -258,7 +258,7 @@ SS.orchJeux = (() => {
       role({ other: 'riff' });
       // [pas, durée, degré de l'accord : 0 fondamentale, 1 tierce, 2 quinte, 3 octave]
       const R12 = [[0, 3, 0], [3, 3, 0], [6, 2, 2], [8, 4, 3]];
-      const R = spb === 16 ? [[0, 3, 0], [3, 3, 0], [6, 2, 2], [8, 3, 3], [11, 3, 2], [14, 2, 1]] : spb === 24 ? [...R12, ...R12.map(([s, d, g]) => [s + 12, d, g])] : R12;
+      const R = spb === 16 ? [[0, 3, 0], [3, 3, 0], [6, 2, 2], [8, 3, 3], [11, 3, 2], [14, 2, 1]] : spb === 20 ? [...R12, [12, 3, 3], [15, 3, 2], [18, 2, 1]] : spb === 24 ? [...R12, ...R12.map(([s, d, g]) => [s + 12, d, g])] : R12;
       const OCT = { vl1: 0, vl2: 0, va: -12, vc: -24, cb: -36 };
       for (let b = 0; b < bars; b++)
         R.forEach(([s, d, g]) => {
@@ -279,7 +279,7 @@ SS.orchJeux = (() => {
           const lo = nearestPc([pcs[0]], 56, 52, 63);
           const t = [lo, lo + pcOf((pcs[2] ?? pcs[0]) - pcs[0]), lo + 12, lo + 12 + pcOf((pcs[1] ?? pcs[0]) - pcs[0])];
           const j = Math.floor((st % spb) / 2);
-          add('va', st, 2, t[[0, 1, 2, 3, 2, 1, 2, 1][j % 8]], j % 4 ? 0.6 : 0.8);
+          add('va', st, 2, t[(spb === 20 ? [0, 1, 2, 3, 2, 1, 0, 1, 2, 1] : [0, 1, 2, 3, 2, 1, 2, 1])[j % (spb === 20 ? 10 : 8)]], (spb === 20 ? j % 6 : j % 4) ? 0.6 : 0.8);
         }, 2);
       each((st, v) => st % beat === 0 && strong(st) && add('cb', st, beat, v.cb, 0.85, 'pizz'));
     } else if (jeu === 'montee') {

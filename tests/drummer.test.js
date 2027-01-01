@@ -66,6 +66,16 @@ test('même réglage, même jeu ; mesures ternaires : motifs de la mesure', () =
   assert.ok(SS.DRUM_PATTERNS_METER['6/8'].some((m) => m.name === p.base));
 });
 
+test('5/4 : six motifs de 20 pas, le batteur les joue sans les couper', () => {
+  const pats = SS.DRUM_PATTERNS_METER['5/4'];
+  assert.equal(pats.length, 6);
+  for (const m of pats) for (const [k, l] of Object.entries(m.lanes)) assert.match(l, /^[xo.r-]{20}$/, `${m.id} ${k}`);
+  for (const [x, y] of [[0.1, 0.1], [0.5, 0.5], [0.9, 0.9]]) {
+    const p = D.play({ drummer: 'leo', x, y, kit: KIT, spb: 20, meter: pats });
+    assert.ok(p.edits.K.length % 20 === 0 && /[xo]/.test(Object.values(p.edits).join('')), `${x}/${y}`);
+  }
+});
+
 test('suivre la chanson : intro douce, refrain fort', () => {
   assert.ok(D.follow('intro').y < D.follow('verse').y && D.follow('verse').y < D.follow('chorus').y);
   assert.ok(D.follow('bridge').x < D.follow('chorus').x);

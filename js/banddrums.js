@@ -35,7 +35,7 @@ SS.bandDrums = (ctx) => {
   };
   /** Bibliothèques d'un style commun (Électro : EDM et techno). */
   const drumLibsOf = (g) => Object.keys(SS.DRUM_PATTERNS).filter((st) => g === 'all' || drumStyleOf(st) === g);
-  /** Motifs de la mesure de la chanson (3/4, 6/8, 12/8), chacun avec la mesure pour style ; null en 4/4. */
+  /** Motifs de la mesure de la chanson (3/4, 5/4, 6/8, 12/8), chacun avec la mesure pour style ; null en 4/4. */
   const meterLib = () => (SPB() === 16 ? null : ((SS.DRUM_PATTERNS_METER || {})[sigOf()] || []).map((p) => ({ ...p, st: sigOf() })));
   /** Motifs d'un style commun, chacun avec sa bibliothèque (p.st) ; ceux de la bibliothèque de la chanson d'abord. */
   const drumLib = (g = drumGroup()) => {

@@ -306,8 +306,8 @@ SS.drumPattern = (styleId, id) => {
 };
 
 /*
- * Motifs par mesure ternaire (Nouvelle chanson en 3/4, 6/8 ou 12/8) : mêmes champs que SS.DRUM_PATTERNS, une mesure de
- * 12 pas (3/4, 6/8) ou 24 pas (12/8) ; un pas = une double croche, un temps = 4 pas en 3/4, 6 pas (noire pointée) en 6/8 et 12/8.
+ * Motifs par mesure ternaire (Nouvelle chanson en 3/4, 5/4, 6/8 ou 12/8) : mêmes champs que SS.DRUM_PATTERNS, une mesure de
+ * 12 pas (3/4, 6/8), 20 pas (5/4 : 3 + 2 temps) ou 24 pas (12/8) ; un pas = une double croche, un temps = 4 pas en 3/4 et 5/4, 6 pas (noire pointée) en 6/8 et 12/8.
  * La clé de la mesure sert de « style » (d.style = '6/8').
  */
 SS.DRUM_PATTERNS_METER = {
@@ -318,6 +318,14 @@ SS.DRUM_PATTERNS_METER = {
     { id: 'pop-34', name: 'Pop 3/4', energy: 2, desc: 'Grosse caisse sur 1 et 3, caisse claire sur 2', lanes: { K: 'x-------o---', S: '----x-------', H: 'x-o-x-o-x-o-' } },
     { id: 'valse-rock', name: 'Valse rock', energy: 3, desc: 'Caisse claire sur 2 et 3, charleston en doubles', lanes: { K: 'x-----x-x---', S: '----x---x---', C: '----x---x---', H: 'xoxoxoxoxoxo', O: '----------x-' } },
     { id: 'charleston-34', name: 'Charleston seul', energy: 1, desc: 'Seulement le charleston, en croches', lanes: { H: 'x-o-x-o-x-o-' } },
+  ],
+  '5/4': [
+    { id: 'ballade-54', name: 'Ballade 5/4', energy: 1, desc: 'Rimshot sur 3 et 5, charleston léger', lanes: { K: 'x-----------x-------', R: '--------o-------o---', H: 'o-.-o-.-o-.-o-.-o-.-' } },
+    { id: 'jazz-54', name: 'Jazz à cinq', energy: 1, desc: 'Ride swing, charleston au pied', lanes: { K: 'o-----------o-------', S: '----------.-------.-', H: '----o---o-------o---', O: 'x---x--ox---x---x--o' } },
+    { id: 'pop-54', name: 'Pop 5/4', energy: 2, desc: 'Caisse claire sur 3 et 5, grosse caisse sur 1 et 4', lanes: { K: 'x-----o-----x-------', S: '--------x-------x---', H: 'x-o-x-o-x-o-x-o-x-o-' } },
+    { id: 'techno-54', name: 'Techno 5/4', energy: 2, desc: 'Grosse caisse sur les cinq temps, charleston ouvert à contretemps', lanes: { K: 'x---x---x---x---x---', C: '--------o-------o---', H: '.-.-.-.-.-.-.-.-.-.-', O: '--o---o---o---o---o-' } },
+    { id: 'rock-54', name: 'Rock 5/4', energy: 3, desc: 'Grosse caisse qui relance, charleston ouvert en fin de mesure', lanes: { K: 'x-----x---o-x-x-----', S: '--------x-------x---', H: 'x-o-x-o-x-o-x-o-x---', O: '------------------x-' } },
+    { id: 'charleston-54', name: 'Charleston seul', energy: 1, desc: 'Seulement le charleston, en croches, appuyé sur 1 et 4', lanes: { H: 'x-o-o-o-o-o-x-o-o-o-' } },
   ],
   '6/8': [
     { id: 'berceuse-68', name: 'Berceuse', energy: 1, desc: 'Charleston en croches, grosse caisse sur le 1', lanes: { K: 'x-----------', H: 'o-.-.-o-.-.-' } },

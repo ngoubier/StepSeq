@@ -1,7 +1,7 @@
 /*
  * Test de bout en bout de la mesure de la chanson dans l'assistant « Nouvelle chanson » (js/band.js, carte « Mesure ») :
  *   node tests/e2e/wizard-meter.js   (SHOTS=dossier pour les captures)
- * Étape Tempo : 4/4, 3/4, 6/8, 12/8 ; les scènes passent à 12 ou 24 pas par mesure ; batterie (motifs de la mesure),
+ * Étape Tempo : 4/4, 3/4, 5/4, 6/8, 12/8 ; les scènes passent à 12, 20 ou 24 pas par mesure ; batterie (motifs de la mesure),
  * basse et nappe ne proposent que les motifs qui vont dans la mesure ; la chanson créée porte la mesure (timeSig).
  */
 const { chromium } = require('playwright');
@@ -44,15 +44,33 @@ const ok = (c, m) => {
   await page.click('#bandStyles [data-v="synthwave"]');
   await page.click('#bandPresets .band-preset >> nth=0');
   await next(2);
-  ok((await cur()).includes('Tempo') && (await page.locator('.bwt-meter').count()) === 4, 'étape Tempo : quatre mesures proposées');
+  ok((await cur()).includes('Tempo') && (await page.locator('.bwt-meter').count()) === 5, 'étape Tempo : cinq mesures proposées');
   ok((await page.getAttribute('.bwt-meter.active', 'data-sig')) === '4/4', '4/4 par défaut');
 
-  for (const [sig, spb] of [['3/4', 12], ['12/8', 24], ['6/8', 12]]) {
+  for (const [sig, spb] of [['3/4', 12], ['12/8', 24], ['5/4', 20], ['6/8', 12]]) {
     await page.click(`.bwt-meter[data-sig="${sig}"]`);
     await page.waitForTimeout(300);
     const m = await page.evaluate(() => [SS.band._state.wiz.meter, SS.bandSong.meter().spb]);
     ok(m[0] === sig && m[1] === spb && (await lens()).every(Boolean), `${sig} : ${spb} pas par mesure dans toutes les scènes`);
     ok((await page.textContent('#metaSig')).trim() === sig, `${sig} : la barre du haut affiche la mesure de l'assistant`);
+    if (sig === '5/4') {
+      ok((await page.locator('.bwt-meter[data-sig="5/4"] .bwt-pulse .one').count()) === 2, '5/4 : deux appuis dessinés, le 1 et le 4');
+      await shot('1-tempo-5-4.png');
+      await page.click('#bandWizSteps li[data-kind="drums"] button');
+      await page.waitForTimeout(400);
+      await page.click('#bwpFam [data-f="all"]');
+      const l = await page.$$eval('#bwDrumMot .mot-card', (els) => els.map((e) => e.dataset.st).filter(Boolean));
+      ok(l.length === 6 && l.every((x) => x === '5/4'), `batterie en 5/4 : ${l.length} motifs de la mesure`);
+      await shot('1b-batterie-5-4.png');
+      await page.click('#bandWizSteps li[data-kind="bass"] button');
+      await page.waitForTimeout(400);
+      await page.click('#bwMotif .mot-fam[data-f="all"]');
+      const ids = await page.$$eval('#bwMotif .mot-card', (els) => els.map((e) => e.dataset.id));
+      ok(['ballade54', 'balance54', 'marche54', 'octaves54', 'pedale54'].every((x) => ids.includes(x)) && !ids.includes('valse'), 'basse en 5/4 : les cinq motifs de la mesure');
+      await shot('1c-basse-5-4.png');
+      await page.evaluate(() => [...document.querySelectorAll('#bandWizSteps li button')].find((b) => /Tempo/.test(b.textContent)).click());
+      await page.waitForTimeout(400);
+    }
   }
   await shot('1-tempo-mesure.png');
 

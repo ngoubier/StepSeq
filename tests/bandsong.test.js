@@ -549,8 +549,8 @@ test('EDM et techno : l\'automation choisie par l\'utilisateur remplace celle de
   assert.ok(SS.bandSong.build(spec, p.id, tr).scenes.find((sc) => sc.sec === 'build').data[kick.id].auto.volume, 'le plan, lui, a la courbe de la dynamique');
 });
 
-test('3/4, 6/8 et 12/8 : toutes les chansons se construisent à la bonne longueur, chaque musicien joue, le 4/4 revient ensuite', () => {
-  for (const sig of ['3/4', '6/8', '12/8']) {
+test('3/4, 5/4, 6/8 et 12/8 : toutes les chansons se construisent à la bonne longueur, chaque musicien joue, le 4/4 revient ensuite', () => {
+  for (const sig of ['3/4', '5/4', '6/8', '12/8']) {
     const spb = SS.bandSong.METERS[sig][0];
     for (const p of PRESETS) {
       const s = SS.bandSong.build(SS.BandSongs[p.id], p.id, tracksOf(p), { sig });
@@ -567,6 +567,21 @@ test('3/4, 6/8 et 12/8 : toutes les chansons se construisent à la bonne longueu
   const s = SS.bandSong.build(SS.BandSongs[PRESETS[0].id], PRESETS[0].id, tracksOf(PRESETS[0]));
   assert.equal(SS.bandSong.meter().spb, 16);
   assert.ok(Object.values(s.scenes[0].data).every((d) => !d.steps || d.steps.length === s.scenes[0].bars * 16));
+});
+
+test('5/4 : appui sur le 1 et le 4 (3 + 2), deux accords dans une mesure = trois temps puis deux, motifs de 20 pas', () => {
+  const B = SS.bandSong;
+  B.setMeter('5/4');
+  assert.deepEqual([B.meter().spb, B.halfBar(), B.backbeats(), B.splitBar(1), B.splitBar(2), B.splitBar(4)], [20, 12, [8, 16], [0], [0, 12], [0, 8, 12, 16]]);
+  for (const id of ['ballade54', 'balance54', 'marche54', 'octaves54', 'pedale54']) assert.ok(B.motifBar(id) === 20 && B.meterOK('bass', id, '5/4') && !B.meterOK('bass', id, '4/4'), id);
+  for (const id of ['accord54', 'basse54', 'synco54', 'arp54']) assert.ok(B.meterOK('chords', id, '5/4') && !B.meterOK('chords', id, '3/4'), id);
+  const p = PRESETS.find((x) => x.id === 'lampions');
+  const spec = { ...SS.BandSongs.lampions, sections: { ...SS.BandSongs.lampions.sections, verse: { bars: 2, chords: 'I IV | V', drums: 'full', bass: 'half' } } };
+  const verse = B.build(spec, 'lampions', tracksOf(p), { sig: '5/4' }).scenes.find((s) => s.sec === 'verse');
+  const bass = tracksOf(p).find((t) => t.band.key === 'bass');
+  assert.deepEqual(verse.data[bass.id].events.map((e) => e.step), [0, 12, 20, 32]);
+  B.setMeter('4/4');
+  assert.deepEqual([B.splitBar(2), B.splitBar(4)], [[0, 8], [0, 4, 8, 12]]);
 });
 
 test('salsa écrite en croches (eighths) : la section de cuivres joue ses jeux à la bonne vitesse', () => {

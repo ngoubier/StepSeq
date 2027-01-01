@@ -210,14 +210,14 @@
         <input class="ph-range" id="phTempo" type="range" min="${P.TEMPO_MIN}" max="${P.TEMPO_MAX}" value="${r.tempo}" aria-label="Tempo">
         <button class="ph-tap" data-act="tap">Taper</button></div>
       <div class="ph-card"><div class="ph-lbl" id="phMeterLbl">Mesure</div>
-        <div class="ph-seg ph-seg4">${P.METERS.map((m) => `<button data-act="meter" data-m="${m}" class="${m === P.meterOf(r) ? 'on' : ''}" aria-pressed="${m === P.meterOf(r)}">${m}</button>`).join('')}</div></div>
+        <div class="ph-seg ph-seg5">${P.METERS.map((m) => `<button data-act="meter" data-m="${m}" class="${m === P.meterOf(r) ? 'on' : ''}" aria-pressed="${m === P.meterOf(r)}">${m}</button>`).join('')}</div></div>
       <div class="ph-card"><div class="ph-lbl">Tonalité</div>
         <div class="ph-notes">${Array.from({ length: 12 }, (_, pc) => `<button data-act="tonic" data-pc="${pc}" class="${pc === r.tonic ? 'on' : ''}">${P.tonicLabel(pc)}</button>`).join('')}</div>
         <div class="ph-seg"><button data-act="mode" data-m="major" class="${r.mode === 'major' ? 'on' : ''}">Majeur</button><button data-act="mode" data-m="minor" class="${r.mode === 'minor' ? 'on' : ''}">Mineur</button></div></div>`;
     $('#phTempo').addEventListener('input', (e) => setTempo(+e.target.value, true));
     const lbl = $('#phBody .ph-card .ph-lbl');
     lbl.appendChild(SS.helpTip('« Taper » : touche le bouton en rythme, quatre fois ou plus, pour donner le tempo au doigt.', 'Tempo'));
-    $('#phMeterLbl').appendChild(SS.helpTip('3/4 : la valse, trois temps. 6/8 et 12/8 : chaque temps se divise en trois (ballade, slow, shuffle). Le tempo se compte toujours à la noire, comme dans l’Assistant.', 'Mesure'));
+    $('#phMeterLbl').appendChild(SS.helpTip('3/4 : la valse, trois temps. 5/4 : cinq temps, trois puis deux. 6/8 et 12/8 : chaque temps se divise en trois (ballade, slow, shuffle). Le tempo se compte toujours à la noire, comme dans l’Assistant.', 'Mesure'));
   }
   /** Change la mesure ; des parties écrites (Pas, Jouer) seraient effacées : on demande d'abord. */
   function setMeter(m, sure = false) {
@@ -938,9 +938,15 @@
   /** Mesures de la piste du musicien ouvert (1 sans retouche), et ses pas. */
   const loopN = () => P.loopOf(S.recipe, S.cell.mu, S.cell.sc);
   const LS = () => loopN() * P.STEPS;
-  /** Pas d'une page de l'écran Pas (8 en 4/4, 6 ailleurs) et pages par mesure (2, ou 4 en 12/8). */
+  /** Pas d'une page de l'écran Pas (8 en 4/4 et 5/4, 6 ailleurs) et pages par mesure (2 ; 3 en 5/4 : 8 + 8 + 4 pas ; 4 en 12/8). */
   const PG = () => P.pageOf(S.recipe);
-  const PPB = () => P.STEPS / PG();
+  const PPB = () => Math.ceil(P.STEPS / PG());
+  /** Page k : son premier pas et son nombre de pas ; pgOf(i) : la page du pas i. */
+  const pgFrom = (k) => Math.floor(k / PPB()) * P.STEPS + (k % PPB()) * PG();
+  const pgLen = (k) => Math.min(PG(), P.STEPS - (k % PPB()) * PG());
+  /** Cases vides d'une page courte (5e temps du 5/4) : les lignes de la grille restent alignées. */
+  const pgPad = () => '<span></span>'.repeat(PG() - pgLen(S.page));
+  const pgOf = (i) => Math.floor(i / P.STEPS) * PPB() + Math.floor((i % P.STEPS) / PG());
   /** Repère au-dessus d'un pas (temps, ou croche en 6/8 et 12/8) et classe du pas qui ouvre un temps. */
   const markOf = (i) => P.stepMark(S.recipe, i);
   const beatCls = (i) => (markOf(i).beat ? ' beat' : '');
@@ -956,21 +962,21 @@
     const btns = P.loopChoices(bars).map((k) => `<button data-act="len" data-n="${k}" class="${k === n ? 'on' : ''}" aria-pressed="${k === n}" aria-label="Piste de ${k} mesure${k > 1 ? 's' : ''}">${k}</button>`).join('');
     return `<div class="ph-plen"><span id="phLenLbl">Longueur</span><div class="ph-seg">${btns}</div><small>${n > 1 ? 'mesures' : 'mesure'} ×${bars / n}</small></div>`;
   }
-  /** Plan de la piste : une case par mesure, coupée en pages (2, ou 4 en 12/8 ; touchées : la page ouverte dans Pas). has(k) : la page k a des notes. */
+  /** Plan de la piste : une case par mesure, coupée en pages (2, 3 en 5/4, 4 en 12/8 ; touchées : la page ouverte dans Pas). has(k) : la page k a des notes. */
   function mapHtml(has, { pick = true } = {}) {
     const n = loopN();
     const pp = PPB();
-    const pg = PG();
     const half = (k) => (pick
-      ? `<button data-act="page" data-p="${k}" data-half="${k}" class="${has(k) ? 'has' : ''}${S.page === k ? ' on' : ''}" aria-label="Mesure ${Math.floor(k / pp) + 1}, pas ${(k % pp) * pg + 1} à ${(k % pp) * pg + pg}"></button>`
+      ? `<button data-act="page" data-p="${k}" data-half="${k}" class="${has(k) ? 'has' : ''}${S.page === k ? ' on' : ''}" aria-label="Mesure ${Math.floor(k / pp) + 1}, pas ${(pgFrom(k) % P.STEPS) + 1} à ${(pgFrom(k) % P.STEPS) + pgLen(k)}"></button>`
       : `<i data-half="${k}" class="${has(k) ? 'has' : ''}"></i>`);
-    const bars = Array.from({ length: n }, (_, b) => `<span class="ph-mbar" style="--pp:${pp}"><b>${b + 1}</b>${Array.from({ length: pp }, (_, j) => half(pp * b + j)).join('')}</span>`).join('');
+    const cols = Array.from({ length: pp }, (_, j) => `minmax(0,${pgLen(j)}fr)`).join(' ');
+    const bars = Array.from({ length: n }, (_, b) => `<span class="ph-mbar" style="--pp:${cols}"><b>${b + 1}</b>${Array.from({ length: pp }, (_, j) => half(pp * b + j)).join('')}</span>`).join('');
     const follow = pick && play && play.id === DRAFT && !S.follow ? '<button class="ph-follow" data-act="follow">● Suivre</button>' : '';
     return `<div class="ph-maprow"><div class="ph-map" style="--n:${Math.min(n, 8)}">${bars}</div>${follow}</div>`;
   }
   /** Pages qui ont des notes : notes au clavier, ou pistes de batterie. */
-  const absHas = (list) => (k) => list.some((x) => x[0] >= k * PG() && x[0] < (k + 1) * PG());
-  const drumHas = (e) => (k) => P.DRUM_LANES.some(([l]) => /[^-]/.test((e[l] || '').slice(k * PG(), (k + 1) * PG())));
+  const absHas = (list) => (k) => list.some((x) => x[0] >= pgFrom(k) && x[0] < pgFrom(k) + pgLen(k));
+  const drumHas = (e) => (k) => P.DRUM_LANES.some(([l]) => /[^-]/.test((e[l] || '').slice(pgFrom(k), pgFrom(k) + pgLen(k))));
   /** Change la longueur de la piste (rallonger recopie, raccourcir garde les mesures en trop). */
   function setLen(n) {
     const r = S.recipe;
@@ -984,16 +990,17 @@
   }
   function pasHtml(m) {
     const e = cellEdit();
-    const from = S.page * PG();
-    const cols = Array.from({ length: PG() }, (_, k) => from + k);
+    const from = pgFrom(S.page);
+    const cols = Array.from({ length: pgLen(S.page) }, (_, k) => from + k);
     const head = cols.map((i) => `<span class="ph-pash${beatCls(i)}" data-col="${i}">${markOf(i).lab || '·'}</span>`).join('');
+    const gap = pgPad();
     const rows = pasRows(m.kind, e).map((row) => `<span class="ph-pasl">${esc(row.name)}</span>` + cols.map((i) => {
       const c = row.cls(i);
       return `<button class="ph-pc ${c}${beatCls(i)}" data-act="pas" data-row="${esc(row.id)}" data-i="${i}" data-col="${i}" aria-label="${esc(row.name)}, pas ${i + 1}${c.startsWith('on') ? ' (posé)' : ''}">${esc(row.txt(i))}</button>`;
-    }).join('')).join('');
+    }).join('') + gap).join('');
     const edited = !!P.editOf(S.recipe, m.id, S.cell.sc);
     return `${lenHtml()}${mapHtml(drumHas(e))}
-      <div class="ph-pas" style="--mc:${m.color};--pg:${PG()}"><span></span>${head}${rows}</div>
+      <div class="ph-pas" style="--mc:${m.color};--pg:${PG()}"><span></span>${head}${gap}${rows}</div>
       <div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button>${edited ? '<button class="ph-more" data-act="reset">Revenir au motif</button>' : ''}</div>`;
   }
   /** Range la partie retouchée ; la boucle reprend avec elle un peu plus tard (plusieurs pas posés d'affilée : un seul calcul). */
@@ -1072,8 +1079,8 @@
   function pasAbsHtml(m) {
     const r = S.recipe;
     const list = absNow();
-    const from = S.page * PG();
-    const cols = Array.from({ length: PG() }, (_, k) => from + k);
+    const from = pgFrom(S.page);
+    const cols = Array.from({ length: pgLen(S.page) }, (_, k) => from + k);
     S.pst = Math.min(LS() - 1, Math.max(0, S.pst || 0));
     // accords au-dessus des pas (une case par accord)
     const chords = [];
@@ -1173,7 +1180,7 @@
     saveAbs(putNote(absNow(), S.pst, n, { vel }));
     if ((kind === 'bass' || kind === 'horns' || kind === 'solo') && S.pst < LS() - 1) {
       S.pst++;
-      S.page = Math.floor(S.pst / PG());
+      S.page = pgOf(S.pst);
       S.follow = false;
     }
     renderPart();
@@ -2037,15 +2044,15 @@
         return;
       }
       const i = st == null ? -1 : Math.floor(st) % LS();
-      if (i >= 0 && S.follow && S.tab === 'pas' && Math.floor(i / PG()) !== S.page) {
-        S.page = Math.floor(i / PG()); // l'écran suit la lecture, de moitié en moitié et de mesure en mesure
+      if (i >= 0 && S.follow && S.tab === 'pas' && pgOf(i) !== S.page) {
+        S.page = pgOf(i); // l'écran suit la lecture, de moitié en moitié et de mesure en mesure
         return renderPart();
       }
       if (i !== last && i >= 0 && S.tab === 'jouer' && $('#phBody .ph-drum16')) glowStep(i);
       if (i !== last) {
         document.querySelectorAll('#phBody [data-col].now, #phBody [data-half].play').forEach((x) => x.classList.remove('now', 'play'));
         if (i >= 0) document.querySelectorAll(`#phBody [data-col="${i}"]`).forEach((x) => x.classList.add('now'));
-        if (i >= 0) document.querySelectorAll(`#phBody [data-half="${Math.floor(i / PG())}"]`).forEach((x) => x.classList.add('play'));
+        if (i >= 0) document.querySelectorAll(`#phBody [data-half="${pgOf(i)}"]`).forEach((x) => x.classList.add('play'));
         last = i;
       }
       const ch = i !== lastChordStep && $('#phChord'); // l'accord ne change qu'avec le pas : pas de calcul à chaque image
@@ -2106,8 +2113,8 @@
     const pads = smpPads();
     if (!pads.some(([n, , off]) => n === S.smpPad && !off)) S.smpPad = pads[0][0];
     const list = absNow();
-    const from = S.page * PG();
-    const cols = Array.from({ length: PG() }, (_, k) => from + k);
+    const from = pgFrom(S.page);
+    const cols = Array.from({ length: pgLen(S.page) }, (_, k) => from + k);
     const head = cols.map((i) => `<span class="ph-pash${beatCls(i)}" data-col="${i}">${markOf(i).lab || '·'}</span>`).join('');
     const sel = pads.map(([n, l, off]) => `<button class="ph-smpsel${n === S.smpPad ? ' on' : ''}" data-act="smppad" data-n="${n}" aria-pressed="${n === S.smpPad}"${off ? ' disabled' : ''}>${esc(l)}</button>`).join('');
     const cells = cols.map((i) => {
@@ -2119,7 +2126,7 @@
     }).join('');
     const edited = !!P.editOf(S.recipe, m.id, S.cell.sc);
     return `${smpHeadHtml()}${lenHtml()}${mapHtml(absHas(list))}<div class="ph-smpsels ${P.smpMode(S.recipe) === 'tranches' ? 'tr' : 'fx'}">${sel}</div>
-      <div class="ph-pas" style="--mc:${m.color};--pg:${PG()}"><span></span>${head}<span class="ph-pasl">${esc(smpName(S.smpPad))}</span>${cells}</div>
+      <div class="ph-pas" style="--mc:${m.color};--pg:${PG()}"><span></span>${head}${pgPad()}<span class="ph-pasl">${esc(smpName(S.smpPad))}</span>${cells}</div>
       <div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button>${edited ? '<button class="ph-more" data-act="reset">Revenir au jeu</button>' : ''}</div>`;
   }
   /** Pose la note n au pas st pour len pas : ce qui commence dedans s'en va, la note d'avant s'arrête là. */

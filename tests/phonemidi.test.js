@@ -148,12 +148,27 @@ test('une longue partie est coupée aux longueurs du téléphone, sans perdre de
   P.useMeter({});
 });
 
-test('un riff en 5/4 est posé en 4/4 et répété jusqu’à tomber juste : 5 mesures, la même boucle', () => {
+test('un riff en 5/4 reste en 5/4 : une mesure de 20 pas, le kick sur les cinq temps', () => {
   const bass = Array.from({ length: 20 }, (_, i) => [i, 1, i % 3 ? 36 : 48]);
   const kick = [0, 4, 8, 12, 16].map((s) => [s, 1, 36]);
   const an = M.read(midiOf([{ name: 'Basse', ch: 0, program: 38, notes: bass }, { name: 'Kick', ch: 9, notes: kick }], { bpm: 127, sig: [5, 4] }), 'riff.mid');
-  assert.equal(an.odd, '5/4');
-  assert.match(M.summary(an), /5 mesures de 4\/4 \(fichier en 5\/4\)/);
+  assert.deepEqual([an.odd, an.meter, an.bars], [null, '5/4', 1]);
+  const { recipe: r } = M.recipeOf(an, 'pop');
+  assert.deepEqual([r.meter, r.tempo, r.scenes.length, P.barsOf(r.scenes[0], r)], ['5/4', 127, 1, 1]);
+  const proj = P.build(r);
+  assert.deepEqual(proj.timeSig, [5, 4]);
+  const sc = proj.scenes[0];
+  const t = proj.tracks.find((x) => P.playerOfTrack(x) === 'bass');
+  assert.deepEqual(sc.data[t.id].events.map((e) => [e.step, e.notes[0]]), Array.from({ length: 20 }, (_, i) => [i, i % 3 ? 36 : 48]));
+  assert.equal(r.edits[r.scenes[0]].drums.K.replace(/o/g, 'x'), 'x---x---x---x---x---');
+  P.useMeter({});
+});
+
+test('un riff en 10/8 est posé en 4/4 et répété jusqu’à tomber juste : 5 mesures, la même boucle', () => {
+  const bass = Array.from({ length: 20 }, (_, i) => [i, 1, i % 3 ? 36 : 48]);
+  const an = M.read(midiOf([{ name: 'Basse', ch: 0, program: 38, notes: bass }], { bpm: 127, sig: [10, 8] }), 'riff.mid');
+  assert.equal(an.odd, '10/8');
+  assert.match(M.summary(an), /5 mesures de 4\/4 \(fichier en 10\/8\)/);
   const { recipe: r } = M.recipeOf(an, 'pop');
   assert.equal(r.scenes.length, 1);
   assert.equal(P.barsOf(r.scenes[0], r), 5);

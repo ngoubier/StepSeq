@@ -56,7 +56,7 @@ SS.phoneMidi = (() => {
     const opts = { title: name, machine: 'LinnDrum', similar: 0.999 };
     let { project, report } = SS.midi.importFile(buf, opts);
     let meter = report.timeSig.join('/');
-    let odd = null; // mesure que le téléphone ne joue pas (5/4, 7/8…) : les notes sont posées en 4/4, au même endroit
+    let odd = null; // mesure que le téléphone ne joue pas (7/8, 9/8…) : les notes sont posées en 4/4, au même endroit
     if (!P().METERS.includes(meter)) {
       odd = meter;
       ({ project, report } = SS.midi.importFile(buf, { ...opts, sig: [4, 4] }));
@@ -140,8 +140,9 @@ SS.phoneMidi = (() => {
     return best.sym;
   }
 
-  /** Accords d'une mesure (une ou deux demi-mesures) d'après des notes [{ step, len, n }]. */
+  /** Accords d'une mesure (une ou deux parties : demi-mesures, ou 3 + 2 temps en 5/4) d'après des notes [{ step, len, n }]. */
   function barChords(notes, spb, halves) {
+    const mid = spb === 20 ? 12 : spb / 2;
     const over = (from, to) => {
       const w = new Array(12).fill(0);
       let low = null;
@@ -155,8 +156,8 @@ SS.phoneMidi = (() => {
     };
     const whole = over(0, spb);
     if (!halves) return whole ? [whole] : [];
-    const a = over(0, spb / 2);
-    const b = over(spb / 2, spb);
+    const a = over(0, mid);
+    const b = over(mid, spb);
     return a && b && a !== b ? [a, b] : whole ? [whole] : [];
   }
 

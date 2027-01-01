@@ -171,13 +171,16 @@ SS.keyboardist = (() => {
     if (/^(outro|fin|coda)/.test(s)) return 'outro';
     return 'chorus';
   }
+  /** 5/4 : le fichier n'a pas de motif dans cette mesure ; les ★ sont alors ceux du moteur, selon la scène. */
+  const STARS54 = { intro: ['accord54', 'basse54'], outro: ['accord54', 'basse54'], pre: ['synco54', 'basse54'], chorus: ['synco54', 'basse54'] };
   /**
    * Motifs du fichier conseillés (★) pour une scène (d'après son nom), un jeu et un style, dans la mesure ok : trois au
    * plus, ceux dont le conseil du fichier nomme ce type de scène d'abord.
    */
-  function stars(sec, jeu, style, ok = () => true) {
+  function stars(sec, jeu, style, ok = (id) => !/54$/.test(id) || /^kf:/.test(id)) {
     const k = sceneKind(sec);
     const l = FILE.filter((m) => m.jeu === jeu && m.scenes.includes(k) && fitsStyle(m.styles, style) && ok('kf:' + m.id));
+    if (!l.length && ok('basse54')) return (jeu === 'arp' ? ['arp54'] : STARS54[k] || ['basse54', 'accord54']).filter(ok);
     return [...l.filter((m) => m.explicit), ...l.filter((m) => !m.explicit)].slice(0, 3).map((m) => 'kf:' + m.id);
   }
   /** Style des motifs d'après le modèle de chanson (son style dans SS.Band.STYLES) : celui que joue un Clavier ajouté. */
@@ -200,6 +203,9 @@ SS.keyboardist = (() => {
     ['charl', 'acc', 'deux', 'jazz soul'],
     ['comp', 'acc', 'deux', 'jazz bossa'],
     ['valse3', 'acc', 'deux', 'ballade pop film'],
+    ['basse54', 'acc', 'deux', 'ballade pop film jazz'],
+    ['synco54', 'acc', 'rythme', 'pop electro soul'],
+    ['accord54', 'acc', 'tenu', 'ballade film pop'],
     ['berce68', 'acc', 'deux', 'ballade film'],
     ['triolets128', 'acc', 'deux', 'ballade soul'],
     ['berce128', 'acc', 'deux', 'ballade soul'],
@@ -230,6 +236,7 @@ SS.keyboardist = (() => {
     ['pluck', 'arp', 'brise', 'pop film'],
     ['guajeo23', 'arp', 'brise', 'salsa'],
     ['arpvalse', 'arp', 'brise', 'ballade film'],
+    ['arp54', 'arp', 'brise', 'ballade film'],
     ['arp68', 'arp', 'brise', 'ballade film'],
     ['arp128', 'arp', 'brise', 'ballade soul'],
   ].map(([id, jeu, fam, st]) => ({ id, jeu, fam, styles: st.split(' ') }));
@@ -238,7 +245,7 @@ SS.keyboardist = (() => {
   const ownOf = (mode) => (/^k:/.test(mode || '') ? OWN_BY.get(mode.slice(2)) || null : null);
   const entryOf = (mode) => ownOf(mode) || fileOf(mode) || ENGINE_BY.get(mode) || null;
   /** Arpèges du moteur de nappe (un mode d'arpège venu d'une inspiration). */
-  const ARP_LIKE = ['up16', 'updown16', 'up8', 'bells', 'strobe', 'pluck16', 'ost16', 'dotted', 'toll', 'alb3', 'wave6', 'tri8', 'arp68', 'arp128', 'arpvalse', 'ballad', 'pluck'];
+  const ARP_LIKE = ['up16', 'updown16', 'up8', 'bells', 'strobe', 'pluck16', 'ost16', 'dotted', 'toll', 'alb3', 'wave6', 'tri8', 'arp54', 'arp68', 'arp128', 'arpvalse', 'ballad', 'pluck'];
   /** Jeu d'un mode (un mode inconnu, venu d'une inspiration, est rangé avec les accords). */
   const jeuOf = (mode) => (entryOf(mode) ? entryOf(mode).jeu : ARP_LIKE.includes(mode) ? 'arp' : 'acc');
   const familyOf = (mode) => (entryOf(mode) ? entryOf(mode).fam : jeuOf(mode) === 'arp' ? 'brise' : 'tenu');

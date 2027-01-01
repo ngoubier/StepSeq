@@ -76,6 +76,10 @@ SS.padMotifs = (() => {
     // mesures ternaires (6e champ : la mesure ; ailleurs, ils ne sont pas proposés)
     ['valse3', 'Valse', 'Basse sur le 1, accord sur le 2 et le 3', 'ternary', 'rythme', '3/4'],
     ['arpvalse', 'Valse brisée', 'L’accord brisé en croches, sur trois temps', 'ternary', 'mouv', '3/4'],
+    ['accord54', 'Accord 3 + 2', 'Un accord sur le 1, un sur le 4', 'ternary', 'rythme', '5/4'],
+    ['basse54', 'Basse et accords 5/4', 'Basse sur le 1 et le 4, accord sur le 2, le 3 et le 5', 'ternary', 'rythme', '5/4'],
+    ['synco54', 'Syncopé 5/4', 'Accords courts, le deuxième anticipé', 'ternary', 'rythme', '5/4'],
+    ['arp54', 'Arpège 5/4', 'L’accord brisé : six croches, puis quatre', 'ternary', 'mouv', '5/4'],
     ['berce68', 'Berceuse 6/8', 'Un accord par temps : deux balancements par mesure', 'ternary', 'rythme', '6/8'],
     ['arp68', 'Arpège 6/8', 'L’accord brisé en croches, trois par temps', 'ternary', 'mouv', '6/8'],
     ['triolets128', 'Triolets 12/8', 'L’accord en croches, trois par temps : le slow des années 50', 'ternary', 'rythme', '12/8'],
@@ -93,7 +97,7 @@ SS.padMotifs = (() => {
     ['electro', 'Électro', 'elec'],
     ['latin', 'Latin & Reggae', 'latin'],
     ['film', 'Film & ambient', 'film'],
-    ['ternary', '3/4, 6/8, 12/8', 'ternary'],
+    ['ternary', '3/4, 5/4, 6/8, 12/8', 'ternary'],
   ].map(([id, l, tag]) => [id, l, MODES.filter((m) => m[3].split(' ').includes(tag)).map((m) => m[0])]);
   /** Familles (carte Motif commune) : [id, nom]. */
   const FAMS = [['tenue', 'Tenues'], ['rythme', 'Rythmées'], ['mouv', 'En mouvement']];
@@ -103,7 +107,7 @@ SS.padMotifs = (() => {
   const desc = (id) => (entry(id) || [])[2] || '';
   const kindOf = (id) => (entry(id) || [])[4] || 'tenue';
   const all = () => MODES.map((m) => m[0]);
-  /** Mesure propre du motif ('3/4', '6/8', '12/8'), ou null : il suit celle de la chanson. */
+  /** Mesure propre du motif ('3/4', '5/4', '6/8', '12/8'), ou null : il suit celle de la chanson. */
   const meterOf = (id) => (entry(id) || [])[5] || null;
   const inGroup = (g) => (g === 'all' ? all() : (GROUPS.find((x) => x[0] === g) || [, , []])[2]);
   /** Puce de départ selon le style de la chanson. */
