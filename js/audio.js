@@ -3314,7 +3314,9 @@ function ssAudioEngine(direct = false) {
       if (t.type === 'instrument' && !SS.arpOn(t))
         SS.playEvents(project, t).forEach((ev) => ev.shift < early && (early = ev.shift));
     });
-    return 0.12 + (seq.safeAhead || 0) + (pageHidden() ? HIDDEN_AHEAD : 0) - early * stepDur(project);
+    // musicien en direct sur le reste calculé d'avance : plus d'avance, pour qu'un réglage (page occupée) ne bouscule pas le tempo
+    const solo = seq.backing && seq.backing.only ? LATE_AHEAD : 0;
+    return 0.12 + solo + (seq.safeAhead || 0) + (pageHidden() ? HIDDEN_AHEAD : 0) - early * stepDur(project);
   }
   /*
    * Avance de secours : dès qu'un pas part en retard (page occupée, machine chargée), on programme LATE_AHEAD s de plus
@@ -3646,6 +3648,7 @@ function ssAudioEngine(direct = false) {
     cancelPending();
     halt();
     seq.backing = null;
+    soloOff();
     seq.paused = null;
     seq.shown = null;
     seq.onStep && seq.onStep(-1);
@@ -3743,7 +3746,9 @@ function ssAudioEngine(direct = false) {
     if (!b) return;
     stopBacking();
     const g = ctx.createGain();
-    g.connect(ctx.destination);
+    // musicien en direct (backing.only) : il s'ajoute au reste déjà mixé ; sans écrêteur doux, la somme sature
+    if (!b.only) soloOff();
+    g.connect(b.only ? soloSum() : ctx.destination);
     g.connect(masterMeter.node);
     b.gain = g;
     if (!b.buffer) {
@@ -3804,6 +3809,40 @@ function ssAudioEngine(direct = false) {
   /** Un nouveau morceau de l'écoute pré-calculée est arrivé (js/band.js) : il est programmé s'il est en lecture. */
   function backingFed(b) {
     if (seq.backing === b && b.play && b.gain) feedBacking(b);
+  }
+  /*
+   * Somme du reste calculé d'avance et du musicien en direct : transparente jusqu'à -2 dB, puis arrondie (jamais au-delà
+   * de 0 dB). Un WaveShaper n'a aucun retard : le direct reste calé sur le calcul.
+   */
+  let sum = null;
+  function soloSum() {
+    if (!sum) {
+      const input = ctx.createGain();
+      input.gain.value = 0.5; // la courbe couvre de -2 à 2
+      const shaper = ctx.createWaveShaper();
+      const curve = new Float32Array(4097);
+      for (let i = 0; i < curve.length; i++) {
+        const u = (i / (curve.length - 1)) * 4 - 2;
+        const a = Math.abs(u);
+        curve[i] = Math.sign(u) * (a < 0.8 ? a : 0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19));
+      }
+      shaper.curve = curve;
+      input.connect(shaper).connect(ctx.destination);
+      sum = { input, shaper, on: false };
+    }
+    if (!sum.on) {
+      output.disconnect(ctx.destination);
+      output.connect(sum.input);
+      sum.on = true;
+    }
+    return sum.input;
+  }
+  /** La sortie du moteur revient tout droit (la somme n'est plus utile). */
+  function soloOff() {
+    if (!sum || !sum.on) return;
+    output.disconnect(sum.input);
+    output.connect(ctx.destination);
+    sum.on = false;
   }
   function stopBacking() {
     const b = seq.backing;
@@ -4301,6 +4340,7 @@ function ssAudioEngine(direct = false) {
       return { group: groupLat, master: masterStrip ? masterStrip.wantLat : null, track: st ? st.wantLat : null, delay: st && st.latency ? st.latency.delayTime.value : 0 };
     },
     _master: () => master,
+    _soloSum: () => (sum && sum.on ? sum.shaper : null), // tests : la sortie avec un musicien en direct
     _out: () => masterFader, // sortie finale (après la tranche Master), pour enregistrer
     _duckValue: (id) => (buses.get(id) ? buses.get(id).duck.gain.value : null),
     _autoState: autoState,

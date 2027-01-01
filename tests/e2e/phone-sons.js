@@ -85,6 +85,24 @@ const ok = (c, m) => {
       ok((await live()).inst !== was, `Réglages : pris au vol (${Date.now() - t1} ms)`);
       await shot('sons-reglages');
     } else ok(false, 'Réglages : aucun curseur trouvé');
+    // résonance à fond : le direct s'ajoute au reste sans dépasser 0 dB (sinon ça grésille)
+    const peak = await page.evaluate(async () => {
+      const q = document.querySelector('#phBody input[data-k="q"]');
+      if (q) (q.value = '1000'), q.dispatchEvent(new Event('input', { bubbles: true })), q.dispatchEvent(new Event('change', { bubbles: true }));
+      const out = SS.audio._soloSum();
+      if (!out) return -1;
+      const an = SS.audio.ctx.createAnalyser();
+      out.connect(an);
+      const buf = new Float32Array(an.fftSize);
+      let max = 0;
+      for (let i = 0; i < 150; i++) {
+        await new Promise((r) => setTimeout(r, 40));
+        an.getFloatTimeDomainData(buf);
+        buf.forEach((v) => (max = Math.max(max, Math.abs(v))));
+      }
+      return max;
+    });
+    ok(peak > 0.05 && peak <= 1, `résonance à fond : la somme ne sature pas (crête ${peak.toFixed(2)})`);
     await page.click('[data-act="sdopen"]');
     await page.click('[data-act="tab"][data-tab="jouer"]');
     await page.waitForFunction(() => !SS.audio.isPlaying(), null, { timeout: 60000 });

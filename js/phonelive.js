@@ -198,8 +198,14 @@ SS.phoneLive = (() => {
         if (!s.on || !same) s.dirty = true;
         if (s.on) {
           if (s.backing) s.backing.only = new Set(idsOf(built, s.mu));
-          SS.audio.applyAllFx(built);
-          built.tracks.forEach((t) => P().playerOfTrack(t) === s.mu && SS.audio.setTrackGain(t, t.volume));
+          if (!same) SS.audio.applyAllFx(built);
+          // sinon seules les tranches de `mu` : rebrancher le Master à chaque réglage s'entendait
+          built.tracks.forEach((t) => {
+            if (P().playerOfTrack(t) !== s.mu) return;
+            SS.audio.setTrackGain(t, t.volume);
+            SS.audio.applyFx(t);
+            SS.audio.applyMix(t);
+          });
         }
         if (s.leaving) {
           cancel(s);
