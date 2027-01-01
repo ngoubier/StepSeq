@@ -53,7 +53,11 @@
     else if (scs.length === 1 && cells.length) sub = names.sc(scs[0], b);
     const only = (...ks) => keys.length && keys.every((k) => ks.includes(k));
     if (only('tempo')) label = `Tempo ${a.tempo} → ${b.tempo}`;
-    else if (only('tonic', 'mode')) label = `Tonalité : ${names.key(b)}`;
+    else if (keys.some((k) => k === 'tonic' || k === 'mode') && only('tonic', 'mode', 'up', 'edits', 'chordMode')) {
+      label = `Tonalité : ${names.key(b)}`;
+      sub = ''; // les notes écrites ont suivi
+      mu = null;
+    }
     else if (keys.includes('meter')) label = `Mesure ${b.meter || '4/4'}`;
     else if (keys.includes('style')) label = 'Style';
     else if (keys.includes('mus')) {

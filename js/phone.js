@@ -240,19 +240,33 @@
     top();
     const st = P.styleOf(r);
     $('#phBody').innerHTML = `<span class="ph-stchip" style="--st:${st.color}">${st.icon} ${esc(st.label)}</span>
-      <div class="ph-card"><div class="ph-lbl">Tempo</div>
+      <div class="ph-card"><div class="ph-lbl" id="phTempoLbl">Tempo<button class="ph-tap" data-act="tap">Taper</button></div>
         <div class="ph-tempo"><button data-act="tempo" data-d="-1" aria-label="Moins vite">−</button><output id="phBpm">${r.tempo}</output><button data-act="tempo" data-d="1" aria-label="Plus vite">＋</button></div>
-        <input class="ph-range" id="phTempo" type="range" min="${P.TEMPO_MIN}" max="${P.TEMPO_MAX}" value="${r.tempo}" aria-label="Tempo">
-        <button class="ph-tap" data-act="tap">Taper</button></div>
+        <input class="ph-range" id="phTempo" type="range" min="${P.TEMPO_MIN}" max="${P.TEMPO_MAX}" value="${r.tempo}" aria-label="Tempo"></div>
       <div class="ph-card"><div class="ph-lbl" id="phMeterLbl">Mesure</div>
         <div class="ph-seg ph-seg5">${P.METERS.map((m) => `<button data-act="meter" data-m="${m}" class="${m === P.meterOf(r) ? 'on' : ''}" aria-pressed="${m === P.meterOf(r)}"${r.pc && m !== P.meterOf(r) ? ' disabled' : ''}>${m}</button>`).join('')}</div></div>
-      <div class="ph-card"><div class="ph-lbl">Tonalité</div>
+      <div class="ph-card ph-key"><div class="ph-lbl" id="phKeyLbl">Tonalité<b class="ph-keyn">${esc(P.keyLabel(r))}${r.up ? `<small aria-label="${Math.abs(r.up)} demi-ton${Math.abs(r.up) > 1 ? 's' : ''} ${r.up > 0 ? 'au-dessus' : 'au-dessous'} du départ">${r.up > 0 ? '+' : '−'}${Math.abs(r.up)}</small>` : ''}</b></div>
         <div class="ph-notes">${Array.from({ length: 12 }, (_, pc) => `<button data-act="tonic" data-pc="${pc}" class="${pc === r.tonic ? 'on' : ''}">${P.tonicLabel(pc)}</button>`).join('')}</div>
-        <div class="ph-seg"><button data-act="mode" data-m="major" class="${r.mode === 'major' ? 'on' : ''}">Majeur</button><button data-act="mode" data-m="minor" class="${r.mode === 'minor' ? 'on' : ''}">Mineur</button></div></div>`;
+        <div class="ph-seg ph-modes">${SS.phoneKey.MODES.map(([m, l]) => `<button data-act="mode" data-m="${m}" class="${r.mode === m ? 'on' : ''}" aria-pressed="${r.mode === m}">${l}</button>`).join('')}</div>
+        ${keyChords(r)}</div>`;
     $('#phTempo').addEventListener('input', (e) => setTempo(+e.target.value, true));
-    const lbl = $('#phBody .ph-card .ph-lbl');
-    lbl.appendChild(SS.helpTip('« Taper » : touche le bouton en rythme, quatre fois ou plus, pour donner le tempo au doigt.', 'Tempo'));
+    $('.ph-tap').before(SS.helpTip('« Taper » : touche le bouton en rythme, quatre fois ou plus, pour donner le tempo au doigt.', 'Tempo'));
     $('#phMeterLbl').appendChild(SS.helpTip('3/4 : la valse, trois temps. 5/4 : cinq temps, trois puis deux. 6/8 et 12/8 : chaque temps se divise en trois (ballade, slow, shuffle). Le tempo se compte toujours à la noire, comme dans l’Assistant. Une chanson venue de l’ordinateur garde sa mesure.', 'Mesure'));
+    $('.ph-keyn').before(SS.helpTip('Toucher une note transpose toute la chanson : les accords, les motifs et les notes écrites dans Pas et Jouer ; « +2 » compte les demi-tons depuis le départ. Dorien : un mineur plus lumineux ; Mixolydien : un majeur plus rock. En ambre, l’accord qui donne au mode sa couleur. Les accords choisis dans Song sont adaptés au mode, et reviennent avec lui.', 'Tonalité'));
+  }
+  /** Sous la tonalité : les accords du Couplet et du Refrain (sinon des deux premières scènes), la couleur du mode en ambre. */
+  function keyChords(r) {
+    const all = P.sceneTypes(r);
+    const main = ['verse', 'chorus'].filter((id) => all.includes(id));
+    const list = [...main, ...all.filter((id) => !main.includes(id))].slice(0, 2);
+    return `<div class="ph-keych">${list.map((id) => `<span>${esc(P.sceneType(id, r).label)}</span><b>${P.chordLine(r, id).map((c) => (c.color ? `<u>${esc(c.name)}</u>` : esc(c.name))).join(' · ')}</b>`).join('')}</div>`;
+  }
+  /** Transpose la chanson ou change son mode ; les notes écrites dans Pas et Jouer suivent. */
+  function setKey(to) {
+    const n = SS.phoneKey.setKey(S.recipe, to);
+    S.padProj = null;
+    renderTempo();
+    if (n) toast(`${n} partie${n > 1 ? 's' : ''} écrite${n > 1 ? 's' : ''} ${to.mode ? 'adaptée' : 'transposée'}${n > 1 ? 's' : ''}`);
   }
   /** Change la mesure ; des parties écrites (Pas, Jouer) seraient effacées : on demande d'abord. */
   function setMeter(m, sure = false) {
@@ -627,7 +641,7 @@
   /** Ce que joue l'écoute : { hits: [[piste, pas, notes, durée en pas]], steps, notesOf(piste) }. */
   function sndPlan(kind, r, tracks, tok) {
     const t = r.tonic;
-    const third = r.mode === 'minor' ? 3 : 4;
+    const third = SS.phoneKey.famOf(r.mode) === 'minor' ? 3 : 4;
     const triad = (root) => [root, root + third, root + 7];
     const hits = [];
     const add = (tr, at, notes, len) => tr && hits.push([tr, at, notes, len]);
@@ -4648,7 +4662,7 @@
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
-    renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
+    renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved, setKey,
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
     sdToggle, sender, songSnd, sndBack, sndPreview, sndSheet, sndStep, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
     trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, velIdx, view,

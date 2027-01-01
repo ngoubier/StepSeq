@@ -934,8 +934,16 @@
      "type": "string",
      "enum": [
       "major",
-      "minor"
+      "minor",
+      "dorian",
+      "mixolydian"
      ]
+    },
+    "up": {
+     "type": "integer",
+     "minimum": -5,
+     "maximum": 6,
+     "description": "Demi-tons depuis la tonalité de départ : les notes écrites ont bougé d'autant ; absent : 0."
     },
     "mus": {
      "type": "object",
@@ -964,6 +972,10 @@
     },
     "chordLen": {
      "type": "object"
+    },
+    "chordMode": {
+     "type": "object",
+     "description": "{ typeDeScène: mode } : mode dans lequel les accords choisis sont écrits ; absent : celui de la chanson."
     },
     "reps": {
      "type": "array",

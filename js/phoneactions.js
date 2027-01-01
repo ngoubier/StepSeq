@@ -20,7 +20,7 @@ SS.phoneActions = (ctx) => {
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
-    renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
+    renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved, setKey,
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
     sdToggle, sender, songSnd, sndBack, sndStep,
     sndPreview, sndSheet, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
@@ -169,14 +169,8 @@ SS.phoneActions = (ctx) => {
     },
     tempo: (b) => setTempo(S.recipe.tempo + +b.dataset.d),
     tap: () => tap(),
-    tonic: (b) => {
-      S.recipe.tonic = +b.dataset.pc;
-      renderTempo();
-    },
-    mode: (b) => {
-      S.recipe.mode = b.dataset.m;
-      renderTempo();
-    },
+    tonic: (b) => setKey({ tonic: +b.dataset.pc }),
+    mode: (b) => setKey({ mode: b.dataset.m }),
     meter: (b) => setMeter(b.dataset.m),
     meterok: (b) => setMeter(b.dataset.m, true),
   };

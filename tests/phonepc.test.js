@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'modulation.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesounds.js', 'phonesd.js', 'phonesong.js', 'phonepc.js', 'phonereprise.js', 'midi-file.js', 'midi.js', 'phonemidi.js', 'rhythmwheel.js'].forEach((f) => require('../js/' + f));
+['library.js', 'dirt.js', 'modulation.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesounds.js', 'phonesd.js', 'phonekey.js', 'phonesong.js', 'phonepc.js', 'phonereprise.js', 'midi-file.js', 'midi.js', 'phonemidi.js', 'rhythmwheel.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const P = SS.phoneSong;
 const X = SS.phonePc;
@@ -185,6 +185,23 @@ test('couper, remettre, retirer, renommer, changer de son', () => {
   P.removePlayer(r, 'ordA');
   assert.equal(go().tracks.length, 4);
   assert.equal(P.players(r).length, 3);
+});
+
+test('mode : les notes de l’ordinateur gardent leur place dans la gamme, et reviennent', () => {
+  const r = open(gridSong());
+  const go = () => P.build(r, { id: 'x', title: 'x' });
+  const was = JSON.stringify(heard(go(), 'keys', 'verse'));
+  SS.phoneKey.setKey(r, { mode: 'minor' });
+  const p = go();
+  assert.deepEqual(heard(p, 'keys', 'verse')[0][0].notes, [60, 63, 67]);
+  assert.equal(sec(p, 'verse').key.mode, 'minor');
+  SS.phoneKey.setKey(r, { mode: 'mixolydian', tonic: 2 });
+  assert.deepEqual(heard(go(), 'keys', 'verse')[0][0].notes, [62, 66, 69]);
+  assert.deepEqual(sec(go(), 'verse').key, { tonic: 'D', mode: 'mixolydian' });
+  const again = P.clean(JSON.parse(JSON.stringify(r)));
+  assert.equal(again.mode, 'mixolydian');
+  SS.phoneKey.setKey(r, { mode: 'major', tonic: 0 });
+  assert.equal(JSON.stringify(heard(go(), 'keys', 'verse')), was);
 });
 
 test('tonalité, tempo, mesures, ordre des scènes', () => {

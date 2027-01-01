@@ -246,9 +246,10 @@ SS.phoneReprise = (() => {
     const d = r && r.cover && r.cover.doubt && r.cover.doubt[sc];
     const own = r && r.chords && r.chords[sc];
     if (!d || !own) return {};
+    const from = (r.chordMode && r.chordMode[sc]) || r.mode; // accords entendus, lus dans le mode de la chanson
     const out = {};
     Object.entries(d).forEach(([i, alts]) => {
-      if (alts.includes(own[+i])) out[i] = alts;
+      if (alts.includes(own[+i])) out[i] = alts.map((t) => SS.phoneKey.convert(t, from, r.mode));
     });
     return out;
   }
