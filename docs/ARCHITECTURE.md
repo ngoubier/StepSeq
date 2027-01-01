@@ -363,6 +363,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonemidi.js` | `SS.phoneMidi` | pur : démarrer une chanson sur téléphone depuis un MIDI (`SS.midi.importFile` → recette : scènes, accords lus dans les notes, parties écrites ou non) |
 | `js/phonepc.js` | `SS.phonePc` | pur : chansons de l'ordinateur sur le téléphone : les ouvrir en recette, ne refaire que ce qui est touché, empreinte d'une chanson |
 | `js/phonepcui.js` | `SS.phonePcUi` | téléphone : icône d'écran « fait sur l'ordinateur », dessin des notes, carte « De l'ordinateur » |
+| `js/phoneset.js` | `SS.phoneSet` | téléphone : les réglages de Pas et de Jouer sur une ligne (tuiles et leurs choix), pages et repère de la piste, téléphone couché |
 | `js/phonetabs.js` | `SS.phoneTabs` | téléphone : les cinq onglets du bas (Tempo, Pistes, Song, Scènes, Mixeur) et la ligne ▶ avec la chanson en blocs |
 | `js/phonearpui.js` | `SS.phoneArpUi` | téléphone : écran Motifs de l'Arpège (vitesse, octaves, motifs en tuiles dessinées) |
 | `js/phonelyrics.js` | `SS.phoneLyrics` | téléphone, pur : paroles par scène (`recipe.lyrics`), mélodie créée sur les vers, « Caler », syllabes posées sous les notes, rimes |

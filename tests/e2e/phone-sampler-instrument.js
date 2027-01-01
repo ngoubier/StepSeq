@@ -85,11 +85,13 @@ const FAKE = () => {
   await page.mouse.up();
   const live = await page.evaluate(() => window.__live);
   ok(live.length === 2 && live[0][1] === n && live[1][0] === 'off', 'un pad joue le son à sa hauteur et le relâche : ' + JSON.stringify(live));
+  await page.click('.ph-set[data-k="jeu"]');
   await page.click('[data-act="smpjeu"][data-k="entier"]');
-  ok(await page.isVisible('[data-act="smpjeu"][data-k="entier"].on'), 'Jeu : En entier');
+  ok((await page.textContent('.ph-set[data-k="jeu"] b')) === 'En entier', 'Jeu : En entier');
   await shot('i2-instrument-jouer.png');
 
   // 3. clavier MIDI : une touche joue le son à sa hauteur, la relâcher l'arrête (Jeu Tenu)
+  await page.click('.ph-set[data-k="jeu"]');
   await page.click('[data-act="smpjeu"][data-k="tenu"]');
   await page.click('[data-act="midi"]');
   await page.waitForSelector('.ph-midibtn.on');

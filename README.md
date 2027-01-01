@@ -75,8 +75,8 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   le break choisi s'affiche « ↯ » sous la case de la batterie ; dans la barre de lecture en boucle (Motifs, Pas et Jouer), **M** coupe ce musicien et **S** n'entend que lui, pour l'écoute seulement), **Mixeur** (une tranche par musicien, par-dessus le mix automatique : panoramique, fader de coupé à +6 dB avec son vumètre, M au-dessus de S en 44 px, test `node tests/e2e/phone-doigt.js` ; double toucher pour revenir à 0, « Mix auto » remet tout à zéro ; les réglages sont rangés dans la chanson et deviennent le volume et le panoramique des pistes sur l'ordinateur), puis **Terminé** (▶ à côté écoute la chanson).
 - La partie d'un musicien a trois onglets : **Motifs** (ci-dessus), **Pas** (la partie en mesures de 16 pas, qui se répète sur
   la scène ; **Longueur** choisit 1 mesure ou plus parmi celles qui tombent juste dans la scène — 8 mesures : 1, 2, 4
-  ou 8 —, rallonger recopie, raccourcir garde les mesures en trop ; un plan d'une case par mesure, en deux moitiés de 8 pas,
-  sert de pages ; la longueur de la scène s'affiche à droite du titre, suivie de **⧉** qui copie la partie du musicien (motif, « Ne joue pas » ou partie retouchée avec sa longueur, Flanger de la Nappe ; le modèle arrive sous son nom de motif) vers une ou plusieurs autres scènes, chacune montrant ce qu'elle joue avant ; avec une seule scène on y arrive pour retoucher la copie, indépendante de l'original, et un bandeau propose **Annuler** ; elle part du motif choisi : batterie par instrument, basse par note de l'accord en
+  ou 8 —, rallonger recopie, raccourcir garde les mesures en trop ; les pages de la piste sont à côté, « Temps 1 – 2 » et
+  « Temps 3 – 4 », ou une case par mesure quand il y en a plusieurs ; la longueur de la scène s'affiche à droite du titre, suivie de **⧉** qui copie la partie du musicien (motif, « Ne joue pas » ou partie retouchée avec sa longueur, Flanger de la Nappe ; le modèle arrive sous son nom de motif) vers une ou plusieurs autres scènes, chacune montrant ce qu'elle joue avant ; avec une seule scène on y arrive pour retoucher la copie, indépendante de l'original, et un bandeau propose **Annuler** ; elle part du motif choisi : batterie par instrument, basse par note de l'accord en
   cours — fondamentale, tierce, quinte… —, clavier Accord / Basse ; le pas joué s'éclaire, la boucle reprend avec la
   retouche ; **Effacer**, **Revenir au motif**) et **Jouer** (de grands pads qui sonnent au doigt sur l'accord en cours ;
   **●** fait tourner la scène et pose ce que l'on joue sur le pas le plus proche). La **Batterie** a 16 pads en 4 × 4, comme
@@ -88,6 +88,11 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   s'éclairent quand la boucle les joue ; tenir **Effacer** et toucher un pad n'efface que lui ; **Sons**, puis un pad :
   la même pièce prise dans un autre kit, pour ce pad seul (`mus.drums.padKit`, « sd@RolandTR909 » pour le moteur). Une partie retouchée est marquée ✎ dans
   le tableau ; la batterie retouchée voyage avec la chanson.
+- **Tout tient dans l'écran** (`js/phoneset.js`, test `node tests/e2e/phone-pas-jouer.js`) : dans Pas, le nom de chaque pièce est au-dessus de
+  ses cases, qui prennent toute la largeur ; dans Jouer, les réglages (Longueur, Force, Répéter, Sons, Tenue, Pencher, MIDI) sont des
+  **tuiles** sur une ligne, qui montrent leur valeur et ouvrent leurs choix au toucher, et les pads et ● restent visibles même en
+  360 × 640. **Téléphone couché** : les onglets, ▶, M et S passent dans la barre du haut, Pas montre la mesure entière, Jouer met
+  les réglages et ● à gauche, les pads à droite ; le son se change dans Motifs.
 - **Décompte et Clic** (Jouer) : ● lance d'abord une mesure de décompte (« 1, 2, 3, 4 » ; 3 tics en 3/4, 5 en 5/4, 6 croches en 6/8,
   12 en 12/8, le temps plus marqué), le chiffre en grand sur les pads et dans ●, puis la scène repart de son début et la
   prise commence ; un coup joué juste avant le 1 est posé sur le 1, ● pendant le décompte l'annule. Le bouton métronome à
@@ -107,7 +112,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
   au toucher et tient tant que le doigt reste posé (plusieurs doigts à la fois) ; avec **●** elle se pose sur le pas
   entendu, avec la durée tenue. Au-dessus des pads, **Tenue** règle ce que fait la note quand on lève le doigt
   (Sèche, Normale, Longue, Très longue : le relâchement du son du musicien, rangé dans la chanson et entendu aussi à la
-  lecture) ; à côté de ●, **Pédale** laisse tout sonner tant que le pouce reste dessus (un toucher rapide l'accroche ▼,
+  lecture) ; à côté de l'octave, **Pédale** laisse tout sonner tant que le pouce reste dessus (un toucher rapide l'accroche ▼,
   un autre la lâche). À côté de l'accord, **Pencher** (téléphone avec capteur, page https ; l'iPhone demande la
   permission au premier toucher) fait bouger le son quand on penche le téléphone, à partir de la position du moment :
   **Filtre** (penché au loin, le son s'ouvre ; vers soi, il se ferme) ou **Vibrato** (penché à gauche ou à droite, la

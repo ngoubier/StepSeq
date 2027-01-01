@@ -81,6 +81,8 @@
   const tabs = SS.phoneTabs({ S, DRAFT: '__draft', view: () => view(), player: () => player(), get play() { return play; } });
   // l'onglet Scènes : tableau, dessins, scène choisie (js/phonetable.js)
   const table = SS.phoneTable({ S, DRAFT: '__draft', $, icon: (m) => icon(m), player: () => player(), get play() { return play; } });
+  // Pas et Jouer : la ligne de réglages, le téléphone couché (js/phoneset.js)
+  const sets = SS.phoneSet({ S, turned: () => turned() });
   // l'écran Paroles d'une scène (js/phonelyricsui.js)
   const words = SS.phoneLyricsUi({
     S, DRAFT: '__draft', $, closeSheet, playDraft, toast, go: (v) => go(v), top: (t) => top(t), view: () => view(), player: () => player(),
@@ -132,6 +134,8 @@
     if (v !== 'accords' && S.origOn) rpStop();
     if (v !== 'partie') sdShut(); // les réglages du son se ferment avec l'écran du musicien
     if (v !== 'partie') {
+      delete document.body.dataset.part;
+      $('#phBody').classList.remove('fit');
       S.rec = false;
       S.counting = false;
       pedalUp(true);
@@ -978,7 +982,16 @@
     const copyBtn = P.sceneTypes(S.recipe).length > 1 ? '<button class="ph-copy" data-act="copy" aria-label="Copier vers une autre scène">⧉</button>' : '';
     $('#phTop .ph-title').insertAdjacentHTML('afterend', `<span class="ph-scbars">${scBars} mes.</span>${copyBtn}`);
     $('#phBody').classList.toggle('sd', S.sd.open);
-    if (S.sd.open) return sdUi.mount($('#phBody'), mu);
+    const fit = !S.sd.open && S.tab === 'jouer' && m.kind !== 'sampler'; // Jouer : les pads prennent la place qui reste
+    $('#phBody').classList.toggle('fit', fit);
+    if (S.sd.open) {
+      delete document.body.dataset.part;
+      return sdUi.mount($('#phBody'), mu);
+    }
+    document.body.dataset.part = S.tab; // téléphone couché : onglets et ▶ dans la barre du haut (css/phone.css)
+    const at = `${mu}|${sc}|${S.tab}`;
+    if (S.setAt !== at) S.setOpen = null; // un autre écran : le panneau de réglage se ferme
+    S.setAt = at;
     S.page = Math.min(S.page, PPB() * loopN() - 1);
     const solo = m.kind === 'solo' || (m.kind === 'horns' && P.hornOf(mu, S.recipe).solo); // Soliste, Cuivres soliste : une note à la fois, au clavier de pads
     const motifsOnly = m.kind === 'ord' || m.kind === 'pad' || (m.kind === 'horns' && !solo); // la Nappe et la section de Cuivres : leurs motifs seulement (pas de Pas ni de Jouer)
@@ -987,8 +1000,9 @@
     const inst = smpInst(mu); // Sampler en Instrument : des notes, comme le Clavier
     const abs = m.kind === 'bass' || m.kind === 'keys' || m.kind === 'guitar' || m.kind === 'arp' || solo || inst; // notes au clavier de pads (Pas, Jouer)
     const smp = m.kind === 'sampler' && !inst; // Sampler : pads d'effets ou tranches (js/sampler.js)
-    const body = inst ? smpHeadHtml() + (S.tab === 'pas' ? pasAbsHtml(m) : S.tab === 'jouer' ? jouerAbsHtml(m) : motifsHtml()) : smp ? (S.tab === 'pas' ? smpPasHtml(m) : S.tab === 'jouer' ? smpJouerHtml(m) : smpHeadHtml() + motifsHtml()) : S.tab === 'pas' ? (abs ? pasAbsHtml(m) : pasHtml(m)) : S.tab === 'jouer' ? (abs ? jouerAbsHtml(m) : jouerHtml(m)) : motifsHtml();
+    const body = inst ? smpHeadHtml() + (S.tab === 'pas' ? pasAbsHtml(m) : S.tab === 'jouer' ? jouerAbsHtml(m) : motifsHtml()) : smp ? (S.tab === 'pas' ? smpPasHtml(m) : S.tab === 'jouer' ? smpJouerHtml(m) : smpHeadHtml() + motifsHtml()) : S.tab === 'pas' ? (abs ? pasAbsHtml(m) : pasHtml(m)) : S.tab === 'jouer' ? (abs ? jouerAbsHtml(m) : drumJouerHtml(m)) : motifsHtml();
     $('#phBody').innerHTML = `<div class="ph-tabrow"><div class="ph-seg ph-tabs">${tabs}</div><span id="phTip"></span></div>${body}`;
+    S.pageAt = pgFrom(S.page);
     if (abs && S.tab !== 'motifs') {
       const wk = `${mu}|${S.tab}|${kbOf(m.kind).oct}`;
       if (S.warm !== wk) {
@@ -1005,7 +1019,7 @@
       : S.tab === 'jouer' && m.kind === 'drums' ? 'Touchez les pads pour jouer : en haut du pad, le coup est fort ; en bas, il est doux (Force : Fort, Moyen ou Doux pour une force fixe). Répéter : un pad tenu se répète au tempo choisi, pour un roulement ; glissez le doigt vers le haut pour qu’il monte. Avec ● (après une mesure de décompte), ce que vous jouez est posé sur le pas le plus proche, en accent, normal ou ghost note. Les pads s’éclairent quand la boucle les joue. En pointillé : une pièce absente du kit, qui y entre quand ● la pose. Tenez Effacer et touchez un pad pour n’effacer que lui. Sons, puis un pad : choisir le son de ce pad seul. Rattraper : sans avoir touché ●, pose ce que vous venez de jouer pendant le dernier tour de la scène.'
       : S.tab === 'jouer' ? 'Touchez les pads pour jouer. Avec ● une mesure de décompte passe (« 1, 2, 3, 4 »), puis la scène tourne en boucle depuis son début et ce que vous jouez est posé sur le pas le plus proche ; touchez ● encore pour arrêter et entendre le résultat (pendant le décompte, ● l’annule). Le bouton métronome allume ou éteint le clic pendant que la scène tourne ; il ne s’entend que sur le téléphone. Rattraper : sans avoir touché ●, pose ce que vous venez de jouer pendant le dernier tour de la scène.' : '';
     if (tip) $('#phTip').appendChild(SS.helpTip(tip, S.tab === 'pas' ? 'Pas' : 'Jouer'));
-    if ($('#phLenLbl')) $('#phLenLbl').appendChild(SS.helpTip('Le nombre de mesures de la piste, parmi ceux qui tombent juste dans la scène : la piste se répète jusqu’à la fin de la scène. Rallonger recopie ce qui est écrit ; raccourcir garde les mesures en trop, qui reviennent si on rallonge. En dessous, une case par mesure, coupée en pages (pas 1–8 et 9–16 en 4/4, un temps de 6 pas en 6/8 et 12/8) : touchez-en une pour l’ouvrir.', 'Longueur'));
+    if ($('#phLenLbl')) $('#phLenLbl').appendChild(SS.helpTip('Le nombre de mesures de la piste, parmi ceux qui tombent juste dans la scène : la piste se répète jusqu’à la fin de la scène. Rallonger recopie ce qui est écrit ; raccourcir garde les mesures en trop, qui reviennent si on rallonge. Dans Pas, à côté : les pages de la piste (temps 1 – 2 et 3 – 4 en 4/4), ou une case par mesure ; touchez-en une pour l’ouvrir.', 'Longueur'));
     if ($('#phBendLbl')) $('#phBendLbl').appendChild(SS.helpTip('La corde poussée pendant que la note sonne : elle monte d’un demi-ton à trois tons après l’attaque. « Monte et revient » la fait redescendre sur la fin ; « Vibrato » la fait onduler. La note écrite est celle de départ.', 'Bend'));
     if ($('#phTenueLbl')) $('#phTenueLbl').appendChild(SS.helpTip('Ce que fait la note quand on lève le doigt : Sèche la coupe net, Normale garde le son tel quel, Longue et Très longue la laissent s’éteindre doucement (environ 1 s et 3 s). Retenue pour ce musicien dans la chanson, elle s’entend aussi à la lecture. Pédale : tant que le pouce reste dessus, tout continue de sonner ; un toucher rapide l’accroche, un autre la lâche.', 'Tenue'));
     if ($('#phTiltTip')) $('#phTiltTip').appendChild(SS.helpTip('Allumé, le téléphone penché fait bouger le son pendant que vous jouez ; la position du moment sert de départ. Filtre : penché au loin, le son s’ouvre (plus brillant) ; vers vous, il se ferme (plus sourd). Vibrato : penché à gauche ou à droite, la note tenue ondule, d’autant plus qu’on penche. Un effet par musicien, retenu dans la chanson. Le geste s’entend mais n’est pas enregistré avec ●.', 'Pencher'));
@@ -1158,7 +1172,7 @@
   const loopN = () => P.loopOf(S.recipe, S.cell.mu, S.cell.sc);
   const LS = () => loopN() * P.STEPS;
   /** Pas d'une page de l'écran Pas (8 en 4/4 et 5/4, 6 ailleurs) et pages par mesure (2 ; 3 en 5/4 : 8 + 8 + 4 pas ; 4 en 12/8). */
-  const PG = () => P.pageOf(S.recipe);
+  const PG = () => (!sets.wide() ? P.pageOf(S.recipe) : P.STEPS <= 20 ? P.STEPS : P.STEPS / 2); // téléphone couché : la mesure entière
   const PPB = () => Math.ceil(P.STEPS / PG());
   /** Page k : son premier pas et son nombre de pas ; pgOf(i) : la page du pas i. */
   const pgFrom = (k) => Math.floor(k / PPB()) * P.STEPS + (k % PPB()) * PG();
@@ -1175,24 +1189,19 @@
     if (!e && loopN() > 1) return { len: loopN(), top: loopN() }; // partie de l'ordinateur, longue : on la garde entière
     return e && P.isAbs(e) ? { ...(e.len ? { len: e.len } : {}), ...(e.top ? { top: e.top } : {}) } : {};
   }
-  /** Ligne Longueur : les longueurs qui tombent juste dans la scène (8 → 1, 2, 4, 8). */
-  function lenHtml() {
-    const bars = P.barsOf(S.cell.sc, S.recipe);
-    const n = loopN();
-    const btns = P.loopChoices(bars).map((k) => `<button data-act="len" data-n="${k}" class="${k === n ? 'on' : ''}" aria-pressed="${k === n}" aria-label="Piste de ${k} mesure${k > 1 ? 's' : ''}">${k}</button>`).join('');
-    return `<div class="ph-plen"><span id="phLenLbl">Longueur</span><div class="ph-seg">${btns}</div><small>${n > 1 ? 'mesures' : 'mesure'} ×${bars / n}</small></div>`;
-  }
-  /** Plan de la piste : une case par mesure, coupée en pages (2, 3 en 5/4, 4 en 12/8 ; touchées : la page ouverte dans Pas). has(k) : la page k a des notes. */
-  function mapHtml(has, { pick = true } = {}) {
-    const n = loopN();
-    const pp = PPB();
-    const half = (k) => (pick
-      ? `<button data-act="page" data-p="${k}" data-half="${k}" class="${has(k) ? 'has' : ''}${S.page === k ? ' on' : ''}" aria-label="Mesure ${Math.floor(k / pp) + 1}, pas ${(pgFrom(k) % P.STEPS) + 1} à ${(pgFrom(k) % P.STEPS) + pgLen(k)}"></button>`
-      : `<i data-half="${k}" class="${has(k) ? 'has' : ''}"></i>`);
-    const cols = Array.from({ length: pp }, (_, j) => `minmax(0,${pgLen(j)}fr)`).join(' ');
-    const bars = Array.from({ length: n }, (_, b) => `<span class="ph-mbar" style="--pp:${cols}"><b>${b + 1}</b>${Array.from({ length: pp }, (_, j) => half(pp * b + j)).join('')}</span>`).join('');
-    const follow = pick && play && play.id === DRAFT && !S.follow ? '<button class="ph-follow" data-act="follow">● Suivre</button>' : '';
-    return `<div class="ph-maprow"><div class="ph-map" style="--n:${Math.min(n, 8)}">${bars}</div>${follow}</div>`;
+  /** « 1 mesure ×8 » : la longueur de la piste et combien de fois elle passe dans la scène. */
+  const lenNote = () => `${loopN()} ${loopN() > 1 ? 'mesures' : 'mesure'} ×${P.barsOf(S.cell.sc, S.recipe) / loopN()}`;
+  /** Tuile Longueur et ses choix : ceux qui tombent juste dans la scène (8 → 1, 2, 4, 8). */
+  const lenTile = () => sets.tile('len', 'Longueur', loopN(), { cls: 'on' });
+  const lenPanel = () => `<p><span id="phLenLbl">Longueur de la piste</span><small>${lenNote()}</small></p>${sets.choices('len', P.loopChoices(P.barsOf(S.cell.sc, S.recipe)).map((k) => [k, String(k)]), loopN())}`;
+  const pageSet = (more = {}) => ({ n: loopN(), pp: PPB(), len: pgLen, from: (k) => pgFrom(k) % P.STEPS, mark: markOf, ...more });
+  /** Haut de Pas : Longueur, et les pages de la piste (touchées : la page ouverte). has(k) : la page k a des notes. */
+  const pasTop = (has) => sets.box([lenTile()], { len: lenPanel }, sets.pages(pageSet({ has, cur: S.page, note: lenNote(), follow: !!play && play.id === DRAFT && !S.follow })));
+  /** Téléphone tourné : Pas garde la page du pas qu'on regardait. */
+  function turned() {
+    if (view() !== 'partie' || S.sd.open) return;
+    S.page = pgOf(S.pageAt || 0);
+    renderPart();
   }
   /** Pages qui ont des notes : notes au clavier, ou pistes de batterie. */
   const absHas = (list) => (k) => list.some((x) => x[0] >= pgFrom(k) && x[0] < pgFrom(k) + pgLen(k));
@@ -1219,7 +1228,7 @@
       return `<button class="ph-pc ${c}${beatCls(i)}" data-act="pas" data-row="${esc(row.id)}" data-i="${i}" data-col="${i}" aria-label="${esc(row.name)}, pas ${i + 1}${c.startsWith('on') ? ' (posé)' : ''}">${esc(row.txt(i))}</button>`;
     }).join('') + gap).join('');
     const edited = !!P.editOf(S.recipe, m.id, S.cell.sc);
-    return `${lenHtml()}${mapHtml(drumHas(e))}
+    return `${pasTop(drumHas(e))}
       <div class="ph-pas" style="--mc:${m.color};--pg:${PG()}"><span></span>${head}${gap}${rows}</div>
       <div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button>${edited ? '<button class="ph-more" data-act="reset">Revenir au motif</button>' : ''}</div>`;
   }
@@ -1290,11 +1299,11 @@
     return { label: SS.noteNameFr(base), top: [7, 8, 9, 10, 11, 12, 13, 14].map(pad), bottom: [0, 1, 2, 3, 4, 5, 6, 7].map(pad) };
   }
   /** Le clavier de pads : octave, effacer (Pas), puis les deux rangées. on : notes allumées. */
-  function kbHtml(kind, on = [], { del = true } = {}) {
+  function kbHtml(kind, on = [], { del = true, more = '' } = {}) {
     const P2 = padsOf(kind);
-    const cell = (p) => `<button class="ph-kp${p.root ? ' root' : ''}${on.includes(p.n) ? ' on' : ''}" data-kn="${p.n}">${esc(SS.noteNameFr(p.n))}</button>`;
-    return `<div class="ph-kb"><div class="ph-kbrow"><button data-act="kpoct" data-d="-1" aria-label="Une octave plus bas">‹</button><b>${esc(P2.label)}</b><button data-act="kpoct" data-d="1" aria-label="Une octave plus haut">›</button>${del ? '<button class="ph-kbdel" data-act="kpdel" aria-label="Effacer le pas">⌫</button>' : ''}</div>
-      <div class="ph-kps">${P2.top.map(cell).join('')}${P2.bottom.map(cell).join('')}</div></div>`;
+    const cell = (lo) => (p) => `<button class="ph-kp${lo ? ' lo' : ''}${p.root ? ' root' : ''}${on.includes(p.n) ? ' on' : ''}" data-kn="${p.n}">${esc(SS.noteNameFr(p.n))}</button>`;
+    return `<div class="ph-kb"><div class="ph-kbrow"><button data-act="kpoct" data-d="-1" aria-label="Une octave plus bas">‹</button><b>${esc(P2.label)}</b><button data-act="kpoct" data-d="1" aria-label="Une octave plus haut">›</button>${del ? '<button class="ph-kbdel" data-act="kpdel" aria-label="Effacer le pas">⌫</button>' : ''}${more}</div>
+      <div class="ph-kps">${P2.top.map(cell(false)).join('')}${P2.bottom.map(cell(true)).join('')}</div></div>`;
   }
   function pasAbsHtml(m) {
     const r = S.recipe;
@@ -1319,7 +1328,7 @@
     const len = sel.length ? Math.max(...sel.map((x) => x[1])) : null;
     const vel = sel.length ? velIdx(Math.max(...sel.map((x) => x[3]))) : null;
     const edited = !!P.editOf(r, S.cell.mu, S.cell.sc);
-    return `${lenHtml()}${mapHtml(absHas(list))}
+    return `${pasTop(absHas(list))}
       <div class="ph-achs" style="--pg:${PG()}">${chords.map((c) => `<b style="grid-column:span ${c.n}">${esc(c.name)}</b>`).join('')}</div>
       <div class="ph-asteps" style="--mc:${m.color};--pg:${PG()}">${steps}</div>
       <div class="ph-aedit"><div>Durée<button data-act="kplen" data-d="-1"${len > 1 ? '' : ' disabled'} aria-label="Plus courte">−</button><b>${len ? `${len} pas` : '—'}</b><button data-act="kplen" data-d="1"${len && len < LS() - S.pst ? '' : ' disabled'} aria-label="Plus longue">＋</button></div><div>Force<button data-act="kpvel" data-d="-1"${vel > 0 ? '' : ' disabled'} aria-label="Moins fort">−</button><b>${vel == null ? '—' : VELS[vel][1]}</b><button data-act="kpvel" data-d="1"${vel != null && vel < 2 ? '' : ' disabled'} aria-label="Plus fort">＋</button></div></div>
@@ -1411,12 +1420,26 @@
     const inst = smpInst();
     const ten = P.tenueOf(S.recipe, S.cell.mu);
     const jeu = inst ? P.smpJeu(S.recipe) : null;
-    const tenue = inst
-      ? `<div class="ph-tenue"><div class="ph-lbl" id="phSmpJeu">Jeu</div><div class="ph-seg">${[['tenu', 'Tenu'], ['entier', 'En entier']].map(([k, l]) => `<button data-act="smpjeu" data-k="${k}" class="${jeu === k ? 'on' : ''}" aria-pressed="${jeu === k}">${l}</button>`).join('')}</div></div>`
-      : `<div class="ph-tenue"><div class="ph-lbl" id="phTenueLbl">Tenue</div><div class="ph-seg">${P.TENUES.map(([k, l]) => `<button data-act="tenue" data-k="${k}" class="${ten === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>`;
-    return `${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-chordrow"><div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>${inst ? '' : tiltBtnHtml()}${midiBtnHtml()}</div>${inst ? '' : tiltHtml()}${tenue}${gauge}
-      <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false })}${countHtml()}</div>
-      <div class="ph-row">${recBtns()}<button class="ph-pedal${pedal.down || pedal.latch ? ' on' : ''}" data-pedal aria-pressed="${pedal.down || pedal.latch}">Pédale${pedal.latch ? ' ▼' : ''}</button><button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
+    const name = (list, k) => (list.find(([x]) => x === k) || list[0])[1];
+    const JEUX = [['tenu', 'Tenu'], ['entier', 'En entier']];
+    const tiltK = P.tiltOf(S.recipe, S.cell.mu);
+    const tiles = [
+      sets.info('Accord', `<b id="phChord">${esc(chord ? chord.name : '')}</b>`),
+      lenTile(),
+      inst ? sets.tile('jeu', 'Jeu', name(JEUX, jeu), { cls: 'on' }) : sets.tile('tenue', 'Tenue', name(P.TENUES, ten), { cls: 'on' }),
+      !inst && tiltOk() && sets.tile('tilt', 'Pencher', name(P.TILTS, tiltK), tilt.on ? { cls: 'lit', more: '<i class="bar"><i id="phTiltNow"></i></i>' } : { svg: TILT_ICON }),
+      midiBtnHtml(),
+    ];
+    const panels = {
+      len: lenPanel,
+      tenue: () => `<p><span id="phTenueLbl">Tenue</span></p>${sets.choices('tenue', P.TENUES, ten)}`,
+      jeu: () => `<p><span id="phSmpJeu">Jeu</span></p>${sets.choices('smpjeu', JEUX, jeu)}`,
+      tilt: () => `<p><span id="phTiltTip">Pencher</span></p>${sets.choices('tiltk', [['', 'Non'], ...P.TILTS], tilt.on ? tiltK : '')}`,
+    };
+    const pedale = `<button class="ph-pedal${pedal.down || pedal.latch ? ' on' : ''}" data-pedal aria-pressed="${pedal.down || pedal.latch}">Pédale${pedal.latch ? ' ▼' : ''}</button>`;
+    return `${sets.box(tiles, panels)}${sets.line(pageSet())}${gauge}
+      <div class="ph-kbwrap jouer" style="--mc:${m.color}">${kbHtml(m.kind, [], { del: false, more: pedale })}${countHtml()}</div>
+      <div class="ph-row">${recBtns()}<button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
   }
   /*
    * ● et Clic de Jouer. Pendant le décompte, ● montre le chiffre du temps (et l'arrête si on le touche) ; le Clic
@@ -1435,15 +1458,7 @@
    */
   const tilt = { on: false, mu: null, x: 0, none: false, tracks: new Map(), timer: null, loop: null };
   const TILT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(-18 12 12)"/><path d="M3 18c1.5 1.8 3.5 3 6 3.3M21 6c-1.5-1.8-3.5-3-6-3.3"/></svg>';
-  function tiltBtnHtml() {
-    if (tilt.none || !SS.phoneTilt || !SS.phoneTilt.supported()) return '';
-    return `<button class="ph-tiltbtn${tilt.on ? ' on' : ''}" data-act="tilt" aria-pressed="${tilt.on}">${TILT_ICON}Pencher</button>`;
-  }
-  function tiltHtml() {
-    if (!tilt.on) return '';
-    const k = P.tiltOf(S.recipe, S.cell.mu);
-    return `<div class="ph-tilt"><div class="ph-seg">${P.TILTS.map(([id, l]) => `<button data-act="tiltk" data-k="${id}" class="${k === id ? 'on' : ''}">${l}</button>`).join('')}</div><div class="bar"><i id="phTiltNow"></i></div><span id="phTiltTip"></span></div>`;
-  }
+  const tiltOk = () => !tilt.none && !!SS.phoneTilt && SS.phoneTilt.supported();
   /** Pistes du musicien ouvert qui sonnent : les pads et la scène en boucle. */
   const musTracks = () => [S.padProj, play && play.id === DRAFT && play.proj].flatMap((proj) => (proj ? proj.tracks.filter((t) => t.type !== 'drum' && P.playerOfTrack(t) === S.cell.mu) : []));
   /** Remet le son tel quel : filtre débranché, vibrato arrêté. */
@@ -1533,7 +1548,9 @@
       SS.audio.liveTone(t, tilt.x);
     });
   }
-  function tiltToggle() {
+  /** Allume ou éteint Pencher (want : l'état voulu). */
+  function tiltToggle(want = !tilt.on) {
+    if (want === tilt.on) return renderPart();
     if (tilt.on) {
       tiltOff();
       return renderPart();
@@ -1730,9 +1747,9 @@
   function midiBtnHtml() {
     if (!SS.midiIn || !SS.midiIn.supported()) return '';
     const names = SS.midiIn.inputs();
-    if (midiLive()) return `<button class="ph-midibtn on" data-act="midi" aria-label="Clavier MIDI : ${esc(names[0])}"><i class="led"></i><span>${esc(shortMidi(names[0]))}</span></button>`;
+    if (midiLive()) return `<button class="ph-set ph-midibtn on" data-act="midi" aria-label="Clavier MIDI : ${esc(names[0])}"><small><i class="led"></i>MIDI</small><b>${esc(shortMidi(names[0]))}</b></button>`;
     const none = SS.midiIn.granted() && midiWanted();
-    return `<button class="ph-midibtn${none ? ' none' : ''}" data-act="midi" aria-label="Clavier MIDI">${MIDI_ICON}MIDI</button>`;
+    return `<button class="ph-set ph-midibtn${none ? ' none' : ''}" data-act="midi" aria-label="Clavier MIDI"><small>MIDI</small>${MIDI_ICON}</button>`;
   }
   /** Nom court d'un clavier (« Arturia MiniFreak » → « MiniFreak »). */
   const shortMidi = (n) => String(n).replace(/^(Arturia|Novation|Akai|Roland|Korg|Yamaha|M-Audio|Native Instruments)\s+/i, '').replace(/\s+MIDI(\s+\d+)?$/i, '') || 'MIDI';
@@ -1903,20 +1920,6 @@
     if (store(MIDI_KEY) === '1') SS.midiIn.wasGranted().then((ok) => ok && SS.midiIn.start(onMidi).then(midiShow));
   }
 
-  /* ---------- Jouer : des pads au doigt ---------- */
-  const PADS = {
-    bass: P.BASS_ROWS.map((v) => [String(v), P.rowName(v)]),
-    keys: [['C', 'Accord'], ['c', 'Accord court'], ['B', 'Basse'], ['O', 'Octave']],
-  };
-  function jouerHtml(m) {
-    const chord = curChord();
-    const mb = m.kind === 'drums' ? midiBtnHtml() : '';
-    const head = m.kind === 'drums' ? (mb ? `<div class="ph-chordrow"><div class="ph-chord"></div>${mb}</div>` : '') : `<div class="ph-chord">Accord : <b id="phChord">${esc(chord ? chord.name : '')}</b></div>`;
-    const key = (snd) => (midiLive() && GM_KEY[snd] != null ? `<small class="ph-padkey">${esc(SS.noteNameFr(GM_KEY[snd]))}</small>` : ''); // touche du clavier MIDI
-    if (m.kind === 'drums') return drumJouerHtml(m, head, key);
-    return `${head}<div class="ph-pads ${m.kind}" style="--mc:${m.color}">${PADS[m.kind].map(([id, name, snd]) => `<button class="ph-pad" data-pad="${esc(id)}">${esc(name)}${key(snd)}</button>`).join('')}${countHtml()}</div>
-      <div class="ph-row">${recBtns()}<button class="ph-more" data-act="clear">Effacer</button></div>`;
-  }
   /* ---------- Batterie : 16 pads façon Circuit / MPC ----------
    * Force au doigt (hauteur du toucher sur le pad) ou fixe ; Répéter : un pad tenu se répète au tempo (roulements) ;
    * les pads s'éclairent quand la boucle les joue ; tenir Effacer puis toucher un pad efface cette pièce ; Sons : un kit
@@ -1929,23 +1932,32 @@
     return P.PAD_REPS.some(([k]) => k && Math.abs(k - v) < 1e-6) ? v : 0;
   };
   const LANE_NAME = Object.fromEntries(P.DRUM_LANES.map(([k, , n]) => [k, n]));
-  function drumJouerHtml(m, head, key) {
+  function drumJouerHtml(m) {
     const r = S.recipe;
+    const key = (snd) => (midiLive() && GM_KEY[snd] != null ? `<small class="ph-padkey">${esc(SS.noteNameFr(GM_KEY[snd]))}</small>` : ''); // touche du clavier MIDI
     const have = P.kitSounds(r, S.cell.mu);
     const pk = (r.mus[S.cell.mu] && r.mus[S.cell.mu].padKit) || {};
     const force = P.PAD_FORCES.find(([k]) => k === padForce());
     const rep = P.PAD_REPS.find(([k]) => Math.abs(k - padRep()) < 1e-6);
-    const menu = S.padMenu === 'force' ? P.PAD_FORCES : S.padMenu === 'rep' ? P.PAD_REPS : null;
-    const cur = S.padMenu === 'force' ? force[0] : rep[0];
-    const seg = menu ? `<div class="ph-seg ph-padseg">${menu.map(([k, l]) => `<button data-act="padset" data-k="${k}" class="${k === cur ? 'on' : ''}" aria-pressed="${k === cur}">${l}</button>`).join('')}</div>` : '';
-    const tools = `<div class="ph-padtools"><button class="ph-padtool${force[0] !== 'doigt' ? ' set' : ''}${S.padMenu === 'force' ? ' open' : ''}" data-act="padmenu" data-k="force">Force <b>${force[1]}</b></button><button class="ph-padtool${rep[0] ? ' set' : ''}${S.padMenu === 'rep' ? ' open' : ''}" data-act="padmenu" data-k="rep">Répéter <b>${rep[1]}</b></button><button class="ph-padtool${S.padSons ? ' set open' : ''}" data-act="padsons" aria-pressed="${!!S.padSons}">Sons</button></div>`;
+    const tiles = [
+      lenTile(),
+      sets.tile('force', 'Force', force[1], { cls: 'on' }),
+      sets.tile('rep', 'Répéter', rep[1], { cls: rep[0] ? 'on' : '' }),
+      sets.tile('sons', 'Sons', Object.keys(pk).length ? 'Mixte' : 'Kit', { cls: S.padSons ? 'lit' : '', act: 'padsons' }),
+      midiBtnHtml(),
+    ];
+    const panels = {
+      len: lenPanel,
+      force: () => `<p><span>Force</span></p>${sets.choices('padset', P.PAD_FORCES, force[0])}`,
+      rep: () => `<p><span>Répéter</span></p>${sets.choices('padset', P.PAD_REPS, rep[0])}`,
+    };
     const pads = P.PAD_GRID.map((k) => {
       const snd = P.sndOfLane(k);
       const kit = pk[snd] && SS.Band.KITS[pk[snd]];
       const sub = S.padSons ? `<small class="ph-padsnd">${esc(kit ? kit.label : 'Kit')}</small>` : '';
       return `<button class="ph-pad${have.has(snd) ? '' : ' miss'}${S.padSons ? ' pick' : ''}" data-pad="${k}"><i class="ph-glow"></i><i class="ph-lvl"></i><span class="t">${esc(LANE_NAME[k])}${sub}</span>${key(snd)}</button>`;
     }).join('');
-    return `${lenHtml()}${mapHtml(drumHas(cellEdit()), { pick: false })}${head}${tools}${seg}<div class="ph-pads drums ph-drum16" style="--mc:${m.color}">${pads}${countHtml()}</div>
+    return `${sets.box(tiles, panels)}${sets.line(pageSet())}<div class="ph-pads drums ph-drum16" style="--mc:${m.color}">${pads}${countHtml()}</div>
       <div class="ph-row">${recBtns()}<button class="ph-more" data-act="clear" id="phClear">Effacer</button></div>`;
   }
   /** Coups écrits de la partie (pour éclairer les pads avec la boucle), gardés jusqu'au prochain changement. */
@@ -2325,7 +2337,7 @@
   function smpJouerHtml(m) {
     const tr = P.smpMode(S.recipe) === 'tranches';
     const pads = smpPads().map(([n, l, off]) => `<button class="ph-pad${off ? ' off' : ''}" data-smp="${n}" aria-label="${tr ? `Tranche ${esc(l)}` : esc(l)}"${off ? ' disabled' : ''}>${esc(l)}</button>`).join('');
-    return `${smpHeadHtml()}${lenHtml()}${mapHtml(absHas(absNow()), { pick: false })}<div class="ph-pads ph-smppads ${tr ? 'tr' : 'fx'}" style="--mc:${m.color}">${pads}${countHtml()}</div>
+    return `${smpHeadHtml()}${sets.box([lenTile()], { len: lenPanel }, sets.line(pageSet()))}<div class="ph-pads ph-smppads ${tr ? 'tr' : 'fx'}" style="--mc:${m.color}">${pads}${countHtml()}</div>
       <div class="ph-row">${recBtns()}<button class="ph-more ph-clear" data-act="clear">Effacer</button></div>`;
   }
   /** Nom court d'une note du Sampler (effet ou tranche). */
@@ -2346,7 +2358,7 @@
       return `<button class="ph-pc ${c}${beatCls(i)}" data-act="smppas" data-i="${i}" data-col="${i}" aria-label="Pas ${i + 1}${x ? ` : ${esc(smpName(x[2]))}` : ''}">${esc(txt)}</button>`;
     }).join('');
     const edited = !!P.editOf(S.recipe, m.id, S.cell.sc);
-    return `${smpHeadHtml()}${lenHtml()}${mapHtml(absHas(list))}<div class="ph-smpsels ${P.smpMode(S.recipe) === 'tranches' ? 'tr' : 'fx'}">${sel}</div>
+    return `${smpHeadHtml()}${pasTop(absHas(list))}<div class="ph-smpsels ${P.smpMode(S.recipe) === 'tranches' ? 'tr' : 'fx'}">${sel}</div>
       <div class="ph-pas" style="--mc:${m.color};--pg:${PG()}"><span></span>${head}${pgPad()}<span class="ph-pasl">${esc(smpName(S.smpPad))}</span>${cells}</div>
       <div class="ph-row"><button class="ph-more" data-act="clear">Effacer</button>${edited ? '<button class="ph-more" data-act="reset">Revenir au jeu</button>' : ''}</div>`;
   }
@@ -2363,7 +2375,7 @@
     const at = list.find((y) => y[0] === i);
     if (at && at[2] === S.smpPad) return saveAbs(list.filter((y) => y !== at));
     const next = list.filter((y) => y[0] > i).reduce((a, y) => Math.min(a, y[0]), LS());
-    const len = S.smpPad < 8 ? Math.min(Math.max(1, PG() / 2), next - i) : 1;
+    const len = S.smpPad < 8 ? Math.min(Math.max(1, P.pageOf(S.recipe) / 2), next - i) : 1;
     saveAbs(smpPut(list, i, len, S.smpPad));
     if (S.smpPad >= 36) smpHit(S.smpPad);
   }

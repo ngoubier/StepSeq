@@ -121,7 +121,7 @@ const makeZip = (names) => {
     await ph.waitForSelector('[data-act="new"]');
     await ph.click('[data-act="new"]');
     await ph.click('[data-act="style"][data-id="dance"]');
-    await ph.click('#phFoot [data-act="next"]');
+    await ph.click('[data-act="step"][data-v="musiciens"]');
     await ph.click('[data-act="madd"]');
     await ph.click('[data-act="maddk"][data-k="sampler"]');
     await ph.click('[data-act="snd"][data-id="sampler"]');
@@ -134,8 +134,7 @@ const makeZip = (names) => {
     await chooser.setFiles({ name: 'Mon kit.zip', mimeType: 'application/zip', buffer: Buffer.from(buf) });
     await ph.waitForFunction(() => /un son par pad/.test((document.querySelector('.ph-toast') || {}).textContent || ''), null, { timeout: 10000 }).catch(() => {});
     check(/Kit de 4 sons/.test((await ph.textContent('.ph-toast').catch(() => '')) || ''), 'téléphone : kit importé');
-    await ph.click('#phFoot [data-act="next"]');
-    await ph.click('#phFoot [data-act="next"]');
+    await ph.click('[data-act="step"][data-v="parties"]');
     await ph.click('[data-act="cell"][data-mu="sampler"][data-sc="chorus"]');
     await ph.click('[data-act="tab"][data-tab="jouer"]');
     // 16 pads toujours (PR #367) : un son du kit par pad, les autres éteints

@@ -324,6 +324,7 @@ SS.phoneActions = (ctx) => {
     },
     len: (b) => {
       setLen(+b.dataset.n);
+      S.setOpen = null;
       renderPart();
     },
     follow: () => {
@@ -403,15 +404,19 @@ SS.phoneActions = (ctx) => {
       renderPart();
     },
     catch: () => catchDo(),
-    tilt: () => tiltToggle(),
     tiltk: (b) => {
+      if (!b.dataset.k) {
+        S.setOpen = null;
+        return tiltToggle(false); // Non : Pencher s'éteint
+      }
       tiltReset(); // l'autre effet repart de zéro
       P.setTilt(S.recipe, S.cell.mu, b.dataset.k);
-      renderPart();
+      tiltToggle(true);
     },
     midi: () => midiTap(),
     midion: () => midiSwitch(),
     tenue: (b) => {
+      S.setOpen = null;
       P.setTenue(S.recipe, S.cell.mu, b.dataset.k);
       const v = P.tenueOf(S.recipe, S.cell.mu);
       // les pistes déjà construites (pads, écoute en cours) l'entendent tout de suite ; la boucle la reprend un peu plus tard
@@ -420,19 +425,21 @@ SS.phoneActions = (ctx) => {
       if (ctx.play && ctx.play.id === DRAFT && !ctx.play.live) ctx.relTimer = setTimeout(() => view() === 'partie' && !S.rec && playDraft(S.cell.sc), 900);
       renderPart();
     },
-    padmenu: (b) => {
-      S.padMenu = S.padMenu === b.dataset.k ? null : b.dataset.k;
+    // la tuile touchée ouvre ses choix ; Pencher s'allume du même geste (l'iPhone demande alors la permission)
+    setopen: (b) => {
+      const k = b.dataset.k;
+      S.setOpen = S.setOpen === k ? null : k;
+      if (S.setOpen === 'tilt') tiltToggle(true);
       renderPart();
     },
     padset: (b) => {
-      if (S.padMenu === 'force') store(PAD_KEY, b.dataset.k);
-      else store(REP_KEY, b.dataset.k);
-      S.padMenu = null;
+      store(S.setOpen === 'force' ? PAD_KEY : REP_KEY, b.dataset.k);
+      S.setOpen = null;
       renderPart();
     },
     padsons: () => {
       S.padSons = !S.padSons;
-      S.padMenu = null;
+      S.setOpen = null;
       renderPart();
     },
     padkitpv: (b) => {
@@ -471,6 +478,7 @@ SS.phoneActions = (ctx) => {
       return ctx.play && ctx.play.id === DRAFT ? playDraft(S.cell.sc) : null;
     },
     smpjeu: (b) => {
+      S.setOpen = null;
       P.setSmpJeu(S.recipe, b.dataset.k);
       S.padProj = null;
       S.warm = null;

@@ -103,11 +103,10 @@ const PROJECT = { format: 'stepseq', version: 1, title: 'Doigt', tempo: 120, bar
     await ph.waitForSelector('[data-act="new"]');
     await ph.click('[data-act="new"]');
     await ph.click('[data-act="style"][data-id="dance"]');
-    await ph.click('#phFoot [data-act="next"]');
+    await ph.click('[data-act="step"][data-v="musiciens"]');
     await ph.click('[data-act="madd"]');
     await ph.click('[data-act="maddk"][data-k="sampler"]');
-    await ph.click('#phFoot [data-act="next"]');
-    await ph.click('#phFoot [data-act="next"]');
+    await ph.click('[data-act="step"][data-v="parties"]');
     await ph.click('[data-act="cell"][data-mu="sampler"][data-sc="chorus"]');
     await ph.click('[data-act="smpmode"][data-m="tranches"]');
     await ph.click('[data-act="smpcut"]');
