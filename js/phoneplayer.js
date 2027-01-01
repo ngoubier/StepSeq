@@ -8,7 +8,7 @@
  *   pl.play(backing, { blocks, onBlock, onEnd }) // backing : SS.preListen.render ; blocks : nombre de blocs (chanson)
  *   pl.fed()                                     // un nouveau morceau du rendu est arrivé
  *   pl.swap(backing)                             // un son changé : le nouveau calcul prend le relais au même endroit
- *   pl.pos()                                     // { sec, block, step } entendus, ou null ; pl.stop()
+ *   pl.pos()                                     // { sec, block, step } entendus, ou null ; pl.stop(), pl.stopAt(heure)
  *   pl.layers(back, stem)                        // scène en boucle, téléphone penché : le musicien à part (tone, vib)
  *   pl.play(backing, { lead })                   // lead : secondes de silence avant le départ (décompte de ●)
  *   pl.clock()                                   // { when, step, lat } : heure du pas 0, durée d'un pas, latence
@@ -99,16 +99,33 @@ SS.phonePlayer = (() => {
     }
 
     /** Joue un backing (js/prelisten.js) depuis son début. blocks : nombre de blocs de la chanson (0 : scène en boucle). */
-    function play(b, { blocks = 0, onBlock = null, onEnd = null, lead = 0 } = {}) {
-      stop();
+    function play(b, { blocks = 0, onBlock = null, onEnd = null, lead = 0, from = null, at: start = null, block = 0 } = {}) {
+      if (start == null) stop();
       if (ctx.state === 'suspended') ctx.resume();
       const gain = ctx.createGain();
       gain.connect(ctx.destination);
-      const offset = b.timeOf(0, 0, 0);
-      const p = (cur = { b, gain, srcs: [], next: 0, when: ctx.currentTime + LEAD + Math.max(0, lead), offset, looped: false, blocks, onBlock, onEnd, block: 0 });
+      const offset = from == null ? b.timeOf(0, 0, 0) : from; // from, at, block : reprise en cours de route (js/phonelive.js)
+      const p = (cur = { b, gain, srcs: [], next: 0, when: start == null ? ctx.currentTime + LEAD + Math.max(0, lead) : start, offset, looped: false, blocks, onBlock, onEnd, block });
       if (b.buffer && !b.chunks) b.chunks = [{ start: 0, buf: b.buffer }]; // déjà calculé (cache) : un seul morceau
       feed(p);
       watch(p);
+    }
+
+    /** S'arrête à l'heure `when` : le moteur prend la suite (js/phonelive.js). */
+    function stopAt(when) {
+      const p = cur;
+      if (!p) return;
+      cur = null;
+      clearInterval(p.timer);
+      p.gain.gain.setTargetAtTime(0, when, 0.01);
+      p.srcs.forEach((s) => {
+        try {
+          s.stop(when + 0.06);
+        } catch (e) {
+          /* déjà arrêté */
+        }
+      });
+      setTimeout(() => p.gain.disconnect(), Math.max(0, when - ctx.currentTime) * 1000 + 300);
     }
 
     /** Bloc entendu (frise) et fin de la chanson. */
@@ -143,7 +160,8 @@ SS.phonePlayer = (() => {
       if (sec < p.offset) return false; // pas encore parti
       const L = p.b.loop;
       if (L && sec >= L.end) sec = L.start + ((sec - L.start) % (L.end - L.start));
-      const offset = sec - p.b.timeOf(p.block, 0, 0) + b.timeOf(p.block, 0, 0);
+      const offset = b.secOf(p.b.posOf(sec, p.block), p.block);
+      if (offset < 0) return false; // le nouveau calcul commence plus loin : on l'y attend
       const last = b.chunks && b.chunks[b.chunks.length - 1];
       if (!b.buffer && !(last && last.start + last.buf.duration >= offset + AHEAD)) return false;
       if (b.buffer && !b.chunks) b.chunks = [{ start: 0, buf: b.buffer }];
@@ -176,11 +194,12 @@ SS.phonePlayer = (() => {
     function layers(back, stem) {
       const p = cur;
       if (!p || !p.b.loop || !back || !stem || !back.buffer || !stem.buffer) return null;
-      const L = p.b.loop;
       const t = ctx.currentTime + 0.12;
       let sec = p.offset + (t - p.when);
-      if (sec >= L.end) sec = L.start + ((sec - L.start) % (L.end - L.start));
+      if (sec >= p.b.loop.end) sec = p.b.loop.start + ((sec - p.b.loop.start) % (p.b.loop.end - p.b.loop.start));
       if (sec < 0) return null;
+      const L = back.loop; // les deux sons sont calculés en entier : même endroit de la scène, dans leur boucle
+      if (p.b.off) sec = L.start + p.b.posOf(sec);
       p.next = Infinity; // plus aucun morceau du premier calcul
       p.looped = true;
       p.srcs.forEach((x) => {
@@ -252,6 +271,7 @@ SS.phonePlayer = (() => {
       play,
       swap,
       stop,
+      stopAt,
       pos,
       fed: () => cur && feed(cur),
       playing: () => !!cur,
