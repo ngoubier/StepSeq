@@ -100,7 +100,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // 3. Onglet Scènes et Motifs
   await page.click('[data-act="step"][data-v="parties"]');
   await page.waitForSelector('[data-act="cell"][data-mu="sampler"]');
-  const intro = await page.textContent('[data-act="cell"][data-mu="sampler"][data-sc="intro"]');
+  const intro = await page.getAttribute('[data-act="cell"][data-mu="sampler"][data-sc="intro"]', 'aria-label');
   ok(/Filtrée/.test(intro), 'Scènes : Intro « Filtrée »');
   await shot('s0-scenes.png');
   await page.click('[data-act="cell"][data-mu="sampler"][data-sc="chorus"]');

@@ -318,6 +318,7 @@ SS.phonePc = (() => {
         const safe = pc.base[g.mu] || ['drums', 'bass', 'keys', 'pad', 'solo'].includes(g.kind); // la partie ne dépend pas du son
         if (!isOrd(g.mu) && safe && untouched(g) && !isPc(row('parts')) && r0.scenes.includes(type)) {
           ['parts', 'edits', 'flanger'].forEach((k) => put2(k, row(k)));
+          if (r0.energy && r0.energy[type]) put('energy', r0.energy[type]);
           if (g.mu === 'drums') ['breaks', 'wheels'].forEach((k) => r0[k] && r0[k][type] && put(k, clone(r0[k][type])));
           if (g.kind !== 'drums') kept = true;
           return;

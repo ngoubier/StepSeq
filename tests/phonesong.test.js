@@ -857,7 +857,52 @@ test('Varier : un autre motif du style, jamais le même ; ↶ revient à la part
   P.restorePart(r, 'bass', 'verse', st);
   assert.deepEqual(P.editOf(r, 'bass', 'verse'), ed);
   assert.ok(ed, 'partie retouchée');
-  assert.ok(!P.varyPlayers(r, 'verse').includes('bass'), 'le 🎲 de la scène laisse une partie retouchée');
+});
+
+test('énergie d’une scène : les parties du modèle suivent, pas un motif choisi ni une partie retouchée', () => {
+  const hits = (r, sc) => {
+    const p = P.build(r);
+    const s = P.sceneIn(p, sc);
+    const all = p.tracks.flatMap((t) => [...((s.data[t.id] || {}).steps || []).filter((v) => v > 0), ...((s.data[t.id] || {}).events || []).map((e) => e.vel)]);
+    return { n: all.length, v: all.reduce((a, v) => a + v, 0) / all.length };
+  };
+  P.STYLES.forEach((st) => {
+    const r = P.fresh(st.id);
+    ['pad', 'horns', 'guitar'].forEach((k) => P.addPlayer(r, k));
+    const [calm, , full] = [1, 2, 3].map((e) => {
+      const x = JSON.parse(JSON.stringify(r));
+      P.setEnergy(x, 'verse', e);
+      assert.equal(P.levelOf(x, 'verse'), e);
+      assert.deepEqual(P.clean(x), JSON.parse(JSON.stringify(x)), 'relue telle quelle');
+      // l'écran dit ce que la chanson joue
+      const proj = P.build(x);
+      const sc = P.sceneIn(proj, 'verse');
+      P.players(x).forEach((m) => {
+        const plays = proj.tracks.some((t) => P.playerOfTrack(t) === m.id && (((sc.data[t.id] || {}).steps || []).some((v) => v > 0) || ((sc.data[t.id] || {}).events || []).length));
+        assert.equal(plays, P.partLabel(x, m.id, 'verse').plays, `${st.id}, ${m.id}, énergie ${e}`);
+      });
+      return hits(x, 'verse');
+    });
+    assert.ok(calm.n < full.n && calm.v < full.v, `${st.id} : Calme plus clairsemé et plus doux qu’Énergique`);
+  });
+  const r = P.fresh();
+  const was = JSON.stringify(P.build(r).scenes.map((s) => s.data));
+  P.setEnergy(r, 'verse', 2);
+  assert.equal(r.energy, undefined, 'celle du modèle : rien à ranger');
+  P.setPart(r, 'bass', 'verse', 'octaves');
+  P.setEdit(r, 'keys', 'verse', P.startEdit(r, 'keys', 'verse'));
+  const ed = JSON.stringify(P.editOf(r, 'keys', 'verse'));
+  P.setEnergy(r, 'verse', 1);
+  assert.equal(P.partLabel(r, 'bass', 'verse').id, 'octaves');
+  assert.equal(JSON.stringify(P.editOf(r, 'keys', 'verse')), ed);
+  assert.equal(P.partLabel(r, 'drums', 'verse').name, 'Léger');
+  P.duplicateScene(r, r.scenes.indexOf('verse'));
+  assert.equal(r.energy[r.scenes.find((s) => s !== 'verse' && P.baseOf(s) === 'verse')], 1, 'la copie garde son énergie');
+  const q = P.fresh();
+  P.setEnergy(q, 'verse', 3);
+  P.setEnergy(q, 'verse', 2);
+  assert.equal(JSON.stringify(P.build(q).scenes.map((s) => s.data)).length, was.length, 'revenue à celle du modèle');
+  assert.equal(P.clean({ ...q, energy: { verse: 7, x: 1 } }).energy, undefined);
 });
 
 test('copier la partie d’un musicien vers une autre scène : copie indépendante, modèle nommé, annulable', () => {
