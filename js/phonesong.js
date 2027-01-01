@@ -1188,7 +1188,7 @@ SS.phoneSong = (() => {
    * Longueur d'une scène en mesures : celle choisie à l'écran Scènes (recipe.bars, pour toutes les scènes du même
    * type), sinon celle du modèle.
    */
-  const BARS = [1, 2, 4, 6, 8, 12, 16];
+  const BARS = [1, 2, 4, 5, 6, 8, 12, 16];
   const barsOf = (id, r) => (r && r.bars && r.bars[id]) || (plan().sections[baseOf(id) || id] || { bars: 4 }).bars;
   /** Change la longueur d'un type de scène (n absent ou égal au modèle : longueur du modèle). */
   function setBars(r, id, n) {

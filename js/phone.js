@@ -4162,7 +4162,7 @@
       mdSheet();
     } catch (e) {
       console.warn(e);
-      toast(/^Mesure |aucune note/.test(e.message) ? e.message : 'Ce fichier MIDI est illisible');
+      toast(/aucune note/.test(e.message) ? e.message : 'Ce fichier MIDI est illisible');
     }
   }
   const mdKind = (k) => P.MUSICIANS.find((m) => m.id === k);

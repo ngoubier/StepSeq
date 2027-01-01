@@ -137,7 +137,7 @@ test('musiciens : deux du même type, la troisième piste rejoint la deuxième, 
   assert.deepEqual(who, { r1: 'keys', r2: 'keys2', r3: 'keys2', r4: 'bass', r5: 'pad', r6: 'solo', r7: 'guitar', r8: null });
 });
 
-test('une longue partie est coupée aux longueurs du téléphone, sans perdre de mesure ; 3/4 accepté, 5/4 refusé', () => {
+test('une longue partie est coupée aux longueurs du téléphone, sans perdre de mesure ; 3/4 accepté', () => {
   const notes = [];
   for (let b = 0; b < 22; b++) notes.push([b * 16, 2 + (b % 7), 40 + (b % 11)]);
   const an = M.read(midiOf([{ name: 'Bass', ch: 0, program: 33, notes }]), 'long.mid');
@@ -146,7 +146,22 @@ test('une longue partie est coupée aux longueurs du téléphone, sans perdre de
   const waltz = M.read(midiOf([{ name: 'Piano', ch: 0, notes: [[0, 12, 60], [0, 12, 64], [0, 12, 67], [12, 12, 65], [12, 12, 69], [12, 12, 72]] }], { sig: [3, 4] }), 'v.mid');
   assert.equal(M.recipeOf(waltz, 'pop').recipe.meter, '3/4');
   P.useMeter({});
-  assert.throws(() => M.read(midiOf([{ name: 'P', ch: 0, notes: [[0, 4, 60]] }], { sig: [5, 4] }), 'x.mid'), /5\/4/);
+});
+
+test('un riff en 5/4 est posé en 4/4 et répété jusqu’à tomber juste : 5 mesures, la même boucle', () => {
+  const bass = Array.from({ length: 20 }, (_, i) => [i, 1, i % 3 ? 36 : 48]);
+  const kick = [0, 4, 8, 12, 16].map((s) => [s, 1, 36]);
+  const an = M.read(midiOf([{ name: 'Basse', ch: 0, program: 38, notes: bass }, { name: 'Kick', ch: 9, notes: kick }], { bpm: 127, sig: [5, 4] }), 'riff.mid');
+  assert.equal(an.odd, '5/4');
+  assert.match(M.summary(an), /5 mesures de 4\/4 \(fichier en 5\/4\)/);
+  const { recipe: r } = M.recipeOf(an, 'pop');
+  assert.equal(r.scenes.length, 1);
+  assert.equal(P.barsOf(r.scenes[0], r), 5);
+  const proj = P.build(r);
+  const sc = proj.scenes[0];
+  const t = proj.tracks.find((x) => P.playerOfTrack(x) === 'bass');
+  const got = sc.data[t.id].events.map((e) => [e.step, e.notes[0]]);
+  assert.deepEqual(got, Array.from({ length: 80 }, (_, i) => [i, (i % 20) % 3 ? 36 : 48]));
 });
 
 test('une note tenue par-dessus une coupure de scène continue dans la suivante', () => {

@@ -851,7 +851,8 @@
     const { notes, info, metas, pitchBends, otherCC, programChanges } = collectNotes(midi);
     if (!notes.length) throw new Error('Ce fichier MIDI ne contient aucune note.');
     const warnings = [];
-    const sig = metas.sigs.sort((a, b) => a.tick - b.tick)[0] || { num: 4, den: 4 };
+    const fileSig = metas.sigs.sort((a, b) => a.tick - b.tick)[0] || { num: 4, den: 4 };
+    const sig = o.sig ? { num: o.sig[0], den: o.sig[1] } : fileSig; // o.sig : mesure imposée (le téléphone)
     const timeSig = [clamp(sig.num, 1, 32), [4, 8].includes(sig.den) ? sig.den : sig.den < 4 ? 4 : 8];
     if (timeSig[1] !== sig.den) warnings.push(`Mesure ${sig.num}/${sig.den} : convertie en ${timeSig[0]}/${timeSig[1]}.`);
     const sigChanges = new Set(metas.sigs.map((s) => s.num + '/' + s.den)).size;
@@ -878,6 +879,18 @@
     }
     // mesures entièrement vides au début : supprimées
     const spb = Math.round(timeSig[0] * (16 / timeSig[1]));
+    // mesure imposée : un court fichier (un riff en 5/4) est répété jusqu'à tomber juste (16 mesures au plus), pour
+    // que la boucle se referme comme dans le fichier
+    if (o.sig) {
+      const own = Math.round(fileSig.num * (16 / fileSig.den));
+      const len = Math.ceil((Math.max(...notes.map((n) => n.step)) + 1) / own) * own;
+      let all = len;
+      while (all % spb && all <= 16 * spb) all += len;
+      if (all > len && all <= 16 * spb) {
+        const once = notes.slice();
+        for (let at = len; at < all; at += len) once.forEach((n) => notes.push({ ...n, step: n.step + at }));
+      }
+    }
     const firstBar = Math.floor(Math.min(...notes.map((n) => n.step)) / spb);
     if (firstBar > 0) {
       notes.forEach((n) => (n.step -= firstBar * spb));

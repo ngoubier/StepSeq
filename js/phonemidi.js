@@ -56,9 +56,15 @@ SS.phoneMidi = (() => {
   function read(buf, file) {
     const name = SS.phoneReprise.titleOf(file);
     // LinnDrum : chaque piste de batterie garde son élément (bd, sd…) ; similar : des parties qui diffèrent restent à part
-    const { project, report } = SS.midi.importFile(buf, { title: name, machine: 'LinnDrum', similar: 0.999 });
-    const meter = report.timeSig.join('/');
-    if (!P().METERS.includes(meter)) throw new Error(`Mesure ${meter} : le téléphone joue en ${P().METERS.join(', ')}`);
+    const opts = { title: name, machine: 'LinnDrum', similar: 0.999 };
+    let { project, report } = SS.midi.importFile(buf, opts);
+    let meter = report.timeSig.join('/');
+    let odd = null; // mesure que le téléphone ne joue pas (5/4, 7/8…) : les notes sont posées en 4/4, au même endroit
+    if (!P().METERS.includes(meter)) {
+      odd = meter;
+      ({ project, report } = SS.midi.importFile(buf, { ...opts, sig: [4, 4] }));
+      meter = '4/4';
+    }
     const evs = (t) => project.scenes.flatMap((sc) => (sc.data[t.id] && sc.data[t.id].events) || []);
     const rows = [];
     const drums = [];
@@ -82,7 +88,7 @@ SS.phoneMidi = (() => {
     // au plus 6 musiciens : les pistes en trop (les moins fournies) sont ignorées au départ
     const fits = assign(rows, Object.fromEntries(rows.map((r) => [r.id, r.guess])));
     rows.forEach((r) => !fits[r.id] && (r.guess = null));
-    return { name, project, tempo: report.tempo, key: keyOf(report.key, buf), meter, bars: report.covered, rows };
+    return { name, project, tempo: report.tempo, key: keyOf(report.key, buf), meter, odd, bars: report.covered, rows };
   }
 
   /**
@@ -365,7 +371,7 @@ SS.phoneMidi = (() => {
     return { recipe: p.clean(r), cut: left };
   }
 
-  const summary = (an) => `${Math.round(an.tempo)} BPM · ${P().keyLabel({ tonic: an.key.pc, mode: an.key.mode })}${an.meter === '4/4' ? '' : ' · ' + an.meter} · ${an.bars} mesure${an.bars > 1 ? 's' : ''}`;
+  const summary = (an) => `${Math.round(an.tempo)} BPM · ${P().keyLabel({ tonic: an.key.pc, mode: an.key.mode })}${an.meter === '4/4' ? '' : ' · ' + an.meter} · ${an.bars} mesure${an.bars > 1 ? 's' : ''}${an.odd ? ` de 4/4 (fichier en ${an.odd})` : ''}`;
 
   return { read, assign, recipeOf, summary, bestChord, barChords };
 })();
