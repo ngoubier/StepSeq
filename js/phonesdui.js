@@ -134,6 +134,13 @@ SS.phoneSdUi = (ctx) => {
     root.innerHTML = `<div class="ph-sd"><div class="ph-sdtabs" role="tablist">${TABS.map(([t, l, d]) => `<button role="tab" data-t="${t}" class="${t === tab ? 'on' : ''}" aria-selected="${t === tab}">${path(d)}<span>${l}</span></button>`).join('')}</div><div class="ph-sdsheet"></div><div class="ph-sdfoot"><button data-sd="orig" class="${ctx.orig() ? 'on' : ''}" aria-pressed="${ctx.orig()}">Écouter l’origine</button><button data-sd="reset">↶ Son d’origine</button><span data-sd="tip"></span></div></div>`;
     const sheet = /** @type {HTMLElement} */ (root.querySelector('.ph-sdsheet'));
     root.querySelector('[data-sd="tip"]').appendChild(SS.helpTip('Ces réglages valent pour ce musicien dans toute la chanson, et pour ce son : un autre son arrive tel quel. La musique continue et le nouveau son arrive dès qu’il est calculé. Filtre : le doigt à droite ouvre le son, en haut il siffle ; « Mouvement » le rouvre à chaque note. LFO : un mouvement automatique calé sur le tempo. Sur l’ordinateur, on retrouve tout dans la Grille.', 'Réglages du son'));
+    /** « Écouter l'origine » allumé ou éteint : le bouton suit, d'où que vienne le changement. */
+    const setOrig = (v) => {
+      ctx.setOrig(v);
+      const b = root.querySelector('[data-sd="orig"]');
+      b.classList.toggle('on', v);
+      b.setAttribute('aria-pressed', String(v));
+    };
     const show = () => {
       const p = D.params(track, values());
       sheet.innerHTML = pane(tab, p, synth);
@@ -141,7 +148,7 @@ SS.phoneSdUi = (ctx) => {
     };
     /** Pendant un geste : la recette, les valeurs écrites et les dessins ; le son suit au lâcher. */
     const move = (patch) => {
-      ctx.setOrig(false);
+      setOrig(false);
       D.set(ctx.recipe(), id, patch);
       const p = D.params(track, values());
       Object.keys(D.PARAMS).forEach((k) => {
@@ -172,7 +179,7 @@ SS.phoneSdUi = (ctx) => {
       const b = /** @type {HTMLElement} */ (e.target).closest('[data-c]');
       if (!b) return;
       const d = /** @type {HTMLElement} */ (b).dataset;
-      ctx.setOrig(false);
+      setOrig(false);
       D.set(ctx.recipe(), id, { [d.c]: d.v });
       show();
       ctx.commit();
@@ -209,18 +216,14 @@ SS.phoneSdUi = (ctx) => {
       pad.addEventListener('pointercancel', end);
       go(e);
     });
-    root.querySelector('[data-sd="orig"]').addEventListener('click', (e) => {
-      ctx.setOrig(!ctx.orig());
-      const b = /** @type {HTMLElement} */ (e.currentTarget);
-      b.classList.toggle('on', ctx.orig());
-      b.setAttribute('aria-pressed', String(ctx.orig()));
+    root.querySelector('[data-sd="orig"]').addEventListener('click', () => {
+      setOrig(!ctx.orig());
       show();
       ctx.commit();
     });
     root.querySelector('[data-sd="reset"]').addEventListener('click', () => {
-      ctx.setOrig(false);
+      setOrig(false);
       D.reset(ctx.recipe(), id);
-      root.querySelector('[data-sd="orig"]').classList.remove('on');
       show();
       ctx.commit();
     });

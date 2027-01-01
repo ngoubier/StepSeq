@@ -47,6 +47,14 @@ test('la recette relue garde les réglages, sans les valeurs inconnues ou hors b
   assert.deepEqual(P.clean(r).mus.bass.shape, { syn_sawbass: { cutoff: 900, lfo1Dest: 'cutoff', attack: 4 } });
 });
 
+test('tous les sons réglés sont gardés, quel que soit leur nom', () => {
+  const r = synth();
+  const toks = ['bass', 'keys', 'pad', 'solo', 'guitar', 'horns'].flatMap((id) => P.sounds(id, r).map((o) => o.tok));
+  const shape = Object.fromEntries(toks.map((t) => [t, { cutoff: 900 }]));
+  assert.ok(toks.length > 100);
+  assert.deepEqual(D.clean(shape), shape);
+});
+
 test('unisson, passe-haut et force du LFO suivent', () => {
   const t = bass(synth());
   assert.equal(D.patch(t, { wave: 'supersaw' }).sd.voices, 5);

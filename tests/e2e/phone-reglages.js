@@ -92,7 +92,9 @@ server.listen(0, async () => {
     // 3. origine, annuler, son changé
     await page.click('[data-sd="orig"]');
     ok((await page.getAttribute('[data-sd="orig"]', 'aria-pressed')) === 'true', 'Écouter l’origine');
-    await page.click('[data-sd="orig"]');
+    await page.click('.ph-sdtabs [data-t="filter"]');
+    await page.fill('input[data-k="drive"]', '200');
+    ok((await page.getAttribute('[data-sd="orig"]', 'aria-pressed')) === 'false', 'un réglage touché : on réentend le son réglé');
     await page.click('[data-act="sdopen"]');
     ok((await page.textContent('[data-act="sdopen"]')).includes('●'), 'fermé : ● montre un son réglé');
     await page.click('[data-act="sdopen"]');

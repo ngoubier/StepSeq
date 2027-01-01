@@ -61,7 +61,7 @@ SS.phoneSd = (() => {
   }
   function clean(shape) {
     const out = {};
-    Object.entries(shape && typeof shape === 'object' ? shape : {}).slice(0, 24).forEach(([tok, x]) => {
+    Object.entries(shape && typeof shape === 'object' ? shape : {}).forEach(([tok, x]) => {
       const one = cleanOne(x);
       if (/^[\w@:.-]{1,80}$/.test(tok) && tok !== '__proto__' && Object.keys(one).length) out[tok] = one;
     });

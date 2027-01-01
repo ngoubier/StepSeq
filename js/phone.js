@@ -3272,6 +3272,7 @@
     setTab: (t) => (S.sd.tab = t),
   });
   function sdToggle() {
+    const orig = S.sd.orig; // on écoutait l'origine : la scène reprend le son réglé
     if (S.sd.open) sdShut();
     else {
       S.sd.open = true;
@@ -3280,7 +3281,6 @@
       pedalUp(true);
       tiltOff();
     }
-    const orig = !S.sd.open;
     render();
     if (orig && play && play.id === DRAFT) playDraft(play.scene ? play.sec : null, { swap: true });
   }
