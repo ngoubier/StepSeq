@@ -14,7 +14,7 @@
  *   opts : { host (élément où poser le panneau), layer ({ name, src }), tracks() (pistes de la couche),
  *   addPiece(piece) (ajoute la piste d'un élément de batterie),
  *   removePiece(track) / restorePiece(track) (la retire ; la remet pour ↶ ↷), others() (pistes des autres couches),
- *   scale() ({ notes: notes des pads, pcs: gamme, tonic }), label(midi) (nom de note), steps() (pas de la boucle),
+ *   scale() ({ notes: notes des pads, pcs: gamme, tonic }), label(midi) (nom de note), drumName(son) (nom d'un élément), steps() (pas de la boucle),
  *   spb() (pas par mesure), spbeat() (pas par temps), play(), stop(), playing(), pos() (pas joué ou null),
  *   changed() (après une retouche), onClose() }
  * Utilisé par js/looperpanel.js.
@@ -167,7 +167,7 @@ SS.looperEdit = (() => {
   /* ---------- Rangées ---------- */
   function drumRows() {
     const ts = o.tracks().filter((t) => t.type === 'drum');
-    return SS.looper.DRUM_PADS.map((pc) => ({ key: pc, label: SS.Band.drumLabel(pc), track: ts.find((t) => t.sound === pc) })).filter((r) => r.track);
+    return SS.looper.DRUM_PADS.map((pc) => ({ key: pc, label: o.drumName(pc), track: ts.find((t) => t.sound === pc) })).filter((r) => r.track);
   }
 
   /* ---------- Instruments de la batterie : les 16 pads ---------- */
@@ -180,7 +180,7 @@ SS.looperEdit = (() => {
       mine.forEach((t) => o.removePiece(t));
       fresh = null;
       after();
-      showNote(`${SS.Band.drumLabel(piece)} retiré`);
+      showNote(`${o.drumName(piece)} retiré`);
     } else {
       const t = o.addPiece(piece);
       fresh = piece;
@@ -217,7 +217,7 @@ SS.looperEdit = (() => {
     const pads = SS.looper.DRUM_PADS.map((pc) => {
       const mine = o.tracks().filter((t) => t.type === 'drum' && t.sound === pc);
       const hits = mine.reduce((n, t) => n + t.steps.filter((v) => v > 0).length, 0);
-      return `<button type="button" class="le-pad${mine.length ? ' on' : ''}" data-inst="${pc}" aria-pressed="${!!mine.length}"><i aria-hidden="true">${mine.length ? '✓' : '＋'}</i>${esc(SS.Band.drumLabel(pc))}${hits ? `<small>${hits} coup${hits > 1 ? 's' : ''}</small>` : ''}</button>`;
+      return `<button type="button" class="le-pad${mine.length ? ' on' : ''}" data-inst="${pc}" aria-pressed="${!!mine.length}"><i aria-hidden="true">${mine.length ? '✓' : '＋'}</i>${esc(o.drumName(pc))}${hits ? `<small>${hits} coup${hits > 1 ? 's' : ''}</small>` : ''}</button>`;
     }).join('');
     $('.le-pads').innerHTML = pads;
   }

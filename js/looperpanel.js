@@ -23,7 +23,7 @@
  * SS.looperPanel.init({ project, changed, play, stop, switchScene, setBarsQuiet, removeTracks, renderAll, liveScene? })
  *   play(extra) reçoit extra.live (mode Direct du moteur) ; liveScene(id) : la scène vient d'être chargée en jouant
  *   (affichage de la Grille).
- *   options du téléphone (js/phonelooper.js) : toast(msg, ms), songLabel (texte du bouton « → Chanson »), toJam() (bouton « ♫ Jam » ; absent : pas de bouton),
+ *   options du téléphone (js/phonelooper.js) : toast(msg, ms), drumName(son) (nom d'un élément de batterie), songLabel (texte du bouton « → Chanson »), toJam() (bouton « ♫ Jam » ; absent : pas de bouton),
  *   songToast(scène) (message après ce bouton), onClose() (fenêtre fermée).
  * SS.looperPanel.open() ; close() ; isOpen() ; state() (pour Claude, js/claude-tools.js).
  */
@@ -36,6 +36,8 @@ SS.looperPanel = (() => {
   const $ = (q) => dlg.querySelector(q);
   const esc = SS.esc;
   const PREFS = 'stepseq.looper';
+  /** Nom d'un élément de batterie (le téléphone donne les siens, les mêmes que dans Jouer). */
+  const drumName = (snd) => (app && app.drumName && app.drumName(snd)) || SS.Band.drumLabel(snd);
   const toast = (msg, ms) => (app && app.toast ? app.toast(msg, ms) : SS.ui.toast(msg, ms));
   const st = {
     mode: 'idle', // idle | count | rec | play | dub
@@ -1808,6 +1810,7 @@ SS.looperPanel = (() => {
         return { notes: L().isChord(layer.src) ? notesOf(layer.src) : L().gridNotes(k, layer.src), pcs, tonic: pcs[0] };
       },
       label: noteInKey,
+      drumName,
       steps,
       spb: () => SS.stepsPerBar(P()),
       spbeat: () => SS.stepsPerBeat(P()),
@@ -1998,7 +2001,7 @@ SS.looperPanel = (() => {
       return;
     }
     const chords = L().isChord(st.src) ? chordsOf(st.src) : null;
-    const labels = st.src === 'drums' ? L().DRUM_PADS.map((d) => SS.Band.drumLabel(d)) : chords ? chords.map((c) => c.name) : padNotes().map(noteInKey);
+    const labels = st.src === 'drums' ? L().DRUM_PADS.map(drumName) : chords ? chords.map((c) => c.name) : padNotes().map(noteInKey);
     const keys = '1234AZERQSDFWXCV';
     // pads reconstruits seulement s'ils changent : un pad tenu n'est pas remplacé sous le doigt
     const sig = st.src + '|' + labels.join(',') + (chords ? '|' + chords.map((c) => c.notes.join('.')).join(',') : '');

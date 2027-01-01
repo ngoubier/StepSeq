@@ -88,6 +88,7 @@ SS.phoneLooper = (() => {
       },
       renderAll: () => {},
       toast: (msg, ms) => SS.phoneLooper.toast(msg, ms),
+      drumName: (snd) => (SS.phoneSong.DRUM_LANES.find((l) => l[1] === snd) || [])[2], // les noms de Jouer
       songLabel: '✓ Garder',
       modes: true, // trois écrans : Pads, Mixeur, Effets
       songToast: () => `« ${proj.title} » est dans Mes chansons.`,
