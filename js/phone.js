@@ -312,6 +312,8 @@
     guitar: '<path d="M19.5 12.5L25 7M23.5 5.5l3-3 3 3-3 3zM24 2l1 1M27 1l1 1M29 5l1 1M28 8l1 1M13 13c-1.6-1.4-4.2-1-5.3.9L6.6 16c-2.4.2-4.6 2-4.6 4.8C2 25 7 30 11.2 30c2.8 0 4.6-2.2 4.8-4.6l2.1-1.1c1.9-1.1 2.3-3.7.9-5.3zM9 23l-2-2M14.5 17.5l-3 3"/><circle cx="12" cy="20" r="1.6"/>',
     // flûte traversière : le tube, l'embouchure, les clés
     solo: '<path d="M3 24L25 6l3 3L6 27zM8.5 20.5l1.5 1.5M12 17.5l1.5 1.5M15.5 14.5l1.5 1.5M19 11.5l1.5 1.5"/><circle cx="22.5" cy="10" r="1.3"/>',
+    // arpège : des notes qui montent
+    arp: '<path d="M3 26h5M10 20h5M17 14h5M24 8h5"/>',
     // Sampler : quatre pads d'une MPC
     sampler: '<rect x="4" y="4" width="24" height="24" rx="3"/><rect x="8" y="8" width="6" height="6" rx="1"/><rect x="18" y="8" width="6" height="6" rx="1"/><rect x="8" y="18" width="6" height="6" rx="1"/><rect x="18" y="18" width="6" height="6" rx="1"/>',
   };
@@ -361,7 +363,7 @@
   /* ---------- Feuille « Son de … » : les sons d'un musicien par familles, ▶ pour écouter ---------- */
   const TAGS = { rec: 'enregistré', syn: 'synthé', gm: 'GM' };
   const tagHtml = (tag) => (TAGS[tag] ? `<em class="ph-tag ${tag}">${TAGS[tag]}</em>` : '');
-  const OF = { drums: 'de la ', bass: 'de la ', keys: 'du ', pad: 'de la ', horns: 'des ', guitar: 'du ', solo: 'du ', sampler: 'du ' };
+  const OF = { drums: 'de la ', bass: 'de la ', keys: 'du ', pad: 'de la ', horns: 'des ', guitar: 'du ', solo: 'du ', arp: 'de l’', sampler: 'du ' };
   /** Ouvre (ou redessine) la feuille des sons du musicien id, sur la famille fam (sinon celle du son choisi). */
   function sndSheet(id, fam) {
     if (P.kindOf(id) !== 'sampler') return sndPanel(id); // recherche, catégories, favoris (js/soundpanel.js)
@@ -687,6 +689,11 @@
       add(tracks[0], 0, ch, 14);
       return { hits, steps: 16, notesOf: () => ch };
     }
+    if (kind === 'arp') {
+      const up = [...ch, ...ch.map((n) => n + 12)];
+      [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0].forEach((k, i) => add(tracks[0], i * 1.5, [up[k]], i === 10 ? 4 : 1.5));
+      return { hits, steps: 19, notesOf: () => up };
+    }
     add(tracks[0], 0, ch, 6);
     add(tracks[0], 8, [ch[1], ch[2], ch[0] + 12], 6);
     return { hits, steps: 16, notesOf: () => [...ch, ch[0] + 12] };
@@ -958,7 +965,7 @@
     if (motifsOnly) S.tab = 'motifs';
     const tabs = [['motifs', 'Motifs'], ['pas', 'Pas'], ['jouer', 'Jouer']].map(([id, l]) => `<button data-act="tab" data-tab="${id}" class="${S.tab === id ? 'on' : ''}"${motifsOnly && id !== 'motifs' ? ' disabled' : ''}>${l}</button>`).join('');
     const inst = smpInst(mu); // Sampler en Instrument : des notes, comme le Clavier
-    const abs = m.kind === 'bass' || m.kind === 'keys' || m.kind === 'guitar' || solo || inst; // notes au clavier de pads (Pas, Jouer)
+    const abs = m.kind === 'bass' || m.kind === 'keys' || m.kind === 'guitar' || m.kind === 'arp' || solo || inst; // notes au clavier de pads (Pas, Jouer)
     const smp = m.kind === 'sampler' && !inst; // Sampler : pads d'effets ou tranches (js/sampler.js)
     const body = inst ? smpHeadHtml() + (S.tab === 'pas' ? pasAbsHtml(m) : S.tab === 'jouer' ? jouerAbsHtml(m) : motifsHtml()) : smp ? (S.tab === 'pas' ? smpPasHtml(m) : S.tab === 'jouer' ? smpJouerHtml(m) : smpHeadHtml() + motifsHtml()) : S.tab === 'pas' ? (abs ? pasAbsHtml(m) : pasHtml(m)) : S.tab === 'jouer' ? (abs ? jouerAbsHtml(m) : jouerHtml(m)) : motifsHtml();
     $('#phBody').innerHTML = `<div class="ph-tabrow"><div class="ph-seg ph-tabs">${tabs}</div><span id="phTip"></span></div>${body}`;
@@ -984,6 +991,7 @@
     if ($('#phTiltTip')) $('#phTiltTip').appendChild(SS.helpTip('Allumé, le téléphone penché fait bouger le son pendant que vous jouez ; la position du moment sert de départ. Filtre : penché au loin, le son s’ouvre (plus brillant) ; vers vous, il se ferme (plus sourd). Vibrato : penché à gauche ou à droite, la note tenue ondule, d’autant plus qu’on penche. Un effet par musicien, retenu dans la chanson. Le geste s’entend mais n’est pas enregistré avec ●.', 'Pencher'));
     if ($('#phBendG')) $('#phBendG').appendChild(SS.helpTip('Glissez le doigt vers le haut sur le pad tenu : la note monte (trois tons au plus) ; redescendez, elle revient. Avec ●, le bend est posé avec la note.', 'Bend'));
     if ($('#phBrkLbl')) $('#phBrkLbl').appendChild(SS.helpTip('Ce que fait la batterie sur la dernière mesure de la scène, juste avant la suivante : un roulement, un kick qui accélère, une coupure… Auto garde le jeu du modèle ; Aucun laisse le motif continuer. Crash : une cymbale au début de la scène. ▶ fait entendre la fin de la scène et le début de la suivante.', 'Break de fin'));
+    if ($('#phArpRate')) $('#phArpRate').appendChild(SS.helpTip('1/8 : deux notes par temps, calme ; 1/16 : quatre, l’arpège classique ; Triolet : six ; 1/32 : huit, très serré. Octaves : la hauteur que parcourt l’arpège. Réglés pour cette scène ; les notes suivent ses accords.', 'Vitesse et octaves'));
     if ($('#phFlangerLbl')) $('#phFlangerLbl').appendChild(SS.helpTip('Le son de la Nappe tourne et chuinte, comme un avion qui passe. Léger : un mouvement discret ; Fort : bien audible. Réglé pour cette scène ; on le retrouve sur l’ordinateur, sur une piste « Flanger » de la Nappe.', 'Flanger'));
     if ($('#phSmpRoot')) $('#phSmpRoot').appendChild(SS.helpTip('La note que l’on entend dans le son, devinée d’après sa fiche (Do4 sinon). Si le clavier sonne faux, montez ou descendez-la d’un demi-ton jusqu’à ce que la touche Do joue un Do.', 'Note du son'));
     if ($('#phSmpJeu')) $('#phSmpJeu').appendChild(SS.helpTip('Tenu : le son joue tant que le doigt reste posé, comme une touche de piano. En entier : un toucher suffit, le son va jusqu’au bout. Retenu dans la chanson, il s’entend aussi à la lecture.', 'Jeu'));
@@ -1019,16 +1027,19 @@
     const row = (id, name, { star = false, svg = '' } = {}) =>
       `<button class="ph-mo${cur === id ? ' on' : ''}" data-act="motif" data-id="${id === null ? '' : esc(id)}">${svg ? `<span class="ph-mosvg">${svg}</span>` : ''}<span class="t">${esc(name)}${id && id !== 'off' && P.motifSub(mu, id) ? `<small>${esc(P.motifSub(mu, id))}</small>` : ''}</span>${star ? '<span class="ph-star">★</span>' : ''}</button>`;
     const all = P.motifs(mu, r).filter((id) => !stars.includes(id));
+    const arp = P.kindOf(mu) === 'arp' ? SS.phoneArpUi : null; // Arpège : ses motifs en tuiles dessinées
     return [
       pcCard,
       edited ? `<button class="ph-mo on" data-act="tab" data-tab="pas"><span class="t">✎ Ma version (${esc(P.partLabel(r, mu, sc).name)} retouché)</span></button>` : '',
       // une ligne : le modèle, Varier (un motif au hasard), Ne joue pas (↶ en haut revient en arrière)
       `<div class="ph-trio"><button class="${cur === null ? 'on' : ''}" data-act="motif" data-id=""${plan.id ? '' : ' disabled'}>Modèle<small>${esc(plan.id ? plan.name : '—')}</small></button><button class="ph-vary" data-act="vary"${P.motifs(mu, r).length > 1 ? '' : ' disabled'}>🎲 Varier</button><button class="${cur === 'off' ? 'on' : ''}" data-act="motif" data-id="off">Ne joue pas</button></div>`,
       P.kindOf(mu) === 'drums' && cur !== 'off' && !pc ? breakHtml(r, sc) : '',
+      arp && cur !== 'off' && !edited && !pc ? arp.set(r, mu, sc) : '',
       stars.length ? '<div class="ph-lbl">★ Pour cette scène</div>' : '',
-      ...stars.map((id) => row(id, P.motifName(mu, id, r), { star: true, svg: motifSvg(mu, id) })),
-      S.allOpen ? `<div class="ph-lbl">Tous les motifs (${all.length})</div>` : `<button class="ph-more" data-act="more">Tous les motifs (${all.length})</button>`,
-      ...(S.allOpen ? all.map((id) => row(id, P.motifName(mu, id, r), { svg: motifSvg(mu, id) })) : []),
+      ...(arp ? [arp.tiles(stars, cur)] : []),
+      ...(arp ? [] : stars).map((id) => row(id, P.motifName(mu, id, r), { star: true, svg: motifSvg(mu, id) })),
+      S.allOpen ? (arp ? arp.all(r, cur) : `<div class="ph-lbl">Tous les motifs (${all.length})</div>`) : `<button class="ph-more" data-act="more">Tous les motifs (${arp ? P.motifs(mu, r).length : all.length})</button>`,
+      ...(S.allOpen && !arp ? all.map((id) => row(id, P.motifName(mu, id, r), { svg: motifSvg(mu, id) })) : []),
       P.kindOf(mu) === 'pad' && !pc ? flangerHtml(r, mu, sc) : '',
       P.canBend(r, mu) && !pc ? `<button class="ph-mo ph-bendsw" data-act="bends" aria-pressed="${P.bendsOn(r, mu)}"><span class="t" id="phBendsLbl">Bends dans les solos</span><span class="ph-tg${P.bendsOn(r, mu) ? ' on' : ''}"></span></button>` : '',
     ].join('');
@@ -1351,9 +1362,9 @@
   function putNote(list, i, n, { toggle = true, vel = null } = {}) {
     const kind = P.kindOf(S.cell.mu);
     const at = list.filter((x) => x[0] === i);
-    const len0 = at.length ? at[0][1] : kind === 'bass' || kind === 'horns' || kind === 'solo' ? 2 : 4;
+    const len0 = at.length ? at[0][1] : kind === 'bass' || kind === 'horns' || kind === 'solo' || kind === 'arp' ? 2 : 4;
     const vel0 = vel != null ? vel : at.length ? at[0][3] : 0.75; // clavier MIDI : la force de la touche
-    if (kind === 'keys' || kind === 'guitar' || kind === 'sampler') {
+    if (kind === 'keys' || kind === 'guitar' || kind === 'arp' || kind === 'sampler') {
       if (at.some((x) => x[2] === n)) return toggle ? list.filter((x) => !(x[0] === i && x[2] === n)) : list;
       if (at.length >= P.ABS_MAX[kind]) return list;
       return [...list, [i, Math.min(len0, LS() - i), n, vel0]];
@@ -1766,7 +1777,7 @@
     if (kind === 'drums') return 'drums';
     const solo = kind === 'solo' || (kind === 'horns' && P.hornOf(mu, S.recipe).solo);
     if (kind === 'sampler') return smpInst(mu) ? 'abs' : P.smpMode(S.recipe) === 'tranches' ? 'smp' : null;
-    return kind === 'bass' || kind === 'keys' || kind === 'guitar' || solo ? 'abs' : null;
+    return kind === 'bass' || kind === 'keys' || kind === 'guitar' || kind === 'arp' || solo ? 'abs' : null;
   }
   /** Hauteur du pitch du clavier en demi-tons : ±2, la guitare électrique monte jusqu'à 3 tons (et ne descend pas). */
   const midiSemis = () => (P.canBend(S.recipe, S.cell.mu) ? Math.max(0, midi.bend) * 6 : midi.bend * 2);
@@ -3620,6 +3631,7 @@
     if (act === 'chlen') return { label: 'Longueur des accords' };
     if (act === 'tenue') return { label: 'Tenue' };
     if (act === 'padkit') return { label: 'Son du pad' };
+    if (act === 'arprate' || act === 'arpoct') return { label: 'Vitesse et octaves' };
     if (act === 'flanger' || act === 'flangerk') return { label: 'Flanger' };
     if (v === 'partie' && S.tab === 'pas') return { label: 'Pas', group: 'pas' };
     if (v === 'partie' && S.tab === 'jouer') return { label: 'Jouer' };

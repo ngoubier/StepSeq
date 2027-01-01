@@ -290,6 +290,12 @@ SS.phoneActions = (ctx) => {
       renderPart();
       playDraft(sc); // la scène en boucle, avec ou sans flanger
     },
+    'arprate arpoct': (b, act) => {
+      const { mu, sc } = S.cell;
+      P.setArp(S.recipe, mu, sc, act === 'arprate' ? { rate: +b.dataset.v } : { oct: +b.dataset.v });
+      renderPart();
+      playDraft(sc);
+    },
     bends: () => {
       P.setBends(S.recipe, S.cell.mu, !P.bendsOn(S.recipe, S.cell.mu));
       renderPart();

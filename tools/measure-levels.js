@@ -46,11 +46,11 @@ const hornMid = {};
 Object.values(SS.horns.INST).forEach((x) => (hornMid[x.tok] = hornMid[x.tok] || []).push((x.lo + x.hi) / 2));
 Object.entries(hornMid).forEach(([tok, m]) => inst.set(`horns|${tok}|mono`, { role: 'horns', tok, cat: 'mono', mid: Math.round(m.reduce((a, b) => a + b, 0) / m.length) }));
 // sons des musiciens du téléphone (js/phonesounds.js) : leurs clés de mesure telles que js/phonesong.js les donne
-['catalog.js', 'harmony.js', 'arp.js', 'project.js', 'band-songs.js', 'mixref.js', 'horns-motifs.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesounds.js', 'phonekey.js', 'phonesong.js'].forEach((f) => require(path.join(ROOT, 'js', f)));
+['catalog.js', 'harmony.js', 'arp.js', 'project.js', 'band-songs.js', 'mixref.js', 'horns-motifs.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesounds.js', 'motifs.js', 'phonekey.js', 'phonearp.js', 'phonesong.js'].forEach((f) => require(path.join(ROOT, 'js', f)));
 SS.phoneSong.STYLES.forEach((st) => {
   const P = SS.phoneSong;
   const r = P.fresh(st.id);
-  ['drums', 'bass', 'keys', 'pad', 'guitar', 'solo'].forEach((id) =>
+  ['drums', 'bass', 'keys', 'pad', 'guitar', 'solo', 'arp'].forEach((id) =>
     P.sounds(id, r).forEach((_, i) =>
       P.soundTrackOpts(r, id, i).forEach((o) => {
         if (!o.levelKey) return;

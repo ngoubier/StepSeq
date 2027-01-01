@@ -5,15 +5,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonekey.js', 'phonesong.js', 'phonepc.js'].forEach((f) => require('../js/' + f));
+['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'motifs.js', 'phonekey.js', 'phonearp.js', 'phonesounds.js', 'phonesong.js', 'phonepc.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const P = SS.phoneSong;
 
 test('recette de départ : Do majeur, trois musiciens (la Nappe en option), structure courte', () => {
   const r = P.fresh();
   assert.equal(P.keyLabel(r), 'Do majeur');
-  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad', 'horns', 'guitar', 'solo', 'sampler']);
-  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === !['pad', 'horns', 'guitar', 'solo', 'sampler'].includes(m.id) && P.sounds(m.id).length >= 1));
+  assert.deepEqual(P.MUSICIANS.map((m) => m.id), ['drums', 'bass', 'keys', 'pad', 'horns', 'guitar', 'solo', 'arp', 'sampler']);
+  assert.ok(P.MUSICIANS.every((m) => r.mus[m.id].on === !['pad', 'horns', 'guitar', 'solo', 'arp', 'sampler'].includes(m.id) && P.sounds(m.id).length >= 1));
   assert.ok(P.MUSICIANS.every((m) => P.sounds(m.id).every((s) => !s.tok.startsWith('j:'))), 'pas de synthé Juno sur téléphone');
   assert.equal(P.chordsOf(r, 'verse'), 'C · G · Am · F');
 });

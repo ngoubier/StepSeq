@@ -64,6 +64,17 @@ window.SS = window.SS || {};
         gm_lead_3_calliope gm_lead_6_voice`)],
     ],
   };
+  /** Sons de l'Arpège, par famille : [id, famille, [[jeton, nom], …]] (synthés intégrés et échantillons, pas de Juno-106 : trop lourd en direct) ; aussi ceux de la Session jam (js/jam.js). */
+  const ARP_SOUNDS = /** @type {[string, string, string[][]][]} */ ([
+    ['syn', 'Synthés d’arpège', [['syn_arp80', 'Arpège années 80'], ['syn_blarp', 'Arpège nocturne'], ['syn_outrunarp', 'Arpège Outrun'], ['syn_arptrance', 'Arpège trance'], ['syn_arpcrystal', 'Arpège cristal'], ['syn_arpacid', 'Arpège acide'], ['syn_arpberlin', 'Séquence berlinoise'], ['syn_chase', 'Séquence disco pulsée']]],
+    ['pluck', 'Plucks', [['syn_pluck', 'Pluck'], ['syn_swpluck', 'Pluck synthwave'], ['syn_blpluck', 'Pluck en contre-chant'], ['syn_faded', 'Pluck doux pop'], ['syn_firestone', 'Pluck tropical']]],
+    ['mallets', 'Cloches et mallets', [['vcsl_vibraphone_soft', 'Vibraphone doux'], ['vsco_glockenspiel', 'Glockenspiel'], ['libre_celesta', 'Célesta'], ['vsco_marimba', 'Marimba'], ['vcsl_handchimes', 'Cloches à main']]],
+    ['pince', 'Cordes pincées', [['vsco_harp', 'Harpe de concert'], ['syn_synharp', 'Harpe synthé']]],
+  ]);
+  /** Son de l'Arpège au départ, selon le style. */
+  const ARP_FIRST = { pop: 'syn_arp80', dance: 'syn_arptrance', latin: 'syn_firestone', ambient: 'libre_celesta', rock: 'syn_pluck', ballade: 'vsco_harp', soul: 'vcsl_vibraphone_soft', funk: 'syn_swpluck', reggae: 'vsco_marimba', synthwave: 'syn_outrunarp', reggaeton: 'syn_pluck', techno: 'syn_arptrance', dnb: 'syn_pluck', hiphop: 'vcsl_vibraphone_soft', orchestre: 'vsco_glockenspiel' };
+  FAMS.arp = ARP_SOUNDS.map(([id, label, list]) => [id, label, list.map(([tok]) => tok)]);
+  const ARP_NAMES = Object.fromEntries(ARP_SOUNDS.flatMap(([, , list]) => list));
   /*
    * Registre d'un instrument du Soliste (demi-tons ajoutés à la mélodie, écrite dans le registre de la trompette) :
    * une octave plus haut pour le piccolo, plus bas pour les graves (basson, sax ténor et baryton, violoncelle).
@@ -114,12 +125,13 @@ window.SS = window.SS || {};
   function info(tok, kind) {
     if (kind === 'drums') return kitInfo(tok);
     const e = catalog()[tok];
-    if (!e) return { label: tok, detail: '', tag: '' };
+    const arp = kind === 'arp' && ARP_NAMES[tok];
+    if (!e) return { label: arp || tok, detail: '', tag: '' };
     const lib = e.src === 'gm' ? 'General MIDI' : e.src === 'dirt' ? 'Dirt-Samples' : libOf(tok);
     const own = e.src === 'gm' ? '' : e.detail || '';
     const detail = [own, lib].filter(Boolean).join(' · ');
-    return { label: e.name, detail, tag: e.src === 'syn' ? 'syn' : e.src === 'gm' ? 'gm' : e.src === 'smp' ? 'rec' : '' };
+    return { label: arp || e.name, detail, tag: e.src === 'syn' ? 'syn' : e.src === 'gm' ? 'gm' : e.src === 'smp' ? 'rec' : '' };
   }
 
-  SS.phoneSounds = { FAMS, allOf, info, kitInfo, soloReg };
+  SS.phoneSounds = { FAMS, ARP_SOUNDS, ARP_FIRST, allOf, info, kitInfo, soloReg };
 })();

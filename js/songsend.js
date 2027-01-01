@@ -10,7 +10,7 @@ window.SS = window.SS || {};
 SS.songSend = (() => {
   const MAX = 4;
   /** Musicien du téléphone → couche du Looper. */
-  const SRC_OF = { drums: 'drums', bass: 'bass', bass2: 'bass', keys: 'keys', keys2: 'keys', pad: 'pad', pad2: 'pad', guitar: 'guitar', guitar2: 'guitar', horns: 'keys', horns2: 'keys', solo: 'keys', solo2: 'keys' };
+  const SRC_OF = { drums: 'drums', bass: 'bass', bass2: 'bass', keys: 'keys', keys2: 'keys', pad: 'pad', pad2: 'pad', guitar: 'guitar', guitar2: 'guitar', horns: 'keys', horns2: 'keys', solo: 'keys', solo2: 'keys', arp: 'keys', arp2: 'keys' };
   const copy = (x) => JSON.parse(JSON.stringify(x));
   /** La piste joue-t-elle quelque chose dans ces données de scène ? */
   const sounds = (d) => !!d && ((d.steps || []).some((v) => v) || !!(d.events || []).length);
@@ -124,7 +124,7 @@ SS.songSend = (() => {
     });
     const picks = {};
     ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2'].forEach((mu) => {
-      const m = r.mus[mu];
+      const m = mu === 'keys2' && r.mus.arp && r.mus.arp.on ? { on: true } : r.mus[mu]; // l'Arpège de la jam
       if (m) picks[mu] = { on: !!m.on, pick: m.pick || 0 };
     });
     return { title: String(title || ''), style: r.style, tempo: r.tempo, key, meter, picks, parts, layers: null };

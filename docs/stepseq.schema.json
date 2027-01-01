@@ -990,6 +990,10 @@
     "flanger": {
      "type": "object"
     },
+    "arp": {
+     "type": "object",
+     "description": "Arpège : ce que l'on a choisi, { [scène]: { arp | arp2: { rate: 0.5 (1/8) | 1 (1/16) | 1.5 (triolet) | 2 (1/32), oct: 1 à 3 } } } ; absent : selon l'énergie de la scène."
+    },
     "breaks": {
      "type": "object"
     },

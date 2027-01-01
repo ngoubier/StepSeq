@@ -109,7 +109,7 @@ SS.phonePc = (() => {
   /* ---------- Ouvrir une chanson de l'ordinateur ---------- */
   const roleOf = (t) => (t.band && typeof t.band.key === 'string' ? t.band.key.split(':')[0] : null);
   /** Rôle de l'assistant → type de musicien du téléphone (les autres : De l'ordinateur ou Ne joue pas). */
-  const KIND = { drums: 'drums', bass: 'bass', keys: 'keys', pad: 'pad', guitar: 'guitar', horns: 'horns', lead: 'solo', sax: 'solo' };
+  const KIND = { drums: 'drums', bass: 'bass', keys: 'keys', pad: 'pad', guitar: 'guitar', horns: 'horns', lead: 'solo', sax: 'solo', arp: 'arp' };
   const FAMILY = { bass: 'bass', keys: 'keys', organ: 'keys', pads: 'pad', strings: 'pad', guitar: 'guitar' };
   const nameOf = (x) => P().cleanName(x);
   const roleName = (x) => String(x || '').replace(/[^a-z]/g, '').slice(0, 12);
@@ -315,9 +315,9 @@ SS.phonePc = (() => {
       groups.forEach((g) => {
         const row = (k) => r0 && r0[k] && r0[k][type] && r0[k][type][g.mu];
         const put2 = (k, v) => v && (((r[k] = r[k] || {})[type] = r[k][type] || {})[g.mu] = clone(v));
-        const safe = pc.base[g.mu] || ['drums', 'bass', 'keys', 'pad', 'solo'].includes(g.kind); // la partie ne dépend pas du son
+        const safe = pc.base[g.mu] || ['drums', 'bass', 'keys', 'pad', 'solo', 'arp'].includes(g.kind); // la partie ne dépend pas du son
         if (!isOrd(g.mu) && safe && untouched(g) && !isPc(row('parts')) && r0.scenes.includes(type)) {
-          ['parts', 'edits', 'flanger'].forEach((k) => put2(k, row(k)));
+          ['parts', 'edits', 'flanger', 'arp'].forEach((k) => put2(k, row(k)));
           if (r0.energy && r0.energy[type]) put('energy', r0.energy[type]);
           if (g.mu === 'drums') ['breaks', 'wheels'].forEach((k) => r0[k] && r0[k][type] && put(k, clone(r0[k][type])));
           if (g.kind !== 'drums') kept = true;
