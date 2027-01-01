@@ -150,9 +150,10 @@ const SHOTS = process.argv[2];
   await saved();
   n = await stored(id);
   ok(notes(n, pc.bass) === notes(d, pc.bass), 'toucher la carte remet la partie de l’ordinateur');
-  // le musicien ouvert passe en direct (js/phonelive.js) : le moteur ne joue que lui
-  await page.waitForFunction(() => SS.audio.heardPos(), null, { timeout: 25000, polling: 200 }).catch(() => {});
-  ok(await page.evaluate(() => !!document.querySelector('[data-act="stop"]') && !!SS.audio.heardPos()), 'la scène tourne en boucle, la basse de l’ordinateur en direct');
+  // écran du musicien, Réglages fermés : le groupe, écoute calculée ; Réglages ouverts : il joue seul, en direct
+  await page.waitForSelector('[data-act="stop"]');
+  await wait(3000);
+  ok(!(await page.evaluate(() => SS.audio.isPlaying())), 'la scène tourne en boucle, le groupe calculé');
   await c('stop');
 
   // 4. rechargée juste après un geste

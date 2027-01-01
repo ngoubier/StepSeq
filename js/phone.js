@@ -415,7 +415,7 @@
         <div class="ph-sndmus"></div><div class="ph-sndstate" aria-live="polite"></div><div class="ph-sndbody"></div><button class="ph-more ph-sndback" data-act="sndback" hidden></button></div>`;
       el.addEventListener('click', (e) => e.target === el && closeSnd());
       document.body.appendChild(el);
-      el.querySelector('.ph-sndq').appendChild(SS.helpTip(live ? 'Touchez un son : la musique continue et le musicien passe sur lui. ☆ met un son dans vos favoris (★), retrouvés aussi dans le Looper. ↶ revient au son d’avant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré ; « GM » : General MIDI, plus léger. « Du style » : les sons conseillés pour le style de la chanson. ☆ met un son dans vos favoris (★).', 'Sons'));
+      el.querySelector('.ph-sndq').appendChild(SS.helpTip(live ? 'Pendant le choix, le musicien joue seul : touchez un son, il s’entend tout de suite ; le groupe revient à la fermeture. ☆ met un son dans vos favoris (★), retrouvés aussi dans le Looper. ↶ revient au son d’avant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré ; « GM » : General MIDI, plus léger. « Du style » : les sons conseillés pour le style de la chanson. ☆ met un son dans vos favoris (★).', 'Sons'));
       S.snd.panel = SS.soundPanel.create(el.querySelector('.ph-sndbody'), {
         kind: () => P.kindOf(S.snd.id),
         items: () => sndItems(S.snd.id, sndR()).items,
@@ -443,7 +443,7 @@
   };
   /** Ligne d'état de la feuille et de la barre : le son en préparation ; « ↶ Revenir » quand le son a changé. */
   function sndStatus() {
-    const wait = !!(play && (play.next || (play.solo && play.solo.dirty && play.solo.pending && !play.solo.leaving)));
+    const wait = !!(play && play.next);
     document.querySelectorAll('.ph-sndwait').forEach((x) => (x.textContent = wait ? 'Nouveau son en préparation…' : ''));
     const el = document.querySelector('.ph-livesnd');
     if (!el || !S.snd) return;
@@ -4227,13 +4227,17 @@
     );
   }
   /*
-   * Le musicien dont on règle le son joue en direct (js/phonelive.js) : sur son écran (onglet Motifs) dès que la scène
-   * tourne, ou tant que la feuille des sons est ouverte. Jouer et Pas reviennent à l'écoute calculée.
+   * Sound design : tant que la feuille des sons ou les Réglages d'un musicien sont ouverts, il joue seul, en direct
+   * (js/phonelive.js) ; à la fermeture, le groupe revient.
    */
-  const soloLive = SS.phoneLive && SS.phoneLive.create({ play: () => play, player: () => player(), swapStart: (p, sc) => swapStart(p, sc), rate: RATE, changed: () => (renderPlayer(), sndStatus()) });
+  const soloLive = SS.phoneLive && SS.phoneLive.create({ play: () => play, player: () => player(), swapStart: (p, sc) => swapStart(p, sc), rate: RATE, changed: (proj) => {
+    if (proj && play) startPlay(play.id, proj, play.scene, { swap: true }); // feuille refermée avant le direct
+    renderPlayer();
+    sndStatus();
+  } });
   function liveSync() {
     if (!soloLive || !play) return;
-    const here = view() === 'partie' && S.tab !== 'jouer' && S.tab !== 'pas' ? S.cell.mu : null;
+    const here = view() === 'partie' && S.sd.open && S.tab !== 'jouer' && S.tab !== 'pas' ? S.cell.mu : null;
     const want = S.snd && S.snd.live ? S.snd.id : here;
     if (want && P.kindOf(want) !== 'sampler') soloLive.on(want);
     else soloLive.off();

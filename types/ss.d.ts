@@ -82,7 +82,6 @@ interface StepSeqAudio {
   /** Tests : retard de calage des tranches (s) : piste la plus en retard, Master, une piste. */
   _stripLat(id?: any): any;
   _master(): any;
-  _soloSum(): any;
   _out(): any;
   _duckValue(id?: any): any;
   _autoState(track?: StepSeqTrack): any;
