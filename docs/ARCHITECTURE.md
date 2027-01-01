@@ -360,6 +360,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonewheel.js` | `SS.phoneWheel` | écran Rhythm Wheel du téléphone (tuile de l'accueil) : cadran, commandes, brouillon, ✓ Garder dans Mes chansons |
 | `js/phonesounds.js` | `SS.phoneSounds` | sons proposés aux musiciens, par familles (aussi le choix du son du Looper sur l'ordinateur) |
 | `js/soundpanel.js` | `SS.soundPanel` | panneau de choix d’un son (recherche, catégories, filtres, favoris) : Looper et chansons du téléphone |
+| `js/phonesd.js` | `SS.phoneSd` | pur : réglages du son d’un musicien d’une chanson du téléphone (onde, filtre, enveloppe, LFO, effets), gardés par son dans `recipe.mus[id].shape` et posés sur `track.sd` / `track.fx` |
+| `js/phonesdui.js` | `SS.phoneSdUi` | écran « Réglages » du téléphone : cinq onglets, pads au doigt ; utilisé par `js/phone.js` |
 | `js/phoneplayer.js` | `SS.phonePlayer` | lecteur léger (écoute pré-calculée) |
 | `js/phoneclick.js` | `SS.phoneClick` | décompte et clic de Jouer |
 | `js/phonetilt.js` | `SS.phoneTilt` | jouer en penchant le téléphone |

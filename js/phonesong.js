@@ -1089,6 +1089,8 @@ SS.phoneSong = (() => {
       if (kindOf(id) === 'guitar' && typeof x.bends === 'boolean') mus[id].bends = x.bends; // bends dans les solos (sinon : selon la guitare)
       if (TENUES.some(([k]) => k === x.tenue && k !== 'normal') && kindOf(id) !== 'drums') mus[id].tenue = x.tenue; // tenue des notes (sinon : Normale)
       if (x.tilt === 'vib' && kindOf(id) !== 'drums' && kindOf(id) !== 'pad') mus[id].tilt = 'vib'; // téléphone penché (sinon : Filtre)
+      const shape = kindOf(id) !== 'drums' && SS.phoneSd ? SS.phoneSd.clean(x.shape) : null; // réglages du son (js/phonesd.js)
+      if (shape) mus[id].shape = shape;
     });
     while (PLAYERS.filter((id) => mus[id].on).length > MAX_PLAYERS) mus[[...PLAYERS].reverse().find((id) => mus[id].on)].on = false;
     const pairs = Array.isArray(r.scenes) ? r.scenes.map((s, i) => [s, int(Array.isArray(r.reps) ? r.reps[i] : 1, 1, REPS_MAX, 1)]).filter(([s]) => sceneType(s)).slice(0, 24) : f.scenes.map((s) => [s, 1]);
@@ -1509,6 +1511,7 @@ SS.phoneSong = (() => {
     applyAbs(proj, r);
     if (smpMode(r) === 'instrument') smpNotesOnly(proj);
     applyMixer(proj, r);
+    if (SS.phoneSd) SS.phoneSd.apply(proj, r); // réglages du son, avant la tenue qui allonge son relâchement
     applyTenue(proj, r);
     applyFlanger(proj, r);
     proj.groove = { ...(proj.groove || { res: 0, swing: 0.5 }), human: 0.15 };
