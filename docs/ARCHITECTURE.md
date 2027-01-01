@@ -359,6 +359,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/rhythmwheel.js` | `SS.wheel` | pur : Rhythm Wheel, roues (temps, coups) et aiguilles (percussion, avance) → une piste de batterie par aiguille (`track.length` en « Même pas », `track.shf` en « Même tour ») ; modèles, répartition des coups ; chargé partout où `js/project.js` l'est, pour garder `scene.wheel` |
 | `js/phonewheel.js` | `SS.phoneWheel` | écran Rhythm Wheel du téléphone (tuile de l'accueil) : cadran, commandes, brouillon, ✓ Garder dans Mes chansons |
 | `js/phonesounds.js` | `SS.phoneSounds` | sons proposés aux musiciens, par familles (aussi le choix du son du Looper sur l'ordinateur) |
+| `js/soundpanel.js` | `SS.soundPanel` | panneau de choix d’un son (recherche, catégories, filtres, favoris) : Looper et chansons du téléphone |
 | `js/phoneplayer.js` | `SS.phonePlayer` | lecteur léger (écoute pré-calculée) |
 | `js/phoneclick.js` | `SS.phoneClick` | décompte et clic de Jouer |
 | `js/phonetilt.js` | `SS.phoneTilt` | jouer en penchant le téléphone |

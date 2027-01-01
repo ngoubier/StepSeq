@@ -84,6 +84,7 @@
     "js/phonereprise.js",
     "js/phonesong.js",
     "js/phonesounds.js",
+    "js/soundpanel.js",
     "js/phoneunsaved.js",
     "js/phonewheel.js",
     "js/rhythmwheel.js",

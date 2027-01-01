@@ -22,6 +22,7 @@ SS.phoneActions = (ctx) => {
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved,
     rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
+    songSnd, sndBack, sndStep,
     sndPreview, sndSheet, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
     trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, varyScene, velIdx, view,
   } = ctx;
@@ -97,6 +98,7 @@ SS.phoneActions = (ctx) => {
       if (s) delLater(s);
     },
     delundo: () => delUndo(),
+    songsnd: (b) => songSnd(b.dataset.id),
     play: (b) => (ctx.play && ctx.play.id === b.dataset.id ? stopPlay() : startPlay(b.dataset.id)),
     stop: () => stopPlay(),
     songren: (b) => {
@@ -187,6 +189,9 @@ SS.phoneActions = (ctx) => {
     muren: () => S.muSel && renameMusSheet(S.muSel),
     'mrem mremok': (b, act) => removeMus(b.dataset.id, act === 'mremok'),
     snd: (b) => sndSheet(b.dataset.id),
+    sndmu: (b) => S.snd && sndSheet(b.dataset.id),
+    sndstep: (b) => sndStep(+b.dataset.d),
+    sndback: () => sndBack(),
     sndfam: (b) => S.snd && sndSheet(S.snd.id, b.dataset.f),
     sndplay: (b) => sndPreview(+b.dataset.i),
     sndpick: (b) => pickSnd(+b.dataset.i),
