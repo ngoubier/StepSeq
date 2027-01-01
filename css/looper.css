@@ -97,7 +97,7 @@
 .lp-pad kbd { font-size: var(--fs-xs); color: var(--c-muted); }
 @media (pointer: coarse) { .lp-pad kbd { display: none; } }
 .lp-pad.hit { background: var(--c-panel-3); border-color: var(--c-text); }
-/* Pads et Guitare : un accord par pad (nom + chiffrage), 4×4 partout ; rangées du haut (accords colorés) teintées */
+/* Nappe et Guitare : un accord par pad (nom + chiffrage), 4×4 partout ; rangées du haut (accords colorés) teintées */
 .lp-pads:has(.lp-pad.pad), .lp-pads:has(.lp-pad.guitar) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lp-pad.pad, .lp-pad.guitar { font-size: var(--fs-md); font-weight: 700; color: var(--c-text); gap: 0; }
 .lp-pad .lp-num { font-size: var(--fs-xs); font-weight: 400; color: var(--c-muted); }
@@ -108,7 +108,7 @@
 .lp-ch #lpChSet { min-width: 40px; justify-content: center; }
 .lp-ch #lpInvDn, .lp-ch #lpInvUp { min-width: 34px; justify-content: center; }
 .lp-low { min-width: 36px; }
-/* fenêtre des réglages (⚙) des Pads et de la Guitare */
+/* fenêtre des réglages (⚙) de la Nappe et de la Guitare */
 .lp-chpop { width: 400px; gap: 0; padding: 10px 12px; }
 .lp-srcs { flex-wrap: wrap; }
 .lp-tabs { flex-wrap: nowrap; }
