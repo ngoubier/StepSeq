@@ -897,6 +897,11 @@ SS.normalizeProject = (data) => {
     if (data.master.effects && typeof data.master.effects === 'object') p.master.effects = SS.cleanMasterEffects(data.master.effects);
   }
   if (data.returns && typeof data.returns === 'object') p.returns = SS.cleanReturns(data.returns);
+  // recette du téléphone (js/phonesong.js) et son empreinte : au retour sur le téléphone, on voit ce qui a changé ici
+  if (data.phone && typeof data.phone === 'object' && data.phoneSig && typeof data.phoneSig === 'object') {
+    p.phone = data.phone;
+    p.phoneSig = data.phoneSig;
+  }
   // motifs de basse écrits (js/mybass.js) joués par les pistes MOTIF : ils voyagent avec le projet
   const bm = SS.myBass ? SS.myBass.cleanMap(data.bassMotifs) : {};
   if (Object.keys(bm).length) {

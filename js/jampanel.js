@@ -884,6 +884,7 @@ SS.jamPanel = (() => {
       const cur = pj.scenes.find((sc) => sc.id === pj.current) || pj.scenes[0];
       solo.events = (cur && cur.data[solo.id].events) || [];
     }
+    if (played || soloed) delete pj.phone; // la recette ne connaît pas ces pistes : le téléphone les garde telles quelles (js/phonepc.js)
     const d = new Date();
     pj.title = `Jam du ${d.getDate()} ${d.toLocaleDateString('fr-FR', { month: 'short' })}`;
     st.result = null;

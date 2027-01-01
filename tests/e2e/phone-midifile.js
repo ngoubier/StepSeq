@@ -58,7 +58,6 @@ const shot = async (page, name) => SHOTS && (await page.waitForTimeout(300), awa
   });
   ok(saved.title === 'Train de nuit' && saved.tempo === 112 && saved.drums >= 3, `enregistrée : ${JSON.stringify(saved)}`);
   await page.click('[data-act="edit"]');
-  if (await page.$('[data-act="editok"]')) await page.click('[data-act="editok"]');
   await page.waitForSelector('#phBody .ph-sc, #phBody [data-act]');
   await shot(page, '3-modifier.png');
   ok(!errs.length, `aucune erreur (${errs.join(' · ')})`);

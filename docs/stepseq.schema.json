@@ -184,6 +184,10 @@
       "const": true,
       "description": "Automation par temps lue en paliers (js/beatauto.js)."
      },
+     "tel": {
+      "type": "string",
+      "description": "Musicien du téléphone qui a repris cette piste de l'ordinateur (js/phonepc.js)."
+     },
      "band": {
       "type": "object",
       "description": "Marque d'une piste créée par l'Assistant : style, preset, musician, key, col, sig, nsig, ssig, bsig, part (js/gridsync.js)."
@@ -876,9 +880,21 @@
    ],
    "description": "Chanson du téléphone pas terminée : l'étape la plus avancée (« À finir · Scènes », js/phonesave.js). Absente une fois « Terminé » touché ; SS.normalizeProject ne la garde pas."
   },
+  "phoneSig": {
+   "type": "object",
+   "description": "Empreinte de la chanson quand le téléphone l'a enregistrée : t (pistes), c (ce que chaque piste joue dans chaque scène), g (le reste) ; js/phonepc.js."
+  },
+  "phoneHere": {
+   "const": true,
+   "description": "Enregistrée par le téléphone le dernier ; SS.normalizeProject ne la garde pas."
+  },
+  "phoneSrc": {
+   "type": "object",
+   "description": "La chanson de l'ordinateur d'où vient la recette (phone.pc.src est sa clé) ; SS.normalizeProject ne la garde pas."
+  },
   "phone": {
    "type": "object",
-   "description": "Recette du téléphone (js/phonesong.js). Rangée par le téléphone, lue AVANT SS.normalizeProject, qui ne la garde pas : une chanson du téléphone rouverte et enregistrée sur l'ordinateur redevient une chanson de l'ordinateur.",
+   "description": "Recette du téléphone (js/phonesong.js). Gardée par SS.normalizeProject avec phoneSig (l'une sans l'autre : enlevée) : au retour de l'ordinateur, le téléphone voit ce qui a changé. pc : chanson venue de l'ordinateur (js/phonepc.js).",
    "required": [
     "v",
     "style",

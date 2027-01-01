@@ -79,6 +79,8 @@
     "js/orchjeux.js",
     "js/padmotifs.js",
     "js/phoneclick.js",
+    "js/phonepc.js",
+    "js/phonepcui.js",
     "js/phonehist.js",
     "js/phonelooper.js",
     "js/phonereprise.js",
