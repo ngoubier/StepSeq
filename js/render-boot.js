@@ -90,5 +90,5 @@
     Object.defineProperty(AP, 'value', { ...d, set(v) { d.set.call(this, fit(this, v)); } });
   }
   // tap : rendu « Figer » d'une piste (js/freeze.js) : seul le son de son instrument, avant sa tranche de console
-  window.__ssRenderCfg = { seconds, sampleRate, length, tap: typeof cfg.tap === 'string' ? cfg.tap : null, stream: !!cfg.stream };
+  window.__ssRenderCfg = { seconds, sampleRate, length, tap: typeof cfg.tap === 'string' ? cfg.tap : null, stream: !!cfg.stream, start: cfg.start || null };
 })();

@@ -823,6 +823,7 @@ SS.normalizeProject = (data) => {
     else delete track.mix;
     delete track.mixProfile; // métadonnée obsolète : les réglages audio sont conservés
     // piste créée par la fenêtre Band (js/band.js) : on garde seulement la marque attendue
+    if (typeof t.tel === 'string' && t.tel.length < 12) track.tel = t.tel; // son musicien sur le téléphone (js/phonepc.js)
     if (t.band && typeof t.band === 'object' && typeof t.band.key === 'string') {
       track.band = {};
       ['style', 'preset', 'musician', 'key'].forEach((k) => typeof t.band[k] === 'string' && t.band[k].length < 40 && (track.band[k] = t.band[k]));

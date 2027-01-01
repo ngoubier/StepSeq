@@ -91,6 +91,7 @@ interface StepSeqAudio {
   _liveOffsets(id?: any): any[];
   start(getProject?: any, onStep?: any, opts?: any): void;
   stop(): void;
+  ctx: any;
   isPlaying(): boolean;
   /** Projet en cours de lecture (celui de l'écoute de l'assistant, par exemple), ou null à l'arrêt. */
   playingProject(): any;

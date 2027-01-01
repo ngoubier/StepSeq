@@ -487,12 +487,12 @@ SS.render = (() => {
   const UNSUPPORTED = 'ce navigateur ne sait pas calculer l’audio d’une chanson. Ouvre StepSeq dans Chrome, Edge ou Safari.';
 
   /** Un rendu : { left, right, sampleRate }. */
-  function renderOnce(json, { seconds, sampleRate, seed, tap = null }, { onProgress, onChunk, signal } = {}) {
+  function renderOnce(json, { seconds, sampleRate, seed, tap = null, start = null }, { onProgress, onChunk, signal } = {}) {
     return new Promise((resolve, reject) => {
       if (signal && signal.aborted) return reject(new DOMException('Rendu annulé', 'AbortError'));
       if (!supported()) return reject(Object.assign(new Error(UNSUPPORTED), { unsupported: true }));
       const f = document.createElement('iframe');
-      f.name = JSON.stringify({ ssRender: 1, seconds, sampleRate, seed, tap, stream: !!onChunk });
+      f.name = JSON.stringify({ ssRender: 1, seconds, sampleRate, seed, tap, start, stream: !!onChunk });
       f.title = 'Rendu audio';
       f.setAttribute('aria-hidden', 'true');
       f.tabIndex = -1;

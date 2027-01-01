@@ -150,8 +150,9 @@ const SHOTS = process.argv[2];
   await saved();
   n = await stored(id);
   ok(notes(n, pc.bass) === notes(d, pc.bass), 'toucher la carte remet la partie de l’ordinateur');
-  const played = await page.evaluate(() => !!document.querySelector('[data-act="stop"]'));
-  ok(played, 'la scène tourne en boucle');
+  // le musicien ouvert passe en direct (js/phonelive.js) : le moteur ne joue que lui
+  await page.waitForFunction(() => SS.audio.heardPos(), null, { timeout: 25000, polling: 200 }).catch(() => {});
+  ok(await page.evaluate(() => !!document.querySelector('[data-act="stop"]') && !!SS.audio.heardPos()), 'la scène tourne en boucle, la basse de l’ordinateur en direct');
   await c('stop');
 
   // 4. rechargée juste après un geste
@@ -165,6 +166,26 @@ const SHOTS = process.argv[2];
   await wait(900);
   n = await stored(id);
   ok(n.tempo === d.tempo + 1 && notes(n, 'Cordes') === notes(d, 'Cordes'), `page rechargée aussitôt : tempo ${n.tempo} gardé, cordes aussi`);
+  // ♪ Sons d'une chanson de l'ordinateur, depuis Mes chansons ; arrêtée pendant que la feuille s'ouvre : rien
+  await sel(id);
+  await c('play');
+  await page.waitForSelector('[data-act="songsnd"]');
+  await page.evaluate(() => {
+    const q = (a) => /** @type {HTMLElement} */ (document.querySelector(`#phFoot [data-act="${a}"]`));
+    q('songsnd').click();
+    q('play').click();
+  });
+  await wait(800);
+  ok(!(await has('.ph-sndsheet')), 'chanson arrêtée pendant l’ouverture de ♪ Sons : pas de feuille');
+  await c('play');
+  await c('songsnd');
+  await page.waitForSelector('.ph-livesnd');
+  await page.click('.ph-sndmu:has-text("Basse")');
+  await page.click('.ph-livesnd .sp-pk[data-tok="syn_sub"]');
+  await c('sndclose');
+  await page.waitForFunction(async (i) => JSON.parse(await SS.store.get(i)).tracks.some((t) => t.instrument === 'syn_sub'), id, { timeout: 15000, polling: 300 });
+  const s2 = await stored(id);
+  ok(notes(s2, 'Cordes') === notes(d, 'Cordes') && notes(s2, pc.bass) === notes(d, pc.bass), '♪ Sons : la basse change de son, les notes de l’ordinateur restent');
   const again = await onPc(id, () => window.StepSeq.etat());
   ok(again.pistes.some((t) => t.nom === 'Cordes') && again.tempo === d.tempo + 1, 'l’ordinateur la rouvre avec ses cordes');
 

@@ -124,6 +124,7 @@
     else if (v === 'accords') renderChords();
     else renderPart();
     renderFoot();
+    liveSync();
     saver.paint();
   }
 
@@ -376,6 +377,7 @@
     stopSndPreview();
     closeSheet();
     S.snd = null;
+    liveSync();
   }
 
   /*
@@ -413,7 +415,7 @@
         <div class="ph-sndmus"></div><div class="ph-sndstate" aria-live="polite"></div><div class="ph-sndbody"></div><button class="ph-more ph-sndback" data-act="sndback" hidden></button></div>`;
       el.addEventListener('click', (e) => e.target === el && closeSnd());
       document.body.appendChild(el);
-      el.querySelector('.ph-sndq').appendChild(SS.helpTip(live ? 'Touchez un son : la musique continue et le nouveau son arrive dès qu’il est calculé. ☆ met un son dans vos favoris (★), retrouvés aussi dans le Looper. ↶ revient au son d’avant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré ; « GM » : General MIDI, plus léger. « Du style » : les sons conseillés pour le style de la chanson. ☆ met un son dans vos favoris (★).', 'Sons'));
+      el.querySelector('.ph-sndq').appendChild(SS.helpTip(live ? 'Touchez un son : la musique continue et le musicien passe sur lui. ☆ met un son dans vos favoris (★), retrouvés aussi dans le Looper. ↶ revient au son d’avant.' : '▶ fait entendre le son dans la tonalité de la chanson ; toucher son nom le choisit. « enregistré » : un vrai instrument enregistré ; « GM » : General MIDI, plus léger. « Du style » : les sons conseillés pour le style de la chanson. ☆ met un son dans vos favoris (★).', 'Sons'));
       S.snd.panel = SS.soundPanel.create(el.querySelector('.ph-sndbody'), {
         kind: () => P.kindOf(S.snd.id),
         items: () => sndItems(S.snd.id, sndR()).items,
@@ -431,6 +433,7 @@
     el.querySelector('.ph-sndmus').innerHTML = S.snd.live ? sndMus().map((m) => `<button class="ph-sndmu${m.id === id ? ' on' : ''}" style="--mc:${m.vivid}" data-act="sndmu" data-id="${m.id}" aria-pressed="${m.id === id}">${esc(m.label)}</button>`).join('') : '';
     stopSndPreview();
     S.snd.panel.reset();
+    liveSync();
     sndStatus();
   }
   const sndTok = (id, r) => {
@@ -440,7 +443,7 @@
   };
   /** Ligne d'état de la feuille et de la barre : le son en préparation ; « ↶ Revenir » quand le son a changé. */
   function sndStatus() {
-    const wait = !!(play && play.next);
+    const wait = !!(play && (play.next || (play.solo && play.solo.dirty && play.solo.pending && !play.solo.leaving)));
     document.querySelectorAll('.ph-sndwait').forEach((x) => (x.textContent = wait ? 'Nouveau son en préparation…' : ''));
     const el = document.querySelector('.ph-livesnd');
     if (!el || !S.snd) return;
@@ -456,8 +459,10 @@
   function sndChoose(id, tok) {
     const i = sndList(id, sndR()).findIndex((o) => o.tok === tok);
     if (i < 0) return;
-    if (!S.snd.live) return pickSnd(i);
-    sndApply(id, i, S.snd.home);
+    const { live, home } = S.snd;
+    if (!live && !home) return pickSnd(i);
+    sndApply(id, i, home);
+    if (!live) return closeSnd(); // chanson enregistrée, à l'arrêt : le son est gardé avec elle
     sndStatus();
   }
   /** Donne le son i au musicien ; ce qui joue passe sur lui sans s'arrêter. */
@@ -492,6 +497,7 @@
   async function songSnd(songId) {
     const s = S.songs.find((x) => x.id === songId);
     if (!s || !s.phone || !(await pcSource(s.phone, s.id))) return;
+    if (view() !== 'home' || !play || play.id !== s.id) return; // arrêtée, ou une autre, pendant la lecture du fichier
     const home = { id: s.id, title: s.title, r: JSON.parse(JSON.stringify(s.phone)), saved: s.saved || s.updated, dirty: false };
     const first = P.players(home.r).find((m) => m.kind !== 'sampler' && m.kind !== 'ord');
     if (first) sndPanel(first.id, home);
@@ -981,6 +987,7 @@
     nowLoop();
     smpSync();
     catchShow();
+    liveSync();
   }
   /** Bouton M ou S du musicien ouvert. */
   function msBtn(kind, label, aria) {
@@ -3359,7 +3366,7 @@
     const proj = play.proj;
     const blk = proj && proj.song[play.block];
     const sc = blk && proj.scenes.find((x) => x.id === blk.scene);
-    const meta = play.calc != null ? `Calcul de l’écoute… ${play.calc} %` : play.live ? 'Lecture en direct' : sc ? sc.name : '';
+    const meta = play.calc != null ? `Calcul de l’écoute… ${play.calc} %` : play.live && !play.solo ? 'Lecture en direct' : sc ? sc.name : '';
     const frise = proj ? proj.song.map((b, i) => `<i style="flex:${(proj.scenes.find((x) => x.id === b.scene) || { bars: 1 }).bars * b.repeat}" class="${i === play.block ? 'on' : i < play.block ? 'done' : ''}"></i>`).join('') : '';
     return `<div class="ph-player ph-now"><div><div class="t">${esc(play.title)}</div><div class="m">${esc(meta)}</div><div class="ph-frise">${frise}</div></div></div>`;
   }
@@ -4199,6 +4206,7 @@
     if (play.ctrl) play.ctrl.abort();
     if (play.next) play.next.abort();
     player().stop();
+    if (soloLive) soloLive.drop();
     if (play.live) SS.audio.stop();
     play = null;
     if (SS.phoneWake) SS.phoneWake.hold(false);
@@ -4219,21 +4227,63 @@
     );
   }
   /*
+   * Le musicien dont on règle le son joue en direct (js/phonelive.js) : sur son écran (onglet Motifs) dès que la scène
+   * tourne, ou tant que la feuille des sons est ouverte. Jouer et Pas reviennent à l'écoute calculée.
+   */
+  const soloLive = SS.phoneLive && SS.phoneLive.create({ play: () => play, player: () => player(), swapStart: (p, sc) => swapStart(p, sc), rate: RATE, changed: () => (renderPlayer(), sndStatus()) });
+  function liveSync() {
+    if (!soloLive || !play) return;
+    const here = view() === 'partie' && S.tab !== 'jouer' && S.tab !== 'pas' ? S.cell.mu : null;
+    const want = S.snd && S.snd.live ? S.snd.id : here;
+    if (want && P.kindOf(want) !== 'sampler') soloLive.on(want);
+    else soloLive.off();
+  }
+  /*
+   * Où commencer le calcul d'un son changé : un peu devant ce qu'on entend (le temps que le calcul démarre sur ce
+   * téléphone), calé sur un temps. Tout recalculer depuis le début de la partie faisait attendre longtemps.
+   */
+  let sndLead = 2.5; // secondes, ajusté après chaque changement
+  function swapStart(proj, scene) {
+    const spb = SS.stepsPerBar(proj);
+    let from = scene ? 0 : play.block;
+    const sc = proj.scenes.find((x) => x.id === (scene || proj.song[from].scene));
+    const total = Math.max(1, sc.bars * spb);
+    const h = play.live ? SS.audio.heardPos() : null;
+    const ps = play.live ? h && { step: h.step + (h.song ? h.song.rep * total : 0) } : player().pos();
+    const ahead = (sndLead * SS.tempoOf(proj, sc)) / 15; // en pas
+    let step = Math.ceil(((ps ? ps.step : 0) + ahead) / 4) * 4;
+    if (scene) return { from, at: { step: step % total } };
+    const len = total * proj.song[from].repeat;
+    if (step >= len) {
+      if (from + 1 < proj.song.length) (from += 1), (step = 0);
+      else step = Math.max(0, len - total);
+    }
+    const t = Math.max(1, proj.scenes.find((x) => x.id === proj.song[from].scene).bars * spb);
+    return { from, at: { rep: Math.floor(step / t), step: step % t } };
+  }
+  /*
    * Un son changé pendant l'écoute : la musique continue avec l'ancien calcul, et le nouveau prend le relais au même
-   * endroit dès qu'il a assez d'avance (SS.phonePlayer : swap). Chanson : recalculée à partir du bloc en cours.
+   * endroit dès qu'il a assez d'avance (SS.phonePlayer : swap). Seule la suite est recalculée (swapStart).
    */
   function swapPlay(proj, scene) {
     const me = play;
     if (me.next) me.next.abort();
     const ctrl = (me.next = new AbortController());
-    const from = scene ? 0 : me.block;
+    me.nextProj = proj;
     proj.playMode = 'song';
+    const { from, at } = swapStart(proj, scene);
     SS.loadScene(proj, scene || proj.song[from].scene, { commit: false });
     let done = false;
+    let last = null; // le calcul en cours : réessayé tant que la lecture n'est pas arrivée à son début
+    const asked = performance.now();
+    const retry = setInterval(() => (done || play !== me || me.next !== ctrl ? clearInterval(retry) : last && go(last)), 150);
     const go = (backing) => {
       if (done) return void player().fed();
+      if (!last) sndLead = Math.max(1, Math.min(8, (performance.now() - asked) / 1000 + 1)); // délai de ce téléphone
+      last = backing;
       if (play !== me || me.next !== ctrl || !player().swap(backing)) return;
       done = true;
+      clearInterval(retry);
       me.ctrl.abort(); // l'ancien calcul ne sert plus
       me.ctrl = ctrl;
       me.next = null;
@@ -4243,7 +4293,7 @@
       renderPlayer();
       sndStatus();
     };
-    SS.preListen.render(proj, scene ? 'scene' : 'song', from, { signal: ctrl.signal, ctx: player().ctx, fed: go, ready: go, sampleRate: RATE, trust: 0.75, margin: 3 }).then(go, (e) => {
+    SS.preListen.render(proj, scene ? 'scene' : 'song', from, { at, signal: ctrl.signal, ctx: player().ctx, fed: go, ready: go, sampleRate: RATE, trust: 0.75, margin: 3 }).then(go, (e) => {
       if (ctrl.signal.aborted) return;
       console.warn('nouveau son', e);
       me.next = null;
@@ -4253,7 +4303,11 @@
     sndStatus();
   }
   async function startPlay(id, built = null, scene = null, { count = false, noSmp = false, swap = false } = {}) {
-    if (swap && built && play && play.id === id && play.proj && play.calc == null && !play.live && !scene === !play.scene) return swapPlay(built, scene);
+    if (swap && built && play && play.solo && play.id === id && !scene === !play.scene && soloLive.update(built)) return;
+    if (swap && built && play && play.id === id && play.proj && play.calc == null && !play.live && !scene === !play.scene) {
+      if (soloLive) soloLive.drop();
+      return swapPlay(built, scene);
+    }
     stopPlay();
     const s = S.songs.find((x) => x.id === id);
     const sec = built && scene ? P.typeIn(built, scene) : null; // type de la scène en boucle
@@ -4281,6 +4335,7 @@
       renderPlayer();
     };
     const onEnd = () => play === me && (S.snd && S.snd.live ? startPlay(id, me.proj, scene) : stopPlay());
+    me.onEnd = onEnd;
     let started = false;
     const begin = (backing) => {
       if (started || play !== me || me.ctrl.signal.aborted) return;
@@ -4290,6 +4345,7 @@
       player().play(backing, { blocks: scene ? 0 : proj.song.length, onBlock, onEnd, lead: count && scene ? stepSec * P.STEPS : 0 }); // décompte : une mesure de silence (et de tics)
       if (scene) startClic(me);
       renderPlayer();
+      liveSync();
     };
     // calcul impossible : lecture en direct par le moteur complet (comme avant)
     const live = () => {

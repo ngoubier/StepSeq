@@ -3152,10 +3152,12 @@ function ssAudioEngine(direct = false) {
       scheduling.lastLateAt = performance.now();
       seq.safeAhead = LATE_AHEAD;
     }
-    if (seq.backing) return; // écoute pré-calculée : le son est déjà dans l'enregistrement
+    // écoute pré-calculée : le son est déjà dans l'enregistrement, sauf les pistes de backing.only, jouées en direct
+    const only = seq.backing && seq.backing.only;
+    if (seq.backing && !only) return;
     const sd = stepDur(project);
     // une piste muette peut quand même déclencher un sidechain
-    const audible = new Set(audibleTracks(project));
+    const audible = new Set(only ? audibleTracks(project).filter((t) => only.has(t.id)) : audibleTracks(project));
     applyMutes(project, audible);
     const base = time - SS.grooveOffset(project, tick, sd); // heure du pas sur la grille (sans le swing)
     project.tracks.forEach((track) => {
@@ -3526,7 +3528,8 @@ function ssAudioEngine(direct = false) {
   /**
    * opts.song (facultatif) : { index, onBlock(i), onBlockVisible(i, rep), onEnd() } pour jouer l'arrangement
    * à partir du bloc `index` ; sans lui, la scène en cours boucle.
-   * opts.from (facultatif) : pas de départ dans la scène (curseur de lecture placé sur la règle).
+   * opts.from (facultatif) : pas de départ dans la scène (curseur de lecture placé sur la règle) ; opts.song.rep : passage
+   * du bloc où l'on commence (0 par défaut).
    */
   /**
    * Lecture : on attend d'abord que les sons de la scène (échantillons, soundfonts, modules audio)
@@ -3583,7 +3586,7 @@ function ssAudioEngine(direct = false) {
     seq.safeAhead = 0;
     seq.getProject = getProject;
     seq.onStep = onStep;
-    seq.song = opts.song ? { ...opts.song, rep: 0, ended: false } : null;
+    seq.song = opts.song ? { ...opts.song, rep: opts.song.rep || 0, ended: false } : null;
     if (seq.song) seq.song.onBlock(seq.song.index);
     seq.live = !seq.song && opts.live ? { ...opts.live, ended: false } : null; // mode Direct (tickLive)
     seq.liveAbs = 0;
@@ -3604,11 +3607,11 @@ function ssAudioEngine(direct = false) {
     for (let i = 0; i < pre; i += 4) click(seq.nextTime - (pre - i) * stepDur(getProject()), i === 0);
     seq.t0 = seq.nextTime; // heure du premier pas (tests)
     seq.backing = opts.backing || null;
-    if (seq.backing) startBacking(seq.nextTime, seq.backing.timeOf(seq.song ? seq.song.index : 0, 0, seq.step));
+    if (seq.backing) startBacking(seq.nextTime, seq.backing.timeOf(seq.song ? seq.song.index : 0, seq.song ? seq.song.rep : 0, seq.step));
     seq.abs = seq.step; // position continue (ne revient pas à 0) : sert à placer les notes jouées en direct
     seq.hist = [];
     clockReset(getProject(), seq.nextTime, seq.step / 4); // LFO calés sur le tempo : phase alignée sur la grille
-    if (seq.song) seq.queue.push({ step: -1, time: seq.nextTime, block: seq.song.index, rep: 0 });
+    if (seq.song) seq.queue.push({ step: -1, time: seq.nextTime, block: seq.song.index, rep: seq.song.rep });
     getProject().tracks.forEach(prepareTrack); // scène du premier bloc (mode chanson) : déjà en cache le plus souvent
     tick();
     seq.timer = setInterval(tick, 25);
@@ -4311,6 +4314,9 @@ function ssAudioEngine(direct = false) {
     _liveOffsets: (id) => [...(heldVoices.get(id) || [])].filter((v) => v.src.cut).map((v) => v.src.cut.offset.value),
     start,
     stop,
+    get ctx() {
+      return ctx;
+    },
     isPlaying: () => seq.playing || !!seq.pending, // en attente des sons : compte comme en lecture
     /** Projet en cours de lecture (celui de l'écoute de l'assistant, par exemple), ou null à l'arrêt. */
     playingProject: () => ((seq.playing || seq.paused) && seq.getProject ? seq.getProject() : null),
