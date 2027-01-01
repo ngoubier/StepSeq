@@ -48,7 +48,7 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
 
 - **Accueil** : un gros bouton **Nouvelle chanson**, **Ouvrir depuis Drive** (une chanson du dossier StepSeq de Google Drive rejoint « Mes chansons » ; un nuage vert ou orange dit si une chanson est à jour sur Drive) et **Mes chansons** ; toucher une chanson la sélectionne (deux fois vite : on la modifie), et la barre
   du bas agit sur elle : **Écouter** (▶ / ■), **Modifier** (✎ : toutes les chansons, celles de l'ordinateur
-  comprises, voir « Aller-retour » ; grisé seulement pour une mesure que le téléphone n'a pas, comme 7/8), **Exporter** (⇪ : **Audio** .wav 16 bits 44,1 kHz calculé sur le téléphone, **MIDI** .mid, ou **Fichier StepSeq** pour l'ordinateur ; le dernier format est retenu ; **Où : Téléphone | ☁ Drive** : partage du téléphone, sinon téléchargement, ou envoi dans le dossier StepSeq de Google Drive, avec le fichier StepSeq, connexion à Google au premier envoi), **Plus** (⋯) : **Renommer** (la chanson garde sa place dans la liste), **Versions** (voir plus bas) et **Supprimer** (tout de
+  comprises, voir « Aller-retour » ; grisé seulement pour une mesure que le téléphone n'a pas, comme 7/8), **Exporter** (⇪ : **Audio** calculé sur le téléphone, **Léger** (.mp3 192 kbit/s, environ 1,4 Mo par minute, choisi au départ) ou **Studio** (.wav 16 bits 44,1 kHz), chacun avec sa taille, **MIDI** .mid, ou **Fichier StepSeq** pour l'ordinateur ; le dernier format est retenu ; un audio calculé s'ouvre dans **Audio prêt** : l'écouter, **Envoyer…** par le partage du téléphone ou **Garder sur le téléphone** (`js/phoneexport.js`, `js/mp3.js`, test `node tests/e2e/phone-export.js`) ; **Où : Téléphone | ☁ Drive** : partage du téléphone, sinon téléchargement, ou envoi dans le dossier StepSeq de Google Drive, avec le fichier StepSeq, connexion à Google au premier envoi), **Plus** (⋯) : **Renommer** (la chanson garde sa place dans la liste), **Versions** (voir plus bas) et **Supprimer** (tout de
   suite, de ce téléphone seulement, avec ses versions ; une bulle « Annuler » la ramène pendant 6 secondes). Pendant la
   création ou la retouche d'une chanson, **↶** (Annuler) est en haut de chaque écran, et **↷** (Rétablir) n'apparaît
   qu'après un ↶ : tout ce qui change la chanson s'annule (pas, Effacer, prise ●, motif, copie, tempo, scènes, musiciens,
@@ -2283,5 +2283,8 @@ tables de sons et de niveaux, calibrent l'Auto Mix et le bilan, et mettent à jo
   (Karl LaRocca, David Mansfield et contributeurs), sous licence **GNU GPL v3**
   (texte : [`licenses/GPL-3.0.txt`](licenses/GPL-3.0.txt)). Distribuer StepSeq avec ces fichiers
   implique de le distribuer sous GPL v3.
+- L'encodeur MP3 `vendor/lamejs/` ([LAME](https://lame.sourceforge.io/), porté en JavaScript par
+  [lamejs](https://github.com/zhuker/lamejs), paquet `@breezystack/lamejs`) est sous licence GNU LGPL v3
+  (texte : [`licenses/LGPL-3.0.txt`](licenses/LGPL-3.0.txt)), copié sans changement.
 - La police de l'afficheur à LED, `fonts/Segment14.otf` (Paul Flo Williams), est sous licence SIL OFL 1.1
   ([`licenses/OFL-Segment14.txt`](licenses/OFL-Segment14.txt)).

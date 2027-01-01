@@ -88,7 +88,8 @@ const SHOTS = process.argv[2];
     await c('send');
     await shot(p, '3-exporter');
     const tips = await p.$$eval('.ph-fmt', (l) => l.map((x) => [x, x.querySelector('.help-tip')].map((y) => y.getBoundingClientRect())).map(([r, t]) => [t.width, t.height, r.right - t.right]));
-    ok(tips.length === 3 && tips.every(([w, h, d]) => w === h && w <= 24 && d <= 16), `Exporter : « ? » ronds à droite ${JSON.stringify(tips)}`);
+    // celui d'Audio est à côté de son nom (Léger et Studio prennent la largeur), les autres à droite
+    ok(tips.length === 3 && tips.every(([w, h]) => w === h && w <= 24) && tips.slice(1).every(([, , d]) => d <= 16), `Exporter : « ? » ronds, à droite ${JSON.stringify(tips)}`);
     const fmt = () => p.$eval('.ph-fmt.on', (x) => x.dataset.f);
     const before = await fmt();
     await p.click('.ph-fmt:not(.on) .help-tip');

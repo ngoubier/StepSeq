@@ -15,13 +15,13 @@ SS.phoneActions = (ctx) => {
   const {
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, exportSheet, exportSong, go, hideToast,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, go, hideToast,
     histApply, histReset, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
-    padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
+    padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved, setKey,
-    rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
+    rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, share, smpHit, smpImport, smpTapPas,
     sdToggle, sender, songSnd, sndBack, sndStep,
     sndPreview, sndSheet, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
     trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, velIdx, view, words,
@@ -71,7 +71,7 @@ SS.phoneActions = (ctx) => {
     },
     unfile: () => {
       const pj = S.failProj;
-      return void (pj && shareFile(new Blob([SS.serialize(pj)], { type: 'application/json' }), SS.fileName(pj), pj.title));
+      return void (pj && share.shareFile(new Blob([SS.serialize(pj)], { type: 'application/json' }), SS.fileName(pj), pj.title));
     },
     unresume: (b) => resumeUnsaved(b.dataset.id),
     undrop: (b) => dropUnsaved(b.dataset.id),
@@ -119,14 +119,17 @@ SS.phoneActions = (ctx) => {
   const PARTAGE = {
     send: (b) => {
       const s = S.songs.find((x) => x.id === b.dataset.id);
-      return s && exportSheet(s);
+      return s && share.sheet(s);
     },
-    fmt: (b) => pickFormat(b.dataset.f),
-    dest: (b) => pickDest(b.dataset.d),
+    fmt: (b) => share.format(b.dataset.f),
+    dest: (b) => share.dest(b.dataset.d),
     dropen: () => driveSheet(),
     drget: (b) => driveGet(b.dataset.id),
-    expok: (b) => exportSong(b.dataset.id),
+    expok: (b) => share.run(b.dataset.id),
     expno: () => closeSheet(),
+    explisten: () => share.listen(),
+    expsend: () => share.send(),
+    expkeep: () => share.keep(),
   };
 
   /* ---------- Tous les écrans : retour, onglets, ligne ▶, fermer, Annuler ---------- */

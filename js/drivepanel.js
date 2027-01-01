@@ -193,7 +193,7 @@ SS.drivePanel = (() => {
           },
         },
         h('span', { class: 'gd-info' }, h('span', { class: 'gd-title' }, f.title), h('span', { class: 'song-meta' }, when(f.modified))),
-        f.audioId ? h('span', { class: 'gd-tag', title: 'L’audio (.wav) est rangé à côté' }, '♪ audio') : null)
+        f.audioId ? h('span', { class: 'gd-tag', title: 'L’audio est rangé à côté' }, '♪ audio') : null)
       )
     );
   }

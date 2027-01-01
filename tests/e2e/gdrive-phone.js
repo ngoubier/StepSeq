@@ -72,6 +72,14 @@ const { drive, install } = require('./fake-google');
   await page.waitForFunction(() => (document.getElementById('phExpMsg') || {}).textContent?.includes('Enregistré sur Drive'), null, { timeout: 8000 });
   const mid = drive.files.find((f) => f.appProperties && f.appProperties.kind === 'midi');
   ok(mid && mid.name === 'Ma chanson.mid' && mid.data.slice(0, 4).toString() === 'MThd', 'MIDI : un .mid à côté');
+  // audio : un .wav (ordinateur) puis un .mp3 (téléphone) de la même chanson = un seul fichier, renommé
+  await ev(async (i) => {
+    const p = JSON.parse(await SS.store.get(i));
+    await SS.gdrive.saveSong(p, { wav: new Uint8Array([1, 2]) });
+    await SS.gdrive.saveSong(p, { mp3: new Uint8Array([255, 251, 176]) });
+  }, id);
+  const aud = drive.files.filter((f) => f.appProperties && f.appProperties.kind === 'audio');
+  ok(aud.length === 1 && aud[0].name === 'Ma chanson.mp3' && aud[0].mimeType === 'audio/mpeg' && aud[0].data[0] === 255, 'audio : le .mp3 remplace le .wav, même fichier');
   ok((await ev(() => window.__gisCalls)).length === 1, 'une seule connexion à Google');
 
   // Ouvrir depuis Drive : une chanson faite ailleurs

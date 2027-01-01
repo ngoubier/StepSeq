@@ -339,6 +339,22 @@ button { cursor: pointer; }
 .ph-fmt .ic { font-size: var(--fs-xl); width: 28px; text-align: center; }
 .ph-fmt b { display: block; font-size: var(--fs-md); }
 .ph-fmt i { font-style: normal; font-size: var(--fs-sm); color: var(--c-text-2); }
+.ph-fmtaud { flex-direction: column; align-items: stretch; gap: 0; padding: 0 10px 10px; }
+.ph-fmtaud .hd { display: flex; align-items: center; }
+.ph-fmt .hd button[data-act] { flex: none; padding: 11px 10px 11px 2px; }
+.ph-aud { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ph-fmt .ph-aud button[data-act] { display: block; min-height: 48px; padding: 7px 4px; border-radius: 9px; background: var(--c-panel); text-align: center; }
+.ph-fmt .ph-aud button.on { background: var(--c-amber); color: var(--c-bg-deep); }
+.ph-aud button.on i { color: var(--c-bg-deep); }
+/* Audio prêt : l'écouter, l'envoyer, le garder */
+.ph-rdok { color: var(--c-green); font-size: var(--fs-md); font-weight: 600; }
+.ph-rdplay { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--c-panel-2); }
+.ph-rdplay > button { flex: none; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--c-amber); display: grid; place-items: center; }
+.ph-rdplay svg { width: 26px; height: 26px; fill: var(--c-bg-deep); }
+.ph-rdplay > div { flex: 1; min-width: 0; }
+.ph-rdplay .ph-range { display: block; height: 28px; margin: 0; }
+.ph-rdplay .tm { display: flex; justify-content: space-between; color: var(--c-text-2); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.ph-rdkeep { width: 100%; min-height: 48px; border: 1px solid var(--c-line-strong); border-radius: 12px; background: none; color: var(--c-text); font-size: var(--fs-md); }
 .ph-prog { height: 8px; border-radius: 4px; background: var(--c-panel-2); overflow: hidden; margin-top: 6px; }
 .ph-prog i { display: block; height: 100%; width: 0; background: var(--c-amber); transition: width .2s; }
 .ph-act { border: 0; border-radius: 12px; background: var(--c-panel-2); color: var(--c-text-2); font-size: var(--fs-sm); padding: 7px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 1px; }

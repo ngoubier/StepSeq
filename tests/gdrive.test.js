@@ -41,6 +41,7 @@ test('nuage : à jour, modifiée depuis l’envoi, jamais envoyée', () => {
 test('métadonnées : création dans le dossier, mise à jour du nom seulement', () => {
   assert.deepEqual(D._fileMeta({ name: 'a.stepseq.json', folderId: 'F', songId: 's', kind: 'song', mime: 'application/json' }), { name: 'a.stepseq.json', mimeType: 'application/json', parents: ['F'], appProperties: { stepseqId: 's', kind: 'song' } });
   assert.deepEqual(D._fileMeta({ name: 'b.wav', update: true }), { name: 'b.wav' });
+  assert.deepEqual(D._fileMeta({ name: 'b.mp3', kind: 'audio', mime: 'audio/mpeg', update: true }), { name: 'b.mp3', mimeType: 'audio/mpeg' });
 });
 
 test('corps multipart : métadonnées puis contenu', () => {
