@@ -111,10 +111,12 @@ SS.jamPanel = (() => {
     /* stockage indisponible */
   }
   const savePrefs = () => {
-    if (st.sent) return; // chanson reçue : ses réglages ne remplacent pas les tiens
     try {
       const { style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice, tiltMode } = st;
-      localStorage.setItem(PREFS, JSON.stringify({ style, quant, start, oneFinger, energy, color, key, mine, arpSnd, on, db, pick, part, playMode, gridLen, soloSnd, soloOct, advice, tiltMode }));
+      const own = { quant, start, oneFinger, color, mine, playMode, gridLen, soloSnd, soloOct, advice, tiltMode };
+      // chanson reçue : son style, sa tonalité, ses musiciens et ses sons ne remplacent pas les tiens
+      const all = st.sent ? { ...JSON.parse(localStorage.getItem(PREFS) || '{}'), ...own } : { ...own, style, energy, key, arpSnd, on, db, pick, part };
+      localStorage.setItem(PREFS, JSON.stringify(all));
     } catch (e) {
       /* ignore */
     }
@@ -178,6 +180,41 @@ SS.jamPanel = (() => {
   }
 
   /** Projet joué : la recette construite, plus la piste de ton jeu (dernière). */
+  /** Dans la chanson créée : tes couches (ou ton rythme), comme elles ont tourné, scène par scène. */
+  function songLayers(pj, plan) {
+    if (!st.sent || !st.sent.layers || !st.sent.mine) return;
+    const first = pj.tracks.length;
+    addLayers(pj);
+    const added = pj.tracks.slice(first);
+    let from = 0; // 1re mesure de la partie en cours : les couches repartent à chaque changement de partie
+    pj.scenes.forEach((sc, i) => {
+      const s = plan.scenes[i];
+      if (!s) return;
+      if (!i || (plan.scenes[i - 1] || {}).base !== s.base) from = s.phrase.from;
+      const part = st.sent.every || st.sent.parts.find((x) => x.id === s.base);
+      added.forEach((t) => {
+        const drum = t.type === 'drum';
+        const d = part && part.data[t.looperId];
+        const out = drum ? { steps: [], shf: {} } : { events: [] };
+        for (let b = 0; b < (sc.bars || 4); b++) {
+          const x = d ? SS.songSend.slice(d, part.len, s.phrase.from - from + b, drum, part.spb) : drum ? { steps: new Array(16).fill(0) } : { events: [] };
+          if (drum) {
+            out.steps.push(...x.steps);
+            Object.entries(x.shf || {}).forEach(([k, v]) => (out.shf[b * 16 + Number(k)] = v));
+          } else out.events.push(...x.events.map((e) => ({ ...e, step: e.step + b * 16 })));
+        }
+        if (drum && !Object.keys(out.shf).length) delete out.shf;
+        sc.data[t.id] = out;
+      });
+    });
+    const cur = pj.scenes.find((sc) => sc.id === pj.current) || pj.scenes[0];
+    added.forEach((t) => {
+      delete t.looperId;
+      t.mute = false;
+      Object.assign(t, JSON.parse(JSON.stringify(cur.data[t.id] || {})));
+    });
+  }
+
   function makeProject() {
     const r = base();
     const pj = P().build(P().clean(r));
@@ -221,7 +258,7 @@ SS.jamPanel = (() => {
       if (!t.looperId) return;
       const d = part && !silent ? part.data[t.looperId] : null;
       const drum = t.type === 'drum';
-      const x = d ? SS.songSend.slice(d, part.len, bar, drum) : drum ? { steps: new Array(16).fill(0) } : { events: [] };
+      const x = d ? SS.songSend.slice(d, part.len, bar, drum, part.spb) : drum ? { steps: new Array(16).fill(0) } : { events: [] };
       delete t.shf;
       Object.assign(t, x);
     });
@@ -951,10 +988,10 @@ SS.jamPanel = (() => {
       const cur = pj.scenes.find((sc) => sc.id === pj.current) || pj.scenes[0];
       mine.events = (cur && cur.data[mine.id].events) || [];
     }
+    songLayers(pj, plan);
     // le Soliste : sa piste « Solo », scène par scène
     const soloed = (res.take.solo || []).length > 0;
     if (soloed) {
-      addLayers(pj); // couches du Looper : avant le Soliste et ton clavier MIDI (les deux dernières pistes)
     const solo = SS.newTrack({ ...SS.Band.choiceOpts(st.soloSnd), name: 'Solo', color: 'var(--c-pink)' }, pj);
       pj.tracks.push(solo);
       const take = { ...res.take, notes: res.take.solo };

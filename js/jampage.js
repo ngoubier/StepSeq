@@ -98,9 +98,20 @@ SS.jamPage = (() => {
     } catch (e) {
       console.warn('Session jam : chanson', e);
     }
-    if (!setup || !(setup.parts.length || setup.every)) return toast('Cette chanson ne peut pas être jouée en jam');
-    SS.jamPanel.load(setup);
-    toast(setup.meter === '4/4' ? setup.title : `${setup.title} · la jam joue en 4/4`, 4000);
+    try {
+      if (setup && (setup.parts.length || setup.every)) {
+        SS.jamPanel.load(setup);
+        return toast(setup.meter === '4/4' ? setup.title : `${setup.title} · la jam joue en 4/4`, 4000);
+      }
+    } catch (e) {
+      console.warn('Session jam : chanson', e);
+    }
+    try {
+      sessionStorage.removeItem('stepseq.jamFrom'); // sinon le même échec à chaque rechargement
+    } catch (e) {
+      /* stockage indisponible */
+    }
+    toast('Cette chanson ne peut pas être jouée en jam');
   }
   function open() {
     setInterval(watchUnderruns, 2000);

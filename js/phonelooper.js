@@ -94,7 +94,7 @@ SS.phoneLooper = (() => {
       // la jam lit la chanson dans « Mes chansons » : rangée d'abord
       toJam: () => {
         save().then((id) => {
-          if (!id) return;
+          if (!id) return SS.phoneLooper.toast('Rien à envoyer en jam');
           SS.audio.stop();
           sessionStorage.setItem('stepseq.jamFrom', id);
           location.href = 'jam.html';

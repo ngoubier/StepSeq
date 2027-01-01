@@ -119,7 +119,7 @@ SS.songSend = (() => {
       const spans = SS.bandSong.spansOf(sec, key, bars);
       // la jam joue en 4/4 : les accords gardent leur place dans la mesure, ramenée à 16 pas
       const spb = P.spbOf(r);
-      const grid = chordBars(spans, bars, spb).map((bar) => bar.map((x) => ({ at: Math.round((x.at * 16) / spb / 4) * 4, chord: x.chord })));
+      const grid = chordBars(spans, bars, spb).map((bar) => bar.map((x) => ({ at: Math.min(12, Math.round((x.at * 16) / spb / 4) * 4), chord: x.chord })));
       if (grid.every((b) => b.length)) parts.push({ id, grid });
     });
     const picks = {};
@@ -171,6 +171,7 @@ SS.songSend = (() => {
       id: SS.jam.PARTS[i].id,
       grid: gridOfLoop(p, sc, key),
       len: barsOf(p, sc) * SS.stepsPerBar(p),
+      spb: SS.stepsPerBar(p),
       data: Object.fromEntries(sc.looper.layers.flatMap((l) => l.tracks).map((id) => [id, looped(tracks.find((t) => t.id === id), copy((sc.data || {})[id] || {}), barsOf(p, sc) * SS.stepsPerBar(p))])),
     }));
     return { title: p.title, style: null, tempo, key, meter: p.timeSig.join('/'), picks, parts, layers: tracks };
@@ -203,15 +204,17 @@ SS.songSend = (() => {
     const every = { len, data: Object.fromEntries(p.tracks.map((t) => [t.id, SS.wheel.unroll(t, len)])) };
     return { title: p.title, label: 'Mon rythme', style: null, tempo: p.tempo, key: null, meter: '4/4', picks: { drums: { on: false } }, parts: [], every, layers: copy(p.tracks) };
   }
-  function slice(d, len, bar, drum) {
-    const at = ((bar * 16) % len + len) % len;
+  function slice(d, len, bar, drum, spb = 16) {
+    // une mesure de la jam (16 pas) = une mesure de la boucle (spb pas) : en 3/4, le 4e temps reste vide
+    const at = (((bar * spb) % len) + len) % len;
+    const n = Math.min(spb, 16);
     if (drum) {
-      const steps = Array.from({ length: 16 }, (_, i) => (d.steps || [])[(at + i) % len] || 0);
+      const steps = Array.from({ length: 16 }, (_, i) => (i < n && (d.steps || [])[(at + i) % len]) || 0);
       const shf = {};
       if (d.shf) steps.forEach((v, i) => v && d.shf[(at + i) % len] && (shf[i] = d.shf[(at + i) % len]));
       return { steps, ...(Object.keys(shf).length ? { shf } : {}) };
     }
-    return { events: (d.events || []).filter((e) => e.step >= at && e.step < at + 16).map((e) => ({ ...e, notes: [...e.notes], step: e.step - at })) };
+    return { events: (d.events || []).filter((e) => e.step >= at && e.step < at + n).map((e) => ({ ...e, notes: [...e.notes], step: e.step - at })) };
   }
 
   return { SRC_OF, scenesOf, looperProject, looperFromWheel, jamFromWheel, jamFromRecipe, jamFromLooper, chordBars, slice };

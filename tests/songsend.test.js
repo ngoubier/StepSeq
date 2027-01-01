@@ -122,3 +122,10 @@ test('Batterie pas encore là : le rythme n’en ajoute pas aux autres scènes',
   P.setWheel(r, 'verse', wheel().scenes[0].wheel);
   assert.equal(P.partLabel(r, 'drums', 'chorus').id, 'off');
 });
+
+test('une mesure de jam = une mesure de la boucle, même en 3/4', () => {
+  const d = { steps: Array.from({ length: 24 }, (_, i) => (i === 12 ? 1 : 0)), events: [{ step: 13, len: 1, notes: [60] }] };
+  assert.equal(S.slice(d, 24, 1, true, 12).steps.findIndex((v) => v > 0), 0);
+  assert.equal(S.slice(d, 24, 1, false, 12).events[0].step, 1);
+  assert.deepEqual(S.slice(d, 24, 0, false, 12).events, []);
+});

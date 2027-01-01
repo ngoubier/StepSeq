@@ -226,6 +226,21 @@ const ok = (c, m) => {
     });
     ok(heard > 0, `Session jam : le rythme joue (${heard} pistes)`);
     await shot('jam');
+    // prise sans solo : la chanson créée garde le rythme
+    await page.tap('#jmRec');
+    await page.waitForTimeout(5500);
+    await page.tap('#jmRec');
+    await page.waitForSelector('.jm-keep', { timeout: 10000 });
+    await page.tap('.jm-keep');
+    await page.waitForURL(/index\.html/);
+    const kept = await page.evaluate(async () => {
+      for (const x of await SS.store.list()) {
+        const p = JSON.parse(await SS.store.get(x.id));
+        if (/^Jam du/.test(p.title)) return p.tracks.filter((t) => t.type === 'drum' && !t.band && p.scenes[0].data[t.id].steps.some((v) => v > 0)).length;
+      }
+      return -1;
+    });
+    ok(kept > 0, `Créer la chanson : le rythme y est (${kept} pistes)`);
     ok(!errs.length, 'aucune erreur JavaScript' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   } finally {
     await b.close();
