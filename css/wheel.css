@@ -63,3 +63,16 @@
 .rw-list b small { display: block; font-weight: 400; font-size: var(--fs-sm); }
 .rw-list .rw-src { color: var(--c-amber); font-size: var(--fs-xs); font-weight: 700; }
 .rw-list .rw-src.ok { color: var(--c-teal); }
+
+/* Envoyer le rythme (js/phonewheel.js, js/phonesend.js) */
+.rw-to { display: flex; flex-direction: column; gap: 8px; }
+.rw .rw-to button { display: flex; align-items: center; gap: 12px; justify-content: flex-start; text-align: left; min-height: 48px; padding: 0 14px; }
+.rw-to i { font-style: normal; font-size: var(--fs-xl); width: 22px; text-align: center; }
+.rw-to-looper { color: var(--c-green); }
+.rw-to-jam { color: var(--c-blue); }
+.rw-to-song { color: var(--c-amber); }
+.ph-wsong { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.ph-wsong .rw-scroll { display: flex; flex-direction: column; gap: 6px; }
+.ph-songsel { min-height: 44px; padding: 0 10px; background: var(--c-bg-deep); color: inherit; border: 1px solid var(--c-line-strong); border-radius: 8px; font: inherit; font-size: var(--fs-lg); }
+.rw .ph-wsong .ph-pickrow { border-left: 4px solid var(--sc); flex: none; }
+.rw .ph-wsong .ph-next { background: var(--c-amber); color: var(--c-bg-deep); font-weight: 700; flex: none; }

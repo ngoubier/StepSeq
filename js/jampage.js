@@ -24,6 +24,11 @@ SS.jamPage = (() => {
   }
   function back() {
     leaving = true;
+    try {
+      sessionStorage.removeItem('stepseq.jamFrom');
+    } catch (e) {
+      /* stockage indisponible */
+    }
     location.href = 'index.html';
   }
   function download(json, name) {
@@ -49,6 +54,11 @@ SS.jamPage = (() => {
     }
     // chanson en cours de StepSeq (js/store.js) ; stockage plein : StepSeq la retrouve dans « Mes chansons »
     if (!SS.localSong.write(p.id, json)) await SS.store.setMeta('last', { id: p.id, at: Date.now(), uncopied: true }).catch(() => {});
+    try {
+      sessionStorage.removeItem('stepseq.jamFrom');
+    } catch (e) {
+      /* stockage indisponible */
+    }
     location.href = 'index.html';
   }
   /**
@@ -67,6 +77,42 @@ SS.jamPage = (() => {
     }
     lastUnder = n;
   }
+  /** Chanson envoyée par le téléphone (« Plus » › Jouer en Session jam, ♫ Jam du Looper) : lue dans « Mes chansons ». */
+  async function receive() {
+    let id = null;
+    try {
+      id = sessionStorage.getItem('stepseq.jamFrom'); // gardé : recharger la page retrouve la chanson
+    } catch (e) {
+      return;
+    }
+    if (!id) return;
+    let setup = null;
+    try {
+      const data = JSON.parse(id[0] === '{' ? id : await SS.store.get(id)); // un rythme pas rangé arrive tel quel
+      if (SS.wheel.sceneOf(data)) setup = SS.songSend.jamFromWheel(data);
+      else if ((data.scenes || []).some((sc) => sc.looper && sc.looper.layers && sc.looper.layers.length)) setup = SS.songSend.jamFromLooper(data);
+      else {
+        const own = SS.phoneSong.fromProject(data);
+        if (own) setup = SS.songSend.jamFromRecipe(own.recipe, data.title);
+      }
+    } catch (e) {
+      console.warn('Session jam : chanson', e);
+    }
+    try {
+      if (setup && (setup.parts.length || setup.every)) {
+        SS.jamPanel.load(setup);
+        return toast(setup.meter === '4/4' ? setup.title : `${setup.title} · la jam joue en 4/4`, 4000);
+      }
+    } catch (e) {
+      console.warn('Session jam : chanson', e);
+    }
+    try {
+      sessionStorage.removeItem('stepseq.jamFrom'); // sinon le même échec à chaque rechargement
+    } catch (e) {
+      /* stockage indisponible */
+    }
+    toast('Cette chanson ne peut pas être jouée en jam');
+  }
   function open() {
     setInterval(watchUnderruns, 2000);
     SS.jamPanel.init({ stop: () => {}, loadSong, toast });
@@ -74,6 +120,7 @@ SS.jamPage = (() => {
     const dlg = document.querySelector('.jm-dialog');
     if (!dlg) return;
     dlg.append(document.getElementById('jamToast')); // au-dessus de la fenêtre (la fenêtre modale cache le reste)
+    receive();
     // la page n'existe que pour la jam : Échap ne ferme pas la fenêtre, ✕ revient à StepSeq
     dlg.addEventListener('cancel', (e) => e.preventDefault());
     dlg.addEventListener('close', () => !leaving && back());

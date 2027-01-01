@@ -5,7 +5,7 @@
  * SS.phoneWheel.open({ project, title, onClose }) : project = chanson à reprendre (null : le brouillon laissé la
  * dernière fois, sinon le premier modèle) ; title = titre d'une nouvelle chanson ; onClose(id) à la fermeture (id de la
  * chanson gardée, ou null). SS.phoneWheel.isWheel(project) : la chanson peut-elle être rouverte ici ?
- * ✓ Garder range la chanson dans « Mes chansons » (js/store.js) ; ensuite, ses changements sont enregistrés en sortant.
+ * Envoyer ▸ › Garder le rythme seul range la chanson dans « Mes chansons » (js/store.js) ; ensuite, ses changements sont enregistrés en sortant.
  * La lecture passe par le moteur complet (SS.audio), en direct. Utilisé par js/phone.js (tuile « Rhythm Wheel » de
  * l'accueil, Modifier).
  */
@@ -22,6 +22,7 @@ SS.phoneWheel = (() => {
   let fam = W.MODEL_FAMILIES[0][0]; // onglet ouvert de la feuille Modèles
   let undo = [];
   let done = null;
+  let sender = null; // les envois du rythme (js/phonesend.js)
   let kept = false; // la chanson est dans Mes chansons
   let dirty = false;
   let raf = 0;
@@ -260,7 +261,7 @@ SS.phoneWheel = (() => {
       <div class="rw-row rw-tabs">${st.wheels.map((x, i) => `<button data-rw="wheel" data-i="${i}" class="${i === sel ? 'on' : ''}${x.mute ? ' off' : ''}" style="--c:var(--c-${W.colorOf(st, i)})" aria-pressed="${i === sel}" aria-label="Roue ${i + 1}, ${x.n} temps">${dot(W.colorOf(st, i))}${x.n}${st.wheels.length < 4 ? ' temps' : ''}</button>`).join('')}${more ? '<button class="rw-add" data-rw="addwheel" aria-label="Ajouter une roue">＋</button>' : ''}</div>
       <div class="rw-row">${num('n', w.n, 'Temps', 'Moins de temps', 'Plus de temps')}${num('hits', w.on.filter(Boolean).length, 'Coups', 'Moins de coups', 'Plus de coups')}</div>
       <div class="rw-row"><div class="rw-row rw-hands">${w.hands.map((h, i) => `<button data-rw="hand" data-i="${i}">${dot(W.colorOf(st, sel, i))}${SS.esc(W.insOf(h.ins).label)}</button>`).join('')}${w.hands.length < W.MAX_HANDS ? '<button class="rw-add" data-rw="addhand">＋ Aiguille</button>' : ''}</div><button class="rw-sq${w.mute ? ' on' : ''}" data-rw="mute" aria-label="Roue muette" aria-pressed="${!!w.mute}">M</button><button class="rw-sq rw-del" data-rw="delwheel" aria-label="Retirer la roue"${st.wheels.length < 2 ? ' disabled' : ''}>✕</button></div>
-      <div class="rw-row"><div class="rw-seg">${seg(1, 'Même tour')}${seg(2, '2 mesures')}${seg(0, 'Même pas')}</div><button class="rw-keep" data-rw="keep">✓ Garder</button></div>`;
+      <div class="rw-row"><div class="rw-seg">${seg(1, 'Même tour')}${seg(2, '2 mesures')}${seg(0, 'Même pas')}</div><button class="rw-keep" data-rw="send">Envoyer ▸</button></div>`;
     renderPlay();
   }
 
@@ -322,6 +323,19 @@ SS.phoneWheel = (() => {
     back: () => close(),
     play: toggle,
     close: closeSheet,
+    send: () => {
+      const b = (id, icon, label) => `<button data-rw="sendto" data-id="${id}"><i class="rw-to-${id}">${icon}</i>${label}</button>`;
+      sheet('Envoyer le rythme', `<div class="rw-to">${b('looper', '⟲', 'Looper')}${b('jam', '♫', 'Session jam')}${b('song', '＋', 'Chanson')}${b('keep', '✓', 'Garder le rythme seul')}</div>`);
+    },
+    sendto: (b) => {
+      const to = b.dataset.id;
+      closeSheet();
+      if (to === 'keep') return keep();
+      const q = toSave();
+      if (to === 'song') return sender.wheelSong(q, sheet, closeSheet);
+      // Looper et jam prennent la place de la roue : elle se ferme d'abord (brouillon ou chanson rangée)
+      close(() => (to === 'jam' ? sender.wheelJam(q) : sender.wheelLooper(q)));
+    },
     undo: () => {
       const u = undo.pop();
       if (!u) return;
@@ -441,7 +455,8 @@ SS.phoneWheel = (() => {
     keep,
   };
 
-  function open({ project = null, title = '', onClose = null } = {}) {
+  function open({ project = null, title = '', onClose = null, send = null } = {}) {
+    sender = send;
     if (el) return;
     const css = getComputedStyle(document.documentElement);
     pal = Object.fromEntries([...W.COLORS, 'surface-1', 'panel', 'panel-3', 'faint', 'muted', 'text', 'bg'].map((n) => [n, css.getPropertyValue('--c-' + n).trim()]));
@@ -489,7 +504,7 @@ SS.phoneWheel = (() => {
     render();
     draw();
   }
-  async function close() {
+  async function close(then) {
     if (!el) return;
     cancelAnimationFrame(raf);
     if (playing() || SS.audio.isLoading()) SS.audio.stop();
@@ -502,7 +517,7 @@ SS.phoneWheel = (() => {
     const cb = done;
     const id = kept ? proj.id : null;
     done = null;
-    if (cb) cb(id);
+    if (cb) cb(id, typeof then === 'function' ? then : null);
   }
 
   return {

@@ -23,7 +23,7 @@
  * SS.looperPanel.init({ project, changed, play, stop, switchScene, setBarsQuiet, removeTracks, renderAll, liveScene? })
  *   play(extra) reçoit extra.live (mode Direct du moteur) ; liveScene(id) : la scène vient d'être chargée en jouant
  *   (affichage de la Grille).
- *   options du téléphone (js/phonelooper.js) : toast(msg, ms), songLabel (texte du bouton « → Chanson »),
+ *   options du téléphone (js/phonelooper.js) : toast(msg, ms), songLabel (texte du bouton « → Chanson »), toJam() (bouton « ♫ Jam » ; absent : pas de bouton),
  *   songToast(scène) (message après ce bouton), onClose() (fenêtre fermée).
  * SS.looperPanel.open() ; close() ; isOpen() ; state() (pour Claude, js/claude-tools.js).
  */
@@ -1431,6 +1431,7 @@ SS.looperPanel = (() => {
             <button type="button" class="btn" id="lpRedo" title="Remettre la couche retirée">↷</button>
             <button type="button" class="btn" id="lpClear">Tout effacer</button>
             <button type="button" class="btn" id="lpToSong">→ Chanson</button>
+            <button type="button" class="btn" id="lpToJam" title="Jouer en Session jam avec ces boucles" hidden>♫ Jam</button>
           </div>
         </div>
         <div class="lp-main">
@@ -1455,6 +1456,7 @@ SS.looperPanel = (() => {
     $('#lpUndo').addEventListener('click', undo);
     $('#lpRedo').addEventListener('click', restoreLayer);
     $('#lpClear').addEventListener('click', clearAll);
+    $('#lpToJam').addEventListener('click', () => app.toJam());
     $('#lpClose').addEventListener('click', () => dlg.close());
     $('#lpToSong').addEventListener('click', toSong);
     $('#lpKey').addEventListener('click', () => {
@@ -1955,6 +1957,7 @@ SS.looperPanel = (() => {
     $('#lpUndo').disabled = !ls.length;
     $('#lpRedo').disabled = !st.redo.length;
     $('#lpClear').disabled = !ls.length;
+    $('#lpToJam').disabled = !loops().some((x) => x.looper.layers.length);
     $('#lpStop').disabled = st.mode === 'idle';
     $('#lpToSong').disabled = !ls.length;
     renderLoops();
@@ -2423,6 +2426,7 @@ SS.looperPanel = (() => {
     if (!dlg) build();
     if (dlg.open) return;
     $('#lpToSong').textContent = app.songLabel || '→ Chanson';
+    $('#lpToJam').hidden = !app.toJam;
     app.stop();
     if (SS.live && SS.live.setOn) SS.live.setOn(false);
     st.backTo = null;
