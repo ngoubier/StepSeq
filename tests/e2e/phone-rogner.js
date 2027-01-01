@@ -48,7 +48,7 @@ function wav() {
   await page.waitForSelector('[data-act="new"]');
   await page.click('[data-act="new"]');
   await page.click('[data-act="style"][data-id="dance"]');
-  await page.click('#phFoot [data-act="next"]');
+  await page.click('[data-act="step"][data-v="musiciens"]');
   await page.click('[data-act="madd"]');
   await page.click('[data-act="maddk"][data-k="sampler"]');
 
@@ -61,8 +61,7 @@ function wav() {
   ok(/Essai/.test(await page.textContent('.ph-mus:last-of-type')), 'son importé : il joue dans le Sampler');
 
   // 2. ✂ Rogner dans la tête du Sampler
-  await page.click('#phFoot [data-act="next"]');
-  await page.click('#phFoot [data-act="next"]');
+  await page.click('[data-act="step"][data-v="parties"]');
   await page.click('[data-act="cell"][data-mu="sampler"][data-sc="chorus"]');
   ok(/Essai · 3,00 s/.test(await page.textContent('.ph-smptrim')), 'tête du Sampler : ' + (await page.textContent('.ph-smptrim')));
   await page.click('[data-act="trim"]');
@@ -101,8 +100,8 @@ function wav() {
   ok(/Essai · 3,00 s/.test(await page.textContent('.ph-smptrim')), '↶ : retour au son entier');
 
   // 3. ✂ après une prise au micro : la prise rognée est gardée, la prise entière s'en va
-  await page.click('#phBack, [data-act="back"]').catch(() => {});
-  await page.evaluate(() => (location.hash = '#musiciens'));
+  await page.click('[data-act="back"]');
+  await page.click('[data-act="step"][data-v="musiciens"]');
   await page.waitForSelector('[data-act="snd"][data-id="sampler"]');
   await page.click('[data-act="snd"][data-id="sampler"]');
   await page.click('.ph-sndsheet .ph-chip:nth-child(2)');

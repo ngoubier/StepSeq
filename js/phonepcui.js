@@ -2,7 +2,7 @@
  * Téléphone : ce qui vient de l'ordinateur, à l'écran (js/phonepc.js). L'icône d'écran bleue dit « fait sur l'ordinateur ».
  *   SS.phonePcUi.icon(libellé)          → l'icône (SVG) ; sans libellé : décorative
  *   SS.phonePcUi.roll(points, classe)   → le petit dessin des notes d'une partie (SS.phonePc.points)
- *   SS.phonePcUi.cell(points)           → l'intérieur d'une case de « Qui joue quoi »
+ *   SS.phonePcUi.cell(points)           → l'intérieur d'une case de l'onglet Scènes
  *   SS.phonePcUi.card(r, mu, sc)        → la carte « De l'ordinateur » en tête des Motifs, '' s'il n'y a pas de partie
  *   SS.phonePcUi.ICONS                  → dessins des musiciens que le téléphone ne sait pas écrire, par rôle de l'assistant
  * Utilisé par js/phone.js. Styles : css/phone.css.

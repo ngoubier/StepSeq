@@ -39,7 +39,7 @@ const shot = async (page, name) => SHOTS && (await page.waitForTimeout(300), awa
   ok((await page.getAttribute('[data-act="meter"][data-m="5/4"]', 'aria-pressed')) === 'true', '5/4 choisi');
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'rien ne déborde');
   await shot(page, '1-tempo.png');
-  for (let i = 0; i < 3; i++) await page.click('#phFoot [data-act="next"]');
+  await page.click('[data-act="step"][data-v="parties"]');
   await page.waitForSelector('[data-act="cell"]');
 
   // Batterie, écran Pas : trois pages de 8, 8 et 4 pas

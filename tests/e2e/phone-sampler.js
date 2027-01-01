@@ -49,7 +49,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   await page.click('[data-act="new"]');
   await page.click('[data-act="style"][data-id="dance"]');
-  await page.click('#phFoot [data-act="next"]'); // tempo → musiciens
+  await page.click('[data-act="step"][data-v="musiciens"]'); // tempo → musiciens
 
   // 1. Ajouter le Sampler
   await page.click('[data-act="madd"]');
@@ -97,13 +97,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await page.click('.ph-sndsheet .ph-chip:nth-child(1)');
   await page.click('.ph-sndsheet [data-act="sndpick"]');
 
-  // 3. Qui joue quoi et Motifs
-  await page.click('#phFoot [data-act="next"]');
-  await page.click('#phFoot [data-act="next"]');
+  // 3. Onglet Scènes et Motifs
+  await page.click('[data-act="step"][data-v="parties"]');
   await page.waitForSelector('[data-act="cell"][data-mu="sampler"]');
   const intro = await page.textContent('[data-act="cell"][data-mu="sampler"][data-sc="intro"]');
-  ok(/Filtrée/.test(intro), 'Qui joue quoi : Intro « Filtrée »');
-  await shot('s0-qui-joue-quoi.png');
+  ok(/Filtrée/.test(intro), 'Scènes : Intro « Filtrée »');
+  await shot('s0-scenes.png');
   await page.click('[data-act="cell"][data-mu="sampler"][data-sc="chorus"]');
   ok(/Transposée −3/.test(await page.textContent('.ph-smpkey')), 'tonalité : ' + (await page.textContent('.ph-smpkey')));
   const jeux = await page.$$eval('.ph-mo .t', (l) => l.map((x) => x.textContent));

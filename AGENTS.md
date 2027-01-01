@@ -94,7 +94,10 @@ son rôle, ce qu'il expose et qui l'utilise.
   - **Assistant** ou **Nouvelle chanson** : l'assistant de création, et lui seul (« Band » est son nom dans le code,
     jamais à l'écran). Les modes d'Auto Mix sont **Pilote auto** et **Conseils** ; le parcours film est **Musique de film**.
   - **Arrangement** : la fenêtre des scènes et de l'arrangement (bouton de la barre du haut). **Chanson** : la
-    chanson elle-même (Nouvelle chanson, Mes chansons, lecture **Chanson | Scène**). Jamais « Song ».
+    chanson elle-même (Nouvelle chanson, Mes chansons, lecture **Chanson | Scène**). Jamais « Song »,
+    sauf l'onglet du téléphone (voir plus bas).
+  - **Téléphone**, les cinq onglets du bas (choisis par Nicolas le 2027-01-01) : **Tempo**, **Pistes** (les musiciens),
+    **Song** (les scènes dans l'ordre), **Scènes** (ce que joue chaque piste dans chaque scène), **Mixeur**.
   - **Grille** : les pistes du projet. **Scène** : une partie de la chanson ; **passage** seulement dans Musique de
     film (le morceau d'image entre deux repères).
   - **Ambient** : seulement le style de l'assistant. Les pistes à modules (Jardin, Paysage, Fresque) sont des

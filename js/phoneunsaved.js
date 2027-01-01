@@ -2,7 +2,7 @@
  * Chansons du téléphone que « Mes chansons » n'a pas pu enregistrer (stockage plein) : gardées à part, pour les
  * reprendre après avoir libéré de la place, même si la page est rechargée. Sans DOM ; utilisé par js/phone.js.
  *
- * Une chanson en attente : { id, title, recipe, editId, entry, view, mix } (créée pas à pas) ou
+ * Une chanson en attente : { id, title, recipe, editId, view, mix } (créée pas à pas) ou
  * { id, title, looper: projet } (Looper). pend : pas refusée, seulement pas encore écrite (js/phonesave.js l'écrit peu
  * après chaque geste, ou au démarrage si la page a été fermée entre-temps) ; l'accueil ne la montre pas. Expose SS.phoneUnsaved = { list, get, keep, drop, why }.
  */
