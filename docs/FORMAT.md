@@ -54,6 +54,7 @@ chanson enregistrée la rend à l'identique.
 | `bassMotifs` | Motifs de basse écrits par l'utilisateur, qui voyagent avec la chanson (`js/mybass.js`). |
 | `wizard` | Brouillon de l'Assistant `{ v, savedAt, createdAt?, state }` (`js/wizdraft.js`). Annuler ne le suit pas. |
 | `phone` | Recette du téléphone (voir plus bas). |
+| `phoneTodo` | Chanson du téléphone pas terminée : l'étape atteinte (`tempo`, `musiciens`, `scenes`, `parties`, `mix`). L'ordinateur ne la garde pas. |
 
 `SS.normalizeProject` ne garde que ces champs au niveau du projet : un champ inconnu disparaît à la relecture.
 

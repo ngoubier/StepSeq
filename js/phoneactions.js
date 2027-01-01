@@ -14,9 +14,9 @@ SS.phoneActions = (ctx) => {
   const H = SS.phoneHist;
   const {
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
-    closeSnd, copyDo, copySheet, copyToggle, copyUndo, create, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
+    closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
     delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSheet, exportSheet, exportSong, go, hideToast,
-    histApply, histReset, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
+    histApply, histReset, openAt, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
@@ -40,8 +40,8 @@ SS.phoneActions = (ctx) => {
       S.recipe = P.fresh();
       S.scSel = null;
       S.mix = { mute: [], solo: [] };
-      S.editId = null;
       S.entry = 'style';
+      saver.open();
       histReset();
       go('style');
     },
@@ -59,13 +59,22 @@ SS.phoneActions = (ctx) => {
       S.scSel = null;
       S.entry = 'tempo';
       S.mix = { mute: [], solo: [] };
-      S.editId = s.id;
+      saver.resume(s);
       SS.store.adopt(s.id, s.saved || s.updated); // la recette vient de cet enregistrement
       histReset();
-      go('tempo');
+      openAt(s.todo || 'tempo');
     },
-    createboth: () => create('both'),
-    createreplace: () => create('replace'),
+    createboth: () => saver.finish('both'),
+    createreplace: () => saver.finish('replace'),
+    savefix: () => saver.fix(),
+    songmore: (b) => {
+      const s = S.songs.find((x) => x.id === b.dataset.id);
+      if (s) saver.moreSheet(s);
+    },
+    versions: (b) => saver.versionsSheet(b.dataset.id),
+    verplay: (b) => saver.playVersion(b.dataset.id, b.dataset.v),
+    verback: (b) => saver.restore(b.dataset.id, b.dataset.v),
+    putback: () => saver.putBack(),
     unfree: () => {
       closeSheet();
       history.go(-stepsBack());
@@ -94,6 +103,7 @@ SS.phoneActions = (ctx) => {
     },
     del: (b) => {
       if (view() !== 'home') return;
+      closeSheet();
       const s = S.songs.find((x) => x.id === b.dataset.id);
       if (s) delLater(s);
     },
@@ -620,7 +630,7 @@ SS.phoneActions = (ctx) => {
   };
   const SCENES_FEUILLES = {
     scren: () => renameSheet(S.recipe.scenes[S.scSel]),
-    create: () => create(),
+    create: () => saver.finish(),
   };
 
   /* ---------- Table ---------- */
