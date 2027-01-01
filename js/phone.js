@@ -3749,7 +3749,8 @@
   function copyTitle(s) {
     const base = (s.title || 'Chanson').replace(/ \(\d+\)$/, '');
     let n = 2;
-    while (S.songs.some((x) => x.title === `${base} (${n})`)) n++;
+    const taken = [...S.songs, ...U.list()].map((x) => x.title); // et les chansons en attente
+    while (taken.includes(`${base} (${n})`)) n++;
     return `${base} (${n})`;
   }
   /** La chanson modifiée ici a aussi été enregistrée par une autre page (ordinateur) depuis qu'on l'a ouverte. */

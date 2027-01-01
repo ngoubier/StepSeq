@@ -33,14 +33,20 @@ SS.phoneSave = (ctx) => {
   const stepOf = (v) => (v === 'partie' ? 'parties' : v === 'accords' ? 'scenes' : STEPS.includes(v) ? v : null);
 
   /* ---------- Ouvrir ---------- */
+  /** Une autre chanson prend la place de celle en cours (importer un MIDI depuis Style) : son dernier geste est écrit. */
+  function flush() {
+    clearTimeout(timer);
+    const s = S.song;
+    if (s && s.recipe && s.state === 'run') write(s, s.recipe);
+  }
   /** Une nouvelle chanson. started : vient d'un morceau importé, à garder tout de suite. */
   function open({ started = false } = {}) {
-    clearTimeout(timer);
+    flush();
     S.song = { id: SS.uid(), title: '', todo: 'tempo', view: 'tempo', started, stored: false, born: true, state: '', json: '', kept: '', before: null };
   }
   /** Une chanson de « Mes chansons » (s) ou en attente (it, js/phoneunsaved.js). */
   function resume(s, it = null) {
-    clearTimeout(timer);
+    flush();
     const json = JSON.stringify(S.recipe);
     const todo = it ? it.todo || null : s.todo || null;
     S.song = { id: it ? it.id : s.id, title: it ? it.title : s.title, todo, view: todo || 'tempo', started: !!it || !!todo, stored: !!s, state: it ? 'fail' : '', json, kept: it ? '' : json, before: null };
@@ -62,12 +68,13 @@ SS.phoneSave = (ctx) => {
     if (json === s.json && !ahead) return;
     s.started = true;
     s.json = json;
+    s.recipe = S.recipe; // celle à écrire, même si une autre chanson s'ouvre entre-temps
     if (!s.title) s.title = (S.recipe.cover && S.recipe.cover.name) || SS.songName.invent(S.songs.map((x) => x.title));
     U.keep({ ...item(s, S.recipe), ...(s.state === 'fail' ? {} : { pend: true }) });
     if (s.state !== 'else') {
       if (s.state !== 'fail') s.state = 'run';
       clearTimeout(timer);
-      timer = setTimeout(() => write(s, S.recipe), DELAY);
+      timer = setTimeout(() => write(s, s.recipe), DELAY);
     }
     paint();
   }

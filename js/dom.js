@@ -39,7 +39,7 @@ window.SS = window.SS || {};
   SS.whenText = (t) => {
     const d = Date.now() - t;
     if (d < 60e3) return 'à l’instant';
-    if (d < 3600e3) return `il y a ${Math.round(d / 60e3)} min`;
+    if (d < 3600e3) return `il y a ${Math.floor(d / 60e3)} min`;
     const date = new Date(t);
     const hm = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     const today = new Date();
