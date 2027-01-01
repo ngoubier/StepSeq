@@ -76,15 +76,15 @@ SS.bandSong = (() => {
   const pcOf = (n) => ((n % 12) + 12) % 12;
   /* ---------- mesure de la chanson ----------
    * Tout le moteur compte en doubles-croches. SPB = pas par mesure, BEAT = pas par temps : 4/4 (16, 4), 3/4 (12, 4),
-   * 6/8 (12, 6 : noire pointée) et 12/8 (24, 6). setMeter('6/8') change la mesure de tout le moteur (build la règle
+   * 5/4 (20, 4 : trois temps puis deux, appui sur le 1 et le 4), 6/8 (12, 6 : noire pointée) et 12/8 (24, 6). setMeter('6/8') change la mesure de tout le moteur (build la règle
    * d'après son option sig) ; le tempo reste à la noire. Les motifs écrits pour une mesure (METER) ne sont proposés que
    * dans celle-ci ; les motifs sans mesure suivent celle de la chanson.
    */
-  const METERS = { '4/4': [16, 4], '3/4': [12, 4], '6/8': [12, 6], '12/8': [24, 6] };
+  const METERS = { '4/4': [16, 4], '3/4': [12, 4], '5/4': [20, 4], '6/8': [12, 6], '12/8': [24, 6] };
   let SPB = 16; // pas par mesure
   let BEAT = 4; // pas par temps
   let SIG = '4/4';
-  /** Change la mesure du moteur ('4/4', '3/4', '6/8', '12/8' ; autre : 4/4). Rend la mesure retenue. */
+  /** Change la mesure du moteur ('4/4', '3/4', '5/4', '6/8', '12/8' ; autre : 4/4). Rend la mesure retenue. */
   function setMeter(sig) {
     SIG = METERS[sig] ? sig : '4/4';
     [SPB, BEAT] = METERS[SIG];
@@ -93,10 +93,13 @@ SS.bandSong = (() => {
     return SIG;
   }
   const meter = () => ({ sig: SIG, spb: SPB, beat: BEAT, beats: SPB / BEAT });
-  /** Temps forts secondaires : le 3 en 4/4, le 3 (7e croche) en 12/8 ; aucun en 3/4 et 6/8. */
-  const halfBar = () => (SPB / BEAT) % 2 === 0 && SPB / BEAT > 2 ? SPB / 2 : -1;
-  /** Contretemps de la caisse claire : 2 et 4 en 4/4, 2 et 3 en 3/4, le 2e temps en 6/8, 2 et 4 en 12/8. */
-  const backbeats = () => (SIG === '3/4' ? [4, 8] : SIG === '6/8' ? [6] : SIG === '12/8' ? [6, 18] : [4, 12]);
+  /** Temps fort secondaire : le 3 en 4/4, le 3 (7e croche) en 12/8, le 4 en 5/4 (3 + 2) ; aucun en 3/4 et 6/8. */
+  const halfBar = () => (SIG === '5/4' ? 12 : (SPB / BEAT) % 2 === 0 && SPB / BEAT > 2 ? SPB / 2 : -1);
+  /** Contretemps de la caisse claire : 2 et 4 en 4/4, 2 et 3 en 3/4, 3 et 5 en 5/4, le 2e temps en 6/8, 2 et 4 en 12/8. */
+  const backbeats = () => (SIG === '5/4' ? [8, 16] : SIG === '3/4' ? [4, 8] : SIG === '6/8' ? [6] : SIG === '12/8' ? [6, 18] : [4, 12]);
+
+  /** Mesure coupée en `n` accords : début de chacun (parts égales ; en 5/4 sur les temps : 3 + 2, 2 + 1 + 2, 2 + 1 + 1 + 1). */
+  const splitBar = (n) => (SIG === '5/4' && { 2: [0, 12], 3: [0, 8, 12], 4: [0, 8, 12, 16] }[n]) || Array.from({ length: n }, (_, i) => (i * SPB) / n);
 
   const NAMES = {
     intro: 'Intro', verse: 'Couplet', verse2: 'Couplet 2', pre: 'Pré-refrain', chorus: 'Refrain', chorus2: 'Refrain final', post: 'Post-refrain',
@@ -163,7 +166,7 @@ SS.bandSong = (() => {
       beat: (s) => s % BEAT === 0,
       off: (s) => (BEAT === 4 ? s % 4 === 2 : s % 2 === 0 && s % BEAT !== 0),
       gallop: (s) => s % 6 === 0,
-      sync: (s) => (SPB === 16 ? [0, 6, 12].includes(s % 16) : s % BEAT === 0),
+      sync: (s) => (SPB === 16 ? [0, 6, 12].includes(s % 16) : SIG === '5/4' ? [0, 6, 12, 16].includes(s % 20) : s % BEAT === 0),
     }[id];
     const out = [];
     if (id === 'rand') {
@@ -436,8 +439,8 @@ SS.bandSong = (() => {
     const out = [];
     for (let b = 0; b < bars; b++) {
       const parts = toks[b % toks.length].split('/');
-      const len = SPB / parts.length;
-      parts.forEach((p, i) => out.push({ step: b * SPB + i * len, len, chord: parseChord(p, key), bar: b }));
+      const at = [...splitBar(parts.length), SPB];
+      parts.forEach((p, i) => out.push({ step: b * SPB + at[i], len: at[i + 1] - at[i], chord: parseChord(p, key), bar: b }));
     }
     return out;
   }
@@ -589,11 +592,15 @@ SS.bandSong = (() => {
     onedrop: { bd: '--------x-------', bk: '--------o-------', hh: '--o-x-o.x-o-x-o-', oh: '--------------o-', sh: '..o...o...o...o.', tb: '----o-------o---', rim: '--------x-------', tom: '----------o-oo-o', by: { perc: 'x--.---ox--.---o' } },
   };
   /*
-   * Jeu du plan dans les autres mesures (une mesure de SPB pas, mêmes lettres) : valse (3/4), ballade bercée (6/8),
+   * Jeu du plan dans les autres mesures (une mesure de SPB pas, mêmes lettres) : valse (3/4), pop à cinq temps (5/4), ballade bercée (6/8),
    * blues lent (12/8). Les grooves de G sont écrits en 4/4 : ailleurs, c'est ce jeu-là qui sert de plan.
    */
   const TG = {
     '3/4': { bd: 'x-----------', bk: '----o---o---', hh: 'x-o-x-o-x-o-', oh: '----------o-', sh: '.o.o.o.o.o.o', tb: '----o---o---', rim: '----o---o---', tom: '--------oooo' },
+    '5/4': {
+      bd: 'x-----o-----x-------', bk: '--------x-------x---', hh: 'x-o-x-o-x-o-x-o-x-o-', oh: '------------------o-', sh: '.o.o.o.o.o.o.o.o.o.o',
+      tb: '--------o-------o---', rim: '--------o-------o---', tom: '------------o-o-oooo',
+    },
     '6/8': { bd: 'x-----------', bk: '------x-----', hh: 'x-o-o-x-o-o-', oh: '----------o-', sh: 'o-.-.-o-.-.-', tb: '------o-----', rim: '------o-----', tom: '------o-o-oo' },
     '12/8': {
       bd: 'x---------o-x-----------', bk: '------x-----------x-----', hh: 'x-o-o-x-o-o-x-o-o-x-o-o-', oh: '----------------------o-',
@@ -613,8 +620,11 @@ SS.bandSong = (() => {
       },
     },
   };
+  /** 5/4 des styles à grosse caisse sur chaque temps (techno, house, disco…) : elle y reste, sur les cinq temps. */
+  const FLOOR54 = { ...TG['5/4'], bd: 'x---x---x---x---x---', bk: '--------o-------o---', hh: '.-.-.-.-.-.-.-.-.-.-', oh: '--o---o---o---o---o-' };
+  const isFloor = (id) => !!G[id] && [0, 4, 8, 12].every((s) => G[id].bd[s] === 'x');
   /** Groove du plan dans la mesure de la chanson. */
-  const grooveOf = (id) => (SPB === 16 ? G[id] || G.synthpop : (TGS[SIG] && TGS[SIG][id]) || TG[SIG]);
+  const grooveOf = (id) => (SPB === 16 ? G[id] || G.synthpop : SIG === '5/4' && isFloor(id) ? FLOOR54 : (TGS[SIG] && TGS[SIG][id]) || TG[SIG]);
   /** Accent d'un charleston ou d'un shaker au pas i : temps > croches > doubles-croches. */
   const hatAccent = (i) => (i % BEAT === 0 ? 1 : i % 2 === 0 ? (BEAT === 4 ? 0.88 : 0.82) : 0.74);
   /** Fill de js/drum-patterns.js calé sur la fin de la mesure de la chanson (écrit pour 16 pas). */
@@ -1119,7 +1129,10 @@ SS.bandSong = (() => {
           });
           break;
         case 'half':
-          each(Math.max(1, sp.len / 2), (s, o) => add(s, Math.min(sp.len / 2, end - s), root, o === 0 ? 0.88 : 0.74));
+          if (spb === 20 && sp.len === 20) {
+            add(sp.step, 12, root, 0.88); // 5/4 : trois temps, puis deux
+            add(sp.step + 12, 8, root, 0.74);
+          } else each(Math.max(1, sp.len / 2), (s, o) => add(s, Math.min(sp.len / 2, end - s), root, o === 0 ? 0.88 : 0.74));
           break;
         case 'quarter':
           each(beat, (s, o) => add(s, Math.min(beat - 1, end - s), root, o % spb === 0 ? 0.9 : 0.74));
@@ -1144,7 +1157,8 @@ SS.bandSong = (() => {
           // arpège en croches : fondamentale, tierce (majeure ou mineure selon l'accord), quinte, octave
           const third = root + ([3, 4].find((iv) => tones(sp.chord).includes(pcOf(sp.chord.rootPc + iv))) ?? 4);
           const notes = [root, third, fifth, root + 12];
-          each(2, (s, o) => add(s, Math.min(2, end - s), notes[(o / 2) % 4], (o / 2) % 4 === 0 ? 0.9 : 0.72));
+          if (spb === 20) each(2, (s) => add(s, Math.min(2, end - s), notes[[0, 1, 2, 3, 2, 1, 0, 1, 2, 1][(s % 20) / 2] ?? 0], s % 20 === 0 || s % 20 === 12 ? 0.9 : 0.72)); // 5/4 : six croches, puis quatre
+          else each(2, (s, o) => add(s, Math.min(2, end - s), notes[(o / 2) % 4], (o / 2) % 4 === 0 ? 0.9 : 0.72));
           break;
         }
         case 'tresillo':
@@ -1345,6 +1359,11 @@ SS.bandSong = (() => {
     // bercé et arpège (6/8), triolets plaqués du doo-wop, accord par temps et arpège (12/8)
     valse3: { meter: '3/4', ev: [[0, 4, 'b', 0.72], [4, 3, PD, 0.6], [8, 3, PD, 0.56]] },
     arpvalse: { meter: '3/4', ev: ['b', '5', '8', '5', '10', '5'].map((d, i) => [i * 2, 2, d, i ? 0.54 : 0.7]) },
+    // 5/4 : appui sur le 1 et le 4
+    accord54: { meter: '5/4', ev: [[0, 12, PD, 0.66], [12, 8, PD, 0.58]] },
+    basse54: { meter: '5/4', ev: [[0, 4, 'b', 0.72], [4, 3, PD, 0.58], [8, 3, PD, 0.56], [12, 4, 'b', 0.68], [16, 3, PD, 0.58]] },
+    synco54: { meter: '5/4', ev: [[0, 5, PD, 0.72], [6, 5, PD, 0.62], [12, 3, PD, 0.7], [16, 3, PD, 0.58]] },
+    arp54: { meter: '5/4', ev: ['b', '5', '8', '10', '8', '5', 'b', '5', '8', '5'].map((d, i) => [i * 2, 2, d, i === 0 || i === 6 ? 0.68 : 0.52]) },
     berce68: { meter: '6/8', ev: [[0, 6, PD, 0.66], [6, 6, PD, 0.56]] },
     arp68: { meter: '6/8', ev: ['b', '5', '8', '10', '8', '5'].map((d, i) => [i * 2, 2, d, i % 3 ? 0.52 : 0.68]) },
     triolets128: { meter: '12/8', ev: Array.from({ length: 12 }, (_, i) => [i * 2, 2, PD, i % 3 ? 0.48 : 0.66]) },
@@ -1515,7 +1534,8 @@ SS.bandSong = (() => {
       else return;
       for (let s = sp.step, i = 0; s < end; s += dt, i++) {
         if (mode === 'pluck16' && ![0, 3, 6, 8, 11, 14].includes(s % SPB)) continue;
-        const k = TRI_ARP.includes(mode) ? ((s - sp.step) / dt) | 0 : i; // ternaires : le cycle suit la place dans l'accord, accent sur chaque temps
+        const at5 = SIG === '5/4' ? (s % SPB) / 2 : 0; // 5/4 : six croches, puis le cycle repart sur le 4e temps
+        const k = TRI_ARP.includes(mode) ? (SIG === '5/4' ? (at5 < 6 ? at5 : at5 - 6) | 0 : ((s - sp.step) / dt) | 0) : i; // ternaires : le cycle suit la place dans l'accord, accent sur chaque temps
         add(s, Math.min(dt === 1 ? 1 : dt === 3 ? 3 : 2, end - s), seq[k % seq.length], TRI_ARP.includes(mode) ? ((s % SPB) % BEAT === 0 ? 0.76 : 0.58) : i % 4 === 0 ? 0.78 : 0.6);
       }
     });
@@ -1938,12 +1958,13 @@ SS.bandSong = (() => {
     if (out && out.frag.on && bars >= 2) {
       const win = n - 2 * SPB;
       const src = bars >= 4 ? n - 4 * SPB : win;
+      const H2 = halfBar() > 0 ? halfBar() : SPB / 2; // demi-mesure (trois temps, puis deux, en 5/4)
       const cut = (evs, a, b, at) => evs.filter((e) => e.step >= a && e.step < b).map((e) => ({ ...e, notes: [...e.notes], step: e.step - a + at, len: Math.min(e.len, b - e.step) }));
       tracks.forEach((t) => {
         const evs = role(t) === 'melody' && evsOf(t);
-        if (!evs || !evs.some((e) => e.step >= src && e.step < src + SPB / 2)) return; // motif muet au départ : rien à fragmenter
+        if (!evs || !evs.some((e) => e.step >= src && e.step < src + H2)) return; // motif muet au départ : rien à fragmenter
         const keep = evs.filter((e) => e.step < win).map((e) => ({ ...e, len: Math.min(e.len, win - e.step) }));
-        data[t.id].events = [...keep, ...cut(evs, src, src + SPB, win), ...cut(evs, src, src + SPB / 2, n - SPB), ...cut(evs, src, src + SPB / 2, n - SPB / 2)];
+        data[t.id].events = [...keep, ...cut(evs, src, src + SPB, win), ...cut(evs, src, src + H2, n - SPB), ...cut(evs, src, src + SPB - H2, n - SPB + H2)];
       });
     }
     // T03 : pédale de dominante (ou de tonique) à la basse
@@ -2056,7 +2077,7 @@ SS.bandSong = (() => {
     const out = new Array(bars * SPB).fill(0);
     for (let b = 0; b < bars; b++) {
       for (let i = 0; i < SPB; i++) {
-        const c = pat[SPB === 16 ? i : Math.floor((i * 16) / SPB)]; // autre mesure : la boucle s'étire sur la mesure
+        const c = pat[SPB === 16 ? i : SIG === '5/4' ? (i < 16 ? i : i - 4) : Math.floor((i * 16) / SPB)]; // autre mesure : la boucle s'étire sur la mesure (5/4 : le dernier temps est rejoué)
         if (c !== '.') out[b * SPB + i] = vel(r, +c / 10, 0.06);
       }
       if (loop === 'tom' && style !== 'minimal' && style !== 'salsa' && b % 4 === 3) Array.from({ length: BEAT }, (_, k) => SPB - BEAT + k).forEach((i, k) => (out[b * SPB + i] = vel(r, 0.5 + (k * 0.4) / BEAT, 0.04)));
@@ -2227,6 +2248,7 @@ SS.bandSong = (() => {
   /** Rythme de remplacement d'un mode qui ne va pas dans la mesure (le plan est écrit en 4/4). */
   const METER_FALLBACK = {
     '3/4': { bass: 'valse', chords: 'valse3', held: 'sustain', arp: 'alb3', guitar: 'valse' },
+    '5/4': { bass: 'balance54', chords: 'basse54', held: 'sustain', arp: 'wave6', guitar: 'pima54' },
     '6/8': { bass: 'ballade68', chords: 'berce68', held: 'sustain', arp: 'wave6', guitar: 'pimami' },
     '12/8': { bass: 'slow128', chords: 'triolets128', held: 'sustain', arp: 'tri8', guitar: 'pimami' },
   };
@@ -2241,11 +2263,11 @@ SS.bandSong = (() => {
         const st = SS.keyboardist.fileOf(mode);
         const alt = st && SS.keyboardist.FILE.find((x) => x.meter === SIG && x.jeu === st.jeu && x.fam === st.fam && x.styles.some((y) => st.styles.includes(y)));
         if (alt) return 'kf:' + alt.id;
-        if (SS.keyboardist.jeuOf(mode) === 'arp') return { '4/4': 'ballad', '3/4': 'arpvalse', '6/8': 'arp68', '12/8': 'arp128' }[SIG] || 'sustain';
+        if (SS.keyboardist.jeuOf(mode) === 'arp') return { '4/4': 'ballad', '3/4': 'arpvalse', '5/4': 'arp54', '6/8': 'arp68', '12/8': 'arp128' }[SIG] || 'sustain';
         return SIG === '4/4' ? 'block4' : (METER_FALLBACK[SIG] || {}).chords || 'sustain';
       }
       if (!/^k:/.test(mode || '') || SIG === '4/4') kind = 'chords';
-      else return SS.keyboardist && SS.keyboardist.jeuOf(mode) === 'arp' ? { '3/4': 'arpvalse', '6/8': 'arp68', '12/8': 'arp128' }[SIG] || 'sustain' : (METER_FALLBACK[SIG] || {}).chords || 'sustain';
+      else return SS.keyboardist && SS.keyboardist.jeuOf(mode) === 'arp' ? { '3/4': 'arpvalse', '5/4': 'arp54', '6/8': 'arp68', '12/8': 'arp128' }[SIG] || 'sustain' : (METER_FALLBACK[SIG] || {}).chords || 'sustain';
     }
     if (!mode || SIG === '4/4' || !['bass', 'chords', 'arp'].includes(kind) || meterOK(kind, mode)) return mode;
     const f = METER_FALLBACK[SIG];
@@ -2914,8 +2936,8 @@ SS.bandSong = (() => {
      5e valeur 'g' : la note glisse depuis la précédente (ev.slide ; la précédente, ev.slideFrom, tient jusqu'à elle). */
   /** « u3 », « u2 », « u1 » : montée vers l'accord suivant, à 3, 2 puis 1 note de la gamme de lui. */
   const UP = { u3: 3, u2: 2, u1: 1 };
-  /** Motifs écrits pour une autre mesure que 4/4 : 12 pas (3/4 et 6/8) ou 24 (12/8) ; les autres en 4/4 (16 pas). */
-  const METER = { valse: '3/4', valsejazz: '3/4', ballade68: '6/8', galop68: '6/8', slow128: '12/8', boogie128: '12/8', berce128: '12/8', valsepop: '3/4', valseavance: '3/4', valse8: '3/4', valseped: '3/4', tarentelle: '6/8', oct68: '6/8', arp68b: '6/8', gigue: '6/8', shuffle128: '12/8', arp128b: '12/8', gospel128: '12/8', marche128: '12/8' };
+  /** Motifs écrits pour une autre mesure que 4/4 : 12 pas (3/4 et 6/8), 20 (5/4) ou 24 (12/8) ; les autres en 4/4 (16 pas). */
+  const METER = { ballade54: '5/4', balance54: '5/4', marche54: '5/4', octaves54: '5/4', pedale54: '5/4', valse: '3/4', valsejazz: '3/4', ballade68: '6/8', galop68: '6/8', slow128: '12/8', boogie128: '12/8', berce128: '12/8', valsepop: '3/4', valseavance: '3/4', valse8: '3/4', valseped: '3/4', tarentelle: '6/8', oct68: '6/8', arp68b: '6/8', gigue: '6/8', shuffle128: '12/8', arp128b: '12/8', gospel128: '12/8', marche128: '12/8' };
   /** Pas par mesure du motif. */
   const motifBar = (id) => (METER[id] ? METERS[METER[id]][0] : 16);
   /** Nombre de mesures d'un motif BASS_RHYTHMS (1, ou 2 si une note tombe après la première mesure). */
@@ -3054,6 +3076,12 @@ SS.bandSong = (() => {
     valseavance: [[0, 4, 0, 0.9], [4, 4, 7, 0.74], [8, 4, 'a', 0.72]],
     valse8: [[0, 2, 0, 0.9], [2, 2, 0, 0.58], [4, 2, 7, 0.78], [6, 2, 7, 0.58], [8, 2, 12, 0.76], [10, 2, 7, 0.6]],
     valseped: [[0, 8, 0, 0.88], [8, 4, 12, 0.72]],
+    // 5/4 (20 pas), trois temps puis deux : appuis sur le 1 et le 4
+    ballade54: [[0, 12, 0, 0.88], [12, 4, 0, 0.8], [16, 4, 7, 0.7]],
+    balance54: [[0, 6, 0, 0.92], [6, 2, 7, 0.64], [8, 4, 12, 0.74], [12, 6, 0, 0.86], [18, 2, 7, 0.62]],
+    marche54: [[0, 4, 0, 0.9], [4, 4, 't', 0.74], [8, 4, 7, 0.76], [12, 4, 9, 0.84], [16, 4, 'a', 0.72]],
+    octaves54: Array.from({ length: 20 }, (_, s) => [s, 1, [0, 3, 6].includes(s % 10) ? 12 : 0, s % 10 === 0 ? 0.94 : [3, 6].includes(s % 10) ? 0.84 : s % 2 ? 0.5 : 0.62]),
+    pedale54: [[0, 12, 0, 0.88], [12, 4, 12, 0.78], [16, 4, 12, 0.66]],
     tarentelle: [[0, 2, 0, 0.92], [2, 2, 0, 0.6], [4, 2, 7, 0.7], [6, 2, 0, 0.86], [8, 2, 0, 0.6], [10, 2, 7, 0.7]],
     oct68: [[0, 6, 0, 0.9], [6, 6, 12, 0.76]],
     arp68b: [[0, 2, 0, 0.9], [2, 2, 7, 0.66], [4, 2, 12, 0.72], [6, 2, 't', 0.8], [8, 2, 12, 0.66], [10, 2, 7, 0.64]],
@@ -3068,7 +3096,7 @@ SS.bandSong = (() => {
    * id « my_… », mêmes notes que BASS_RHYTHMS ; rangés ici pour que bassEvents, motifBars et meterOK les jouent comme les autres.
    */
   const MY_BASS = {};
-  /** Ajoute ou remplace un motif écrit : { id, name, notes, meter } (meter : '4/4', '3/4', '6/8', '12/8'). */
+  /** Ajoute ou remplace un motif écrit : { id, name, notes, meter } (meter : '4/4', '3/4', '5/4', '6/8', '12/8'). */
   function addMyBass(m) {
     if (!m || !/^my_[\w-]{1,21}$/.test(m.id) || !Array.isArray(m.notes)) return false;
     MY_BASS[m.id] = m;
@@ -3219,6 +3247,11 @@ SS.bandSong = (() => {
     ['valsepop', 'Valse pop', 'Noire pointée, croche, noire sur la quinte (3/4)', rhythmDraw('valsepop')],
     ['valseavance', 'Valse qui avance', 'Fondamentale, quinte, la note voisine de l’accord suivant (3/4)', rhythmDraw('valseavance')],
     ['valse8', 'Valse en croches', 'Six croches : fondamentale, quinte, octave (3/4)', rhythmDraw('valse8')],
+    ['ballade54', 'Ballade 5/4', 'Tenue sur trois temps, puis deux noires (5/4)', rhythmDraw('ballade54')],
+    ['balance54', 'Balancement 3 + 2', 'Noire pointée, croche, octave, puis relance sur le 4 (5/4)', rhythmDraw('balance54')],
+    ['marche54', 'Marche à cinq', 'Une note par temps, approche du prochain accord sur le 5 (5/4)', rhythmDraw('marche54')],
+    ['octaves54', 'Octaves décalées', 'Doubles-croches, l’octave en 3 + 3 + 4 (5/4)', rhythmDraw('octaves54')],
+    ['pedale54', 'Pédale 5/4', 'Fondamentale tenue, rebond à l’octave sur le 4 et le 5 (5/4)', rhythmDraw('pedale54')],
     ['valseped', 'Pédale valse', 'Fondamentale tenue, rebond à l’octave sur le 3 (3/4)', rhythmDraw('valseped')],
     ['tarentelle', 'Tarentelle', 'Six croches qui tournent : fondamentale, fondamentale, quinte (6/8)', rhythmDraw('tarentelle')],
     ['oct68', 'Octave 6/8', 'Fondamentale puis octave, une par temps (6/8)', rhythmDraw('oct68')],
@@ -3230,5 +3263,5 @@ SS.bandSong = (() => {
     ['marche128', 'Marche lente', 'Une noire pointée par temps : fondamentale, quinte, octave, quinte (12/8)', rhythmDraw('marche128')],
   ];
 
-  return { build, TGS, MODES, ambientCurves, ambientApply, ambientOf, AMB_LEVELS, AMB_MOVES, setMeter, meter, METERS, meterOK, fitMode, backbeats, halfBar, levelStep, levelPer, fitLanes, beatOf: (ts) => (ts && ts[1] === 8 && ts[0] % 3 === 0 && ts[0] > 3 ? 6 : Math.max(1, Math.round(16 / ((ts && ts[1]) || 4)))), voiceChord, bassEvents, chordEvents, PAD_NEW, padFxLanes, tomOfStep, junctionDefaults, junctionEff, withSceneFx, PERC_LOOPS, PERC_STYLES, hpHz, hpAmt, HP_MEL, isExtra, KINDS, DEFAULT_KIND, DEFAULT_MODE, kindOfRole, instIds, checkKind, parseChord, spansOf, spansFromGrid, sceneGrid, SINGERS, NAMES, CHARACTERS, FORMS, LETTERS, RHYTHMS, defaultPlan, fitPlan, BASS_NEW, motifBars, motifBar, METER, addMyBass, removeMyBass, myBass, myBassIds, previewBass, ACC_PRESETS, ACC_DEFAULT, ACC_VEL, accentPreset, accentPeriod, normalizeAccents, AUTO_SHAPES, SCENE_AUTO, AUTO_DEF, normalizeAuto, normalizeAutoSpec, newAutoSpec, autoPoints, autoCurve, autoLane, autoAt, autoNorm, autoReal, velMul, planCurves, BUILD_LEVELS, BUILD_PRESETS, buildLevels, progLevels, rollBar, rollerOf, hasGridLane, laneKey, _rng: rng };
+  return { build, TGS, MODES, ambientCurves, ambientApply, ambientOf, AMB_LEVELS, AMB_MOVES, setMeter, meter, METERS, meterOK, fitMode, backbeats, halfBar, splitBar, levelStep, levelPer, fitLanes, beatOf: (ts) => (ts && ts[1] === 8 && ts[0] % 3 === 0 && ts[0] > 3 ? 6 : Math.max(1, Math.round(16 / ((ts && ts[1]) || 4)))), voiceChord, bassEvents, chordEvents, PAD_NEW, padFxLanes, tomOfStep, junctionDefaults, junctionEff, withSceneFx, PERC_LOOPS, PERC_STYLES, hpHz, hpAmt, HP_MEL, isExtra, KINDS, DEFAULT_KIND, DEFAULT_MODE, kindOfRole, instIds, checkKind, parseChord, spansOf, spansFromGrid, sceneGrid, SINGERS, NAMES, CHARACTERS, FORMS, LETTERS, RHYTHMS, defaultPlan, fitPlan, BASS_NEW, motifBars, motifBar, METER, addMyBass, removeMyBass, myBass, myBassIds, previewBass, ACC_PRESETS, ACC_DEFAULT, ACC_VEL, accentPreset, accentPeriod, normalizeAccents, AUTO_SHAPES, SCENE_AUTO, AUTO_DEF, normalizeAuto, normalizeAutoSpec, newAutoSpec, autoPoints, autoCurve, autoLane, autoAt, autoNorm, autoReal, velMul, planCurves, BUILD_LEVELS, BUILD_PRESETS, buildLevels, progLevels, rollBar, rollerOf, hasGridLane, laneKey, _rng: rng };
 })();

@@ -12,6 +12,8 @@ test('une mesure de tics selon la mesure de la chanson', () => {
   assert.deepEqual(C.pattern('4/4'), { ticks: 4, every: 4, levels: [2, 1, 1, 1], beats: 4 });
   assert.deepEqual(C.pattern('3/4').levels, [2, 1, 1]);
   assert.deepEqual(C.pattern('6/8'), { ticks: 6, every: 2, levels: [2, 0, 0, 1, 0, 0], beats: 2 });
+  assert.deepEqual(C.pattern('5/4'), { ticks: 5, every: 4, levels: [2, 1, 1, 1, 1], beats: 5 });
+  assert.equal(C.countLabel('5/4', 4), '5');
   assert.equal(C.pattern('12/8').ticks, 12);
   assert.equal(C.pattern('12/8').beats, 4);
   assert.deepEqual(C.pattern('?'), C.pattern('4/4'));

@@ -18,7 +18,7 @@ SS.MOTIF_CATS = [
   { id: 'synth', label: 'Synthwave et années 80' },
   { id: 'chords', label: 'Accords et rythmes' },
   { id: 'world', label: 'Rythmes du monde' },
-  { id: 'ternary', label: 'Ternaires (3/4, 6/8, 12/8)' },
+  { id: 'ternary', label: 'Autres mesures (3/4, 5/4, 6/8, 12/8)' },
   { id: 'gen', label: 'Formes génératives' },
   { id: 'random', label: 'Hasard' },
 ];
@@ -111,6 +111,7 @@ SS.MOTIF_CATS = [
     m('valsealb', 'ternary', 'Valse Alberti', pat('d1- d5 d3+ d5 d3+ d5', { rate: 0.5 }), '3/4 valse basse accords brisés'),
     m('boite', 'ternary', 'Boîte à musique', pat('d1+ d5 d3 d5 d1+ d3+', { rate: 0.5 }), '3/4 aigu descend remonte'),
     m('menuet', 'ternary', 'Menuet', pat('d1- . d1+ d3+ d5 .', { rate: 0.5 }), '3/4 classique noire croches'),
+    m('vague5', 'ternary', 'Vague 5/4', pat('d1 d3 d5 d1+ d5 d3 d1 d5 d3 d5', { rate: 0.5 }), '5/4 cinq temps six croches puis quatre'),
     m('vague6', 'ternary', 'Montée-descente 6', pat('d1 d3 d5 d1+ d5 d3', { rate: 0.5 }), '6/8 vague mesure'),
     m('berce6', 'ternary', 'Berceuse', pat('d1 d5 d3 d1+ d5 d3', { rate: 0.5 }), '6/8 balancement'),
     m('cascade6', 'ternary', 'Cascade 6/8', pat('d1+ d5 d3 d3+ d1+ d5', { rate: 0.5 }), '6/8 descend sur chaque temps'),

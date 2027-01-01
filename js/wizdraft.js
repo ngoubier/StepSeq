@@ -95,7 +95,7 @@ SS.wizDraft = (() => {
         hsec: str(w.hsec),
         tempo: num(w.tempo, null),
         tempoFor: str(w.tempoFor),
-        meter: ['4/4', '3/4', '6/8', '12/8'].includes(w.meter) ? w.meter : null, // mesure choisie (null : celle du plan, 4/4 en général)
+        meter: ['4/4', '3/4', '5/4', '6/8', '12/8'].includes(w.meter) ? w.meter : null, // mesure choisie (null : celle du plan, 4/4 en général)
         form: Array.isArray(w.form) ? clone(w.form) : null,
         skey: objOrNull(w.skey),
         snap: str(w.snap, 'beat'),

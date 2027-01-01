@@ -100,6 +100,14 @@ test('articulations : trémolo, pizzicato, spiccato au moteur, claviers d’orch
   assert.ok(ep.lines.vcs.events.length);
 });
 
+test('5/4 : accents 3+3+2+2, harpe et marimba calés sur la mesure', () => {
+  const spans = [0, 1].map((i) => ({ step: i * 20, len: 20, pcs: [[0, 3, 7], [8, 0, 3]][i], bassPc: [0, 8][i] }));
+  const r = SS.orchestra.orchestrate({ parts: Object.keys(SS.orchestra.PART), spans, melody: [{ step: 0, len: 4, midi: 72 }], level: 'full', motor: true, stabs: true, art: { marimba: 1, bells: 1, motor: true }, spb: 20, beat: 4 });
+  assert.ok(Object.values(r.lines).every((L) => L.events.every((e) => e.step >= 0 && e.step + e.len <= 40)));
+  assert.deepEqual(r.lines.tb.events.filter((e) => e.step < 20).map((e) => e.step), [0, 6, 12, 16]);
+  assert.equal(r.lines.hp.events.find((e) => e.step === 20).notes[0] % 12, 8);
+});
+
 test('mesures ternaires : ostinato, accents des cuivres, harpe et marimba calés sur la mesure (3/4, 6/8, 12/8)', () => {
   const O = SS.orchestra;
   for (const [spb, beat] of [[12, 4], [12, 6], [24, 6]]) {

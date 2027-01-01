@@ -2984,7 +2984,7 @@ SS.band = (() => {
     return out;
   }
   const BS = () => SS.bandSong;
-  /** Mesure de la chanson : pas par mesure (16 en 4/4, 12 en 3/4 et 6/8, 24 en 12/8) et par temps (4, ou 6 en 6/8 et 12/8). */
+  /** Mesure de la chanson : pas par mesure (16 en 4/4, 12 en 3/4 et 6/8, 20 en 5/4, 24 en 12/8) et par temps (4, ou 6 en 6/8 et 12/8). */
   const SPB = () => SS.bandSong.meter().spb;
   const BEAT = () => SS.bandSong.meter().beat;
   /** Mesure choisie à l'étape Tempo ('4/4' par défaut ; la musique de film reste en 4/4). */
@@ -3279,15 +3279,15 @@ SS.band = (() => {
   }
 
   /* ---------- Mesure de la chanson (étape Tempo) ----------
-   * 4/4, 3/4, 6/8 ou 12/8 (S.wiz.meter). Le moteur (js/bandsong.js setMeter) compte alors 16, 12 ou 24 doubles-croches par
+   * 4/4, 3/4, 5/4, 6/8 ou 12/8 (S.wiz.meter). Le moteur (js/bandsong.js setMeter) compte alors 16, 12, 20 ou 24 doubles-croches par
    * mesure ; les motifs de batterie, basse, nappe et arpège qui ne vont pas dans la mesure sont remplacés par ceux écrits pour
    * elle. Les accords, pédales et mélodies imposées gardent leur place dans la mesure (ramenés au temps le plus proche).
    */
-  const METER_CHOICES = [['4/4', 'Binaire'], ['3/4', 'Valse'], ['6/8', 'Bercé'], ['12/8', 'Blues lent']];
-  /** Points de la pulsation : un gros point par temps, un petit par croche ; le premier temps en couleur. */
+  const METER_CHOICES = [['4/4', 'Binaire'], ['3/4', 'Valse'], ['5/4', 'Trois + deux'], ['6/8', 'Bercé'], ['12/8', 'Blues lent']];
+  /** Points de la pulsation : un gros point par temps, un petit par croche ; le premier temps en couleur (en 5/4, le 4 aussi, un peu à part : trois + deux). */
   function meterPulse(sig) {
     const [spb, beat] = BS().METERS[sig];
-    return h('span', { class: 'bwt-pulse', 'aria-hidden': 'true' }, ...Array.from({ length: spb / beat }, (_, q) => h('span', {}, ...Array.from({ length: beat / 2 }, (_, i) => h('i', { class: (i ? '' : 'b') + (q || i ? '' : ' one') })))));
+    return h('span', { class: 'bwt-pulse', 'aria-hidden': 'true' }, ...Array.from({ length: spb / beat }, (_, q) => h('span', { class: sig === '5/4' && q === 3 ? 'split' : null }, ...Array.from({ length: beat / 2 }, (_, i) => h('i', { class: (i ? '' : 'b') + (i || (q && !(sig === '5/4' && q === 3)) ? '' : ' one') })))));
   }
   function meterCard(t) {
     const cur = sigOf();
@@ -3295,7 +3295,7 @@ SS.band = (() => {
     return h(
       'section',
       { class: 'bwt-card bw-card', 'aria-labelledby': 'bwtMeterTitle' },
-      h('h3', { id: 'bwtMeterTitle' }, 'Mesure', SS.helpTip('Le nombre de temps par mesure et leur découpage. En 6/8 et 12/8, chaque temps vaut trois croches (noire pointée). Batterie, basse, nappe et arpèges passent à des motifs écrits pour la mesure ; les accords restent à leur place.', 'Mesure')),
+      h('h3', { id: 'bwtMeterTitle' }, 'Mesure', SS.helpTip('Le nombre de temps par mesure et leur découpage. En 5/4, trois temps puis deux : l’appui revient sur le 1 et le 4. En 6/8 et 12/8, chaque temps vaut trois croches (noire pointée). Batterie, basse, nappe et arpèges passent à des motifs écrits pour la mesure ; les accords restent à leur place.', 'Mesure')),
       h(
         'div',
         { class: 'bwt-meters', role: 'radiogroup', 'aria-label': 'Mesure de la chanson' },

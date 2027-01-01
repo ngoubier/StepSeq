@@ -1808,6 +1808,8 @@ SS.melody = (() => {
     let SPB = 16;
     let BEAT = 4;
     const setMeter = (spb, beat) => ((SPB = spb || 16), (BEAT = beat || 4));
+    /** Temps fort : voir strongEvery ; en 5/4, le 1 et le 4 (3 + 2). */
+    const isStrong = (s) => (SPB === 20 ? s % 20 === 0 || s % 20 === 12 : s % strongEvery() === 0);
     /** Écart entre deux temps forts (le 1 et le 3 en 4/4, chaque temps en 6/8, le 1 et le 3 en 12/8, le 1 en 3/4). */
     const strongEvery = () => (BEAT === 6 && SPB === 12 ? 6 : (SPB / BEAT) % 2 === 0 ? 2 * BEAT : SPB);
     // cellules d'un temps de noire pointée (6/8, 12/8 : 6 pas) pour les mêmes noms que CELLS
@@ -1914,6 +1916,16 @@ SS.melody = (() => {
       const beats = Math.floor(L / B);
       for (let beat = answer ? Math.floor(beats / 2) : 0; beat < beats; beat++) {
         const c = weighted(r, table);
+        if (SPB === 20 && (c === 'h' || c === 'w')) {
+          // 5/4 : les notes longues suivent le 3 + 2 (trois temps depuis le 1, deux depuis le 1 ou le 4)
+          const q = beat % 5;
+          const n = c === 'w' && q === 0 ? 3 : q === 0 || q === 3 ? 2 : 1;
+          if (beat + n <= beats) {
+            out.push([beat * B, n * B]);
+            beat += n - 1;
+            continue;
+          }
+        }
         if (c === 'w' && beat % 4 === 0 && beat + 4 <= beats) {
           out.push([beat * B, 4 * B]);
           beat += 3;
@@ -1933,7 +1945,7 @@ SS.melody = (() => {
     }
     /** Exactement n notes (réglage « Notes par phrase ») : on fusionne les notes faibles, ou on coupe les longues. */
     function fitCount(rhy, n) {
-      const weak = (s) => (s % SPB === 0 ? 0 : s % strongEvery() === 0 ? 1 : s % BEAT === 0 ? 2 : s % 2 === 0 ? 3 : 4);
+      const weak = (s) => (s % SPB === 0 ? 0 : isStrong(s) ? 1 : s % BEAT === 0 ? 2 : s % 2 === 0 ? 3 : 4);
       while (rhy.length > n && rhy.length > 1) {
         let k = 1;
         for (let i = 2; i < rhy.length; i++) if (weak(rhy[i][0]) > weak(rhy[k][0])) k = i;
@@ -2098,7 +2110,7 @@ SS.melody = (() => {
           const c = spanAt(abs).chord;
           const ct = tones(c);
           const pcs = chordScale(c, keyPcs);
-          const strong = abs % strongEvery() === 0 || len >= 6;
+          const strong = isStrong(abs) || len >= 6;
           const end = i === rhy.length - 1;
           let n;
           if (prev === null || i === 0) {
@@ -2169,7 +2181,7 @@ SS.melody = (() => {
           const nx = spans[spans.indexOf(sp) + 1];
           if (p.mode !== 'hold' && nx && abs + l > nx.step && !chordScale(nx.chord, keyPcs).includes(pcOf(n))) l = Math.max(1, nx.step - abs);
           if (ch.stacc && !end) l = Math.min(l, 2);
-          ev.push({ step: abs, len: l, notes: [n], vel: vel(rv, l >= 8 ? 0.74 : abs % strongEvery() === 0 ? 0.86 : 0.7) });
+          ev.push({ step: abs, len: l, notes: [n], vel: vel(rv, l >= 8 ? 0.74 : isStrong(abs) ? 0.86 : 0.7) });
           prev = n;
         });
         // une phrase suivie d'un silence repart de zéro

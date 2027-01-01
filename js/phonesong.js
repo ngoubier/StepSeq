@@ -36,17 +36,17 @@ SS.phoneSong = (() => {
   const TEMPO_MIN = 40;
   const TEMPO_MAX = 240;
 
-  /* ---------- Mesure de la chanson : 4/4, 3/4, 6/8 ou 12/8 (recipe.meter, absent = 4/4) ----------
+  /* ---------- Mesure de la chanson : 4/4, 3/4, 5/4, 6/8 ou 12/8 (recipe.meter, absent = 4/4) ----------
    * Toute la chanson la suit, comme dans l'assistant (js/bandsong.js setMeter) : motifs proposés, pas par mesure de
-   * l'écran Pas (16, 12 ou 24 doubles-croches), longueur des pistes. Le tempo reste compté à la noire. */
-  const METERS = ['4/4', '3/4', '6/8', '12/8'];
-  const SPB_OF = { '4/4': 16, '3/4': 12, '6/8': 12, '12/8': 24 };
+   * l'écran Pas (16, 12, 20 ou 24 doubles-croches), longueur des pistes. Le tempo reste compté à la noire. */
+  const METERS = ['4/4', '3/4', '5/4', '6/8', '12/8'];
+  const SPB_OF = { '4/4': 16, '3/4': 12, '5/4': 20, '6/8': 12, '12/8': 24 };
   /** Mesure d'une recette (ou de tout objet { meter }) ; '4/4' pour un style seul ou une recette sans mesure. */
   const meterOf = (x) => (x && typeof x === 'object' && METERS.includes(x.meter) ? x.meter : '4/4');
   /** Pas (doubles-croches) par mesure. */
   const spbOf = (x) => SPB_OF[meterOf(x)];
-  /** Pas d'une page de l'écran Pas : 8 en 4/4 (deux temps), 6 ailleurs (un temps de 6/8 ou de 12/8, un temps et demi de 3/4). */
-  const pageOf = (x) => (meterOf(x) === '4/4' ? 8 : 6);
+  /** Pas d'une page de l'écran Pas : 8 en 4/4 et 5/4 (deux temps ; en 5/4, la 3e page n'a que le 5e temps), 6 ailleurs (un temps de 6/8 ou de 12/8, un temps et demi de 3/4). */
+  const pageOf = (x) => (['4/4', '5/4'].includes(meterOf(x)) ? 8 : 6);
   /** Le pas `i` de la mesure : son repère au-dessus de la grille (temps en x/4, croche en x/8) et s'il ouvre un temps. */
   function stepMark(x, i) {
     const m = meterOf(x);
@@ -56,7 +56,7 @@ SS.phoneSong = (() => {
   }
   /** Règle le téléphone et le moteur sur la mesure de cette recette (à appeler quand la chanson en cours change). */
   let CUR = '4/4'; // mesure de la chanson en cours
-  let STEPS = 16; // ses pas par mesure : 16 en 4/4, 12 en 3/4 et 6/8, 24 en 12/8
+  let STEPS = 16; // ses pas par mesure : 16 en 4/4, 12 en 3/4 et 6/8, 20 en 5/4, 24 en 12/8
   function useMeter(x) {
     CUR = meterOf(x);
     STEPS = spbOf(x);
@@ -1535,7 +1535,7 @@ SS.phoneSong = (() => {
   };
 
   /** Motif du Clavier jouable en 4/4. */
-  const in44 = (id) => !SS.keyboardist.meterOf(id) || SS.keyboardist.meterOf(id) === '4/4';
+  const in44 = (id) => (!SS.keyboardist.meterOf(id) || SS.keyboardist.meterOf(id) === '4/4') && !(SS.padMotifs && SS.padMotifs.meterOf(id) === '5/4');
   /** Motif du Clavier jouable dans la mesure de la chanson. */
   const keysOK = (x) => (meterOf(x) === '4/4' ? in44 : (id) => SS.bandSong.meterOK('keys', id, meterOf(x)));
   /** Motif de basse jouable dans la mesure de la chanson (hors 4/4 : ceux de la mesure et ceux qui vont partout). */

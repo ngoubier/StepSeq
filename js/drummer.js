@@ -55,7 +55,7 @@ SS.drummer = (() => {
 
   const clamp01 = (v) => Math.max(0, Math.min(1, Number.isFinite(+v) ? +v : 0.5));
   const hits = (s) => /[xo.r]/.test(s || '');
-  /** Motifs que ce batteur joue : ceux de la mesure (3/4, 6/8, 12/8), sinon ceux de ses styles. */
+  /** Motifs que ce batteur joue : ceux de la mesure (3/4, 5/4, 6/8, 12/8), sinon ceux de ses styles. */
   function candidates(d, lib = SS.DRUM_PATTERNS || {}, meter = null) {
     if (meter && meter.length) return meter.slice();
     let list = d.libs.flatMap((st) => (lib[st] || []).map((p) => ({ ...p, st })));
@@ -67,7 +67,7 @@ SS.drummer = (() => {
   /** Complexité d'un motif (avant classement) : grosse caisse à contretemps, caisse claire hors des temps, densité du charleston, pièces en plus. */
   function busy(p, spb) {
     const L = p.lanes;
-    const beat = spb === 16 ? 4 : spb / 4;
+    const beat = spb === 16 || spb === 20 ? 4 : spb / 4;
     let c = 0;
     [...(L.K || '')].forEach((ch, s) => hits(ch) && (c += s % beat ? 1.5 : 0.5));
     [...(L.S || '')].forEach((ch, s) => hits(ch) && (c += s % (beat * 2) ? 1 : 0.3));
@@ -119,7 +119,7 @@ SS.drummer = (() => {
     const y = clamp01(Math.max(0, Math.min(1, clamp01(o.y) + d.push)));
     const spb = o.spb || 16;
     const n = spb * 2;
-    const beat = spb === 16 ? 4 : spb / 4;
+    const beat = spb === 16 || spb === 20 ? 4 : spb / 4;
     const r = rng(`${d.id}/${o.seed || ''}/${Math.round(x * 20)}/${Math.round(y * 20)}`);
     const base = pick(candidates(d, o.lib, o.meter), x, y, spb);
     const L = (base && base.lanes) || {};
@@ -137,7 +137,7 @@ SS.drummer = (() => {
     if (o.kit && !hits(S) && hits(C) && !has.has('C')) S = C;
     if (o.kit && !hits(S) && hits(R) && !has.has('rim')) S = soft(R);
     const onBeat = (s) => s % beat === 0;
-    const back = (s) => s % (beat * 2) === beat; // temps 2 et 4
+    const back = (s) => (spb === 20 ? s % 20 === 8 || s % 20 === 16 : s % (beat * 2) === beat); // temps 2 et 4 (3 et 5 en 5/4)
     // charleston : en croches quand c'est simple, en doubles croches quand c'est chargé
     if (spb === 16 && hits(H)) {
       const dense = [...H].filter(hits).length;

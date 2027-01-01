@@ -445,7 +445,7 @@ SS.horns = (() => {
     const MO = motifOf(jeu, F.id);
     const J = MO ? jeu : JEU_IDS.includes(jeu) ? jeu : 'sig';
     const nu = NUANCE[nuance] || NUANCE.mf;
-    const perBar = spb / beat; // temps par mesure (4 en 4/4, 3 en 3/4)
+    const perBar = spb / beat; // temps par mesure (4 en 4/4, 3 en 3/4, 5 en 5/4)
     const total = bars * spb;
     const spanAt = (step) => spans.find((sp) => step >= sp.step && step < sp.step + sp.len) || spans[spans.length - 1] || null;
     /** Note du modèle (sur l'accord du modèle au temps o de la boucle) posée sur l'accord de la scène au pas `at`. */
@@ -499,7 +499,7 @@ SS.horns = (() => {
             const list = segs.length && segs[0][0] === mb * 4 ? segs : [chordAt(F, mb * 4), ...segs];
             list.forEach((c, i) => {
               const a = Math.max(0, c[0] - mb * 4);
-              const e = Math.min(perBar, list[i + 1] ? list[i + 1][0] - mb * 4 : 4);
+              const e = Math.min(perBar, list[i + 1] ? list[i + 1][0] - mb * 4 : Math.max(4, perBar));
               if (a < e) out.push([b * spb + a * beat, (e - a) * beat - 1]);
             });
           }
@@ -513,6 +513,7 @@ SS.horns = (() => {
         });
       };
       /** Les boucles du jeu sur les mesures [from, upto) (Fx : la formation, ou un motif du fichier). */
+      const five = perBar === 5;
       const loops = (J2, upto, from = 0, Fx = F) => {
         for (let b = from, n = 0; b < upto; b += Fx.bars, n++)
           loopOf(Fx, p, J2, n).forEach(([o, m, d, v, pushed]) => {
@@ -525,7 +526,9 @@ SS.horns = (() => {
             const x = bar * spb + pos * beat;
             // une note poussée prend l'accord du temps qui suit (elle est écrite sur l'accord du modèle à o + ½)
             const note = pushed ? place(m, o + 0.5, Math.round(x + beat / 2), Fx) : place(m, o, Math.round(x), Fx);
-            push(x, note, pushed ? d * beat : Math.min(d, perBar - ib) * beat, v);
+            push(x, note, pushed ? (five && ib >= 3 ? Math.min(d, 1) : d) * beat : Math.min(d >= 4 - ib ? perBar : d, (five && ib >= 3 ? 4 : perBar) - ib) * beat, v);
+            // 5/4 : le 4e temps du motif (écrit en 4/4) est rejoué sur le 5e, sur l'accord du moment
+            if (five && ib >= 3) push(x + beat, place(m, pushed ? o + 0.5 : o, Math.round(x + beat * (pushed ? 1.5 : 1)), Fx), pushed ? d * beat : Math.min(d, 4 - ib) * beat, v);
           });
       };
       if (!off.includes(p.id)) {

@@ -30,7 +30,7 @@ SS.myBass = (() => {
   /** Nuances : fantôme, normale, appuyée. */
   const VELS = [0.4, 0.72, 0.92];
   const velOf = (v) => (v < 0.55 ? VELS[0] : v < 0.82 ? VELS[1] : VELS[2]);
-  const METERS = { '4/4': [16, 4], '3/4': [12, 4], '6/8': [12, 6], '12/8': [24, 6] };
+  const METERS = { '4/4': [16, 4], '3/4': [12, 4], '5/4': [20, 4], '6/8': [12, 6], '12/8': [24, 6] };
   const MAX_BARS = 2;
   const KEY = 'ss.mesMotifsBasse';
 

@@ -239,8 +239,8 @@ SS.bandClaude = (ctx) => {
     const out = [];
     for (let b = 0; b < sc.bars; b++) {
       const list = bars[b % bars.length];
-      const len = Math.floor(SPB() / list.length);
-      list.forEach((c, i) => out.push({ step: b * SPB() + i * len, len: i === list.length - 1 ? SPB() - i * len : len, degree: c.degree, type: c.type, acc: c.acc || 0, ...(c.bass ? { bass: c.bass } : {}) }));
+      const at = [...SS.bandSong.splitBar(list.length).map(Math.floor), SPB()]; // parts égales ; 3 + 2 temps en 5/4
+      list.forEach((c, i) => out.push({ step: b * SPB() + at[i], len: at[i + 1] - at[i], degree: c.degree, type: c.type, acc: c.acc || 0, ...(c.bass ? { bass: c.bass } : {}) }));
     }
     delete S.wiz.peds[id];
     S.wiz.psel = null;

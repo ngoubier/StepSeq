@@ -42,7 +42,7 @@ test('mesures ternaires : les motifs de guitare de la mesure jouent en croches c
   const TR = [{ id: 'pad', type: 'instrument', category: 'chord', band: { key: 'pad' } }, { id: 'arp', type: 'instrument', category: 'chord', band: { key: 'arp' } }];
   const SPEC = { key: 'C minor', groove: 'synthpop', form: 'a', sections: { a: { bars: 4, chords: 'i | VI | III | VII', pad: 'sustain', arp: 'updown16' } } };
   const GA = SS.GuitarArp;
-  for (const [sig, n] of [['3/4', 12], ['6/8', 12], ['12/8', 24]]) {
+  for (const [sig, n] of [['3/4', 12], ['5/4', 20], ['6/8', 12], ['12/8', 24]]) {
     const mine = GA.MOTIFS.filter((m) => SS.bandSong.meterOK('chords', 'g:' + m.id, sig));
     assert.ok(mine.length >= 3, `${sig} : au moins trois motifs de guitare`);
     for (const m of mine) {
@@ -52,7 +52,7 @@ test('mesures ternaires : les motifs de guitare de la mesure jouent en croches c
       assert.ok(bars[0].includes(0) && bars[2].includes(0), `${sig} ${m.id} : chaque mesure commence sur le 1`);
     }
     const arp = SS.bandSong.build(SPEC, 't', TR, { sig }).scenes[0].data.arp.events;
-    if (sig !== '3/4') assert.ok(arp.every((e) => e.step % 2 === 0), `${sig} : arpège du plan en croches ternaires`);
+    if (sig !== '3/4' && sig !== '5/4') assert.ok(arp.every((e) => e.step % 2 === 0), `${sig} : arpège du plan en croches ternaires`);
   }
   assert.equal(SS.bandSong.meterOK('chords', 'g:pimami', '4/4'), true);
   SS.bandSong.setMeter('4/4');

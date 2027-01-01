@@ -115,12 +115,16 @@ SS.orchestra = (() => {
   const ACC = [0, 3, 6];
   /**
    * Ostinato dans la mesure (spb pas par mesure, beat pas par temps) : en 4/4 le 3+3+2 ci-dessus ; en 3/4 deux groupes de trois
-   * croches (3+3, l'hémiole) ; en 6/8 et 12/8 un groupe de trois croches par temps. → { o: intervalle, acc: accent }
+   * croches (3+3, l'hémiole) ; en 5/4 3+3+2+2 ; en 6/8 et 12/8 un groupe de trois croches par temps. → { o: intervalle, acc: accent }
    */
   function motorAt(step, spb, beat) {
     if (spb === 16 && beat === 4) {
       const k = Math.floor(step / 2) % 8;
       return { o: MOTOR[k], acc: ACC.includes(k) };
+    }
+    if (spb === 20) {
+      const q = Math.floor((step % 20) / 2); // 5/4 : 3+3+2+2 croches, appuis sur le 1 et le 4
+      return { o: [0, 0, 12, 0, 0, 12, 0, 12, 0, 7][q], acc: [0, 3, 6, 8].includes(q) };
     }
     const k = Math.floor((step % spb) / 2) % 3;
     const g = Math.floor((step % spb) / 6);
@@ -169,7 +173,7 @@ SS.orchestra = (() => {
       if (isOff(p)) return set(p, 'tacet', 'Coupé dans cette scène.');
       if (under && p.id === 'hp') return set(p, 'tacet', 'Se tait sous le dialogue : ses arpèges gêneraient la voix.');
       if (stabP.includes(p)) return set(p, 'stabs', `Frappe l’accord sur les accents ${spb === 16 ? '3+3+2' : 'de l’ostinato'} : le coup de poing des cuivres.`);
-      if (p === motorVc || (motor && p === bassP)) return set(p, 'motor', `Croches groupées ${spb === 16 ? '3+3+2' : beat === 6 ? 'par trois sur chaque temps' : '3+3'} sur la basse de l’accord : le moteur de la poursuite.`);
+      if (p === motorVc || (motor && p === bassP)) return set(p, 'motor', `Croches groupées ${spb === 16 ? '3+3+2' : spb === 20 ? '3+3+2+2' : beat === 6 ? 'par trois sur chaque temps' : '3+3'} sur la basse de l’accord : le moteur de la poursuite.`);
       if (dbl.includes(p)) return set(p, 'melody', p.id === 'pic' ? 'Double le thème une octave au-dessus : l’éclat du sommet.' : 'Double le thème au sommet : les trompettes le rendent héroïque.');
       if (p === tubaP) return set(p, 'bass', 'Double la basse à l’octave grave : le poids des scènes fortes.');
       if (p === harpP) return set(p, 'arp', 'Arpège chaque accord en croches, du grave vers l’aigu : l’harmonie qui coule.');
@@ -402,7 +406,7 @@ SS.orchestra = (() => {
           [pcs[0], pcs[2] ?? pcs[1]].forEach((pc, k) => {
             if (pc === undefined) return;
             const m = nearest(pc, 64 + k * 5, PART.ma.clo, PART.ma.chi);
-            const at = sp.step + st + k * (spb === 16 ? 8 : beat === 6 ? spb / 2 : 4); // deux notes par mesure : 1 et 3 (4/4), les deux temps (6/8)…
+            const at = sp.step + st + k * (spb === 16 ? 8 : spb === 20 ? 12 : beat === 6 ? spb / 2 : 4); // deux notes par mesure : 1 et 3 (4/4), les deux temps (6/8)…
             if (m !== null && (spb === 16 || at < sp.step + sp.len)) ev.push({ step: at, len: spb === 16 ? 4 : Math.min(beat, sp.step + sp.len - at), notes: [m], vel: vel - 0.2 });
           });
         }
