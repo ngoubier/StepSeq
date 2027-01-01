@@ -1,4 +1,4 @@
-/* Fenêtre « Session jam » (js/jampanel.js) : énergie | grand accord (▶ ●) | Roulement Break Finir, 16 pavés d'accords, musiciens, prise ; Paramètres derrière ⚙. */
+/* Fenêtre « Session jam » (js/jampanel.js) : énergie | grand accord (▶ ●) | Roulement Break Finir, 16 pads d'accords, musiciens, prise ; Paramètres derrière ⚙. */
 .jm-dialog { width: min(1140px, 97vw); max-height: 94vh; padding: 0; overflow: auto; }
 .jm-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid var(--c-line); background: var(--c-panel); }
 .jm-top h2 { margin: 0; font-size: var(--fs-xl); white-space: nowrap; }
@@ -196,7 +196,7 @@
 .jm-chip-t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
 .jm-chip-t small { font-size: var(--fs-xs); color: var(--c-muted); max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Grille : remplacer l'accord d'une case (toucher la case, puis un pavé) */
+/* Grille : remplacer l'accord d'une case (toucher la case, puis un pad) */
 .jm-gbar[data-g] { cursor: pointer; touch-action: manipulation; }
 .jm-gbar.sel, .jm-grid.on .jm-gbar.sel { border: 2px solid var(--c-amber); background: var(--c-amber-bg); box-shadow: 0 0 0 3px var(--c-amber-bg); }
 .jm-gbar.sel b { color: var(--c-amber); }

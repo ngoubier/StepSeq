@@ -1,5 +1,5 @@
 /*
- * Fenêtre « Session jam » (menu principal → Session jam…) : on touche un des 16 pavés d'accords de la tonalité,
+ * Fenêtre « Session jam » (menu principal → Session jam…) : on touche un des 16 pads d'accords de la tonalité,
  * rangés comme ceux du Looper (SS.looper.chordPads : en bas les 7 accords et la tonique à l'octave, en haut les mêmes
  * avec une couleur, 7e par défaut ; touches 1 2 3 4 / A Z E R / Q S D F / W X C V), ou on joue au clavier MIDI ou au
  * micro ; un groupe virtuel suit en direct. À gauche de l'accord : l'énergie (Calme, Normal, Énergique) ; à droite :
@@ -49,15 +49,15 @@ SS.jamPanel = (() => {
     start: 'first', // 'first' : au premier accord ; 'count' : une mesure de décompte
     oneFinger: true,
     energy: '1', // '0' Calme, '1' Normal, '2' Énergique, 'auto' : suit la force du jeu (clavier MIDI)
-    key: { tonic: 'C', mode: 'major' }, // tonalité choisie (pavés d'accords, un doigt, chanson créée)
-    color: '7', // couleur des deux rangées du haut des pavés (SS.looper.CHORD_COLORS)
+    key: { tonic: 'C', mode: 'major' }, // tonalité choisie (pads d'accords, un doigt, chanson créée)
+    color: '7', // couleur des deux rangées du haut des pads (SS.looper.CHORD_COLORS)
     on: { drums: true, bass: true, pad: true, keys: false, guitar: false, keys2: false },
     db: { drums: 0, bass: 0, pad: 0, keys: 0, guitar: 0, keys2: 0 },
     pick: { drums: 0, bass: 0, pad: 0, keys: 0, guitar: 0, keys2: 0 },
     part: { drums: '', bass: '', pad: '', keys: '', guitar: '', keys2: '' }, // '' : selon l'énergie
     mine: MY_SOUNDS[0],
     arpSnd: '', // son de l'Arpège choisi ('' : celui du style, SS.jam.arpSound)
-    playMode: 'chords', // pavés : 'chords' (accords) ou 'solo' (Soliste : notes de la gamme)
+    playMode: 'chords', // pads : 'chords' (accords) ou 'solo' (Soliste : notes de la gamme)
     gridLen: 4, // mesures de la Grille (4 ou 8)
     soloSnd: 'syn_swlead', // son du Soliste
     soloOct: 1, // octave du Soliste (-1 à 2) : 1 = la note la plus grave à l'octave 4
@@ -70,7 +70,7 @@ SS.jamPanel = (() => {
     chord: null,
     pending: null, // { chord, when }
     first: null, // groupe arrêté : accord de départ choisi d'un toucher (seuls ▶ et Espace lancent le groupe)
-    gsel: null, // case de la Grille choisie (n°, depuis 0) : le prochain pavé remplace son accord
+    gsel: null, // case de la Grille choisie (n°, depuis 0) : le prochain pad remplace son accord
     gUndo: [], // remplacements de cases : { arr, bar, old } (↶)
     gNew: null, // case remplacée à l'instant (verte un moment)
     played: [], // accords joués
@@ -183,7 +183,7 @@ SS.jamPanel = (() => {
     nameArp(pj);
     const solo = SS.newTrack({ ...SS.Band.choiceOpts(st.soloSnd), name: 'Solo', color: 'var(--c-pink)' }, pj);
     solo.volume = (typeof solo.volume === 'number' ? solo.volume : 0.8) * soloLevel(st.soloSnd);
-    pj.tracks.push(solo); // le Soliste (pavés en mode Soliste), avant ton clavier MIDI
+    pj.tracks.push(solo); // le Soliste (pads en mode Soliste), avant ton clavier MIDI
     const mine = SS.newTrack({ ...SS.Band.choiceOpts(st.mine), name: 'Mon jeu', color: 'var(--c-amber)' }, pj);
     pj.tracks.push(mine);
     st.sig = JSON.stringify([r.style, MUS.map((mu) => r.mus[mu].tok), r.mus.keys2.snd]);
@@ -326,7 +326,7 @@ SS.jamPanel = (() => {
       }
       st.e = energyNow();
       if (st.take) st.take.energy.push({ abs, e: st.e });
-      // grille qui tourne seule : sa mesure suivante, sauf si un pavé vient d'être touché (joué une fois)
+      // grille qui tourne seule : sa mesure suivante, sauf si un pad vient d'être touché (joué une fois)
       st.gridBar = null;
       if (st.grid && st.grid.bars.length) {
         st.gridIdx = st.grid.i % st.grid.bars.length;
@@ -520,15 +520,15 @@ SS.jamPanel = (() => {
     renderChord(c);
   }
 
-  /** Les 16 pavés d'accords, dans l'ordre de l'écran (comme le Looper) : { chord, name, num, deg, color }. */
+  /** Les 16 pads d'accords, dans l'ordre de l'écran (comme le Looper) : { chord, name, num, deg, color }. */
   function pads() {
     return SS.looper.chordPads(st.key, 'pad', { color: st.color }).map((p) => {
       const id = SS.harmony.identify(p.notes);
       return { ...p, chord: id ? { rootPc: id.rootPc, type: id.type, bassPc: id.rootPc } : null };
     });
   }
-  /** Pavé n° i (0 à 15, de haut en bas) → le groupe suit son accord. */
-  let lastPad = null; // { i, t } : dernier pavé touché (double toucher)
+  /** Pad n° i (0 à 15, de haut en bas) → le groupe suit son accord. */
+  let lastPad = null; // { i, t } : dernier pad touché (double toucher)
   /** Double toucher : un accord qui attend la mesure ou le temps part tout de suite (au pas suivant). */
   const DOUBLE_MS = 400;
   function pickPad(i) {
@@ -558,7 +558,7 @@ SS.jamPanel = (() => {
     return true;
   }
   /**
-   * Toucher un pavé (doigt ou clavier d'ordinateur). Groupe arrêté : le pavé choisit l'accord de départ sans lancer
+   * Toucher un pad (doigt ou clavier d'ordinateur). Groupe arrêté : le pad choisit l'accord de départ sans lancer
    * (seuls ▶ et Espace lancent, même deux touchers rapides ne lancent pas) ; en jeu, ou une case de la Grille choisie : pickPad.
    */
   function tapPad(i) {
@@ -595,7 +595,7 @@ SS.jamPanel = (() => {
     if (dlg && dlg.open) render();
   }
 
-  /* ---------------- Soliste : les pavés jouent les notes de la gamme ---------------- */
+  /* ---------------- Soliste : les pads jouent les notes de la gamme ---------------- */
   /** Les 16 notes du Soliste, dans l'ordre de l'écran (grave en bas, comme le Looper) : la gamme de la tonalité. */
   const soloNotes = () => SS.looper.gridNotes(st.key, 'keys', { oct: st.soloOct });
   const soloHeld = new Map(); // source (« pad:1 », « key:KeyA ») -> { midi, handle, pos, vel, eng, track }
@@ -658,7 +658,7 @@ SS.jamPanel = (() => {
     const held = st.playing && J().gridOf(st.hist, J().HIST_MAX, true).length < st.hist.length;
     return { arr: st.hist, off: st.hist.length - (held ? 1 : 0) - bars.length, bars };
   }
-  /** Toucher une case de la Grille : elle attend un pavé (orange) ; la retoucher annule. */
+  /** Toucher une case de la Grille : elle attend un pad (orange) ; la retoucher annule. */
   function selectBar(i) {
     const v = gridView();
     st.gsel = st.gsel === i || !(i >= 0 && i < v.bars.length) ? null : i;
@@ -858,7 +858,7 @@ SS.jamPanel = (() => {
     const pj = P().build(P().clean(recipe));
     if (!pj) return;
     nameArp(pj);
-    const played = res.take.notes.length > 0; // notes jouées au clavier MIDI (les pavés ne font que les accords)
+    const played = res.take.notes.length > 0; // notes jouées au clavier MIDI (les pads ne font que les accords)
     if (played) {
       const mine = SS.newTrack({ ...SS.Band.choiceOpts(st.mine), name: 'Mon jeu', color: 'var(--c-amber)' }, pj);
       pj.tracks.push(mine);
@@ -967,10 +967,10 @@ SS.jamPanel = (() => {
       </div>`;
     document.body.append(dlg);
     $('#jmHelpTop').append(SS.helpTip('Touche un accord (ou les touches 1 2 3 4 / A Z E R / Q S D F / W X C V) : le groupe te suit en direct. À l’arrêt, un toucher choisit l’accord de départ ; ▶ (ou Espace) lance le groupe. En bas, les accords de la tonalité ; en haut, les mêmes avec une couleur (7e…). À gauche, l’énergie du groupe ; à droite, Roulement, Break et Finir. Style, tempo, tonalité, micro et clavier MIDI sont dans ⚙ Paramètres. Espace lance ou arrête le groupe ; ● Enregistrer garde la jam pour en faire une chanson.', 'Session jam'));
-    $('#jmHelpQ').append(SS.helpTip('Quand le groupe passe au nouvel accord. « Au temps » rattrape un accord joué un peu tôt ou un peu tard. Un accord frappé juste après le temps part tout de suite. Toucher deux fois vite un pavé le fait partir tout de suite.', 'Changement'));
+    $('#jmHelpQ').append(SS.helpTip('Quand le groupe passe au nouvel accord. « Au temps » rattrape un accord joué un peu tôt ou un peu tard. Un accord frappé juste après le temps part tout de suite. Toucher deux fois vite un pad le fait partir tout de suite.', 'Changement'));
     $('#jmHelpOne').append(SS.helpTip('Au clavier MIDI, une seule note jouée = l’accord de la tonalité sur cette note (La en Do majeur → Am). Une mélodie jouée pendant qu’un accord est tenu ne change pas l’accord.', 'Un doigt'));
     $('#jmHelpAuto').append(SS.helpTip('Au clavier MIDI : plus tu joues fort, plus le groupe joue fort. Toucher Calme, Normal ou Énergique reprend la main.', 'Suit ta force'));
-    $('#jmHelpAdvice').append(SS.helpTip('Accords conseillés : après l’accord joué, les pavés qui vont bien ensuite s’entourent de vert (vert pâle : possibles aussi). Une étoile orange : l’accord qui termine une grille connue que tu as commencée. Forts : les autres pavés sont assombris.', 'Accords conseillés'));
+    $('#jmHelpAdvice').append(SS.helpTip('Accords conseillés : après l’accord joué, les pads qui vont bien ensuite s’entourent de vert (vert pâle : possibles aussi). Une étoile orange : l’accord qui termine une grille connue que tu as commencée. Forts : les autres pads sont assombris.', 'Accords conseillés'));
     $('#jmHelpColor').append(SS.helpTip('Les deux rangées du haut : les accords de la tonalité avec cette couleur (7e : Cmaj7, Dm7, G7…). Quand la couleur ne va pas sur un accord, il reste à trois sons.', 'Couleur'));
     // style
     $('#jmStyle').addEventListener('click', () => {
@@ -1110,8 +1110,8 @@ SS.jamPanel = (() => {
         loopGrid(J().gridOfChords(pr.chords, st.gridPer));
       }
     });
-    $('#jmHelpSolo').append(SS.helpTip('Soliste : les pavés jouent les notes de la gamme de la tonalité, les graves en bas. Les notes de l’accord en cours sont entourées : les viser sur les temps forts sonne posé. Le son se choisit à gauche, l’octave à droite. Avec ●, ton solo devient la piste « Solo » de la chanson. Tab : Accords ↔ Soliste.', 'Soliste'));
-    $('#jmHelpGrid').append(SS.helpTip('La Grille garde tes dernières mesures (4 ou 8). ⟳ Faire tourner les joue en boucle à partir du prochain temps 1 : tes mains sont libres pour le Soliste, Roulement, Break ou l’énergie. Un pavé touché pendant que la grille tourne joue son accord une fois, puis la grille reprend. Pour changer un accord de la Grille pour de bon : touche sa case (orange), puis un pavé ; ↶ annule. « Grilles ▾ » : des grilles toutes faites dans la tonalité. Touche G : ⟳ / ■.', 'Grille'));
+    $('#jmHelpSolo').append(SS.helpTip('Soliste : les pads jouent les notes de la gamme de la tonalité, les graves en bas. Les notes de l’accord en cours sont entourées : les viser sur les temps forts sonne posé. Le son se choisit à gauche, l’octave à droite. Avec ●, ton solo devient la piste « Solo » de la chanson. Tab : Accords ↔ Soliste.', 'Soliste'));
+    $('#jmHelpGrid').append(SS.helpTip('La Grille garde tes dernières mesures (4 ou 8). ⟳ Faire tourner les joue en boucle à partir du prochain temps 1 : tes mains sont libres pour le Soliste, Roulement, Break ou l’énergie. Un pad touché pendant que la grille tourne joue son accord une fois, puis la grille reprend. Pour changer un accord de la Grille pour de bon : touche sa case (orange), puis un pad ; ↶ annule. « Grilles ▾ » : des grilles toutes faites dans la tonalité. Touche G : ⟳ / ■.', 'Grille'));
     const sheet = (open) => {
       $('#jmSheet').hidden = !open;
       $('#jmGear').setAttribute('aria-expanded', String(open));
@@ -1240,7 +1240,7 @@ SS.jamPanel = (() => {
       if (!e.repeat) st.grid ? stopGrid() : loopGrid();
       return;
     }
-    // 1 2 3 4 / A Z E R / Q S D F / W X C V (touches du Looper) : les 16 pavés d'accords, ou les notes du Soliste
+    // 1 2 3 4 / A Z E R / Q S D F / W X C V (touches du Looper) : les 16 pads d'accords, ou les notes du Soliste
     const i = SS.looper.PAD_KEYS.indexOf(e.code);
     if (i < 0 || e.target.tagName === 'SELECT') return;
     e.preventDefault();
@@ -1275,7 +1275,7 @@ SS.jamPanel = (() => {
     $('#jmPend').textContent = st.pending ? '→ ' + J().name(st.pending.chord, st.key) : '';
     renderPads();
   }
-  /** Les 16 pavés (ordre du Looper) : l'accord entendu en bleu, celui qui attend le temps en ambre, couleur en violet. */
+  /** Les 16 pads (ordre du Looper) : l'accord entendu en bleu, celui qui attend le temps en ambre, couleur en violet. */
   function renderPads() {
     if (st.playMode === 'solo') return renderSoloPads();
     const cur = (!st.playing && st.first) || st.chord;
@@ -1298,7 +1298,7 @@ SS.jamPanel = (() => {
     if (st.pending) played.push(st.pending.chord);
     return J().advice(st.key, played);
   }
-  /** Classe d'un pavé : adv1 (suite courante), adv2 (possible), star (termine une grille connue), dim (Forts : le reste). */
+  /** Classe d'un pad : adv1 (suite courante), adv2 (possible), star (termine une grille connue), dim (Forts : le reste). */
   function adviceCls(adv, p) {
     if (!adv || adv.degree < 0 || !p.chord) return '';
     const d = p.deg % 7;
@@ -1308,7 +1308,7 @@ SS.jamPanel = (() => {
     if (adv.weak.includes(d)) return ' adv2';
     return st.advice === 'strong' ? ' dim' : '';
   }
-  /** Pavés du Soliste : les notes de la gamme ; celles de l'accord en cours entourées. */
+  /** Pads du Soliste : les notes de la gamme ; celles de l'accord en cours entourées. */
   function renderSoloPads() {
     const pcs = new Set(st.chord ? J().notesOf(st.chord) : []);
     const held = new Set([...soloHeld.values()].map((h) => h.midi));
@@ -1423,7 +1423,7 @@ SS.jamPanel = (() => {
   const styleGrid = (pr) => ((P().STYLES.find((x) => x.id === st.style) || {}).grids || []).some((w) => String(pr.style || '').toLowerCase().includes(w.toLowerCase()));
   let shownChord = null;
   function renderPos() {
-    // accord changé par la grille qui tourne : nom, notes et pavés suivent ce qu'on entend
+    // accord changé par la grille qui tourne : nom, notes et pads suivent ce qu'on entend
     if (st.chord && !J().same(st.chord, shownChord)) {
       shownChord = st.chord;
       renderChord();
@@ -1600,7 +1600,7 @@ SS.jamPanel = (() => {
       return true;
     },
     stop: () => halt(),
-    /** Claude, tests : touche le pavé n° i (0 à 15, de haut en bas et de gauche à droite, comme le Looper). */
+    /** Claude, tests : touche le pad n° i (0 à 15, de haut en bas et de gauche à droite, comme le Looper). */
     pickPad: (i) => !!(dlg && dlg.open) && pickPad(i),
     /** Tests : une trame du micro (js/micin.js), comme si le micro était ouvert. */
     _micFrame: (f) => {
@@ -1656,7 +1656,7 @@ SS.jamPanel = (() => {
       if (dlg && dlg.open) render();
       return true;
     },
-    /** Claude, tests : mode des pavés ('chords' | 'solo') ; note(i, on) : la note n° i du Soliste (0 à 15). */
+    /** Claude, tests : mode des pads ('chords' | 'solo') ; note(i, on) : la note n° i du Soliste (0 à 15). */
     setPlayMode: (m) => setPlayMode(m),
     note: (i, on = true) => (on ? soloOn('claude:' + i, i, 0.85) : soloOff('claude:' + i)),
     finish: () => st.playing && (st.ending = 1),

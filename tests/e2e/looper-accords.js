@@ -1,11 +1,11 @@
 /*
- * Looper : Pads et Guitare jouent des accords de la tonalité (telephone.html, bouton « Looper » de l'accueil) :
+ * Looper : Nappe et Guitare jouent des accords de la tonalité (telephone.html, bouton « Looper » de l'accueil) :
  *   node tests/e2e/looper-accords.js [dossier-captures]
  * 1. Onglet Guitare : 16 pads d'accords de La mineur (Am B° C Dm en bas), hauteur « La2 ».
  * 2. ⚙ : la fenêtre des réglages ; Accords du haut sus4, Étouffé, Croches ; − / ＋ change la hauteur.
  * 3. Une couche de Guitare au doigt (rythme en croches) : un événement par croche, toutes les notes de l'accord,
  *    notes étouffées ; strum (sd.expr) sur la piste.
- * 4. Pads en « Jusqu'au suivant » : l'accord tient après le doigt levé, le pad suivant le remplace.
+ * 4. Nappe en « Jusqu'au suivant » : l'accord tient après le doigt levé, le pad suivant le remplace.
  * 5. Changer la tonalité (à l'arrêt) transpose la couche de Guitare.
  */
 const { chromium } = require('playwright');
@@ -51,7 +51,7 @@ const ok = (c, m) => {
       ch: !document.querySelector('#lpCh').hidden,
       kb: !document.querySelector('#lpKb').hidden,
     }));
-    ok(s1.tabs.join(',') === 'Batterie,Basse,Clavier,Pads,Guitare,Micro', `6 instruments : ${s1.tabs.join(', ')}`);
+    ok(s1.tabs.join(',') === 'Batterie,Basse,Clavier,Nappe,Guitare,Micro', `6 instruments : ${s1.tabs.join(', ')}`);
     ok(s1.pads.length === 16 && s1.pads.slice(12).join(' ') === 'Am B° C Dm' && s1.pads[4] === 'Am7', `pads d'accords : ${s1.pads.join(' ')}`);
     ok(s1.ch && !s1.kb && s1.low === 'La2', `réglages des accords sous les onglets, hauteur ${s1.low}`);
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'looper-guitare.png') });
@@ -97,7 +97,7 @@ const ok = (c, m) => {
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'looper-guitare-couche.png') });
     await page.tap('#lpStop');
 
-    // 4. Pads « Jusqu'au suivant »
+    // 4. Nappe « Jusqu'au suivant »
     await page.tap('#lpTabs button[data-s="pad"]');
     await page.evaluate(() => SS.looperPanel.setChords({ latch: true }));
     const held = () => page.evaluate(() => [...document.querySelectorAll('.lp-pad.hit')].map((x) => x.dataset.i));

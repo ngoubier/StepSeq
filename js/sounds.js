@@ -390,7 +390,7 @@ const FAMILY_DEFS = [
   { id: 'organ', label: 'Orgues & Accordéons', octave: 4 },
   { id: 'bass', label: 'Bass', octave: 2 },
   { id: 'synth', label: 'Synth Lead', octave: 4 },
-  { id: 'pads', label: 'Pads', octave: 4 },
+  { id: 'pads', label: 'Nappes', octave: 4 },
   { id: 'strings', label: 'Cordes', octave: 4 },
   { id: 'voices', label: 'Chœurs & Voix', octave: 4 },
   { id: 'brass', label: 'Cuivres', octave: 4 },
@@ -575,7 +575,7 @@ SS.GM_PROGRAMS = (
 ).split('|');
 SS.GM_GROUPS = [
   'Pianos', 'Percussions chromatiques', 'Orgues', 'Guitares', 'Basses', 'Cordes', 'Ensembles', 'Cuivres',
-  'Anches', 'Flûtes', 'Synth Lead', 'Synth Pad', 'Synth FX', 'Ethniques', 'Percussifs', 'Effets sonores',
+  'Anches', 'Flûtes', 'Synth Lead', 'Nappes synthé', 'Synth FX', 'Ethniques', 'Percussifs', 'Effets sonores',
 ].map((label, i) => ({ id: i, label, from: i * 8 }));
 
 /**

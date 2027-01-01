@@ -99,6 +99,8 @@ son rôle, ce qu'il expose et qui l'utilise.
     film (le morceau d'image entre deux repères).
   - **Ambient** : seulement le style de l'assistant. Les pistes à modules (Jardin, Paysage, Fresque) sont des
     **pistes génératives** (famille « Génératif »).
+  - **Nappe** : l'instrument qui tient les accords (jamais « Pads »). **Pads** : seulement les 16 touches à frapper
+    (comme une MPC ou un Circuit), jamais « pavés » ; « pavé » reste pour une surface X/Y que l'on glisse.
   - **Notes** en français avec ♯ et ♭ (`SS.noteNameFr`, `SS.NOTE_NAMES_FR`) : Do♯4, Mi♭. **Accords** en symboles
     internationaux, comme on les tape (Am, F, C/E). `SS.noteName` (C#4) reste pour les fichiers, les tests et Claude.
 - Les réglages d'application vont dans la fenêtre **Options** (onglets), pas dans un nouveau menu.
