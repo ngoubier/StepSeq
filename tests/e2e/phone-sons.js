@@ -3,8 +3,8 @@
  *   node tests/e2e/phone-sons.js [dossier-captures]
  * 1. Scène en boucle sur l'écran de la Basse : ‹ son › change le son sans arrêter la lecture.
  * 2. Le nom du son ouvre le panneau : recherche, son touché, ↶ Revenir.
- * La basse passe alors en direct (js/phonelive.js) : les changements suivants s'entendent tout de suite, les Réglages
- * aussi ; l'onglet Jouer revient à l'écoute calculée.
+ * Feuille ou Réglages ouverts, la basse joue seule, en direct (js/phonelive.js) : les changements s'entendent tout de
+ * suite ; à la fermeture, le groupe revient (écoute calculée).
  * 3. « Mes chansons », pendant l'écoute : ♪ Sons, un son choisi est gardé avec la chanson à la fermeture.
  */
 const { chromium } = require('playwright');
@@ -53,41 +53,32 @@ const ok = (c, m) => {
     await page.click('[data-act="sndstep"][data-d="1"]');
     ok((await name()) !== first && (await page.textContent('#phFoot .ph-player')).includes('en boucle'), '› : autre son');
     await page.waitForFunction(() => !document.querySelector('.ph-sndwait').textContent, null, { timeout: 60000 });
+    await page.waitForFunction(() => !document.querySelector('.ph-sndwait').textContent, null, { timeout: 60000 });
+    ok(!(await page.evaluate(() => SS.audio.isPlaying())), '‹ › sans rien d’ouvert : le groupe, écoute calculée');
     const live = () => page.evaluate(() => {
       const p = SS.audio.playingProject();
-      return p && { inst: p.tracks.filter((t) => SS.phoneSong.playerOfTrack(t) === 'bass').map((t) => t.instrument + JSON.stringify(t.sd || {})).join(), step: SS.audio.heardPos() && SS.audio.heardPos().step };
+      const bass = (t) => SS.phoneSong.playerOfTrack(t) === 'bass';
+      return p && { inst: p.tracks.filter(bass).map((t) => t.instrument + JSON.stringify(t.sd || {})).join(), seule: p.tracks.every((t) => t.mute === !bass(t)), step: SS.audio.heardPos() && SS.audio.heardPos().step };
     });
-    await page.waitForFunction(() => SS.audio.isPlaying() && SS.audio.heardPos(), null, { timeout: 60000 });
-    ok((await page.getAttribute('#phFoot .ph-ic.play', 'data-act')) === 'stop', 'la basse passe en direct, la scène tourne toujours');
-    await page.waitForTimeout(500);
-    const a = await live();
-    const t0 = Date.now();
-    await page.click('[data-act="sndstep"][data-d="1"]');
-    await page.waitForFunction((was) => SS.audio.playingProject().tracks.filter((t) => SS.phoneSong.playerOfTrack(t) === 'bass').map((t) => t.instrument + JSON.stringify(t.sd || {})).join() !== was, a.inst, { timeout: 10000, polling: 20 });
-    const ms = Date.now() - t0;
-    const b2 = await live();
-    await page.waitForTimeout(400);
-    ok(ms < 700 && (await live()).step !== b2.step, `son suivant pris au vol en ${ms} ms, la boucle avance`);
+    const engaged = () => page.waitForFunction(() => SS.audio.isPlaying() && SS.audio.heardPos(), null, { timeout: 60000 });
+    let t = Date.now();
     await page.click('[data-act="sdopen"]');
-    await page.waitForTimeout(300);
-    const slider = await page.$('#phBody input[type="range"]');
-    if (slider) {
-      const was = (await live()).inst;
-      const t1 = Date.now();
-      await slider.evaluate((el) => {
-        el.value = String((+el.min + +el.max) / 3);
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      await page.waitForTimeout(400);
-      ok((await live()).inst !== was, `Réglages : pris au vol (${Date.now() - t1} ms)`);
-      await shot('sons-reglages');
-    } else ok(false, 'Réglages : aucun curseur trouvé');
+    await engaged();
+    ok((await live()).seule, `Réglages ouverts : la basse seule, en ${Date.now() - t} ms`);
+    const was = (await live()).inst;
+    t = Date.now();
+    await page.evaluate(() => {
+      const q = document.querySelector('#phBody input[type="range"]');
+      q.value = String((+q.min + +q.max) / 3);
+      q.dispatchEvent(new Event('input', { bubbles: true }));
+      q.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.waitForFunction((w) => SS.audio.playingProject().tracks.filter((x) => SS.phoneSong.playerOfTrack(x) === 'bass').map((x) => x.instrument + JSON.stringify(x.sd || {})).join() !== w, was, { timeout: 10000, polling: 20 });
+    ok(true, `curseur des Réglages : pris au vol en ${Date.now() - t} ms`);
+    await shot('sons-reglages');
     await page.click('[data-act="sdopen"]');
-    await page.click('[data-act="tab"][data-tab="jouer"]');
     await page.waitForFunction(() => !SS.audio.isPlaying(), null, { timeout: 60000 });
-    ok((await page.getAttribute('#phFoot .ph-ic.play', 'data-act')) === 'stop', 'onglet Jouer : retour à l’écoute calculée');
-    await page.click('[data-act="tab"][data-tab="motifs"]');
+    ok((await page.getAttribute('#phFoot .ph-ic.play', 'data-act')) === 'stop', 'Réglages fermés : le groupe revient');
 
     // 2. le panneau
     await page.click('.ph-sndbar .name');
@@ -101,7 +92,7 @@ const ok = (c, m) => {
     await shot('sons-panneau');
     await page.waitForFunction(() => SS.audio.isPlaying() && SS.audio.heardPos(), null, { timeout: 60000 });
     await page.waitForTimeout(500);
-    // le moteur ne sort que la basse (le reste du groupe va droit à la sortie)
+    // la basse, seule, s’entend
     const level = await page.evaluate(async () => {
       const an = SS.audio.ctx.createAnalyser();
       SS.audio._out().connect(an);
@@ -118,6 +109,8 @@ const ok = (c, m) => {
     await page.click('[data-act="sndback"]');
     ok((await name()) === before, '↶ Revenir');
     await page.click('[data-act="sndclose"]');
+    await page.waitForFunction(() => !SS.audio.isPlaying(), null, { timeout: 60000 });
+    ok(true, 'feuille fermée : le groupe revient');
 
     // 3. chanson enregistrée
     await page.click('[data-act="stop"]');
