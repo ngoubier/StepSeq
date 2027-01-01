@@ -41,10 +41,10 @@ const shot = async (page, name) => SHOTS && (await page.waitForTimeout(300), awa
     return Array.from(SS.midi.exportProject(p).bytes);
   });
   await page.click('[data-act="new"]');
-  ok(await page.isVisible('[data-act="midi"]'), 'tuile « Importer un MIDI » sur l’écran Style');
+  ok(await page.isVisible('[data-act="mdopen"]'), 'tuile « Importer un MIDI » sur l’écran Style');
   await shot(page, '1-style.png');
 
-  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-act="midi"]')]);
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-act="mdopen"]')]);
   await fc.setFiles({ name: 'train-de-nuit.mid', mimeType: 'audio/midi', buffer: Buffer.from(bytes) });
   await page.waitForSelector('.ph-mdsheet');
   const sum = await page.textContent('.ph-mdsheet .ph-meta');

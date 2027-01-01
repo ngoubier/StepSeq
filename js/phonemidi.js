@@ -67,7 +67,7 @@ SS.phoneMidi = (() => {
       if (t.type === 'drum') return drums.push({ t, notes: rep.notes });
       const list = evs(t);
       const pitches = list.flatMap((e) => e.notes).sort((a, b) => a - b);
-      const chords = list.filter((e) => e.notes.length > 1).length + list.filter((e, k) => k && list[k - 1].step === e.step).length;
+      const chords = list.filter((e, k) => e.notes.length > 1 || (k && list[k - 1].step === e.step)).length;
       const m = /\(GM (\d+)\)$/.exec(rep.sound || '');
       const row = { id: t.id, tracks: [t.id], drum: false, name: t.name, notes: rep.notes, program: m ? +m[1] - 1 : 0, mono: chords < list.length * 0.1, median: pitches[Math.floor(pitches.length / 2)] || 60 };
       row.guess = guessRole(row);
