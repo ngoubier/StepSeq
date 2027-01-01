@@ -195,7 +195,8 @@
     top('Style');
     const cur = S.recipe.style;
     const mp3 = SS.phoneReprise ? `<button class="ph-style ph-mp3" style="--st:var(--c-amber)" data-act="reprise"><span class="e">♪</span><span class="ph-sx"><span class="t">Reprendre un MP3</span><span class="m">ou une vidéo (enregistrement d’écran)</span></span></button>` : '';
-    $('#phBody').innerHTML = mp3 + P.STYLES.map((st) => `<button class="ph-style${st.id === cur ? ' on' : ''}" style="--st:${st.color}" data-act="style" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${st.tempo} BPM · ${esc(st.info)}</span></span></button>`).join('') + `<button class="ph-style ph-blank" style="--st:var(--c-muted)" data-act="empty"><span class="e">▢</span><span class="ph-sx"><span class="t">Chanson vide</span><span class="m">ni musicien, ni piste</span></span></button>`;
+    const mid = SS.phoneMidi ? `<button class="ph-style ph-mp3 ph-mid" style="--st:var(--c-cyan)" data-act="midi"><span class="e">♫</span><span class="ph-sx"><span class="t">Importer un MIDI</span><span class="m">un fichier .mid du téléphone</span></span></button>` : '';
+    $('#phBody').innerHTML = mp3 + mid + P.STYLES.map((st) => `<button class="ph-style${st.id === cur ? ' on' : ''}" style="--st:${st.color}" data-act="style" data-id="${st.id}"><span class="e">${st.icon}</span><span class="ph-sx"><span class="t">${esc(st.label)}</span><span class="m">${st.tempo} BPM · ${esc(st.info)}</span></span></button>`).join('') + `<button class="ph-style ph-blank" style="--st:var(--c-muted)" data-act="empty"><span class="e">▢</span><span class="ph-sx"><span class="t">Chanson vide</span><span class="m">ni musicien, ni piste</span></span></button>`;
   }
 
   /* ---------- Tempo et tonalité ---------- */
@@ -527,7 +528,7 @@
       const t = P.sceneType(id, r);
       const n = P.repOf(r, i);
       const sel = S.scSel === i;
-      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesure${P.barsOf(id, r) > 1 ? 's' : ''} · <span class="ch">${chordsHtml(r, id)}${P.chordsEdited(r, id) && !(r.cover && r.cover.spans && r.cover.spans[id]) ? ' ✎' : ''}</span></div></div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
+      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesure${P.barsOf(id, r) > 1 ? 's' : ''} · <span class="ch">${chordsHtml(r, id)}${P.chordsEdited(r, id) && !(r.cover && (!r.cover.src || r.cover.spans[id])) ? ' ✎' : ''}</span></div></div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
     }).join('');
     const sec = P.seconds(r);
     $('#phBody').innerHTML = `<div class="ph-sclist">${rows || '<div class="ph-empty">Aucune scène</div>'}</div>
@@ -4125,6 +4126,11 @@
     S.rp = null;
     closeSheet();
     if (!r) return toast('Pas de scène trouvée');
+    startFrom(r);
+    toast(`Reprise prête · ${r.scenes.length} scènes`);
+  }
+  /** Recette tirée d'un fichier (MP3 ou MIDI) : elle remplace la chanson en cours, on arrive sur l'écran Scènes. */
+  function startFrom(r) {
     S.recipe = r;
     S.editId = null;
     S.entry = 'style';
@@ -4136,8 +4142,92 @@
     history.pushState(null, '', '#tempo');
     history.pushState(null, '', '#musiciens');
     go('scenes');
-    toast(`Reprise prête · ${r.scenes.length} scènes`);
   }
+
+  /* ---------- Importer un MIDI (tuile de l'écran Style, js/phonemidi.js) ----------
+   * Le fichier est lu sur le téléphone ; la feuille « Qui joue quoi » confie chaque piste à un musicien, choisit les
+   * « Notes du fichier » ou le « Jeu StepSeq » et le style des sons, puis « Créer la chanson » remplit la recette.
+   */
+  function midiOpen() {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.mid,.midi,audio/midi,audio/x-midi';
+    inp.onchange = () => inp.files[0] && midiRead(inp.files[0]);
+    inp.click();
+  }
+  async function midiRead(file) {
+    try {
+      const an = SS.phoneMidi.read(await file.arrayBuffer(), file.name);
+      S.md = { an, notes: true, style: S.recipe && S.recipe.style ? S.recipe.style : 'pop', roles: Object.fromEntries(an.rows.map((x) => [x.id, x.guess])) };
+      midiSheet();
+    } catch (e) {
+      console.warn(e);
+      toast(/^Mesure |aucune note/.test(e.message) ? e.message : 'Ce fichier MIDI est illisible');
+    }
+  }
+  const midiKind = (k) => P.MUSICIANS.find((m) => m.id === k);
+  function midiSheet() {
+    const me = S.md;
+    const who = SS.phoneMidi.assign(me.an.rows, me.roles);
+    const rows = me.an.rows.map((x) => {
+      const m = who[x.id] && midiKind(me.roles[x.id]);
+      const label = m ? `${m.icon} ${m.label}${/2$/.test(who[x.id]) ? ' 2' : ''}` : 'Ignorée';
+      return `<div class="ph-mdrow${m ? '' : ' off'}"><span class="n"><b>${esc(x.name)}</b><small>${esc(x.info)}</small></span>${x.drum ? `<button data-act="mdtoggle" data-id="${esc(x.id)}">${label}</button>` : `<button data-act="mdwho" data-id="${esc(x.id)}">${label} ▾</button>`}</div>`;
+    }).join('');
+    const seg = [[true, 'Notes du fichier'], [false, 'Jeu StepSeq']].map(([v, l]) => `<button data-act="mdnotes" data-v="${v ? 1 : 0}" class="${me.notes === v ? 'on' : ''}" aria-pressed="${me.notes === v}">${l}</button>`).join('');
+    const styles = P.STYLES.map((st) => `<button data-act="mdstyle" data-id="${st.id}" class="${me.style === st.id ? 'on' : ''}" aria-pressed="${me.style === st.id}">${st.icon} ${esc(st.label)}</button>`).join('');
+    const any = Object.values(who).some(Boolean);
+    const old = document.querySelector('.ph-mdsheet');
+    const top = old ? old.scrollTop : 0;
+    const el = rpSheet(`<h3><span>${esc(me.an.name)}</span></h3><div class="ph-meta">${esc(SS.phoneMidi.summary(me.an))}</div><div class="ph-seg">${seg}</div>${rows}<div class="ph-lbl">Sons</div><div class="ph-mdchips">${styles}</div><button class="ph-next" data-act="mdgo"${any ? '' : ' disabled'}>Créer la chanson</button><button class="ph-more" data-act="mdno">Annuler</button>`, 'Qui joue quoi');
+    el.firstChild.classList.add('ph-mdsheet');
+    el.firstChild.scrollTop = top;
+    el.querySelector('h3').appendChild(SS.helpTip('Chaque piste du fichier est confiée à un musicien. « Notes du fichier » garde les notes, calées sur la double-croche et retouchables dans Pas et Jouer (la Nappe et la section de Cuivres suivent les accords). « Jeu StepSeq » garde le tempo, la tonalité, les accords et les parties, et les musiciens jouent à leur façon.', 'Importer un MIDI'));
+  }
+  /** Choix du musicien d'une piste. */
+  function midiWho(rowId) {
+    const me = S.md;
+    const row = me.an.rows.find((x) => x.id === rowId);
+    const opts = [...P.MUSICIANS.filter((m) => m.id !== 'drums' && m.id !== 'sampler'), { id: '', icon: '✕', label: 'Ignorer' }];
+    const btns = opts.map((m) => `<button class="ph-mo${(me.roles[rowId] || '') === m.id ? ' on' : ''}" data-act="mdset" data-id="${esc(rowId)}" data-k="${m.id}"><span class="e">${m.icon}</span><span class="ph-sx"><span class="t">${m.label}</span></span></button>`).join('');
+    rpSheet(`<h3>« ${esc(row.name)} » : qui la joue ?</h3>${btns}`, 'Qui la joue ?');
+  }
+  function midiSet(rowId, kind) {
+    const me = S.md;
+    const roles = { ...me.roles, [rowId]: kind || null };
+    if (kind && !SS.phoneMidi.assign(me.an.rows, roles)[rowId]) toast(`${P.MAX_PLAYERS} musiciens au plus`);
+    else me.roles = roles;
+    midiSheet();
+  }
+  function midiGo() {
+    const me = S.md;
+    if (!me) return;
+    let res = null;
+    try {
+      res = SS.phoneMidi.recipeOf(me.an, me.style, { roles: me.roles, notes: me.notes });
+    } catch (e) {
+      console.warn(e);
+    }
+    S.md = null;
+    closeSheet();
+    if (!res) return toast('Impossible de créer la chanson avec ce fichier');
+    startFrom(res.recipe);
+    toast(res.cut ? `Fichier trop long : les 24 premières scènes sont gardées` : `Chanson prête · ${res.recipe.scenes.length} scène${res.recipe.scenes.length > 1 ? 's' : ''}`);
+  }
+  /** Gestes de l'import MIDI ; false : pas pour lui. */
+  function midiAct(act, b) {
+    if (act === 'midi') return midiOpen();
+    if (!S.md) return false;
+    if (act === 'mdno') return (S.md = null), closeSheet();
+    if (act === 'mdnotes') return (S.md.notes = b.dataset.v === '1'), midiSheet();
+    if (act === 'mdstyle') return (S.md.style = b.dataset.id), midiSheet();
+    if (act === 'mdtoggle') return midiSet(b.dataset.id, S.md.roles[b.dataset.id] ? '' : 'drums');
+    if (act === 'mdwho') return midiWho(b.dataset.id);
+    if (act === 'mdset') return midiSet(b.dataset.id, b.dataset.k);
+    if (act === 'mdgo') return void midiGo();
+    return false;
+  }
+
   /** Accords d'une scène pour l'écran Scènes, les douteux soulignés en pointillé. */
   function chordsHtml(r, id) {
     const names = P.chordsOf(r, id).split(' · ');
@@ -4292,6 +4382,7 @@
     }
     if (!b || e.target.closest('select')) return;
     const act = b.dataset.act;
+    if ((act.startsWith('md') || act === 'midi') && midiAct(act, b) !== false) return;
     if ((act.startsWith('rp') || act === 'reprise') && repriseAct(act, b) !== false) return;
     runAct(act, b); // toutes les actions : js/phoneactions.js
   });
