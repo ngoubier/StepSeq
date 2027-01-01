@@ -74,7 +74,7 @@
     get play() { return play; },
   });
   // « Plus » : envoyer la chanson dans le Looper ou la Session jam (js/phonesend.js)
-  const sender = SS.phoneSend({ S, closeSheet, openLooper: (...a) => openLooper(...a), stopPlay: () => stopPlay(), toast: (msg) => toast(msg) });
+  const sender = SS.phoneSend({ S, closeSheet, openLooper: (...a) => openLooper(...a), stopPlay: () => stopPlay(), toast: (msg) => toast(msg), loadSongs: () => loadSongs() });
 
   /* ---------- Écrans ---------- */
   const view = () => {
@@ -4116,10 +4116,13 @@
     SS.phoneWheel.open({
       project,
       title: 'Rhythm Wheel ' + n,
-      onClose: (saved) => {
-        if (location.hash === '#wheel') history.back();
+      send: sender,
+      onClose: (saved, then) => {
         if (saved) S.sel = saved;
-        loadSongs();
+        // un envoi (Looper) ouvre son écran : seulement une fois revenu à l'accueil
+        if (then) window.addEventListener('popstate', () => loadSongs().then(then), { once: true });
+        if (location.hash === '#wheel') history.back();
+        if (!then) loadSongs();
       },
     });
   }

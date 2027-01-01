@@ -1719,9 +1719,13 @@ batterie de dix chansons avec les sons de leurs machines (CR-78, TR-808, DMX, LM
 percussions du monde sont le kit `monde` de `samples/live/` (VCSL, CC0) ; « Tronc » est un tambour à fente, « Gros
 tronc » le même accordé 7 demi-tons plus bas : aucun enregistrement libre de toere ou de pahu n'a été trouvé.
 
-**✓ Garder** range la chanson dans **Mes chansons** (une piste par aiguille ; en « Même pas », la boucle gardée dure
+**Envoyer ▸** envoie le rythme : **Looper** (boucle A « Rythme », une couche Batterie par aiguille, puis ♫ Jam si tu
+veux), **Session jam** (tu joues les accords sur les pads, le groupe suit avec **◷ Mon rythme** à la place de sa
+batterie), **Chanson** (il remplace la batterie d'une scène d'une chanson faite au téléphone en 4/4, au tempo de la
+chanson, ou devient une nouvelle chanson d'une scène ; les roues ne se retouchent plus dans la chanson, choisir un motif
+de batterie le remplace) ou **Garder le rythme seul**, qui range la chanson dans **Mes chansons** (une piste par aiguille ; en « Même pas », la boucle gardée dure
 jusqu'à ce que les roues se retrouvent, 8 mesures au plus) et **Modifier** la rouvre, sauf si ses notes ont été
-retouchées dans la Grille. Sans Garder, la roue en cours est retrouvée à la prochaine ouverture.
+retouchées dans la Grille. Sans cela, la roue en cours est retrouvée à la prochaine ouverture.
 
 ### Session jam : un groupe suit tes accords (`js/jam.js`, `js/jampanel.js`)
 

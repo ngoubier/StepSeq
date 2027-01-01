@@ -203,6 +203,8 @@ SS.jamPanel = (() => {
       delete t.band;
       delete t.auto;
       delete t.autoLen;
+      delete t.length;
+      delete t.shf;
       t.looperId = src.id;
       t.mute = !st.sent.mine;
       if (t.type === 'drum') t.steps = new Array(16).fill(0);
@@ -214,12 +216,13 @@ SS.jamPanel = (() => {
   function putLayers(bar, silent) {
     if (!st.sent || !st.sent.layers || !st.proj) return;
     const id = (st.parts[st.partNo] || {}).id;
-    const part = st.sent.parts.find((x) => x.id === id);
+    const part = st.sent.every || st.sent.parts.find((x) => x.id === id); // un rythme joue dans toutes les parties
     st.proj.tracks.forEach((t) => {
       if (!t.looperId) return;
       const d = part && !silent ? part.data[t.looperId] : null;
       const drum = t.type === 'drum';
       const x = d ? SS.songSend.slice(d, part.len, bar, drum) : drum ? { steps: new Array(16).fill(0) } : { events: [] };
+      delete t.shf;
       Object.assign(t, x);
     });
   }
@@ -237,11 +240,11 @@ SS.jamPanel = (() => {
    */
   function load(o) {
     if (st.playing) halt();
-    st.sent = { title: o.title, layers: null, parts: o.parts, mine: true }; // dès maintenant : tes réglages ne sont pas touchés
+    st.sent = { title: o.title, layers: null, parts: o.parts, every: o.every, label: o.label, mine: true }; // dès maintenant : tes réglages ne sont pas touchés
     if (o.style && P().STYLES.some((s) => s.id === o.style)) setStyle(o.style);
     st.sent.layers = o.layers;
     st.tempo = Math.max(P().TEMPO_MIN, Math.min(P().TEMPO_MAX, Math.round(o.tempo)));
-    st.key = { ...o.key };
+    if (o.key) st.key = { ...o.key };
     Object.entries(o.picks || {}).forEach(([mu, x]) => {
       st.on[mu] = x.on;
       if (x.pick != null) st.pick[mu] = x.pick;
@@ -1565,6 +1568,7 @@ SS.jamPanel = (() => {
     $('#jmPads').classList.toggle('solo', solo);
     if (!solo) delete $('#jmPads').dataset.sig;
     $('#jmLayers').hidden = !(st.sent && st.sent.layers);
+    $('#jmLayers span').textContent = (st.sent && st.sent.label && `◷ ${st.sent.label}`) || '⟲ Mes couches';
     $('#jmLayers').classList.toggle('on', !!(st.sent && st.sent.mine));
     $('#jmLayers').setAttribute('aria-pressed', String(!!(st.sent && st.sent.mine)));
     renderBand();
@@ -1576,6 +1580,7 @@ SS.jamPanel = (() => {
   }
   /** Son d'un musicien en quelques mots (sous son nom) : « Orgue rock », « Basse dub »… */
   function soundName(mu, r) {
+    if (mu === 'drums' && !st.on.drums && st.sent && st.sent.every) return 'ton rythme joue';
     if (mu === 'keys2') {
       const tok = J().arpSound(st.style, st.arpSnd);
       const hit = J().ARP_SOUNDS.flatMap(([, l]) => l).find(([t]) => t === tok);

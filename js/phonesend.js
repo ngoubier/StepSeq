@@ -1,7 +1,8 @@
 /*
  * Téléphone : les deux envois du menu « Plus » d'une chanson (js/phonesave.js) : « Ouvrir dans le Looper » (au-delà de
  * 4 scènes, on choisit) et « Jouer en Session jam » (page jam.html). La chanson d'origine n'est pas modifiée ; le calcul
- * est dans js/songsend.js. SS.phoneSend(ctx) → { rows(s, row), looper(id), toggle(sceneId), looperOk(id), jam(id) }.
+ * est dans js/songsend.js. SS.phoneSend(ctx) → { rows(s, row), looper(id), toggle(sceneId), looperOk(id), jam(id),
+ * wheelLooper(q), wheelJam(q), wheelSong(q, sheet, close) } (les trois derniers : un rythme de js/phonewheel.js).
  * Utilisé par js/phone.js et js/phoneactions.js. Test : node tests/e2e/phone-envoyer.js.
  */
 window.SS = window.SS || {};
@@ -10,7 +11,7 @@ SS.phoneSend = (ctx) => {
   const esc = SS.esc;
   const P = SS.phoneSong;
   const MAX = SS.looper.MAX_LOOPS;
-  const { S, closeSheet, openLooper, stopPlay, toast } = ctx;
+  const { S, closeSheet, openLooper, stopPlay, toast, loadSongs } = ctx;
   let pick = null; // { id, data, scenes, sel: Set }
 
   const read = async (id) => {
@@ -95,5 +96,101 @@ SS.phoneSend = (ctx) => {
     location.href = 'jam.html';
   }
 
-  return { rows, looper, toggle, looperOk, jam };
+  /* ---------- Un rythme de la Rhythm Wheel (projet q, js/phonewheel.js) ---------- */
+  function wheelLooper(q) {
+    openLooper(null, SS.songSend.looperFromWheel(JSON.parse(SS.serialize(q))));
+  }
+  function wheelJam(q) {
+    sessionStorage.setItem('stepseq.jamFrom', SS.serialize(q)); // pas forcément rangé : la jam reçoit le rythme lui-même
+    location.href = 'jam.html';
+  }
+
+  /** Les chansons qui peuvent recevoir un rythme : faites au téléphone, à 4 temps. */
+  const hosts = () => S.songs.filter((s) => s.edit && s.edit.phone && P.meterOf(s.edit.recipe) === '4/4');
+
+  /** « Dans quelle scène ? » ; sheet(titre, html) et close() sont ceux de la roue. */
+  function wheelSong(q, sheet, close) {
+    const songs = hosts();
+    let songId = songs.some((s) => s.id === S.sel) ? S.sel : songs.length ? songs[0].id : null;
+    let sc = songId ? null : 'new';
+    let busy = false;
+    const row = (id, name, sub, color) => `<button class="ph-pickrow${sc === id ? ' on' : ''}" data-sc="${esc(id)}" aria-pressed="${sc === id}" style="--sc:${color}"><span><b>${esc(name)}</b><small>${esc(sub)}</small></span><i>${sc === id ? '✓' : ''}</i></button>`;
+    const body = () => {
+      const song = songs.find((s) => s.id === songId);
+      const r = song && song.edit.recipe;
+      const rows = r ? [...new Set(r.scenes)].map((id) => {
+        const t = P.sceneType(id, r);
+        const n = P.barsOf(id, r);
+        return row(id, t.label, `${n} mesure${n > 1 ? 's' : ''}${sc === id ? ' · le rythme remplace la batterie' : ''}`, t.color);
+      }) : [];
+      const select = songs.length ? `<select class="ph-songsel" aria-label="Chanson">${songs.map((s) => `<option value="${esc(s.id)}"${s.id === songId ? ' selected' : ''}>${esc(s.title)}</option>`).join('')}</select>` : '';
+      return `${select}<div class="rw-scroll">${rows.join('')}${row('new', '＋ Nouvelle chanson', '1 scène, le rythme seul', 'var(--c-line-strong)')}</div><button class="ph-next" data-ok${sc ? '' : ' disabled'}>Mettre le rythme</button>`;
+    };
+    const draw = () => {
+      const v = sheet('Dans quelle scène ?', `<div class="ph-wsong">${body()}</div>`);
+      v.addEventListener('change', (e) => {
+        songId = /** @type {HTMLSelectElement} */ (e.target).value;
+        sc = null;
+        draw();
+      });
+      v.addEventListener('click', async (e) => {
+        const b = /** @type {HTMLElement} */ (e.target).closest('button');
+        if (!b) return;
+        if (b.dataset.sc) {
+          sc = b.dataset.sc;
+          draw();
+        } else if ('ok' in b.dataset && sc && !busy) {
+          busy = true;
+          if (await putWheel(q, sc === 'new' ? null : songId, sc)) close();
+          busy = false;
+        }
+      });
+    };
+    draw();
+  }
+
+  /** Range le rythme dans la scène sc de la chanson id (null : une nouvelle chanson d'une scène). Vrai si c'est fait. */
+  async function putWheel(q, id, sc) {
+    const state = SS.wheel.sceneOf(q).wheel;
+    let r;
+    let home;
+    let data = null;
+    if (id) {
+      data = await read(id);
+      const own = data && P.fromProject(data);
+      if (!own) return void toast('Chanson introuvable');
+      r = own.recipe;
+      home = { id, title: data.title };
+      if (!r.mus.drums.on && P.PLAYERS.filter((mu) => r.mus[mu].on).length >= P.MAX_PLAYERS) return void toast('Le groupe est complet : retire un musicien d’abord');
+    } else {
+      r = P.fresh();
+      P.PLAYERS.forEach((mu) => (r.mus[mu].on = mu === 'drums'));
+      r.scenes = ['verse'];
+      r.parts = {};
+      r.tempo = Math.max(P.TEMPO_MIN, Math.min(P.TEMPO_MAX, Math.round(q.tempo)));
+      sc = 'verse';
+      const taken = new Set(S.songs.map((s) => s.title));
+      let title = q.title;
+      for (let n = 2; taken.has(title); n++) title = `${q.title} ${n}`;
+      home = { id: SS.uid(), title };
+    }
+    try {
+      if (!P.setWheel(r, sc, state)) return void toast('Ce rythme ne va pas dans cette chanson');
+      const proj = P.build(r, home);
+      if (data && data.phoneTodo) proj.phoneTodo = data.phoneTodo;
+      if (data) await SS.store.keepVersion(id); // l'état d'avant reste dans Versions
+      await SS.store.put(proj, SS.serialize(proj));
+    } catch (e) {
+      console.warn('rythme', e);
+      return void toast(`Pas enregistrée : ${SS.phoneUnsaved.why(e).toLowerCase()}`);
+    } finally {
+      if (S.recipe) P.useMeter(S.recipe);
+    }
+    const name = P.sceneType(sc, r).label;
+    await loadSongs();
+    toast(id ? `Rythme mis dans « ${home.title} », ${name}` : `« ${home.title} » est dans Mes chansons`);
+    return true;
+  }
+
+  return { rows, looper, toggle, looperOk, jam, wheelLooper, wheelJam, wheelSong };
 };

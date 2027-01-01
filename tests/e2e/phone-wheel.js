@@ -6,8 +6,9 @@
  * 3. « 5 contre 7 » : les coups partent à intervalles égaux, 7 et 5 par mesure, dans le son programmé.
  * 3 bis. Années 80 : 8 roues, tour de 2 mesures.
  * 4. « Même pas » en pleine lecture : la lecture continue sur le même temps, chaque roue sur sa longueur.
- * 5. Quitter sans garder : la roue est retrouvée ; ✓ Garder : chanson dans Mes chansons ; Modifier la rouvre ; Retour
+ * 5. Quitter sans garder : la roue est retrouvée ; Envoyer › Garder le rythme seul : chanson dans Mes chansons ; Modifier la rouvre ; Retour
  *    enregistre ses changements.
+ * 6. Envoyer : une nouvelle chanson, une scène d'une chanson, le Looper puis la jam, la jam directement.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -136,7 +137,9 @@ const ok = (c, m) => {
     await page.tap('[data-act="wheel"]');
     const s5 = await state();
     ok(s5.wheels.map((w) => w.n).join() === '7,5' && !s5.same && s5.tempo === 80, 'rouverte : la roue laissée est retrouvée');
-    await page.tap('[data-rw="keep"]');
+    await page.tap('[data-rw="send"]');
+    await shot('envoyer');
+    await page.tap('[data-rw="sendto"][data-id="keep"]');
     await page.waitForSelector('.ph-toast:has-text("Mes chansons")');
     await shot('garder');
     await page.tap('[data-rw="back"]');
@@ -146,7 +149,7 @@ const ok = (c, m) => {
       const p = JSON.parse(await SS.store.get(x.id));
       return { bars: p.bars, tracks: p.tracks.length, edit: !document.querySelector('#phFoot [data-act="edit"]').disabled };
     });
-    ok(s6.bars === 8 && s6.tracks === 2 && s6.edit, `✓ Garder : 8 mesures, 2 pistes, Modifier possible (${JSON.stringify(s6)})`);
+    ok(s6.bars === 8 && s6.tracks === 2 && s6.edit, `Garder le rythme seul : 8 mesures, 2 pistes, Modifier possible (${JSON.stringify(s6)})`);
     await page.tap('#phFoot [data-act="edit"]');
     await page.waitForSelector('.rw');
     await page.tap('[data-rw="same"][data-v="1"]');
@@ -167,6 +170,62 @@ const ok = (c, m) => {
       await page.waitForTimeout(4100);
       await shot('roue');
     }
+    // 6. envoyer le rythme : une chanson, le Looper, la jam
+    await page.goto(`http://localhost:${server.address().port}/telephone.html`);
+    await page.waitForSelector('[data-act="wheel"]');
+    const send = async (to) => {
+      await page.tap('[data-act="wheel"]');
+      await page.waitForSelector('.rw');
+      await page.tap('[data-rw="send"]');
+      await page.tap(`[data-rw="sendto"][data-id="${to}"]`);
+    };
+    await send('song');
+    await page.waitForSelector('.ph-wsong');
+    await shot('scene');
+    await page.tap('.ph-wsong [data-ok]');
+    await page.waitForSelector('.ph-toast:has-text("Mes chansons")');
+    const made = await page.evaluate(async () => {
+      for (const x of await SS.store.list()) {
+        const p = JSON.parse(await SS.store.get(x.id));
+        if (p.phone) return { scenes: p.scenes.length, wheel: Object.keys(p.phone.wheels || {}).join(), tracks: p.tracks.filter((t) => t.band.key === 'drums:wheel').length };
+      }
+    });
+    ok(made && made.scenes === 1 && made.wheel === 'verse' && made.tracks > 0, `Chanson : nouvelle chanson d'une scène (${JSON.stringify(made)})`);
+    await page.tap('[data-rw="back"]');
+    await send('song');
+    await page.waitForSelector('.ph-songsel');
+    await page.tap('.ph-wsong [data-sc="verse"]');
+    await shot('scene-chanson');
+    await page.tap('.ph-wsong [data-ok]');
+    await page.waitForSelector('.ph-toast:has-text("Rythme mis dans")');
+    ok(true, 'Chanson : rythme mis dans une scène existante');
+    await page.tap('[data-rw="back"]');
+    await send('looper');
+    await page.waitForSelector('.lp-dialog');
+    await page.waitForTimeout(600);
+    await shot('looper');
+    const layers = await page.locator('.lp-dialog').innerText();
+    ok((await page.evaluate(() => location.hash)) === '#looper' && /Rythme/.test(layers), 'Looper : le rythme arrive en boucle A');
+    await page.tap('#lpToJam');
+    await page.waitForURL(/jam\.html/);
+    await page.waitForSelector('#jmLayers:not([hidden])');
+    ok(true, 'Looper puis ♫ Jam : les couches suivent');
+    await page.goto(`http://localhost:${server.address().port}/telephone.html`);
+    await page.waitForSelector('[data-act="wheel"]');
+    await send('jam');
+    await page.waitForURL(/jam\.html/);
+    await page.waitForSelector('#jmLayers:not([hidden])');
+    const jam = await page.evaluate(() => ({ label: document.querySelector('#jmLayers span').textContent, drums: document.querySelector('[data-mu="drums"]').textContent, on: document.querySelector('[data-mu="drums"]').getAttribute('aria-pressed') }));
+    ok(/Mon rythme/.test(jam.label) && /ton rythme joue/.test(jam.drums) && jam.on === 'false', `Session jam : Mon rythme, Batterie du groupe coupée (${JSON.stringify(jam)})`);
+    await page.tap('#jmPads button >> nth=8');
+    await page.tap('#jmPlay').catch(() => {});
+    await page.waitForTimeout(3000);
+    const heard = await page.evaluate(() => {
+      const p = SS.audio.playingProject();
+      return p ? p.tracks.filter((t) => t.looperId && t.steps.some((v) => v > 0)).length : 0;
+    });
+    ok(heard > 0, `Session jam : le rythme joue (${heard} pistes)`);
+    await shot('jam');
     ok(!errs.length, 'aucune erreur JavaScript' + (errs.length ? ' : ' + errs.join(' | ') : ''));
   } finally {
     await b.close();

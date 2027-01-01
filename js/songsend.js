@@ -3,7 +3,7 @@
  * et accords ; les couches d'une chanson du Looper continuent avec le groupe). Fonctions pures, sans DOM : la chanson
  * d'origine n'est jamais modifiée.
  *
- * Expose SS.songSend = { SRC_OF, scenesOf, looperProject, jamFromRecipe, jamFromLooper, chordBars, slice }.
+ * Expose SS.songSend = { SRC_OF, scenesOf, looperProject, looperFromWheel, jamFromWheel, jamFromRecipe, jamFromLooper, chordBars, slice }.
  * Utilisé par js/phonesend.js (menu « Plus » du téléphone), js/jampage.js et js/jampanel.js. Test : tests/songsend.test.js.
  */
 window.SS = window.SS || {};
@@ -151,6 +151,10 @@ SS.songSend = (() => {
   }
 
   /** Réglages de la Session jam d'une chanson du Looper : ses boucles A à D deviennent les parties, ses couches jouent. */
+  /** Une piste plus courte que la boucle (roue de la Rhythm Wheel) : ses pas répétés sur toute la boucle. */
+  function looped(t, d, n) {
+    return t && t.type === 'drum' && t.length && t.length < n && d.steps ? SS.wheel.unroll({ ...d, length: t.length }, n) : d;
+  }
   function jamFromLooper(data) {
     const { p } = open(data);
     const loops = p.scenes.filter((sc) => sc.looper && sc.looper.layers.length).slice(0, MAX);
@@ -167,17 +171,48 @@ SS.songSend = (() => {
       id: SS.jam.PARTS[i].id,
       grid: gridOfLoop(p, sc, key),
       len: barsOf(p, sc) * SS.stepsPerBar(p),
-      data: Object.fromEntries(sc.looper.layers.flatMap((l) => l.tracks).map((id) => [id, copy((sc.data || {})[id] || {})])),
+      data: Object.fromEntries(sc.looper.layers.flatMap((l) => l.tracks).map((id) => [id, looped(tracks.find((t) => t.id === id), copy((sc.data || {})[id] || {}), barsOf(p, sc) * SS.stepsPerBar(p))])),
     }));
     return { title: p.title, style: null, tempo, key, meter: p.timeSig.join('/'), picks, parts, layers: tracks };
   }
 
   /** La mesure n° bar (depuis 0) d'une couche de `len` pas, répétée : { steps } (16 cases) ou { events }. */
+  /** Le rythme de la Rhythm Wheel (projet rangé, js/phonewheel.js) en boucle A du Looper : une couche Batterie par aiguille. */
+  function looperFromWheel(data) {
+    const p = SS.normalizeProject(copy(data));
+    const sc = SS.wheel.sceneOf(p);
+    if (!sc) return null;
+    SS.commitScene(p);
+    delete sc.wheel;
+    sc.name = 'Rythme';
+    const layers = [];
+    p.tracks.forEach((t) => layers.push({ name: SS.looper.layerName(layers, 'drums'), src: 'drums', tracks: [t.id] }));
+    sc.looper = { layers, set: 'Looper', named: true };
+    p.id = SS.uid();
+    p.title = `${p.title} · Looper`.slice(0, 80);
+    p.playMode = 'scene';
+    return p;
+  }
+  /** Le rythme de la Rhythm Wheel en jam : ses pistes jouent dans toutes les parties (`every`), la Batterie du groupe se tait. */
+  function jamFromWheel(data) {
+    const p = SS.normalizeProject(copy(data));
+    const sc = SS.wheel.sceneOf(p);
+    if (!sc) return null;
+    SS.commitScene(p);
+    const len = 16 * sc.bars;
+    const every = { len, data: Object.fromEntries(p.tracks.map((t) => [t.id, SS.wheel.unroll(t, len)])) };
+    return { title: p.title, label: 'Mon rythme', style: null, tempo: p.tempo, key: null, meter: '4/4', picks: { drums: { on: false } }, parts: [], every, layers: copy(p.tracks) };
+  }
   function slice(d, len, bar, drum) {
     const at = ((bar * 16) % len + len) % len;
-    if (drum) return { steps: Array.from({ length: 16 }, (_, i) => (d.steps || [])[(at + i) % len] || 0) };
+    if (drum) {
+      const steps = Array.from({ length: 16 }, (_, i) => (d.steps || [])[(at + i) % len] || 0);
+      const shf = {};
+      if (d.shf) steps.forEach((v, i) => v && d.shf[(at + i) % len] && (shf[i] = d.shf[(at + i) % len]));
+      return { steps, ...(Object.keys(shf).length ? { shf } : {}) };
+    }
     return { events: (d.events || []).filter((e) => e.step >= at && e.step < at + 16).map((e) => ({ ...e, notes: [...e.notes], step: e.step - at })) };
   }
 
-  return { SRC_OF, scenesOf, looperProject, jamFromRecipe, jamFromLooper, chordBars, slice };
+  return { SRC_OF, scenesOf, looperProject, looperFromWheel, jamFromWheel, jamFromRecipe, jamFromLooper, chordBars, slice };
 })();

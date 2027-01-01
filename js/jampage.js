@@ -88,8 +88,9 @@ SS.jamPage = (() => {
     if (!id) return;
     let setup = null;
     try {
-      const data = JSON.parse(await SS.store.get(id));
-      if ((data.scenes || []).some((sc) => sc.looper && sc.looper.layers && sc.looper.layers.length)) setup = SS.songSend.jamFromLooper(data);
+      const data = JSON.parse(id[0] === '{' ? id : await SS.store.get(id)); // un rythme pas rangé arrive tel quel
+      if (SS.wheel.sceneOf(data)) setup = SS.songSend.jamFromWheel(data);
+      else if ((data.scenes || []).some((sc) => sc.looper && sc.looper.layers && sc.looper.layers.length)) setup = SS.songSend.jamFromLooper(data);
       else {
         const own = SS.phoneSong.fromProject(data);
         if (own) setup = SS.songSend.jamFromRecipe(own.recipe, data.title);
@@ -97,7 +98,7 @@ SS.jamPage = (() => {
     } catch (e) {
       console.warn('Session jam : chanson', e);
     }
-    if (!setup || !setup.parts.length) return toast('Cette chanson ne peut pas être jouée en jam');
+    if (!setup || !(setup.parts.length || setup.every)) return toast('Cette chanson ne peut pas être jouée en jam');
     SS.jamPanel.load(setup);
     toast(setup.meter === '4/4' ? setup.title : `${setup.title} · la jam joue en 4/4`, 4000);
   }

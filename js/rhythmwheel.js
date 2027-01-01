@@ -270,6 +270,14 @@ SS.wheel = (() => {
    * pistes en trop retirées. `len` : mesures de la scène (au moins de quoi loger la plus longue roue) ; `color(nom)` : couleur d'une aiguille.
    * Rend { added, removed } : pistes créées ou au son changé, ids des pistes retirées.
    */
+  /** La piste d'une aiguille (qui boucle sur t.length) déroulée sur n pas : { steps, shf? }. */
+  function unroll(t, n) {
+    const len = t.length || t.steps.length;
+    const steps = Array.from({ length: n }, (_, i) => t.steps[i % len] || 0);
+    const shf = {};
+    if (t.shf) steps.forEach((v, i) => v && t.shf[i % len] && (shf[i] = t.shf[i % len]));
+    return { steps, ...(Object.keys(shf).length ? { shf } : {}) };
+  }
   function build(project, state, { len = 1, color = (c) => c } = {}) {
     const added = [];
     const keep = new Set();
@@ -336,5 +344,5 @@ SS.wheel = (() => {
     return state;
   }
 
-  return { INS, FAMILIES, insOf, MODELS, MODEL_FAMILIES, SOURCES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf, turnOf, bars, build, sceneOf, matches, readMix };
+  return { INS, FAMILIES, insOf, MODELS, MODEL_FAMILIES, SOURCES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf, turnOf, bars, unroll, build, sceneOf, matches, readMix };
 })();
