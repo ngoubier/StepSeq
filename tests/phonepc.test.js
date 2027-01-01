@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'modulation.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesounds.js', 'phonesd.js', 'phonesong.js', 'phonepc.js', 'phonereprise.js', 'midi-file.js', 'midi.js', 'phonemidi.js'].forEach((f) => require('../js/' + f));
+['library.js', 'dirt.js', 'modulation.js', 'sounds.js', 'harmony.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'phonesounds.js', 'phonesd.js', 'phonesong.js', 'phonepc.js', 'phonereprise.js', 'midi-file.js', 'midi.js', 'phonemidi.js', 'rhythmwheel.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 const P = SS.phoneSong;
 const X = SS.phonePc;
@@ -270,4 +270,36 @@ test('piste coupée (M) sur l’ordinateur : elle le reste à l’écoute du té
   assert.deepEqual(p.tracks.map((t) => t.mute), [false, false, true, true, false]);
   P.listenMix(p, { mute: [], solo: [] });
   assert.deepEqual(p.tracks.map((t) => t.mute), [false, false, false, true, false]);
+});
+
+test('rythme de la Rhythm Wheel : il revient de l’ordinateur, et se met dans une chanson de l’ordinateur', () => {
+  const state = { same: false, wheels: [{ n: 8, on: [1, 0, 0, 1, 0, 0, 1, 0], hands: [{ ins: 'clave', off: 0 }, { ins: 'campana', off: 2 }] }] };
+  const wheel = (p) => p.tracks.filter((t) => t.band && t.band.key === 'drums:wheel');
+  // du téléphone, une basse changée sur l'ordinateur
+  const r = phoneSong();
+  assert.ok(P.setWheel(r, 'verse', state));
+  const d = saved(P.clean(json(r)));
+  const n = wheel(d).length;
+  assert.ok(n >= 1, 'une piste par aiguille');
+  const back = P.fromProject(onPc(d, (p) => {
+    const t = tracksOf(p, 'bass')[0];
+    p.scenes[0].data[t.id] = { events: [{ step: 0, len: 4, notes: [40], vel: 0.8 }] };
+  })).recipe;
+  assert.ok(back.wheels && back.wheels.verse, 'le rythme est encore celui du téléphone');
+  const again = P.build(back, { id: 'x', title: 'x' });
+  assert.equal(wheel(again).length, n, 'pas de piste en double');
+  wheel(again).forEach((t, i) => assert.deepEqual(sec(again, 'verse').data[t.id].steps, sec(d, 'verse').data[wheel(d)[i].id].steps));
+  // dans un modèle de l'assistant : la batterie de la scène se tait, ses autres scènes ne bougent pas
+  const B = SS.Band;
+  const p0 = B.STYLES.flatMap((st) => st.presets.map((p) => ({ ...p, style: st.id }))).find((p) => SS.BandSongs[p.id] && p.musicians.some((m) => m.kits));
+  const m = modelSong(p0);
+  const q = P.fromProject(json(m)).recipe;
+  const type = q.scenes.find((x) => P.partLabel(q, 'drums', x).pc);
+  assert.ok(P.setWheel(q, type, state));
+  const out = P.build(P.clean(json(q)), { id: 'y', title: 'y' });
+  assert.equal(wheel(out).length, n);
+  const sc = sec(out, type);
+  tracksOf(out, 'drums').filter((t) => !wheel(out).includes(t)).forEach((t) => assert.ok((sc.mute || {})[t.id] || !(sc.data[t.id].steps || []).some(Boolean), t.name + ' se tait'));
+  const other = m.scenes.find((x) => x.id !== sc.id);
+  m.tracks.forEach((t) => assert.deepEqual(json(out.scenes.find((x) => x.id === other.id).data[t.id]), json(norm(m).scenes.find((x) => x.id === other.id).data[t.id])));
 });

@@ -318,7 +318,7 @@ SS.phonePc = (() => {
         const safe = pc.base[g.mu] || ['drums', 'bass', 'keys', 'pad', 'solo'].includes(g.kind); // la partie ne dépend pas du son
         if (!isOrd(g.mu) && safe && untouched(g) && !isPc(row('parts')) && r0.scenes.includes(type)) {
           ['parts', 'edits', 'flanger'].forEach((k) => put2(k, row(k)));
-          if (g.mu === 'drums' && r0.breaks && r0.breaks[type]) put('breaks', clone(r0.breaks[type]));
+          if (g.mu === 'drums') ['breaks', 'wheels'].forEach((k) => r0[k] && r0[k][type] && put(k, clone(r0[k][type])));
           if (g.kind !== 'drums') kept = true;
           return;
         }
@@ -353,6 +353,7 @@ SS.phonePc = (() => {
     return q;
   }
   const VEL = { x: 1, o: 0.72, '.': 0.4, r: 0.72 };
+  const isWheel = (t) => !!t.band && t.band.key === 'drums:wheel'; // rythme de la Rhythm Wheel : une piste par aiguille, avec son propre son
   const isFl = (t) => /fl\d$/.test(t.id); // seconde piste d'une Nappe avec Flanger (js/phonesong.js)
 
   function merge(q, r) {
@@ -433,8 +434,9 @@ SS.phonePc = (() => {
       const left = new Set(cand);
       const take = (qt, t) => t && (to.set(qt.id, t.id), left.delete(t));
       const list = qs(mu).filter((t) => !isFl(t));
-      list.forEach((qt) => take(qt, [...left].find((t) => t.band && qt.band && t.band.key === qt.band.key)));
-      if (kind === 'drums') list.forEach((qt) => !to.has(qt.id) && take(qt, [...left].find((t) => t.sound === qt.sound)));
+      const like = (t, qt) => t.band && qt.band && t.band.key === qt.band.key && (!isWheel(qt) || soundSig(t) === soundSig(qt));
+      list.forEach((qt) => take(qt, [...left].find((t) => like(t, qt))));
+      if (kind === 'drums') list.forEach((qt) => !to.has(qt.id) && !isWheel(qt) && take(qt, [...left].find((t) => !isWheel(t) && t.sound === qt.sound)));
       else if (kind !== 'horns') list.forEach((qt) => !to.has(qt.id) && take(qt, [...left][0] || cand[0]));
       const heard = (qt) => !have.length || q.scenes.some((sc) => remade(sc.sec, mu) && plays(qt, sc));
       const add = (qt, t) => {
@@ -512,7 +514,7 @@ SS.phonePc = (() => {
       const keep = m.son === 'pc' || (sameSnd && base[1] === adjOf(m));
       const mixed = []; // pistes qui gardent leur mixage : la tranche du téléphone s'ajoute
       tracks.forEach((t) => {
-        const qt = keep ? null : q.tracks.find((x) => to.get(x.id) === t.id) || list.find((x) => t.type === 'drum' && x.sound === t.sound) || (t.type === 'drum' ? null : list[0]);
+        const qt = keep || isWheel(t) ? null : q.tracks.find((x) => to.get(x.id) === t.id) || list.find((x) => t.type === 'drum' && x.sound === t.sound) || (t.type === 'drum' ? null : list[0]);
         if (qt) {
           touched.add(t.id);
           [...SOUND, ...(sameSnd ? [] : ['volume', 'mix'])].forEach((k) => (qt[k] === undefined ? delete t[k] : (t[k] = clone(qt[k]))));

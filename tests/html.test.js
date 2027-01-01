@@ -29,10 +29,10 @@ const ASSISTANT = ['develop', 'orchestra', 'orchJeux', 'transitions', 'lyrics'];
 // ouvert à part : js/render.js crée la page render.html et lit son SS.renderHost
 const RENDU = ['renderHost'];
 const ABSENTS = {
-  'index.html': [...RENDU, 'phoneTilt', 'phoneReprise', 'phoneSd', 'phonePc'], // propres au téléphone
-  'telephone.html': [...ORDINATEUR, ...ASSISTANT, ...RENDU, 'micPitch'],
+  'index.html': [...RENDU, 'phoneTilt', 'phoneReprise', 'phoneSd', 'songSend', 'phonePc'], // propres au téléphone (songSend : chanson reçue, jam.html seulement)
+  'telephone.html': [...ORDINATEUR, ...ASSISTANT, ...RENDU, 'micPitch', 'jam'], // jam : les envois vers la jam se calculent sur jam.html
   // sons et kits ne s'exportent pas depuis la Jam
-  'jam.html': [...ORDINATEUR.filter((x) => x !== 'song'), ...ASSISTANT, 'songSounds', 'render', 'scoreRead', 'phoneReprise', 'phoneSd', 'phonePc'],
+  'jam.html': [...ORDINATEUR.filter((x) => x !== 'song'), ...ASSISTANT, 'songSounds', 'render', 'scoreRead', 'phoneSd', 'midi', 'midiFile'],
   // le rendu joue une chanson déjà composée : ni composition, ni enregistrement
   'render.html': [
     'freeze', 'liveConsole', 'phoneTilt', 'render', 'samplerKit', 'songSounds', 'wizDraft', 'looper', 'findEmotion', ...ASSISTANT.filter((x) => x !== 'transitions'),

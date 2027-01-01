@@ -5,7 +5,8 @@
  *  2. basse et cordes écrites sur l'ordinateur : icône d'écran, Modifier sans avertissement, « De l'ordinateur » ;
  *  3. un motif changé au téléphone : le reste (notes de l'ordinateur, cordes) ne bouge pas, et l'ordinateur la relit ;
  *  4. page rechargée juste après un geste : la chanson de l'ordinateur est retrouvée et enregistrée ;
- *  5. modèle de l'assistant à plus de six musiciens : tous là, le tableau défile, rien ne change sans geste.
+ *  5. modèle de l'assistant à plus de six musiciens : tous là, le tableau défile, rien ne change sans geste ;
+ *  6. « Plus » : cette chanson part dans le Looper ou la Session jam.
  */
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -232,6 +233,25 @@ const SHOTS = process.argv[2];
     for (let i = 0; i < 5; i++) await page.goBack();
     await wait(600);
     ok(music(await stored('modele01')) === music(src), 'un son changé puis ↶ : la chanson rangée est la même');
+  }
+  // 6. « Plus » : la chanson de l'ordinateur part dans le Looper ou la Session jam
+  if (big) {
+    await sel('modele01');
+    await c('songmore');
+    await c('songloop');
+    await page.waitForSelector('.ph-pickrow');
+    const rows = await page.$$eval('.ph-pickrow small', (l) => l.map((x) => x.textContent));
+    ok(rows.length > 4 && rows.every((x) => / · /.test(x)), `Looper : les scènes avec leurs accords (${rows[0]})`);
+    await page.reload();
+    await wait(900);
+    await sel('modele01');
+    await c('songmore');
+    await c('songjam');
+    await page.waitForURL(/jam\.html/);
+    await page.waitForFunction((t) => window.SS && SS.jamPanel && SS.jamPanel.state().tempo === t, (await stored('modele01')).tempo);
+    await wait(500);
+    const jam = await page.evaluate(() => SS.jamPanel.state().parties.filter((p) => p.grille).map((p) => `${p.nom || p.id} : ${p.grille.slice(0, 4).join(' ')}`));
+    ok(jam.length >= 2, `Session jam : ${jam.join(' · ')}`);
   }
   ok(!errs.length, `aucune erreur${errs.length ? ' : ' + errs.join(' | ') : ''}`);
   await b.close();

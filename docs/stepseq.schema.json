@@ -984,6 +984,10 @@
     "mixer": {
      "type": "object"
     },
+    "wheels": {
+     "type": "object",
+     "description": "Rythmes de la Rhythm Wheel mis à la place de la Batterie : { [scène]: état des roues, comme scene.wheel (js/rhythmwheel.js) }."
+    },
     "cover": {
      "type": "object",
      "description": "Reprise d'un MP3 (js/phonereprise.js) : { name, src: { key, name } (le MP3 dans Mes sons), spans: { [scène]: [t0, t1] } (secondes), doubt: { [scène]: { [case]: [accords en chiffres romains] } } }."
