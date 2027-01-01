@@ -1,19 +1,23 @@
 /*
- * Téléphone : le musicien dont on règle le son (son, Réglages) joue en direct avec le moteur (js/audio.js), les autres
- * restent calculés à l'avance (js/prelisten.js, sans lui). Chaque changement s'entend alors tout de suite, sans
- * recalculer le morceau. Le passage d'un mode à l'autre se fait sur un temps, sans arrêter la musique.
+ * Téléphone : pendant le sound design (feuille des sons ou Réglages ouverts), le musicien joue seul, en direct avec le
+ * moteur (js/audio.js) : chaque changement s'entend tout de suite et rien n'est à recalculer. À la fermeture, le
+ * groupe revient (écoute calculée à l'avance, js/prelisten.js). Les deux passages se font sur un temps.
  *
  *   const live = SS.phoneLive.create({ play, player, swapStart, rate, changed })  // pour js/phone.js
- *   live.on(mu)          // prépare le groupe sans `mu`, puis passe `mu` en direct (play.live devient vrai)
- *   live.update(built)   // son ou réglages de `mu` changés : pris au vol (false : autre chose a changé)
- *   live.off()           // revient à l'écoute entièrement calculée
+ *   live.on(mu)          // `mu` seul, en direct (play.live devient vrai)
+ *   live.update(built)   // son ou réglages changés : pris au vol
+ *   live.off()           // le groupe revient
  *   live.drop()          // lecture arrêtée ou refaite : tout est abandonné
  *
- * L'état est dans play.solo = { mu, on, pending, dirty, proj } (dirty : un changement attend le passage en direct).
+ * Entre le premier temps choisi et le départ du moteur (engaging), l'écoute calculée est déjà programmée pour
+ * s'arrêter : on ne revient plus en arrière, changements et fermeture sont pris au départ.
+ *
+ * L'état est dans play.solo = { mu, on, engaging, full (la chanson entière), proj (la même, les autres muets) }.
  */
 window.SS = window.SS || {};
 SS.phoneLive = (() => {
   const START = 0.08; // délai de départ du moteur (SS.audio : begin)
+  const MARGIN = 0.2; // avance en plus du moteur : un réglage occupe la page sans bousculer le tempo
   const lat = (c) => (c ? c.outputLatency || c.baseLatency || 0 : 0);
 
   function create({ play, player, swapStart, rate, changed }) {
@@ -22,18 +26,7 @@ SS.phoneLive = (() => {
     const sceneOf = (proj, id) => proj.scenes.find((x) => x.id === id);
     const total = (proj, sc) => Math.max(1, sc.bars * SS.stepsPerBar(proj));
     const stepSec = (proj, sc) => 15 / SS.tempoOf(proj, sc);
-    const load = (proj, id) => id !== proj.current && SS.loadScene(proj, id, { commit: false });
-
-    /** Tout ce que le groupe calculé à l'avance contient : s'il change, le calcul est à refaire. */
-    function rest(proj, mu) {
-      const skip = new Set(idsOf(proj, mu));
-      const p = JSON.parse(JSON.stringify(proj));
-      SS.commitScene(p);
-      p.tracks = p.tracks.filter((t) => !skip.has(t.id)).map((t) => ({ ...t, steps: undefined, events: undefined }));
-      (p.scenes || []).forEach((sc) => Object.values(sc).forEach((v) => v && typeof v === 'object' && !Array.isArray(v) && skip.forEach((id) => delete v[id])));
-      const solo = proj.tracks.some((t) => t.solo); // « S » sur ce musicien tait les autres
-      return JSON.stringify([solo, p.tempo, p.swing, p.timeSig, p.song, p.scenes, p.tracks, p.master]);
-    }
+    const load = (proj, id) => SS.loadScene(proj, id, { commit: false });
 
     /** La chanson refaite a de nouveaux identifiants : on lui rend ceux de l'ancienne (pistes et scènes, dans l'ordre). */
     function adopt(built, old, mu) {
@@ -67,75 +60,47 @@ SS.phoneLive = (() => {
       return ps && { block: ps.block, step: ps.step };
     }
 
-    /**
-     * Calcule le groupe (silent : les musiciens tus) à partir d'un peu devant, puis appelle `go(backing, départ)` sur
-     * le premier temps où il est prêt. Scène en boucle : calculée en entier, elle sert partout.
-     */
-    function compute(me, s, proj, silent, go) {
-      const song = !me.scene;
-      const muted = new Set(silent ? idsOf(proj, silent) : []);
-      const p = JSON.parse(JSON.stringify(proj));
-      p.tracks.forEach((t) => muted.has(t.id) && (t.mute = true));
-      const { from, at } = song ? swapStart(p, null) : { from: 0, at: null };
-      load(p, me.scene || p.song[from].scene);
-      let backing = null;
-      let done = false;
-      const ctrl = (s.ctrl = new AbortController());
-      const tryGo = () => {
-        if (done || !backing || play() !== me || ctrl.signal.aborted) return;
-        const now = where(me);
-        if (!now) return;
-        const sc = sceneOf(proj, me.scene || proj.song[now.block].scene);
-        const sd = stepSec(proj, sc);
-        let block = now.block;
-        let step = Math.ceil((now.step + 0.3 / sd) / 4) * 4; // le prochain temps, avec un peu de marge
-        const last = backing.chunks && backing.chunks[backing.chunks.length - 1];
-        const reach = (sec) => backing.buffer || (last && last.start + last.buf.duration >= sec + 2); // assez d'avance
-        if (!song && !reach(backing.secOf((step % total(proj, sc)) * sd, 0))) return;
-        if (song) {
-          const len = total(proj, sc) * proj.song[block].repeat;
-          if (step >= len && block + 1 < proj.song.length) (block += 1), (step = 0);
-          const sec = backing.secOf(step * stepSec(proj, sceneOf(proj, proj.song[block].scene)), block);
-          if (sec < 0) return; // le calcul commence plus loin : on l'y attend
-          if (!reach(sec)) return;
-        }
-        done = true;
-        clearInterval(s.retry);
-        const dt = block === now.block ? (step - now.step) * sd : (total(proj, sc) * proj.song[now.block].repeat - now.step) * sd;
-        go(backing, { block, step, dt });
-      };
-      s.pending = true;
-      clearInterval(s.retry);
-      s.retry = setInterval(tryGo, 100);
-      const got = (b) => {
-        backing = b;
-        SS.audio.backingFed(b);
-        tryGo();
-      };
-      SS.preListen.render(p, song ? 'song' : 'scene', from, { at, signal: ctrl.signal, ctx: player().ctx, fed: () => backing && got(backing), ready: got, sampleRate: rate, trust: 0.75, margin: 3 }).then(got, (e) => {
-        if (ctrl.signal.aborted) return;
-        console.warn('musicien en direct', e);
-        clearInterval(s.retry);
-        s.pending = false;
-        changed();
+    /** La chanson où seul `mu` s'entend (même s'il était coupé dans le mixage d'écoute). */
+    function soloOf(me, full, mu) {
+      const p = JSON.parse(JSON.stringify(full));
+      p.playMode = 'song';
+      load(p, me.scene || p.song[me.block].scene);
+      p.tracks.forEach((t) => {
+        t.mute = P().playerOfTrack(t) !== mu;
+        t.solo = false;
       });
-      changed();
+      return p;
     }
 
-    /** Le moteur prend la suite : `mu` en direct, les autres depuis leur calcul. */
-    function engage(me, s, backing, { block, step, dt }) {
+    /** Le prochain temps après `lead` secondes : { block, step, dt }, ou null. */
+    function nextBeat(me, proj, lead) {
+      const now = where(me);
+      if (!now) return null;
       const song = !me.scene;
-      backing.only = new Set(idsOf(s.proj, s.mu));
-      s.backing = backing;
-      const wait = Math.max(0, dt - START - lat(SS.audio.ctx));
-      if (!me.live) player().stopAt(player().ctx.currentTime + Math.max(0, dt - lat(player().ctx)));
+      const sc = sceneOf(proj, me.scene || proj.song[now.block].scene);
+      let block = now.block;
+      let step = Math.ceil((now.step + lead / stepSec(proj, sc)) / 4) * 4;
+      const len = song ? total(proj, sc) * proj.song[block].repeat : 0;
+      const over = song && step >= len && block + 1 < proj.song.length;
+      const dt = ((over ? len : step) - now.step) * stepSec(proj, sc);
+      if (over) (block += 1), (step = 0);
+      return { block, step, dt };
+    }
+
+    /** Le moteur prend la suite, sur un temps. */
+    function engage(me, s) {
+      const at = nextBeat(me, s.proj, START + 0.1);
+      if (!at) return void (s.retry = setTimeout(() => play() === me && me.solo === s && engage(me, s), 100)); // juste après un raccord
+      const { block, step, dt } = at;
+      s.engaging = true;
+      player().stopAt(player().ctx.currentTime + Math.max(0, dt - lat(player().ctx)));
       s.timer = setTimeout(() => {
         if (play() !== me || me.solo !== s) return;
-        if (me.live) SS.audio.stop(); // changement de musicien : le moteur repart avec le nouveau calcul
+        const song = !me.scene;
         const sc = sceneOf(s.proj, me.scene || s.proj.song[block].scene);
         const t = total(s.proj, sc);
         load(s.proj, sc.id);
-        const opts = { backing, from: step % t };
+        const opts = { from: step % t, margin: MARGIN };
         if (song) {
           opts.song = {
             index: block,
@@ -147,92 +112,117 @@ SS.phoneLive = (() => {
         }
         me.live = true;
         s.on = true;
-        s.pending = s.dirty = false;
+        s.engaging = false;
         SS.audio.start(() => s.proj, () => {}, opts);
+        if (s.closing) off();
         changed();
-      }, wait * 1000);
+      }, Math.max(0, dt - START - lat(SS.audio.ctx)) * 1000);
     }
 
     function on(mu) {
       const me = play();
       if (!me || !me.proj || me.calc != null || me.passage || me.noSmp || (me.live && !me.solo)) return;
       let s = me.solo;
+      if (s) s.closing = false;
       if (s && s.mu === mu && !s.leaving) return;
-      let pending = null; // son changé dont le calcul complet n'est pas fini : c'est lui que l'on règle
+      let full = s ? s.full : me.proj;
       if (me.next) {
-        pending = me.nextProj && adopt(me.nextProj, me.proj, mu);
-        me.next.abort(); // ce calcul ne sert plus
+        // un son changé dont le calcul n'est pas fini : c'est lui que l'on règle, ce calcul ne sert plus
+        if (me.nextProj) full = adopt(me.nextProj, full, mu);
+        me.next.abort();
         me.next = null;
-        if (pending) load((me.proj = pending), me.scene || pending.song[me.block].scene);
       }
-      if (s) cancel(s);
-      else s = me.solo = { proj: me.proj, on: false, pending: false };
+      if (s && !s.engaging) cancel(s);
+      else if (!s) s = me.solo = { on: false };
       s.mu = mu;
-      if (pending) (s.proj = pending), (s.dirty = true);
       s.leaving = false;
-      if (s.on) SS.audio.applyAllFx(s.proj);
-      prepare(s.proj, mu).then(() => play() === me && me.solo === s && s.mu === mu && !s.leaving && compute(me, s, s.proj, mu, (b, at) => engage(me, s, b, at)));
-      s.pending = true;
+      s.full = me.proj = full;
+      const next = soloOf(me, full, mu);
+      s.proj = next;
+      prepare(next, mu).then(() => {
+        if (play() !== me || me.solo !== s || s.proj !== next || s.leaving) return;
+        if (s.on) apply(next, mu);
+        else if (!s.engaging) engage(me, s);
+        changed();
+      });
     }
 
     function cancel(s) {
       if (s.ctrl) s.ctrl.abort();
       clearTimeout(s.timer);
       clearInterval(s.retry);
-      s.pending = false;
     }
 
-    /** Chanson refaite pendant le direct. Seul `mu` a changé : pris au vol ; sinon le groupe est recalculé. */
+    /** Les tranches du musicien suivent ses réglages (le reste du moteur ne bouge pas). */
+    function apply(proj, mu) {
+      proj.tracks.forEach((t) => {
+        if (P().playerOfTrack(t) !== mu) return;
+        SS.audio.setTrackGain(t, t.volume);
+        SS.audio.applyFx(t);
+        SS.audio.applyMix(t);
+      });
+    }
+
     function update(built) {
       const me = play();
       const s = me && me.solo;
-      if (!s || built.scenes.length !== s.proj.scenes.length) return false;
+      if (!s || built.scenes.length !== s.full.scenes.length) return false;
       built.playMode = 'song';
-      adopt(built, s.proj, s.mu);
+      adopt(built, s.full, s.mu);
       load(built, me.scene || built.song[me.block].scene);
-      const same = rest(built, s.mu) === rest(s.proj, s.mu);
-      prepare(built, s.mu).then(() => {
-        if (play() !== me || me.solo !== s) return;
-        load(built, me.scene || built.song[me.block].scene);
-        s.proj = me.proj = built;
-        if (!s.on || !same) s.dirty = true;
-        if (s.on) {
-          if (s.backing) s.backing.only = new Set(idsOf(built, s.mu));
-          SS.audio.applyAllFx(built);
-          built.tracks.forEach((t) => P().playerOfTrack(t) === s.mu && SS.audio.setTrackGain(t, t.volume));
-        }
+      s.full = built;
+      const next = soloOf(me, built, s.mu);
+      prepare(next, s.mu).then(() => {
+        if (play() !== me || me.solo !== s || s.full !== built) return;
+        s.proj = next;
+        me.proj = built;
+        if (s.on) apply(next, s.mu);
         if (s.leaving) {
           cancel(s);
           s.leaving = false;
           off();
-        } else if (!same) {
-          cancel(s);
-          compute(me, s, built, s.mu, (b, at) => engage(me, s, b, at));
-        }
+        } else if (!s.on && !s.engaging) engage(me, s);
         changed();
       });
       return true;
     }
 
+    /** Le groupe revient : calculé d'un peu devant, il reprend sur un temps dès qu'il est prêt. */
     function off() {
       const me = play();
       const s = me && me.solo;
       if (!s || s.leaving) return;
+      if (s.engaging) return void (s.closing = true);
       cancel(s);
       if (!s.on) {
+        // le moteur n'avait pas encore pris la suite : l'écoute calculée reprend (son changé compris)
         me.solo = null;
-        return changed();
+        return changed(s.full);
       }
       s.leaving = true;
-      compute(me, s, s.proj, null, (backing, { block, step, dt }) => {
-        const song = !me.scene;
-        const proj = s.proj;
-        const sd = stepSec(proj, sceneOf(proj, me.scene || proj.song[block].scene));
-        const sec = backing.secOf(step * sd, song ? block : 0);
+      const song = !me.scene;
+      const full = JSON.parse(JSON.stringify(s.full));
+      const { from, at } = song ? swapStart(full, null) : { from: 0, at: null };
+      load(full, me.scene || full.song[from].scene);
+      const ctrl = (s.ctrl = new AbortController());
+      let backing = null;
+      let done = false;
+      const go = () => {
+        if (done || !backing || play() !== me || ctrl.signal.aborted) return;
+        const beat = nextBeat(me, full, 0.3);
+        if (!beat) return;
+        const { block, step, dt } = beat;
+        const sc = sceneOf(full, me.scene || full.song[block].scene);
+        const sec = backing.secOf((song ? step : step % total(full, sc)) * stepSec(full, sc), song ? block : 0);
+        if (sec < 0) return; // le calcul commence plus loin : on l'y attend
+        const last = backing.chunks && backing.chunks[backing.chunks.length - 1];
+        if (!backing.buffer && !(last && last.start + last.buf.duration >= sec + 2)) return;
+        done = true;
+        clearInterval(s.retry);
         if (!backing.chunks) backing.chunks = [{ start: 0, buf: backing.buffer }];
         const ctx = player().ctx;
         player().play(backing, {
-          blocks: song ? proj.song.length : 0,
+          blocks: song ? full.song.length : 0,
           block,
           from: sec,
           at: ctx.currentTime + Math.max(0.02, dt - lat(ctx)),
@@ -244,13 +234,24 @@ SS.phoneLive = (() => {
           SS.audio.stop();
           me.live = false;
           me.block = block;
-          me.proj = proj;
+          me.proj = full;
           me.solo = null;
           me.ctrl.abort();
-          me.ctrl = s.ctrl;
+          me.ctrl = ctrl;
           changed();
         }, dt * 1000);
+      };
+      s.retry = setInterval(go, 100);
+      const got = (b) => {
+        backing = b;
+        go();
+      };
+      SS.preListen.render(full, song ? 'song' : 'scene', from, { at, signal: ctrl.signal, ctx: player().ctx, fed: () => backing && (player().fed(), go()), ready: got, sampleRate: rate, trust: 0.75, margin: 3 }).then(got, (e) => {
+        if (ctrl.signal.aborted) return;
+        console.warn('retour du groupe', e);
+        clearInterval(s.retry);
       });
+      changed();
     }
 
     function drop() {

@@ -3152,12 +3152,10 @@ function ssAudioEngine(direct = false) {
       scheduling.lastLateAt = performance.now();
       seq.safeAhead = LATE_AHEAD;
     }
-    // écoute pré-calculée : le son est déjà dans l'enregistrement, sauf les pistes de backing.only, jouées en direct
-    const only = seq.backing && seq.backing.only;
-    if (seq.backing && !only) return;
+    if (seq.backing) return; // écoute pré-calculée : le son est déjà dans l'enregistrement
     const sd = stepDur(project);
     // une piste muette peut quand même déclencher un sidechain
-    const audible = new Set(only ? audibleTracks(project).filter((t) => only.has(t.id)) : audibleTracks(project));
+    const audible = new Set(audibleTracks(project));
     applyMutes(project, audible);
     const base = time - SS.grooveOffset(project, tick, sd); // heure du pas sur la grille (sans le swing)
     project.tracks.forEach((track) => {
@@ -3314,7 +3312,7 @@ function ssAudioEngine(direct = false) {
       if (t.type === 'instrument' && !SS.arpOn(t))
         SS.playEvents(project, t).forEach((ev) => ev.shift < early && (early = ev.shift));
     });
-    return 0.12 + (seq.safeAhead || 0) + (pageHidden() ? HIDDEN_AHEAD : 0) - early * stepDur(project);
+    return 0.12 + (seq.margin || 0) + (seq.safeAhead || 0) + (pageHidden() ? HIDDEN_AHEAD : 0) - early * stepDur(project);
   }
   /*
    * Avance de secours : dès qu'un pas part en retard (page occupée, machine chargée), on programme LATE_AHEAD s de plus
@@ -3528,6 +3526,7 @@ function ssAudioEngine(direct = false) {
   /**
    * opts.song (facultatif) : { index, onBlock(i), onBlockVisible(i, rep), onEnd() } pour jouer l'arrangement
    * à partir du bloc `index` ; sans lui, la scène en cours boucle.
+   * opts.margin : secondes programmées d'avance en plus.
    * opts.from (facultatif) : pas de départ dans la scène (curseur de lecture placé sur la règle) ; opts.song.rep : passage
    * du bloc où l'on commence (0 par défaut).
    */
@@ -3584,6 +3583,7 @@ function ssAudioEngine(direct = false) {
     seq.run = (seq.run || 0) + 1; // numéro de lecture (la surveillance repère une nouvelle lecture)
     Object.assign(scheduling, { ticks: 0, lateSteps: 0, maxLateMs: 0, lastLateAt: null, maxTickMs: 0 });
     seq.safeAhead = 0;
+    seq.margin = opts.margin || 0; // avance demandée (téléphone : un réglage occupe la page sans bousculer le tempo)
     seq.getProject = getProject;
     seq.onStep = onStep;
     seq.song = opts.song ? { ...opts.song, rep: opts.song.rep || 0, ended: false } : null;
