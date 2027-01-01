@@ -107,8 +107,10 @@ SS.renderHost = (() => {
     const tap = cfg.stream && onChunk && ctx.__sink ? await streamTap(ctx, onChunk) : null;
     SS.audio.applyMaster(p);
     p.tracks.forEach((t) => SS.audio.applyMix(t));
+    const at = cfg.start || {}; // écoute : calcul à partir d'un endroit du premier bloc
     SS.audio.start(() => p, () => {}, {
-      song: { index: 0, onBlock: (i) => p.song[i] && SS.loadScene(p, p.song[i].scene, { commit: false }), onEnd: () => {} },
+      from: at.step || 0,
+      song: { index: 0, rep: at.rep || 0, onBlock: (i) => p.song[i] && SS.loadScene(p, p.song[i].scene, { commit: false }), onEnd: () => {} },
     });
     // start() attend que les sons soient prêts (promesses) : quelques tâches suffisent, tout est déjà chargé
     for (let i = 0; i < 400 && !SS.audio.isPlaying(); i++) await nextTask();
