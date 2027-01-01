@@ -331,15 +331,9 @@ SS.jam = (() => {
     return out;
   }
 
-  /** Sons de l'Arpège, par famille : [famille, [[jeton, nom], …]] (synthés intégrés et échantillons, pas de Juno-106 : trop lourd en direct). */
-  const ARP_SOUNDS = [
-    ['Synthés d’arpège', [['syn_arp80', 'Arpège années 80'], ['syn_blarp', 'Arpège nocturne'], ['syn_outrunarp', 'Arpège Outrun'], ['syn_arptrance', 'Arpège trance'], ['syn_arpcrystal', 'Arpège cristal'], ['syn_arpacid', 'Arpège acide'], ['syn_arpberlin', 'Séquence berlinoise'], ['syn_chase', 'Séquence disco pulsée']]],
-    ['Plucks', [['syn_pluck', 'Pluck'], ['syn_swpluck', 'Pluck synthwave'], ['syn_blpluck', 'Pluck en contre-chant'], ['syn_faded', 'Pluck doux pop'], ['syn_firestone', 'Pluck tropical']]],
-    ['Cloches et mallets', [['vcsl_vibraphone_soft', 'Vibraphone doux'], ['vsco_glockenspiel', 'Glockenspiel'], ['libre_celesta', 'Célesta'], ['vsco_marimba', 'Marimba'], ['vcsl_handchimes', 'Cloches à main']]],
-    ['Cordes pincées', [['vsco_harp', 'Harpe de concert'], ['syn_synharp', 'Harpe synthé']]],
-  ];
-  /** Son de l'Arpège au départ, selon le style. */
-  const ARP_FIRST = { pop: 'syn_arp80', dance: 'syn_arptrance', latin: 'syn_firestone', ambient: 'libre_celesta', rock: 'syn_pluck', ballade: 'vsco_harp', soul: 'vcsl_vibraphone_soft', funk: 'syn_swpluck', reggae: 'vsco_marimba', synthwave: 'syn_outrunarp', reggaeton: 'syn_pluck', techno: 'syn_arptrance', dnb: 'syn_pluck', hiphop: 'vcsl_vibraphone_soft', orchestre: 'vsco_glockenspiel' };
+  /** Sons de l'Arpège, par famille : [famille, [[jeton, nom], …]], et son de départ selon le style (js/phonesounds.js). */
+  const ARP_SOUNDS = SS.phoneSounds.ARP_SOUNDS.map(([, label, list]) => [label, list]);
+  const ARP_FIRST = SS.phoneSounds.ARP_FIRST;
   /** Son de l'Arpège : celui choisi s'il est dans la liste, sinon celui du style. */
   function arpSound(style, picked) {
     const all = ARP_SOUNDS.flatMap(([, l]) => l.map(([t]) => t));

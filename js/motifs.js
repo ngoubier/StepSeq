@@ -238,6 +238,26 @@ SS.arpSurprise = (arp, locks = {}, rand = Math.random) => {
   return A.normalize(out);
 };
 
+/** Petit dessin d'un motif : ses douze premiers pas sur un accord (fenêtres de l'arpégiateur, écran Arpège du téléphone). */
+SS.motifIcon = (motif) => {
+  const ticks = SS.Arp.preview({ rate: 1, octaves: 1, seed: 3, ...motif.arp }, [57, 60, 64], 12);
+  const ns = ticks.flatMap((t) => (t ? t.notes : []));
+  if (!ns.length) return '<svg viewBox="0 0 64 30"></svg>';
+  const lo = Math.min(...ns);
+  const hi = Math.max(...ns);
+  const y = (n) => +(26 - ((n - lo) / Math.max(1, hi - lo)) * 22).toFixed(1);
+  const pts = [];
+  let bars = '';
+  ticks.forEach((t, i) => {
+    if (!t) return;
+    const x = 4 + i * 5.1;
+    if (t.notes.length > 1) t.notes.forEach((n) => (bars += `<rect x="${x - 2}" y="${y(n) - 1.3}" width="5" height="2.6" rx="1"/>`));
+    else pts.push(`${x},${y(t.notes[0])}`);
+  });
+  const line = pts.length ? `<polyline points="${pts.join(' ')}"/>` + pts.map((p) => `<circle cx="${p.split(',')[0]}" cy="${p.split(',')[1]}" r="1.8"/>`).join('') : '';
+  return `<svg viewBox="0 0 64 30" aria-hidden="true">${line}${bars}</svg>`;
+};
+
 /** Motif voisin dans le catalogue (dir = +1 suivant, −1 précédent) ; motif personnalisé : le premier / le dernier. */
 SS.motifStep = (arp, dir) => {
   const cur = SS.motifOf(arp);

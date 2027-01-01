@@ -357,12 +357,14 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phone.js` | — | les écrans du téléphone |
 | `js/phoneactions.js` | `SS.phoneActions` | téléphone : ce que fait chaque bouton (`data-act`), rangé par écran |
 | `js/phonekey.js` | `SS.phoneKey` | pur : tonalité d'une chanson du téléphone ; transposer (notes écrites comprises, `recipe.up`) et quatre modes (Majeur, Mineur, Dorien, Mixolydien) : accords en chiffres romains et notes convertis d'un mode à l'autre (`recipe.chordMode`) |
+| `js/phonearp.js` | `SS.phoneArp` | pur : Arpège du téléphone : motifs d'Arp One (`js/motifs.js`) par famille et par mesure, ★ par type de scène, vitesse et octaves (`recipe.arp`) |
 | `js/phonesong.js` | `SS.phoneSong` | pur : la recette et sa construction en projet (chargé aussi par `index.html` pour la Session jam) ; STYLES (15 styles : modèle de l'assistant, sons de départ `first`, musiciens de la jam `jamOn`, jeux par scène `sec`) |
 | `js/phonereprise.js` | `SS.phoneReprise` | pur : reprendre un MP3 sur téléphone (analyse de `js/audiochords.js` → recette, accords douteux, passage de chaque scène) |
 | `js/phonemidi.js` | `SS.phoneMidi` | pur : démarrer une chanson sur téléphone depuis un MIDI (`SS.midi.importFile` → recette : scènes, accords lus dans les notes, parties écrites ou non) |
 | `js/phonepc.js` | `SS.phonePc` | pur : chansons de l'ordinateur sur le téléphone : les ouvrir en recette, ne refaire que ce qui est touché, empreinte d'une chanson |
 | `js/phonepcui.js` | `SS.phonePcUi` | téléphone : icône d'écran « fait sur l'ordinateur », dessin des notes, carte « De l'ordinateur » |
 | `js/phonetabs.js` | `SS.phoneTabs` | téléphone : les cinq onglets du bas (Tempo, Pistes, Song, Scènes, Mixeur) et la ligne ▶ avec la chanson en blocs |
+| `js/phonearpui.js` | `SS.phoneArpUi` | téléphone : écran Motifs de l'Arpège (vitesse, octaves, motifs en tuiles dessinées) |
 | `js/phonetable.js` | `SS.phoneTable` | téléphone : l'onglet Scènes, tableau scènes × pistes avec le dessin des notes, la scène choisie et ses boutons |
 | `js/phonesave.js` | `SS.phoneSave` | téléphone : enregistrement automatique de la chanson en cours, « À finir » et Reprendre, Terminé, Plus et Versions |
 | `js/songsend.js` | `SS.songSend` | Envoyer une chanson (ou un rythme de la Rhythm Wheel) vers le Looper (une boucle par scène) ou la Session jam (parties, accords, couches) ; fonctions pures |

@@ -192,6 +192,7 @@ const SHOTS = process.argv[2];
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), c('mdopen')]);
   await fc.setFiles({ name: 'train-de-nuit.mid', mimeType: 'audio/midi', buffer: Buffer.from(midi) });
   await page.waitForSelector('text=Train de nuit');
+  await page.waitForSelector('text=Chanson créée'); // le titre s'affiche avant la fin de l'enregistrement
   const added = (await songs()).filter((s) => !before.includes(s.id));
   ok(added.length === 2 && added.some((s) => s.tempo === 101 && s.todo), `importer un MIDI : la chanson commencée est gardée (${added.map((s) => s.title).join(', ')})`);
 

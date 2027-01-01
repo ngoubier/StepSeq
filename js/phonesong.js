@@ -97,6 +97,8 @@ SS.phoneSong = (() => {
     { id: 'guitar', label: 'Guitariste', icon: '🎸', color: 'color-mix(in srgb, var(--c-red) 30%, var(--c-muted))', vivid: 'var(--c-red)', offAtStart: true },
     // téléphone seulement : un Soliste (mélodie du moteur, js/melody.js) joué par un bois, un sax, un violon, un harmonica ou un synthé
     { id: 'solo', label: 'Soliste', icon: '🪈', color: 'color-mix(in srgb, var(--c-teal) 30%, var(--c-muted))', vivid: 'var(--c-teal)', offAtStart: true },
+    // téléphone seulement : un Arpège (motifs d'Arp One sur les accords de la scène, js/phonearp.js)
+    { id: 'arp', label: 'Arpège', icon: '🎼', color: 'color-mix(in srgb, var(--c-violet) 30%, var(--c-muted))', vivid: 'var(--c-violet)', offAtStart: true },
     // un Sampler (le musicien de l'assistant, js/samplerband.js) : une boucle et son jeu par scène ; un seul par chanson
     { id: 'sampler', label: 'Sampler', icon: '🎛', color: 'color-mix(in srgb, var(--c-amber) 30%, var(--c-muted))', vivid: 'var(--c-amber)', offAtStart: true },
   ];
@@ -105,14 +107,15 @@ SS.phoneSong = (() => {
    * Claviers, deux Nappes, 6 au plus. Le second d'un type (« keys2 ») joue comme un musicien ajouté de l'assistant
    * (identifiant x1, x2, x3 sur sa piste) : sa propre partie dans chaque scène, le ★ de la scène au départ.
    */
-  const PLAYERS = ['drums', 'bass', 'bass2', 'keys', 'keys2', 'pad', 'pad2', 'horns', 'horns2', 'guitar', 'guitar2', 'solo', 'solo2', 'sampler'];
+  const PLAYERS = ['drums', 'bass', 'bass2', 'keys', 'keys2', 'pad', 'pad2', 'horns', 'horns2', 'guitar', 'guitar2', 'solo', 'solo2', 'arp', 'arp2', 'sampler'];
   /** Musiciens qu'une chanson n'a qu'une fois. */
   const ONLY_ONE = ['drums', 'sampler'];
   const MAX_PLAYERS = 6;
-  const SECOND = { bass: 'x1', keys: 'x2', pad: 'x3', horns: 'x5', guitar: 'x7', solo: 'x9' };
+  const SECOND = { bass: 'x1', keys: 'x2', pad: 'x3', horns: 'x5', guitar: 'x7', solo: 'x9', arp: 'x12' };
   /** Musiciens du téléphone seulement (absents des modèles) : identifiant du premier sur ses pistes. */
-  const FIRST = { horns: 'x4', guitar: 'x6', solo: 'x8', sampler: 'x10' };
+  const FIRST = { horns: 'x4', guitar: 'x6', solo: 'x8', sampler: 'x10', arp: 'x11' };
   const kindOf = (id) => String(id || '').replace(/2$/, '');
+  const ARP = () => SS.phoneArp;
   const isSecond = (id) => /2$/.test(String(id || ''));
   /** Chansons venues de l'ordinateur (js/phonepc.js) : parties « pc:… », musiciens « ordA »… que le téléphone ne sait pas écrire. */
   const PC = () => SS.phonePc;
@@ -171,7 +174,7 @@ SS.phoneSong = (() => {
     setMixer(r, id, null);
   }
   function forget(r, id) {
-    ['parts', 'edits'].forEach((k) => Object.keys(r[k] || {}).forEach((sc) => {
+    ['parts', 'edits', 'arp'].forEach((k) => Object.keys(r[k] || {}).forEach((sc) => {
       delete r[k][sc][id];
       if (!Object.keys(r[k][sc]).length) delete r[k][sc];
     }));
@@ -179,7 +182,7 @@ SS.phoneSong = (() => {
   /** Identifiant du musicien sur sa piste (band.musician) : celui du modèle, ou x1/x2/x3 pour le second d'un type. */
   const bandMuOf = (id, r) => (isSecond(id) ? SECOND[kindOf(id)] : FIRST[kindOf(id)] || musician(kindOf(id), r).id);
   /** Identifiant d'instrument de l'assistant (« musicien:clé », js/bandsong.js) : réglages parts[section].inst[id]. */
-  const instOf = (id, r, key = null) => `${bandMuOf(id, r)}:${key || (kindOf(id) === 'horns' || kindOf(id) === 'solo' ? 'lead' : kindOf(id) === 'guitar' || kindOf(id) === 'sampler' ? kindOf(id) : musician(kindOf(id), r).role)}`;
+  const instOf = (id, r, key = null) => `${bandMuOf(id, r)}:${key || (kindOf(id) === 'horns' || kindOf(id) === 'solo' ? 'lead' : ['guitar', 'sampler', 'arp'].includes(kindOf(id)) ? kindOf(id) : musician(kindOf(id), r).role)}`;
   /** Musicien de la chanson qui joue une piste construite (« keys2 »), ou null. */
   function playerOfTrack(t) {
     if (t && typeof t.tel === 'string') return t.tel; // chanson de l'ordinateur reprise au téléphone (js/phonepc.js)
@@ -188,6 +191,7 @@ SS.phoneSong = (() => {
     if ((role === 'horns' || role === 'lead') && (hm === 'x4' || hm === 'x5')) return hm === 'x4' ? 'horns' : 'horns2'; // Cuivres du téléphone
     if ((role === 'guitar' || role === 'lead') && (hm === 'x6' || hm === 'x7')) return hm === 'x6' ? 'guitar' : 'guitar2'; // Guitariste du téléphone (son solo : piste lead)
     if (role === 'lead' && (hm === 'x8' || hm === 'x9')) return hm === 'x8' ? 'solo' : 'solo2'; // Soliste du téléphone
+    if (role === 'arp') return hm === 'x11' ? 'arp' : hm === 'x12' ? 'arp2' : null; // Arpège du téléphone
     if (role === 'sampler') return hm === 'x10' ? 'sampler' : null; // Sampler du téléphone (celui de l'assistant : non)
     if (role === 'guitar') return null; // Guitariste d'une chanson de l'assistant
     if (!MUSICIANS.some((m) => m.id === role)) return null;
@@ -817,7 +821,7 @@ SS.phoneSong = (() => {
     // puis les sons des familles (js/phonesounds.js) : la liste s'allonge, les sons du style gardent leur place
     const seen = new Set(own.map((o) => o.tok));
     const more = SS.phoneSounds.allOf(id).filter((tok) => !seen.has(tok) && (id === 'guitar' || id === 'drums' || known(tok)));
-    return [...own, ...more.map((tok) => ({ tok, label: soundLabel(tok, id === 'solo' ? 'mono' : catOf(musician(id, x)), id) }))].map((o) => ({ ...o, ...soundMeta(o.tok, id) }));
+    return [...own, ...more.map((tok) => ({ tok, label: soundLabel(tok, id === 'solo' ? 'mono' : id === 'arp' ? 'arp' : catOf(musician(id, x)), id) }))].map((o) => ({ ...o, ...soundMeta(o.tok, id) }));
   }
   function known(tok) {
     try {
@@ -841,6 +845,7 @@ SS.phoneSong = (() => {
     if (id === 'horns') return hornSounds(x);
     if (id === 'guitar') return guitarSounds(x);
     if (id === 'solo') return [{ tok: styleOf(x).solo, label: soundLabel(styleOf(x).solo, 'mono', id) }]; // le son du style d'abord
+    if (id === 'arp') return SS.phoneSounds ? [SS.phoneSounds.ARP_FIRST[styleOf(x).id]].map((tok) => ({ tok, label: soundLabel(tok, 'arp', id) })) : [];
     const mu = musician(id, x);
     if (!mu) return [];
     const st = styleOf(x);
@@ -877,7 +882,7 @@ SS.phoneSong = (() => {
       return [fam('Sections', 'f'), fam('Solistes', 's')];
     }
     const out = [];
-    if (id !== 'guitar' && id !== 'solo') out.push({ id: 'style', label: '★ Style', idx: styleSounds(id, x).map((o) => at(o.tok)).filter((i) => i >= 0) });
+    if (id !== 'guitar' && id !== 'solo' && id !== 'arp') out.push({ id: 'style', label: '★ Style', idx: styleSounds(id, x).map((o) => at(o.tok)).filter((i) => i >= 0) });
     ((SS.phoneSounds && SS.phoneSounds.FAMS[id]) || []).forEach(([fid, label, toks]) => {
       const idx = toks.map(at).filter((i) => i >= 0);
       if (idx.length) out.push({ id: fid, label, idx });
@@ -1169,6 +1174,14 @@ SS.phoneSong = (() => {
         if (kindOf(id) === 'pad' && FLANGERS[row[id]]) (flanger[sc] = flanger[sc] || {})[id] = row[id];
       });
     });
+    const arp = {};
+    Object.entries((r.arp && typeof r.arp === 'object' && r.arp) || {}).forEach(([sc, row]) => {
+      if (!sceneType(sc) || !row || typeof row !== 'object') return;
+      ['arp', 'arp2'].forEach((id) => {
+        const v = ARP().clean(row[id]);
+        if (v) (arp[sc] = arp[sc] || {})[id] = v;
+      });
+    });
     const breaks = {};
     Object.entries((r.breaks && typeof r.breaks === 'object' && r.breaks) || {}).forEach(([sc, b]) => {
       if (!sceneType(sc) || !b || typeof b !== 'object' || !BREAKS.some(([k]) => k === b.t)) return;
@@ -1192,7 +1205,7 @@ SS.phoneSong = (() => {
       wheels[sc] = state;
     });
     const cover = SS.phoneReprise ? SS.phoneReprise.cleanCover(r.cover, scenes) : null; // reprise d'un MP3 (js/phonereprise.js)
-    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode, ...(up ? { up } : {}), mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(Object.keys(chordMode).length ? { chordMode } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}) };
+    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode, ...(up ? { up } : {}), mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(Object.keys(chordMode).length ? { chordMode } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(arp).length ? { arp } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -1437,6 +1450,7 @@ SS.phoneSong = (() => {
       if (kindOf(id) === 'horns') return st && st.on && out.push(...hornOpts(r, id, sty, p));
       if (kindOf(id) === 'guitar') return st && st.on && out.push(...guitarOpts(r, id, sty, p));
       if (kindOf(id) === 'solo') return st && st.on && out.push(...soloOpts(r, id, sty, p));
+      if (kindOf(id) === 'arp') return st && st.on && out.push(arpOpts(r, id, sty, p));
       if (kindOf(id) === 'sampler') return st && st.on && SS.sampler && out.push(...samplerOpts(r, id, sty, p));
       const mu = musician(kindOf(id), r);
       if (!st || !st.on || !mu) return;
@@ -1548,6 +1562,28 @@ SS.phoneSong = (() => {
   function soloOpts(r, id, sty, p) {
     const tok = soloTok(id, r);
     return [{ ...B().choiceOpts(tok, 'mono'), category: 'mono', arpOn: false, name: ownName(r, id) || `Soliste${isSecond(id) ? ' 2' : ''}`, color: B().ROLES.lead.color, band: { style: sty.band, preset: p.id, musician: bandMuOf(id, r), key: 'lead' }, levelKey: `lead|${tok}|mono` }];
+  }
+  /** Piste d'un Arpège : les notes sont écrites par le moteur (Arp One), l'arpégiateur de la piste reste éteint. */
+  function arpOpts(r, id, sty, p) {
+    const { tok } = sounds(id, r)[(r.mus[id] && r.mus[id].pick) || 0] || sounds(id, r)[0];
+    return { ...B().choiceOpts(tok, 'arp'), category: 'arp', arpOn: false, name: ownName(r, id) || playerLabel(id), color: B().ROLES.arp.color, band: { style: sty.band, preset: p.id, musician: bandMuOf(id, r), key: 'arp' }, levelKey: `arp|${tok}|arp` };
+  }
+  /** Vitesse et octaves de l'Arpège dans un type de scène : { rate, oct } ; sans choix, celles du motif et de l'énergie. */
+  function arpOf(r, id, sc) {
+    const own = (r.arp && r.arp[sc] && r.arp[sc][id]) || {};
+    const st = ARP().startOf(partOf(r, id, sc) || planPart(id, sc, r).id, partOf(r, id, sc) ? energyOf(sc) : levelOf(r, sc)); // l'énergie choisie ne change pas un motif choisi
+    return { rate: ARP().ratesOf(meterOf(r)).some(([v]) => v === own.rate) ? own.rate : st.rate, oct: own.oct || st.oct };
+  }
+  /** Règle la vitesse ou les octaves ({ rate } ou { oct }) ; null : tout revient au départ. */
+  function setArp(r, id, sc, v) {
+    if (kindOf(id) !== 'arp' || !sceneType(sc)) return;
+    const next = v && ARP().clean({ ...((r.arp && r.arp[sc] && r.arp[sc][id]) || {}), ...v });
+    const row = { ...((r.arp && r.arp[sc]) || {}) };
+    if (next) row[id] = next;
+    else delete row[id];
+    r.arp = { ...(r.arp || {}), [sc]: row };
+    if (!Object.keys(row).length) delete r.arp[sc];
+    if (!Object.keys(r.arp).length) delete r.arp;
   }
   /** Décalage (demi-tons) du registre d'un Soliste ou d'un soliste des Cuivres par rapport à la trompette. */
   function leadShift(id, r) {
@@ -1714,6 +1750,7 @@ SS.phoneSong = (() => {
     }
     if (mu === 'guitar') return guitarMotifs(mu0, x);
     if (mu === 'solo') return SOLO_JEUX.map((j) => j[0]);
+    if (mu === 'arp') return ARP().all(meterOf(x));
     if (mu === 'sampler') return SB() && !(x && smpMode(x) === 'instrument') ? SB().JEUX.map((j) => j.id).filter((j) => j !== 'non') : []; // Instrument : ses notes seulement
     return [];
   }
@@ -1740,6 +1777,7 @@ SS.phoneSong = (() => {
     }
     if (mu === 'guitar') return guitarStars(mu0, sc, x);
     if (mu === 'solo') return SOLO_STARS[baseOf(sc) || sc] || [];
+    if (mu === 'arp') return ARP().stars(styleOf(x).id, baseOf(sc) || sc, meterOf(x));
     if (mu === 'sampler') return SB() && !(x && smpMode(x) === 'instrument') && smpStar(sc) ? [smpStar(sc)] : [];
     return [];
   }
@@ -1757,6 +1795,7 @@ SS.phoneSong = (() => {
     }
     if (mu === 'guitar') return guitarName(id);
     if (mu === 'solo') return (SOLO_JEUX.find((y) => y[0] === id) || [id, id])[1];
+    if (mu === 'arp') return ARP().name(id);
     if (mu === 'sampler') return (SB() && SB().JEU[id] && SB().JEU[id].label) || id;
     return id;
   }
@@ -1800,6 +1839,13 @@ SS.phoneSong = (() => {
       const main = isSecond(mu0) && x && x.mus && x.mus.guitar && x.mus.guitar.on ? planPart('guitar', sc, x).id : null;
       const id = st.find((m) => m !== main) || st[0] || null;
       return id ? { id, name: motifName(mu0, id, x) } : { id: null, name: 'Ne joue pas' };
+    }
+    if (mu === 'arp') {
+      // le premier ★ de la scène ; le second Arpège évite de doubler le premier
+      const st = stars(mu, sc, x);
+      const main = isSecond(mu0) && x && x.mus && x.mus.arp && x.mus.arp.on ? planPart('arp', sc, x).id : null;
+      const id = st.find((m) => m !== main) || st[0];
+      return { id, name: motifName(mu, id, x) };
     }
     if (isSecond(mu0)) {
       // le second d'un type : le premier ★ de la scène qui ne double pas le premier musicien
@@ -1986,6 +2032,12 @@ SS.phoneSong = (() => {
           if (!r.mus[id] || !r.mus[id].on) return;
           const jeu = row[id] === 'off' ? null : row[id] || planPart(id, sc, r).id;
           inst(id, jeu ? { mode: jeu } : { off: true });
+          return;
+        }
+        if (kind === 'arp') {
+          // son motif, à sa vitesse ; des notes écrites (Pas, Jouer) le remplacent (applyAbs)
+          if (!r.mus[id] || !r.mus[id].on) return;
+          inst(id, row[id] === 'off' ? { off: true } : { one: ARP().one(row[id] || planPart(id, sc, r).id, arpOf(r, id, sc)) });
           return;
         }
         if (kind === 'sampler') {
@@ -2218,7 +2270,7 @@ SS.phoneSong = (() => {
       });
       return { ...out, ...loopMeta(v, top) };
     }
-    if ((mu === 'bass' || mu === 'keys' || mu === 'horns' || mu === 'guitar' || mu === 'solo' || mu === 'sampler') && v && typeof v === 'object' && Array.isArray(v.abs)) {
+    if ((mu === 'bass' || mu === 'keys' || mu === 'horns' || mu === 'guitar' || mu === 'solo' || mu === 'arp' || mu === 'sampler') && v && typeof v === 'object' && Array.isArray(v.abs)) {
       const top = Math.max(lenOf(v), intIn(v.top, 1, LOOP_MAX, 1));
       return { ...cleanAbs(v.abs, mu, top), ...loopMeta(v, top) };
     }
@@ -2443,7 +2495,7 @@ SS.phoneSong = (() => {
     storeReps(r, [...list, 1]);
   }
   /** Réglages rangés par type de scène. */
-  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'chordMode', 'bars', 'types', 'flanger', 'breaks', 'wheels', 'energy'];
+  const BY_TYPE = ['parts', 'edits', 'chords', 'chordLen', 'chordMode', 'bars', 'types', 'flanger', 'arp', 'breaks', 'wheels', 'energy'];
   /** Retire la scène n° i ; la dernière d'un type dupliqué emporte ses réglages. */
   function removeScene(r, i) {
     const list = repList(r);
@@ -2499,7 +2551,7 @@ SS.phoneSong = (() => {
   /* ---------- Copier la partie d'un musicien vers une autre scène (bouton ⧉ de l'écran du musicien) ----------
    * La scène visée reçoit le motif choisi, « Ne joue pas » ou la partie retouchée (avec sa longueur, rejouée à la
    * longueur qui tombe juste dans la scène), et le Flanger de la Nappe. C'est une copie : retoucher l'une ne change pas l'autre. */
-  const partSnap = (r, mu, sc) => ({ part: partOf(r, mu, sc), edit: editOf(r, mu, sc) && JSON.parse(JSON.stringify(editOf(r, mu, sc))), flanger: flangerOf(r, mu, sc), wheel: wheelOf(r, mu, sc) });
+  const partSnap = (r, mu, sc) => ({ part: partOf(r, mu, sc), edit: editOf(r, mu, sc) && JSON.parse(JSON.stringify(editOf(r, mu, sc))), flanger: flangerOf(r, mu, sc), arp: kindOf(mu) === 'arp' ? arpOf(r, mu, sc) : null, wheel: wheelOf(r, mu, sc) });
   /** Remet la partie d'un musicien dans une scène telle qu'elle était (partSnap) : sert aussi à « Annuler ». */
   function putPart(r, mu, sc, snap) {
     setPart(r, mu, sc, snap.part);
@@ -2509,6 +2561,7 @@ SS.phoneSong = (() => {
       r.edits[sc] = { ...(r.edits[sc] || {}), [mu]: JSON.parse(JSON.stringify(snap.edit)) };
     }
     if (kindOf(mu) === 'pad') setFlanger(r, mu, sc, snap.flanger);
+    if (kindOf(mu) === 'arp') setArp(r, mu, sc, snap.arp);
   }
   /** La partie de `from` telle qu'elle doit arriver dans `to` (le modèle de `from` devient son motif, nommé). */
   function copySnap(r, mu, from, to) {
@@ -2552,7 +2605,7 @@ SS.phoneSong = (() => {
    * edits[scène][musicien] = { abs: [[pas, durée, note MIDI, vélocité], …] } : une mesure de 16 pas, qui se répète sur la
    * scène. Les notes restent celles tapées (elles ne suivent pas les accords). Basse : une note par pas ; Clavier et Guitariste : 6 au plus. */
   const isAbs = (e) => !!(e && typeof e === 'object' && Array.isArray(e.abs));
-  const ABS_MAX = { bass: 1, keys: 6, horns: 1, guitar: 6, solo: 1, sampler: 6 }; // Cuivres : le soliste, une note à la fois ; Guitariste : notes seules ou accords (6 cordes)
+  const ABS_MAX = { bass: 1, keys: 6, horns: 1, guitar: 6, solo: 1, arp: 4, sampler: 6 }; // Cuivres : le soliste, une note à la fois ; Guitariste : notes seules ou accords (6 cordes)
   function cleanAbs(list, kind, top = 1) {
     const W = top * STEPS; // pas écrits (une mesure, ou plus pour une piste longue)
     const out = [];
@@ -2660,5 +2713,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { COPY_COLORS, smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, setOrder, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, isOrd, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, empty, clean, keyLabel, tonicLabel, chordLine, spec, barsOf, chordsOf, trackOpts, build, pack, sceneIn, typeIn, originOf, tonicPc, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, ENERGIES, levelOf, setEnergy, calmParts, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids, setWheel, wheelOf };
+  return { COPY_COLORS, smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, setOrder, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, arpOf, setArp, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, isOrd, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, empty, clean, keyLabel, tonicLabel, chordLine, spec, barsOf, chordsOf, trackOpts, build, pack, sceneIn, typeIn, originOf, tonicPc, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, ENERGIES, levelOf, setEnergy, calmParts, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids, setWheel, wheelOf };
 })();

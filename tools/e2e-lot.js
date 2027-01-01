@@ -27,7 +27,7 @@ const LOT = [
   // Fichiers, clavier, échantillonneur, Looper
   'autosave.js', 'save-newest.js', 'save-fail.js', 'save-tabs.js', 'close-project.js', 'live-keyboard.js', 'sampler.js', 'looper.js',
   // Téléphone
-  'phone-onglets.js', 'phone-tableau.js', 'phone-tonalite.js', 'phone-doigt.js', 'phone-brouillon.js', 'phone-ordi.js', 'phone-pads.js', 'phone-sampler-instrument.js',
+  'phone-onglets.js', 'phone-tableau.js', 'phone-tonalite.js', 'phone-arpege.js', 'phone-doigt.js', 'phone-brouillon.js', 'phone-ordi.js', 'phone-pads.js', 'phone-sampler-instrument.js',
   // Claude dans Chrome (window.StepSeq) : le plus long, lancé en premier
   'claude-tools.js',
 ];

@@ -25,7 +25,7 @@
   /** Les cases (type de scène, musicien) dont la partie a changé entre a et b. */
   function cellsChanged(a, b) {
     const out = [];
-    ['parts', 'edits', 'flanger'].forEach((k) => {
+    ['parts', 'edits', 'flanger', 'arp'].forEach((k) => {
       const A = a[k] || {};
       const B = b[k] || {};
       new Set([...Object.keys(A), ...Object.keys(B)]).forEach((sc) => {
