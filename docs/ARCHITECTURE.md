@@ -373,6 +373,9 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonefinishui.js` | `SS.phoneFinishUi` | téléphone, « Finir le son », l'écran : bouton du Mixeur, feuille Avant / Après, ligne Finition d'Exporter |
 | `js/phoneoffline.js` | `SS.phoneOffline` | téléphone, ouvrir sans réseau, sans l'écran : met `sw.js` en place, dit si le réseau répond, quels sons sont gardés, les télécharge, libère la place |
 | `js/phoneofflineui.js` | `SS.phoneOfflineUi` | téléphone, ouvrir sans réseau, l'écran : « Prêt sans réseau », feuille, pastille, ce qui attend le réseau |
+| `js/phonemod.js` | `SS.phoneMod` | téléphone, tonalité d'une scène sans l'écran (`recipe.keys`) : portée, copies de scènes transposées ou réécrites dans un autre mode, accord qui prépare l'arrivée |
+| `js/phonemodui.js` | `SS.phoneModUi` | téléphone, tonalité d'une scène, l'écran : pastilles de l'onglet Song, feuille « Tonalité » |
+| `js/phonepassage.js` | `SS.phonePassage` | téléphone : ▶ d'un passage en boucle (fin d'une scène, début de la suivante), pour les feuilles Transition et Tonalité |
 | `js/phonetrans.js` | `SS.phoneTrans` | téléphone, transitions entre les scènes sans l'écran (`recipe.trans`) : choix par niveau ou un par un, copies de scènes qui portent une transition, pistes Effets et Impact, passage à écouter |
 | `js/phonetransui.js` | `SS.phoneTransUi` | téléphone, transitions, l'écran : niveaux et pastilles de l'onglet Song, feuille d'un passage |
 | `js/phoneexport.js` | `SS.phoneExport` | téléphone : exporter une chanson (Léger .mp3, Studio .wav, MIDI, fichier StepSeq ; téléphone ou Drive), « Audio prêt » (écouter, envoyer, garder) |

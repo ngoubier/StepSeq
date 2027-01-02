@@ -15,7 +15,7 @@ SS.phoneActions = (ctx) => {
   const {
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans, off,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans, passage, sceneKey, off,
     histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
@@ -650,8 +650,15 @@ SS.phoneActions = (ctx) => {
     },
     trlv: (b) => trans.level(+b.dataset.lv), // transitions : toute la chanson
     tr: (b) => trans.open(+b.dataset.i), // une pastille entre deux scènes
-    trplay: () => trans.play(),
+    trplay: () => passage.play(),
     trset: (b) => trans.choose(b.dataset.k),
+    kopen: (b) => sceneKey.open(+b.dataset.i), // la tonalité de la scène choisie (js/phonemodui.js)
+    kset: (b) => sceneKey.choose(b.dataset.k),
+    knote: (b) => sceneKey.note(+b.dataset.pc),
+    kmode: (b) => sceneKey.mode(b.dataset.m),
+    kback: () => sceneKey.back(),
+    kprep: () => sceneKey.prep(),
+    kscope: (b) => sceneKey.scope(b.dataset.s),
     rep: (b) => P.setRep(S.recipe, S.scSel, P.repOf(S.recipe, S.scSel) + +b.dataset.d),
     scbars: (b) => {
       const id = S.recipe.scenes[S.scSel];

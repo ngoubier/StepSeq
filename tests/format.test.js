@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 globalThis.window = globalThis;
-['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'emotions.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'motifs.js', 'phonesounds.js', 'phonekey.js', 'phonearp.js', 'phonefinish.js', 'transitions.js', 'phonetrans.js', 'phonesong.js', 'phonepc.js', 'wizdraft.js', 'band-templates.js'].forEach((f) => require('../js/' + f));
+['library.js', 'dirt.js', 'sounds.js', 'harmony.js', 'emotions.js', 'arp.js', 'project.js', 'band-presets.js', 'band-songs.js', 'band-levels.js', 'band-drive.js', 'mixref.js', 'horns-motifs.js', 'horns.js', 'bandmix.js', 'melody.js', 'keys-motifs.js', 'motifpicker.js', 'guitar-arp.js', 'guitar-riffs.js', 'guitarist.js', 'keyboardist.js', 'drum-patterns.js', 'padmotifs.js', 'depart.js', 'sampler.js', 'samplerband.js', 'bandsong.js', 'mybass.js', 'bassmotifs.js', 'scenestars.js', 'motifs.js', 'phonesounds.js', 'phonekey.js', 'phonearp.js', 'phonefinish.js', 'transitions.js', 'phonemod.js', 'phonetrans.js', 'phonesong.js', 'phonepc.js', 'wizdraft.js', 'band-templates.js'].forEach((f) => require('../js/' + f));
 const SS = globalThis.SS;
 
 const ROOT = path.join(__dirname, '..');
@@ -69,6 +69,7 @@ function songs() {
   const r2 = SS.phoneSong.fresh();
   SS.phoneTrans.setLevel(r2, 3);
   SS.phoneTrans.setAt(r2, 0, 'soft');
+  SS.phoneMod.set(r2, SS.phoneMod.without(r2, 4), 4, 'end', { up: 2, mode: 'minor', prep: true });
   r2.finish = { k: 'equilibre', drive: 1, key: 'x' };
   out.push(['chanson du téléphone avec transitions et finition', SS.phoneSong.build(SS.phoneSong.clean(r2))]);
   return out.map(([name, p]) => [name, asSaved(p)]);

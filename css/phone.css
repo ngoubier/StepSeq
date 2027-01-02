@@ -164,8 +164,9 @@ button { cursor: pointer; }
 .ph-scx { font-weight: 800; color: var(--c-amber); font-size: var(--fs-md); }
 .ph-grip { width: 36px; height: 40px; display: grid; place-items: center; color: var(--c-faint); font-size: var(--fs-lg); letter-spacing: -3px; touch-action: none; }
 .ph-acts.ph-scacts2 { grid-template-columns: 1fr 1fr; margin-bottom: 6px; }
-.ph-acts.ph-scacts3 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.ph-acts.ph-scacts3 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .ph-scacts3 .ph-act { font-size: var(--fs-xs); padding-left: 0; padding-right: 0; min-width: 0; }
+@media (max-width: 380px) { .ph-acts.ph-scacts3 { gap: 3px; margin: 0 -6px; } .ph-scacts3 .ph-act { letter-spacing: -0.02em; } }
 .ph-screp { justify-content: center; }
 .ph-repb { display: flex; align-items: center; justify-content: space-between; align-self: stretch; margin: 0 6px; }
 .ph-repb button { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--c-panel); color: var(--c-text); font-size: var(--fs-xl); }
@@ -498,10 +499,30 @@ button { cursor: pointer; }
 .ph-trj .s, .ph-trg .s { fill: var(--c-muted); }
 .ph-sclist.moving { gap: 30px; }
 .ph-trsheet h3 { display: flex; align-items: center; gap: 8px; }
+/* Tonalité d'une scène (js/phonemodui.js) : pastille dans la liste, dessins, interrupteur */
+.ph-sckey { display: inline-block; margin-left: 6px; padding: 0 8px; border: 1px solid var(--c-violet-deep); border-radius: 10px; background: var(--c-violet-bg); color: var(--c-violet-soft); font-size: var(--fs-sm); font-style: normal; font-weight: 600; line-height: 18px; }
+.ph-k7 { color: var(--c-amber-soft); font-style: normal; }
+.ph-ksheet .ph-trg button { min-height: 88px; }
+.ph-ksheet .ph-trg svg { width: 58px; height: 24px; }
+.ph-ksheet .ph-trg .u { fill: var(--c-amber); }
+.ph-ksheet .ph-trg .v { fill: var(--c-violet); }
+.ph-ksheet .ph-trg .d { fill: var(--c-violet-deep); }
+.ph-ksheet .ph-trbar b { align-content: center; line-height: 1.25; }
+.ph-trbar b > span, .ph-trbar b > small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.ph-trbar b > small { font-size: var(--fs-xs); font-weight: 400; color: var(--c-text-2); }
+.ph-kmain, .ph-kother { display: flex; flex-direction: column; gap: 10px; }
+.ph-kprep { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--c-panel-2); color: var(--c-text); font-size: var(--fs-md); text-align: left; }
+.ph-kprep span { flex: 1; }
+.ph-kprep small { margin-left: 4px; color: var(--c-amber-soft); font-size: var(--fs-sm); }
+.ph-kprep i { position: relative; flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--c-line-strong); }
+.ph-kprep i::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--c-text); transition: transform 0.15s; }
+.ph-kprep[aria-checked="true"] i { background: var(--c-amber); }
+.ph-kprep[aria-checked="true"] i::after { transform: translateX(18px); }
+.ph-kprep:disabled { opacity: 0.4; }
 .ph-finpl > .ph-trbar { position: relative; display: flex; gap: 3px; }
 .ph-trbar b { min-width: 0; height: 44px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: color-mix(in srgb, var(--sc) 38%, var(--c-panel-3)); font-size: var(--fs-md); white-space: nowrap; }
 .ph-trbar i { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 1px; background: var(--c-text); }
-.ph-trbar small { position: absolute; top: 46px; left: 0; color: var(--c-muted); font-size: var(--fs-xs); line-height: 1; }
+.ph-trbar > small { position: absolute; top: 46px; left: 0; color: var(--c-muted); font-size: var(--fs-xs); line-height: 1; }
 .ph-trg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .ph-trg button { min-height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 2px; border: 2px solid transparent; border-radius: 12px; background: var(--c-panel-2); color: var(--c-text); }
 .ph-trg button.on { border-color: var(--c-amber); background: color-mix(in srgb, var(--c-amber) 14%, var(--c-panel-2)); }

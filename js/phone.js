@@ -109,10 +109,13 @@
     after: (s) => (s ? share.sheet(S.songs.find((x) => x.id === s.id) || s) : view() === 'mix' && renderMixer()),
   });
   // Transitions entre les scènes : niveaux et pastilles de l'onglet Song, feuille d'un passage (js/phonetransui.js)
-  const trans = SS.phoneTransUi({
-    S, $, DRAFT: '__draft', closeSheet: () => closeSheet(), startPlay: (...a) => startPlay(...a), stopPlay: () => stopPlay(),
-    render: () => view() === 'scenes' && sceneChanged(), player: () => player(), get play() { return play; },
+  const passage = SS.phonePassage({
+    S, $, DRAFT: '__draft', startPlay: (...a) => startPlay(...a), stopPlay: () => stopPlay(), player: () => player(), get play() { return play; },
   });
+  const songSheet = { S, $, closeSheet: () => closeSheet(), render: () => view() === 'scenes' && sceneChanged(), passage };
+  const trans = SS.phoneTransUi(songSheet);
+  // La tonalité d'une scène : pastille, feuille (js/phonemodui.js)
+  const sceneKey = SS.phoneModUi(songSheet);
   // Ouvrir sans réseau : la copie gardée sur le téléphone, ce qui attend le réseau (js/phoneofflineui.js)
   const off = SS.phoneOfflineUi({ S, $, view: () => view(), render: () => render(), closeSheet: () => closeSheet(), toast: (msg) => toast(msg), projectOf: (id) => projectOf(id) });
   // « Plus » : envoyer la chanson dans le Looper ou la Session jam (js/phonesend.js)
@@ -802,7 +805,7 @@
       const t = P.sceneType(id, r);
       const n = P.repOf(r, i);
       const sel = S.scSel === i;
-      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesure${P.barsOf(id, r) > 1 ? 's' : ''} · <span class="ch">${chordsHtml(r, id)}${P.chordsEdited(r, id) && !(r.cover && (!r.cover.src || r.cover.spans[id])) ? ' ✎' : ''}</span></div>${r.lyrics && r.lyrics[id] ? `<div class="ly">« ${esc(r.lyrics[id].lines.find((l) => l.trim()))} »</div>` : ''}</div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>${trans.pill(i)}`;
+      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}${sceneKey.badge(i)}</div><div class="m">${P.barsOf(id, r)} mesure${P.barsOf(id, r) > 1 ? 's' : ''} · <span class="ch">${chordsHtml(SS.phoneMod.view(r, i), id)}${sceneKey.chords(i)}${P.chordsEdited(r, id) && !(r.cover && (!r.cover.src || r.cover.spans[id])) ? ' ✎' : ''}</span></div>${r.lyrics && r.lyrics[id] ? `<div class="ly">« ${esc(r.lyrics[id].lines.find((l) => l.trim()))} »</div>` : ''}</div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>${trans.pill(i)}`;
     }).join('');
     const sec = P.seconds(r);
     $('#phBody').innerHTML = `${trans.head()}<div class="ph-sclist">${rows || '<div class="ph-empty">Aucune scène</div>'}</div>
@@ -812,14 +815,14 @@
   }
   /** La longueur de scène d'avant (d = -1) ou d'après ; une scène de l'ordinateur peut en avoir une hors de la liste. */
   const nearBars = (n, d) => (d < 0 ? [...P.BARS].reverse().find((x) => x < n) : P.BARS.find((x) => x > n)) || null;
-  /** Barre du bas de l'écran Scènes quand une scène est sélectionnée : Répéter, Mesures, Accords, Paroles, Dupliquer, Renommer, Supprimer. */
+  /** Barre du bas de l'écran Scènes quand une scène est sélectionnée : Répéter, Mesures, Accords, Tonalité, Paroles, Dupliquer, Renommer, Supprimer. */
   function sceneBar() {
     const r = S.recipe;
     const i = S.scSel;
     const n = P.repOf(r, i);
     const label = esc(P.sceneType(r.scenes[i], r).label);
     const bars = P.barsOf(r.scenes[i], r);
-    return `<div class="ph-acts ph-scacts2"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="scbars" data-d="-1" aria-label="${label} : moins de mesures"${nearBars(bars, -1) ? '' : ' disabled'}>−</button><b aria-label="${label} : ${bars} mesures">${bars}</b><button data-act="scbars" data-d="1" aria-label="${label} : plus de mesures"${nearBars(bars, 1) ? '' : ' disabled'}>＋</button></span>Mesures</div></div><div class="ph-acts ph-scacts3"><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="lyrics" data-id="${r.scenes[i]}"><b>❝</b>Paroles</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act" data-act="scren"><b>✎</b>Renommer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
+    return `<div class="ph-acts ph-scacts2"><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="rep" data-d="-1" aria-label="${label} : une fois de moins"${n > 1 ? '' : ' disabled'}>−</button><b aria-label="${label} : jouée ${n} fois">×${n}</b><button data-act="rep" data-d="1" aria-label="${label} : une fois de plus"${n < P.REPS_MAX ? '' : ' disabled'}>＋</button></span>Répéter</div><div class="ph-act ph-screp"><span class="ph-repb"><button data-act="scbars" data-d="-1" aria-label="${label} : moins de mesures"${nearBars(bars, -1) ? '' : ' disabled'}>−</button><b aria-label="${label} : ${bars} mesures">${bars}</b><button data-act="scbars" data-d="1" aria-label="${label} : plus de mesures"${nearBars(bars, 1) ? '' : ' disabled'}>＋</button></span>Mesures</div></div><div class="ph-acts ph-scacts3"><button class="ph-act" data-act="chords" data-id="${r.scenes[i]}"><b>♫</b>Accords</button><button class="ph-act" data-act="kopen" data-i="${i}"><b>⇅</b>Tonalité</button><button class="ph-act" data-act="lyrics" data-id="${r.scenes[i]}"><b>❝</b>Paroles</button><button class="ph-act" data-act="scdup"${r.scenes.length < 24 ? '' : ' disabled'}><b>⧉</b>Dupliquer</button><button class="ph-act" data-act="scren"><b>✎</b>Renommer</button><button class="ph-act del" data-act="scdel"><b>🗑</b>Supprimer</button></div>`;
   }
   const sceneChanged = () => {
     renderScenes();
@@ -3731,7 +3734,7 @@
   /** Tempo, Pistes, Scènes : un changement pendant l'écoute ; elle reprend avec lui là où elle en est. */
   let edTimer = null;
   function editHeard(act) {
-    if (!play || play.id !== DRAFT || !['tempo', 'musiciens', 'scenes'].includes(view()) || /^snd/.test(act) || play.trans != null) return; // un son : sndApply s'en charge ; un passage : js/phonetransui.js
+    if (!play || play.id !== DRAFT || !['tempo', 'musiciens', 'scenes'].includes(view()) || /^snd/.test(act) || play.passageOf) return; // un son : sndApply s'en charge ; un passage : js/phonepassage.js
     clearTimeout(edTimer);
     edTimer = setTimeout(() => tabs.is(view()) && replay(), 500);
   }
@@ -3865,6 +3868,7 @@
     share.closed(); // un calcul d'audio s'arrête, l'écoute de l'audio prêt aussi
     finish.closed();
     trans.closed();
+    sceneKey.closed();
     off.closed();
     document.querySelectorAll('.ph-veil').forEach((x) => x.remove());
     if (play && play.id === saver.VER) stopPlay(); // écoute d'une version
@@ -4555,7 +4559,7 @@
   const runAct = SS.phoneActions({
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans, off,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans, passage, sceneKey, off,
     histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,

@@ -1122,10 +1122,11 @@ SS.phoneSong = (() => {
     });
     while (!pc && PLAYERS.filter((id) => mus[id].on).length > MAX_PLAYERS) mus[[...PLAYERS].reverse().find((id) => mus[id].on)].on = false;
     const own = (r.trans && Array.isArray(r.trans.own) && r.trans.own) || [];
-    const pairs = Array.isArray(r.scenes) ? r.scenes.map((s, i) => [s, int(Array.isArray(r.reps) ? r.reps[i] : 1, 1, REPS_MAX, 1), own[i]]).filter(([s]) => sceneType(s)).slice(0, pc ? 200 : 24) : f.scenes.map((s) => [s, 1, null]);
+    const pairs = Array.isArray(r.scenes) ? r.scenes.map((s, i) => [s, int(Array.isArray(r.reps) ? r.reps[i] : 1, 1, REPS_MAX, 1), own[i], Array.isArray(r.keys) ? r.keys[i] : null]).filter(([s]) => sceneType(s)).slice(0, pc ? 200 : 24) : f.scenes.map((s) => [s, 1, null]);
     const scenes = pairs.map(([s]) => s);
     const reps = pairs.map(([, n]) => n);
     const trans = SS.phoneTrans && r.trans ? SS.phoneTrans.clean({ lv: r.trans.lv, own: pairs.map(([, , k]) => k) }, scenes.length) : null; // js/phonetrans.js
+    const keys = SS.phoneMod && r.keys ? SS.phoneMod.clean(pairs.map((x) => x[3]), { scenes, mode: K().modeOf(r.mode) }) : null; // js/phonemod.js
     const parts = {};
     Object.entries((r.parts && typeof r.parts === 'object' && r.parts) || {}).forEach(([sc, row]) => {
       if (!sceneType(sc) || !row || typeof row !== 'object') return;
@@ -1209,7 +1210,7 @@ SS.phoneSong = (() => {
     const words = SS.phoneLyrics ? SS.phoneLyrics.clean(r.lyrics, (sc) => !!sceneType(sc), (id) => PLAYERS.includes(id) || (!!pc && isOrd(id))) : null; // paroles (js/phonelyrics.js)
     const cover = SS.phoneReprise ? SS.phoneReprise.cleanCover(r.cover, scenes) : null; // reprise d'un MP3 (js/phonereprise.js)
     const finish = SS.phoneFinish ? SS.phoneFinish.clean(r.finish) : null; // « Finir le son » (js/phonefinish.js)
-    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode, ...(up ? { up } : {}), mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(words ? { lyrics: words } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(Object.keys(chordMode).length ? { chordMode } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(trans ? { trans } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(arp).length ? { arp } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}), ...(finish ? { finish } : {}) };
+    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode, ...(up ? { up } : {}), mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(words ? { lyrics: words } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(Object.keys(chordMode).length ? { chordMode } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(trans ? { trans } : {}), ...(keys ? { keys } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(arp).length ? { arp } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}), ...(finish ? { finish } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -1238,9 +1239,10 @@ SS.phoneSong = (() => {
     const b = baseOf(id) || id; // une scène dupliquée part du jeu de son type d'origine
     const sec = { ...plan().sections[b], ...(st.sec[b] || {}) };
     Object.keys(sec).forEach((k) => sec[k] === null && delete sec[k]);
-    const fam = K().famOf(r.mode);
+    const at = r.modFrom || r.mode; // scène dans un autre mode que la chanson (js/phonemod.js) : ses accords, amenés dans ce mode
+    const fam = K().famOf(at);
     const ch = st.chords[fam] && st.chords[fam][b];
-    sec.chords = K().convertGrid(ch || sec.chords, fam, r.mode); // Dorien, Mixolydien : les accords du style, à leur couleur
+    sec.chords = K().convertGrid(K().convertGrid(ch || sec.chords, fam, at), at, r.mode); // Dorien, Mixolydien : les accords du style, à leur couleur
     const own = ownChords(r, id);
     if (own && own.length) sec.chords = barTokens(own, (r.chordLen && r.chordLen[id]) || []).join(' | '); // accords choisis à l'écran Accords
     else if (r.pc && r.pc.ch[id]) sec.chords = K().convertGrid(r.pc.ch[id].join(' | '), r.pc.mode, r.mode); // accords entendus dans la chanson de l'ordinateur
@@ -1625,12 +1627,13 @@ SS.phoneSong = (() => {
    */
   function build(r, base = null) {
     if (r.pc && r.pc.src) {
-      const made = build({ ...PC().forEngine(r), trans: undefined }, base || { id: 'telephone', title: 'Chanson' });
+      const made = build({ ...PC().forEngine(r), trans: undefined, keys: undefined }, base || { id: 'telephone', title: 'Chanson' });
       if (!made) return null;
       const song = PC().merge(made, r);
       song.phone = JSON.parse(JSON.stringify(r));
       if (SS.phoneFinish) SS.phoneFinish.apply(song, r);
       if (SS.phoneLyrics) SS.phoneLyrics.attach(song, r);
+      if (SS.phoneMod) SS.phoneMod.apply(song, r);
       if (SS.phoneTrans) SS.phoneTrans.apply(song, r);
       SS.loadScene(song, song.current, { commit: false });
       return song;
@@ -1681,6 +1684,7 @@ SS.phoneSong = (() => {
     proj.phone = JSON.parse(JSON.stringify(r));
     if (SS.phoneLyrics) SS.phoneLyrics.attach(proj, r); // vers dans les scènes, syllabes sous les notes
     if (SS.myBass) mine.forEach((m) => SS.myBass.toProject(proj, m.id)); // ils voyagent avec la chanson (Grille)
+    if (SS.phoneMod) SS.phoneMod.apply(proj, r); // scènes dans une autre tonalité
     if (SS.phoneTrans) SS.phoneTrans.apply(proj, r); // transitions entre les scènes : en dernier, sur les parties finies
     SS.loadScene(proj, proj.scenes[0].id, { commit: false });
     return proj;
@@ -1701,13 +1705,15 @@ SS.phoneSong = (() => {
     return proj;
   }
   /** Scène d'un type dans une chanson construite, et l'inverse : le type d'une scène (identifiant ou scène). */
-  const plainId = (id) => String(id).split('~')[0]; // la copie d'une scène qui porte une transition (js/phonetrans.js) : la même scène
+  // la copie d'une scène qui porte une transition ou une autre tonalité (js/phonetrans.js, js/phonemod.js) : la même scène
+  const isOf = (id, of) => !!of && (id === of || String(id).startsWith(`${of}~`));
   const pcMap = (proj) => (proj && proj.phone && proj.phone.pc && proj.phone.pc.sc) || {};
-  const sceneIn = (proj, type) => (proj ? proj.scenes.find((sc) => plainId(sc.id) === pcMap(proj)[type]) || proj.scenes.find((sc) => sc.sec === type) || null : null);
+  const sceneIn = (proj, type) => (proj ? proj.scenes.find((sc) => sc.id === pcMap(proj)[type]) || proj.scenes.find((sc) => isOf(sc.id, pcMap(proj)[type])) || proj.scenes.find((sc) => sc.sec === type) || null : null);
   function typeIn(proj, x) {
     const sc = proj && (typeof x === 'string' ? proj.scenes.find((y) => y.id === x) : x);
     if (!sc) return null;
-    return (Object.entries(pcMap(proj)).find(([, id]) => id === plainId(sc.id)) || [])[0] || sc.sec || null;
+    const all = Object.entries(pcMap(proj));
+    return (all.find(([, id]) => id === sc.id) || all.find(([, id]) => isOf(sc.id, id)) || [])[0] || sc.sec || null;
   }
 
   /* ---------- Onglet Scènes : la partie de chaque musicien dans chaque type de scène ----------
@@ -2477,8 +2483,11 @@ SS.phoneSong = (() => {
     if (list.some((n) => n > 1)) r.reps = list;
     else delete r.reps;
   }
-  /** Les transitions choisies une à une suivent leur scène (js/phonetrans.js). */
-  const following = (r, fn) => (SS.phoneTrans ? SS.phoneTrans.move(r, fn) : () => {});
+  /** Les transitions choisies une à une et les tonalités suivent leur scène (js/phonetrans.js, js/phonemod.js). */
+  const following = (r, fn, keys = fn) => {
+    const all = [SS.phoneTrans && SS.phoneTrans.move(r, fn), SS.phoneMod && SS.phoneMod.move(r, keys)].filter(Boolean);
+    return () => all.forEach((f) => f());
+  };
   /** Règle les répétitions de la scène n° i. */
   function setRep(r, i, n) {
     const list = repList(r);
@@ -2498,7 +2507,9 @@ SS.phoneSong = (() => {
       }
     });
     if (!scenes.length) return false;
-    const keep = following(r, (own) => own.fill(null)); // un nouvel ordre joué : le niveau reste, pas les choix un par un
+    const key = SS.phoneMod ? SS.phoneMod.byType(r) : {};
+    // un nouvel ordre joué : le niveau des transitions reste, pas les choix un par un ; une tonalité, si tout le type l'avait
+    const keep = following(r, (own) => own.fill(null), (keys) => keys.splice(0, keys.length, ...scenes.map((id) => key[id] || null)));
     r.scenes = scenes;
     keep();
     storeReps(r, reps);
@@ -2508,7 +2519,9 @@ SS.phoneSong = (() => {
   function addScene(r, id) {
     if (!sceneType(id) || r.scenes.length >= 24) return;
     const list = repList(r);
+    const keep = SS.phoneMod ? SS.phoneMod.grow(r, id) : () => {};
     r.scenes.push(id);
+    keep();
     storeReps(r, [...list, 1]);
   }
   /** Réglages rangés par type de scène. */
@@ -2564,7 +2577,7 @@ SS.phoneSong = (() => {
     r.types = r.types || {};
     r.types[nid] = { color: COPY_COLORS.find((c) => !used.has(c)) || COPY_COLORS[(n - 2) % COPY_COLORS.length] };
     const list = repList(r);
-    const keep = following(r, (own) => own.splice(i + 1, 0, null));
+    const keep = following(r, (own) => own.splice(i + 1, 0, null), (keys) => keys.splice(i + 1, 0, keys[i]));
     r.scenes.splice(i + 1, 0, nid);
     keep();
     list.splice(i + 1, 0, list[i]);

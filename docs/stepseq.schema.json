@@ -1004,6 +1004,38 @@
      "type": "object",
      "description": "Paroles : { [scène]: { lines: [vers], sung, by: piste qui chante, every: pas par vers de la mélodie créée, seed } } (js/phonelyrics.js)."
     },
+    "keys": {
+     "type": "array",
+     "description": "Tonalité des scènes (js/phonemod.js), rangées comme scenes ; null : celle de la chanson. up : demi-tons depuis la tonique de la chanson ; mode : absent, celui de la chanson ; prep : la scène d'avant finit sur la dominante.",
+     "items": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "required": [
+       "up"
+      ],
+      "additionalProperties": false,
+      "properties": {
+       "up": {
+        "type": "integer",
+        "minimum": -5,
+        "maximum": 6
+       },
+       "mode": {
+        "enum": [
+         "major",
+         "minor",
+         "dorian",
+         "mixolydian"
+        ]
+       },
+       "prep": {
+        "type": "boolean"
+       }
+      }
+     }
+    },
     "trans": {
      "type": "object",
      "description": "Transitions entre les scènes (js/phonetrans.js) : lv, le niveau pour toute la chanson (0 aucune à 3 spectaculaires) ; own, les choix faits à la main, rangés par scène d'arrivée.",

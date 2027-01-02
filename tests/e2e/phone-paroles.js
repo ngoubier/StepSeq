@@ -142,7 +142,7 @@ const SHOTS = process.argv[2];
   ok(z.h >= 44 && z.wide, `360 × 640 : ${JSON.stringify(z)}`);
   await page.goBack();
   const y = await page.$$eval('.ph-scacts3 button', (l) => l.map((x) => ({ w: x.getBoundingClientRect().width, h: x.getBoundingClientRect().height, cut: x.scrollWidth > x.clientWidth })));
-  ok(y.length === 5 && y.every((x) => x.w >= 44 && x.h >= 44 && !x.cut), `Song, cinq boutons : ${JSON.stringify(y)}`);
+  ok(y.length === 6 && y.every((x) => x.w >= 44 && x.h >= 44 && !x.cut), `Song, six boutons : ${JSON.stringify(y)}`);
   await shot('0-petit-ecran');
 
   ok(!errs.length, 'aucune erreur ' + errs.join(' / '));

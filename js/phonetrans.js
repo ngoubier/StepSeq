@@ -10,13 +10,14 @@
  *   SS.phoneTrans.apply(proj, r)     pose les transitions sur la chanson construite (js/phonesong.js)
  *   SS.phoneTrans.rowOf(proj, b)     la scène de la liste que joue le bloc b ; blockOf(proj, i) : son premier bloc
  *   SS.phoneTrans.tidy(proj)         retire les scènes que la chanson ne joue plus (avant d'enregistrer)
- *   SS.phoneTrans.passage(proj, i)   une chanson d'une scène : la fin de la scène n° i et le début de la suivante
+ *   SS.phoneTrans.passage(proj, i, avant, après)  une chanson d'une scène : la fin de la scène n° i et le début de la suivante (mesures)
  * recipe.trans = { lv, own } : le niveau (0 à 3) et les choix faits à la main, rangés par scène d'arrivée (own[i] : ce qui
  * mène à la scène n° i), pour qu'une scène déplacée garde la sienne.
  * Une scène jouée plusieurs fois peut avoir une transition à une seule de ses fins : ce passage joue une copie de la
  * scène (« Couplet (montée) », même sec, identifiant « …~… »), les autres gardent la scène telle quelle. Les sons : une
  * piste Effets (souffle, montée de bruit) et une piste Impact, ajoutées seulement si elles servent.
- * Utilisé par js/phonesong.js, js/phonetransui.js, js/phone.js, js/phonetabs.js. S'appuie sur js/transitions.js (recettes,
+ * La fin d'une scène qui prépare une autre tonalité (js/phonemod.js) passe par la même copie.
+ * Utilisé par js/phonesong.js, js/phonetransui.js, js/phonepassage.js, js/phone.js, js/phonetabs.js. S'appuie sur js/transitions.js (recettes,
  * catégories de passage) et js/bandsong.js. Tests : tests/phonetrans.test.js, node tests/e2e/phone-transitions.js.
  */
 window.SS = window.SS || {};
@@ -144,9 +145,13 @@ SS.phoneTrans = (() => {
     return o;
   }
   function apply(proj, r) {
-    if (!proj || !r.trans || proj.song.length !== r.scenes.length) return proj;
+    if (!proj || proj.song.length !== r.scenes.length) return proj;
     const kinds = r.scenes.map((_, i) => at(r, i));
-    if (kinds.every((k) => k === 'none')) return proj;
+    const preps = r.scenes.map((_, i) => (SS.phoneMod ? SS.phoneMod.prepares(r, i) : null)); // la fin prépare une autre tonalité
+    if (kinds.every((k) => k === 'none') && !preps.some(Boolean)) {
+      if (r.keys) rows.set(proj, proj.song.map((_, i) => i)); // des copies dans une autre tonalité : tidy fera le tri
+      return proj;
+    }
     P().useMeter(r);
     proj.phone = proj.phone || r;
     const made = new Map();
@@ -156,16 +161,17 @@ SS.phoneTrans = (() => {
     };
     const named = { coup: 'coup', explosion: 'explosion' };
     /** La copie d'une scène avec ce qui y entre et ce qui en sort. */
-    const variant = (id, inn, out) => {
-      if (!inn && out === 'none') return id;
-      const vid = `${id}~${inn || ''}.${out}`;
+    const variant = (id, inn, out, prep) => {
+      if (!inn && out === 'none' && !prep) return id;
+      const vid = `${id}~${inn || ''}.${out}${prep ? `.${prep.tonic}${prep.mode}` : ''}`;
       if (!made.has(vid)) {
         const src = proj.scenes.find((sc) => sc.id === id);
-        const tags = [inn && named[inn], out !== 'none' && KINDS.find((x) => x.id === out).label.toLowerCase()].filter(Boolean);
-        const sc = { ...copy(src), id: vid, name: `${src.name} (${tags.join(', ')})`.slice(0, 40) };
+        const tags = [inn && named[inn], out !== 'none' && KINDS.find((x) => x.id === out).label.toLowerCase(), prep && `vers ${P().keyLabel(prep)}`].filter(Boolean);
+        const sc = { ...copy(src), id: vid, name: `${src.name.endsWith(')') ? `${src.name.slice(0, -1)}, ` : `${src.name} (`}${tags.join(', ')})`.slice(0, 40) };
+        if (prep) SS.phoneMod.prepare(proj, sc, prep);
         dress(proj, sc, out, inn, tr);
         made.set(vid, sc);
-        proj.scenes.splice(proj.scenes.findLastIndex((x) => x.id.split('~')[0] === id) + 1, 0, sc);
+        proj.scenes.splice(proj.scenes.findLastIndex((x) => x.id === id || x.id.startsWith(`${id}~`)) + 1, 0, sc);
       }
       return vid;
     };
@@ -175,13 +181,14 @@ SS.phoneTrans = (() => {
       const inn = (i && IN[kinds[i - 1]]) || '';
       const out = kinds[i];
       const n = blk.repeat;
-      const add = (from, many, a, b) => many > 0 && (song.push({ ...part(blk, from, many), scene: variant(blk.scene, a, b) }), map.push(i));
-      if (n === 1) return add(0, 1, inn, out);
+      const prep = preps[i];
+      const add = (from, many, a, b, p) => many > 0 && (song.push({ ...part(blk, from, many), scene: variant(blk.scene, a, b, p) }), map.push(i));
+      if (n === 1) return add(0, 1, inn, out, prep);
       const first = inn ? 1 : 0;
-      const last = out === 'none' ? 0 : 1;
+      const last = out === 'none' && !prep ? 0 : 1;
       add(0, first, inn, 'none');
       add(first, n - first - last, '', 'none');
-      add(n - last, last, '', out);
+      add(n - last, last, '', out, prep);
     });
     proj.song = song;
     rows.set(proj, map);
@@ -190,8 +197,8 @@ SS.phoneTrans = (() => {
   function tidy(proj) {
     if (!proj || !rows.has(proj)) return proj;
     const used = new Set(proj.song.map((b) => b.scene));
-    const bases = new Set(proj.scenes.filter((sc) => sc.id.includes('~')).map((sc) => sc.id.split('~')[0]));
-    proj.scenes = proj.scenes.filter((sc) => used.has(sc.id) || !bases.has(sc.id));
+    const ids = proj.scenes.map((sc) => sc.id);
+    proj.scenes = proj.scenes.filter((sc) => used.has(sc.id) || !ids.some((id) => id.startsWith(`${sc.id}~`)));
     if (!proj.scenes.some((sc) => sc.id === proj.current)) SS.loadScene(proj, proj.scenes[0].id, { commit: false });
     return proj;
   }
@@ -219,7 +226,7 @@ SS.phoneTrans = (() => {
     keys.forEach((k) => k >= a && k < z && (out[k - a + off] = pts[k]));
     return out;
   }
-  function passage(proj, i) {
+  function passage(proj, i, before = 4, after = 2) {
     const map = rows.get(proj) || proj.song.map((_, k) => k);
     const A = proj.song[map.lastIndexOf(i)];
     const B = proj.song[map.indexOf(i + 1)];
@@ -227,8 +234,8 @@ SS.phoneTrans = (() => {
     const sc = (b) => proj.scenes.find((x) => x.id === b.scene);
     const [a, b] = [sc(A), sc(B)];
     const spb = SS.stepsPerBar(proj);
-    const na = Math.min(4, a.bars); // la montée la plus longue
-    const nb = Math.min(2, b.bars);
+    const na = Math.min(before, a.bars); // 4 : la montée la plus longue
+    const nb = Math.min(after, b.bars);
     const data = {};
     proj.tracks.forEach((t) => {
       const x = slice(a.data[t.id] || {}, (a.bars - na) * spb, a.bars * spb, 0);
