@@ -46,6 +46,7 @@
     recipe: null, // chanson en cours de création ou de retouche
     song: null, // où en est l'enregistrement de cette chanson (js/phonesave.js)
     sel: null, // chanson sélectionnée dans « Mes chansons » (id)
+    find: null, // écran Chercher de l'accueil : le texte cherché (js/phonelist.js)
     songs: [], // résumés de « Mes chansons » + recette du téléphone (phone) ou chanson de l'assistant compatible (edit)
     taps: [],
     cell: null, // { mu, sc } : la case du tableau ouverte (#partie)
@@ -91,6 +92,11 @@
     get play() { return play; },
   });
   let lyTimer = null;
+  // « Mes chansons » : date, durée, tri, Chercher (js/phonelist.js)
+  const mySongs = SS.phoneList({
+    S, $, render: () => render(), renderFoot: () => renderFoot(), playing: (id) => !!play && play.id === id,
+    marks: (s) => (s.pc ? pcUi.icon(s.pc) : '') + cloud(s),
+  });
   // Exporter : où, quoi, le calcul, « Audio prêt » (js/phoneexport.js)
   const share = SS.phoneExport({
     S, $, closeSheet, toast: (msg) => toast(msg), hasDrive: () => hasDrive(), driveSignIn: () => driveSignIn(),
@@ -122,7 +128,10 @@
     render();
     if (tabs.is(v)) $('#phBody').scrollTop = 0;
   }
-  window.addEventListener('popstate', render);
+  window.addEventListener('popstate', (e) => {
+    mySongs.back(e.state);
+    render();
+  });
 
   /** Clic allumé ou éteint, d'une fois sur l'autre (allumé la première fois). */
   function clicSaved() {
@@ -175,15 +184,9 @@
     $('#phTop').innerHTML = '<span class="ph-logo">Step<b>Seq</b></span><span class="ph-sp"></span><a class="ph-full" href="index.html" data-act="full">Version complète</a>';
     $('#phTop').appendChild(SS.helpTip('Sur téléphone, StepSeq garde l’écoute et la création d’une chanson pas à pas. Tout le reste (Grille, Arrangement, Mix…) est dans la version complète, sur l’ordinateur.', 'StepSeq sur téléphone'));
     if (!S.songs.some((s) => s.id === S.sel)) S.sel = S.songs.length ? S.songs[0].id : null;
-    const list = S.songs.length
-      ? S.songs.map((s, i) => {
-        const meta = s.phone ? `${s.phone.tempo} BPM · ${P.keyLabel(s.phone)}${P.meterOf(s.phone) !== '4/4' ? ' · ' + P.meterOf(s.phone) : ''}` : `${s.tempo} BPM · ${s.tracks} piste${s.tracks > 1 ? 's' : ''}`;
-        const playing = play && play.id === s.id;
-        return `<button class="ph-song${s.id === S.sel ? ' on' : ''}" data-act="sel" data-id="${esc(s.id)}" aria-pressed="${s.id === S.sel}"><span class="ph-cov" style="background:${COVERS[i % COVERS.length]}"></span><span class="ph-sx"><span class="t">${esc(s.title)}</span><span class="m">${playing ? '♪ ' : ''}${esc(meta)}</span></span>${s.todo ? `<span class="ph-todo">À finir · ${tabs.NAMES[s.todo]}</span>` : ''}${s.pc ? pcUi.icon(s.pc) : ''}${cloud(s)}</button>`;
-      }).join('')
-      : '<div class="ph-empty">Aucune chanson</div>';
+    if (S.find != null) return mySongs.find();
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
-    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><div class="ph-three"><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button><button class="ph-loop ph-jam" data-act="jam"><span>♫</span>Session jam</button><button class="ph-loop ph-wheel" data-act="wheel"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11.5"/><path d="M15 15V7M15 15l6 4"/></svg>Rhythm Wheel</button></div>${drive}<div class="ph-lbl">Mes chansons</div>${list}${unsavedHtml()}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
+    $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><div class="ph-three"><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button><button class="ph-loop ph-jam" data-act="jam"><span>♫</span>Session jam</button><button class="ph-loop ph-wheel" data-act="wheel"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11.5"/><path d="M15 15V7M15 15l6 4"/></svg>Rhythm Wheel</button></div>${drive}${mySongs.html()}${unsavedHtml()}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
   }
 
   /* ---------- Google Drive (js/gdrive.js) ---------- */
@@ -3426,7 +3429,9 @@
         const phone = from && proj.phone && (from === 'phone' || proj.phoneHere || unchanged(proj)) ? P.clean(proj.phone) : null;
         const todo = phone && tabs.NAMES[proj.phoneTodo] ? proj.phoneTodo : null; // pas terminée
         const pc = from && (!phone || phone.pc) ? (proj.phone ? 'Retouchée sur l’ordinateur' : 'Faite sur l’ordinateur') : '';
-        return { ...s, edit: !!from, looper, wheel, todo, phone, pc };
+        const info = SS.phoneList.info(proj); // durée, tonalité
+        if (phone) Object.assign(info, { key: P.keyLabel(phone), meter: P.meterOf(phone) !== '4/4' ? P.meterOf(phone) : '' });
+        return { ...s, ...info, edit: !!from, looper, wheel, todo, todoName: todo && tabs.NAMES[todo], phone, pc };
       }));
     } catch (e) {
       S.songs = [];
@@ -4523,7 +4528,7 @@
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
     delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, go, hideToast,
-    histApply, histReset, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
+    histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,

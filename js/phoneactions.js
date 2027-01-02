@@ -16,7 +16,7 @@ SS.phoneActions = (ctx) => {
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
     delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, go, hideToast,
-    histApply, histReset, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
+    histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
@@ -81,6 +81,10 @@ SS.phoneActions = (ctx) => {
       hideToast();
       renderHome();
     },
+    find: () => mySongs.open(),
+    findno: () => mySongs.close(),
+    sortmenu: () => mySongs.sortMenu(),
+    sortby: (b) => mySongs.sort(b.dataset.k),
     sel: (b) => {
       // double toucher sur une chanson : on la modifie (comme le bouton Modifier, grisé si elle n'est pas compatible)
       const twice = S.sel === b.dataset.id && Date.now() - (S.selAt || 0) < 400;
