@@ -54,6 +54,8 @@ SS.phoneTabs = (ctx) => {
   /* ---------- La ligne ▶ ---------- */
   const mine = () => (ctx.play && ctx.play.id === DRAFT ? ctx.play : null);
   /** Une écoute de toute la chanson (pas une scène en boucle, ni le passage d'une scène à l'autre). */
+  /** La scène de la liste que joue le bloc b (js/phonetrans.js). */
+  const row = (p, b) => (p.proj ? SS.phoneTrans.rowOf(p.proj, b) : b);
   const whole = (p) => !!p && !p.scene && !p.passage;
   const canPlay = () => S.recipe.scenes.length > 0 && P.players(S.recipe).length > 0;
 
@@ -76,7 +78,7 @@ SS.phoneTabs = (ctx) => {
     const p = mine();
     const calc = p && p.calc != null;
     const list = [...el.querySelectorAll('[data-act="from"]')];
-    list.forEach((b, i) => b.classList.toggle('on', !!p && !calc && (whole(p) ? i === p.block : !!p.scene && S.recipe.scenes[i] === p.sec)));
+    list.forEach((b, i) => b.classList.toggle('on', !!p && !calc && (whole(p) ? i === row(p, p.block) : !!p.scene && S.recipe.scenes[i] === p.sec)));
     el.querySelector('.ph-calc').textContent = calc ? `Calcul… ${p.calc} %` : '';
     el.classList.toggle('wait', !!calc);
     const head = /** @type {HTMLElement} */ (el.querySelector('.ph-head'));
@@ -89,12 +91,20 @@ SS.phoneTabs = (ctx) => {
   /** Où en est la lecture, en pixels depuis le début de la ligne. */
   function headAt(p, list) {
     const ps = player().pos();
-    const b = ps && list[ps.block];
+    const i = ps ? row(p, ps.block) : -1;
+    const b = list[i];
     if (!b || !p.proj) return 0;
-    const blk = p.proj.song[ps.block];
-    const sc = blk && p.proj.scenes.find((x) => x.id === blk.scene);
-    const steps = sc ? sc.bars * SS.stepsPerBar(p.proj) * blk.repeat : 1;
-    return b.offsetLeft + Math.max(0, Math.min(1, ps.step / steps)) * b.offsetWidth;
+    const spb = SS.stepsPerBar(p.proj);
+    let steps = 0; // longueur de la scène de la liste : un bloc, ou plusieurs quand une transition n'en touche qu'un bout
+    let done = ps.step;
+    p.proj.song.forEach((blk, k) => {
+      if (row(p, k) !== i) return;
+      const sc = p.proj.scenes.find((x) => x.id === blk.scene);
+      const n = sc ? sc.bars * spb * blk.repeat : 0;
+      steps += n;
+      if (k < ps.block) done += n;
+    });
+    return b.offsetLeft + Math.max(0, Math.min(1, done / (steps || 1))) * b.offsetWidth;
   }
 
   return { NAMES, is, html, paint, line, sync };

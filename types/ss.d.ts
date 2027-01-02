@@ -279,6 +279,9 @@ interface StepSeqBandSong {
   tomOfStep(s0?: any): number;
   junctionDefaults(spec?: any, from?: any, to?: any): any;
   junctionEff(spec?: any, from?: any, to?: any, fx?: any): any;
+  fxSceneTrack(sec?: any, key?: any, bars?: any, out?: any, inn?: any, cut?: any, tech?: any): any;
+  gapEnd(data?: any, bars?: any, steps?: number, skip?: any): void;
+  hpLane(bars?: any, bass?: any, freq?: number): any;
   withSceneFx(spec?: any, parts?: any): any;
   PERC_LOOPS: any[];
   PERC_STYLES: any[];

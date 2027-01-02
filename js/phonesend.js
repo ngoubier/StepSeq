@@ -43,8 +43,10 @@ SS.phoneSend = (ctx) => {
     if (!data) return toast('Chanson introuvable');
     stopPlay();
     // les scènes de même nom (le même couplet rejoué) ne sont proposées qu'une fois
+    // (d'abord celles sans transition : une copie « Couplet (montée) », id avec ~, tournerait avec sa montée à chaque tour)
     const seen = new Set();
-    const scenes = SS.songSend.scenesOf(data).filter((sc) => !seen.has(sc.sec || sc.name) && seen.add(sc.sec || sc.name));
+    const made = (sc) => +sc.id.includes('~');
+    const scenes = SS.songSend.scenesOf(data).sort((a, b) => made(a) - made(b)).filter((sc) => !seen.has(sc.sec || sc.name) && seen.add(sc.sec || sc.name));
     if (scenes.length <= MAX) return send(data, scenes.map((sc) => sc.id));
     const own = P.fromProject(data);
     pick = { id, data, r: own && own.recipe, scenes, sel: new Set(scenes.slice(0, MAX).map((sc) => sc.id)) };

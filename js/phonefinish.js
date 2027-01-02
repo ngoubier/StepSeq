@@ -73,7 +73,8 @@ SS.phoneFinish = (() => {
     const song = proj.song;
     let top = 0;
     song.forEach((b, i) => level(b) > level(song[top]) && (top = i));
-    const other = (b) => b && b.scene !== song[top].scene;
+    const name = (b) => P.typeIn(proj, b.scene) || b.scene; // une scène et sa copie avec une transition : la même
+    const other = (b) => b && name(b) !== name(song[top]);
     const calm = other(song[top - 1]) ? song[top - 1] : song.find(other);
     return [calm, song[top]].filter(Boolean).map((b) => ({ ...b, repeat: 1 }));
   }

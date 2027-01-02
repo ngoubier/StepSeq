@@ -15,7 +15,7 @@ SS.phoneActions = (ctx) => {
   const {
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans,
     histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
@@ -644,6 +644,10 @@ SS.phoneActions = (ctx) => {
       const i = +b.dataset.i;
       S.scSel = S.scSel === i ? null : i;
     },
+    trlv: (b) => trans.level(+b.dataset.lv), // transitions : toute la chanson
+    tr: (b) => trans.open(+b.dataset.i), // une pastille entre deux scènes
+    trplay: () => trans.play(),
+    trset: (b) => trans.choose(b.dataset.k),
     rep: (b) => P.setRep(S.recipe, S.scSel, P.repOf(S.recipe, S.scSel) + +b.dataset.d),
     scbars: (b) => {
       const id = S.recipe.scenes[S.scSel];

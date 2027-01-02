@@ -90,7 +90,7 @@ SS.phoneTable = (ctx) => {
     if (!box || !S.recipe) return;
     const p = mine();
     const ps = p && p.proj && p.calc == null && !p.live && !p.passage ? player().pos() : null;
-    const sec = ps && (p.scene ? p.sec : S.recipe.scenes[ps.block]);
+    const sec = ps && (p.scene ? p.sec : S.recipe.scenes[SS.phoneTrans.rowOf(p.proj, ps.block)]);
     const sc = sec && P.sceneIn(p.proj, sec);
     const spb = sc ? SS.stepsPerBar(p.proj) : 1;
     box.querySelectorAll('.ph-mxr').forEach((row) => {
