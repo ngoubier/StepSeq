@@ -1039,3 +1039,27 @@ dialog.lp-dialog[open] { display: flex; flex-direction: column; overflow: hidden
   [data-part="pas"] .ph-body:not(:has(.ph-smpmode)) > .ph-row { order: -1; grid-column: 2; }
   [data-part="pas"] .ph-body > .ph-row .ph-more { min-height: 44px; padding: 0 16px; }
 }
+
+/* Ouvrir sans réseau (js/phoneofflineui.js) : la ligne de l'accueil, la pastille, la feuille, ce qui attend le réseau */
+.ph-offline { display: flex; align-items: center; justify-content: center; gap: 7px; flex: none; min-height: 44px; margin-top: auto; border: 0; background: none; color: var(--c-muted); font-size: var(--fs-sm); }
+.ph-offline b { color: var(--c-teal); font-weight: 600; }
+.ph-offline + .ph-version { margin-top: 0; padding-top: 0; }
+.ph-offbadge { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 0; border-radius: 16px; background: var(--c-amber-bg); color: var(--c-amber-soft); font-size: var(--fs-sm); font-weight: 600; position: relative; }
+.ph-offbadge::before { content: ''; position: absolute; inset: -6px 0; } /* zone tactile de 44 px */
+.ph-drive small { margin-left: auto; font-size: var(--fs-xs); font-weight: 400; color: var(--c-muted); white-space: nowrap; }
+.ph-drive:disabled > :not(small), .ph-song.away > *, .ph-style.away > * { opacity: .45; }
+.ph-offsheet h3 { display: flex; align-items: center; gap: 8px; }
+.ph-offrows { display: flex; flex-direction: column; gap: 10px; }
+.ph-offrow { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 14px; border-radius: 12px; background: var(--c-panel-2); }
+.ph-offrow > span:first-child { flex: 1; }
+.ph-offrow b { display: block; font-size: var(--fs-md); }
+.ph-offrow small { font-size: var(--fs-xs); color: var(--c-muted); }
+.ph-offtick { color: var(--c-teal); font-size: 20px; font-style: normal; }
+.ph-offget { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--c-amber-deep); border-radius: 10px; background: var(--c-amber-bg); color: var(--c-amber); font-size: var(--fs-md); font-weight: 700; }
+.ph-offget:disabled { opacity: .45; }
+.ph-offbar { flex: none; width: 96px; text-align: right; font-size: var(--fs-sm); color: var(--c-muted); }
+.ph-offbar em { font-style: normal; }
+.ph-offbar u { display: block; height: 6px; margin-top: 5px; border-radius: 3px; background: var(--c-panel-3); overflow: hidden; }
+.ph-offbar s { display: block; height: 100%; background: var(--c-amber); }
+.ph-offfree { min-height: 44px; border: 0; background: none; color: var(--c-muted); font-size: var(--fs-sm); }
+.ph-offfree[hidden] { display: none; }

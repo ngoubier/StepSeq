@@ -133,8 +133,14 @@ Un téléphone qui ouvre StepSeq arrive sur une page légère, faite pour écout
 - **Version complète** (en haut) ouvre l'application entière pour la session ; `index.html?full=1` aussi.
 - **Appli installable** : « Ajouter à l'écran d'accueil » (menu du navigateur ; sur iPhone, Partager ▸ Sur l'écran
   d'accueil) pose l'icône StepSeq, qui ouvre la page téléphone en plein écran, sans la barre du navigateur
-  (`manifest.webmanifest`, icônes `icons/icon-*.png`). Pas de service worker : chaque ouverture charge la version en
-  ligne, comme dans le navigateur. Pendant l'écoute, l'écran reste allumé (`js/phonewake.js`, Screen Wake Lock).
+  (`manifest.webmanifest`, icônes `icons/icon-*.png`). Pendant l'écoute, l'écran reste allumé (`js/phonewake.js`, Screen Wake Lock).
+- **Ouvrir sans réseau** (`sw.js`, `js/phoneoffline.js`, `js/phoneofflineui.js`, décision
+  [0013](docs/decisions/0013-sans-reseau.md), test `node tests/e2e/phone-sans-reseau.js`) : la page téléphone se garde
+  toute seule dans le navigateur, avec les sons des chansons ; « ✓ Prêt sans réseau », en bas de l'accueil, ouvre la
+  feuille : ce qui est gardé, **Les 15 styles** à télécharger (≈ 53 Mo, pour créer partout), **Libérer la place** (jamais
+  les chansons). Avec du réseau, c'est toujours la version en ligne qui s'ouvre ; sans réseau, une pastille le dit, et
+  Drive, les chansons, les styles et les sons jamais entendus sont grisés (« avec réseau »). En données mobiles ou en
+  économie de données, rien ne se télécharge sans le demander. L'ordinateur n'est pas concerné.
 - **Numéro de version** : en petit en bas de l'accueil du téléphone et en bas du menu principal de l'ordinateur
   (« Version 1.4.2 · 19/12/2026 »). Version sémantique augmentée à chaque fusion dans master
   (`.github/workflows/version.yml`, `tools/version-bump.js`) : mineure par défaut, correctif pour un titre de PR qui

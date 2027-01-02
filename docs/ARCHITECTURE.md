@@ -21,6 +21,9 @@ ES). Chaque `js/*.js` est une IIFE ou une suite d'affectations qui ajoute ses ob
 | `guide.html` | Page d'aide (bouton Aide) | `css/` seulement |
 | `jam.html` | La Session jam seule, en plein écran (ordinateur ou téléphone) | les moteurs comme `telephone.html` (sans `js/phone*.js` d'interface) + `js/jam.js`, `js/jampanel.js`, `js/jampage.js` |
 
+`sw.js`, à la racine, est le service worker mis en place par `telephone.html` seule : il garde `telephone.html`, `render.html`,
+`jam.html`, leurs fichiers et les sons entendus, pour ouvrir le téléphone sans réseau ([décision 0013](decisions/0013-sans-reseau.md)).
+
 Les numéros `?v=` des `<script>` et `<link>` sont l'empreinte du contenu : `node tools/versions.js` les met à jour
 (vérifié par `tests/versions.test.js`).
 
@@ -368,6 +371,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonelist.js` | `SS.phoneList` | téléphone : « Mes chansons » (date, durée, groupes par date, Récentes ou A – Z, Chercher par titre ou tonalité) |
 | `js/phonefinish.js` | `SS.phoneFinish` | téléphone, « Finir le son » sans l'écran : trois finitions du Master (`recipe.finish`), extrait calculé une fois avant le Master, gain cherché jusqu'au volume du style, recalé à l'export |
 | `js/phonefinishui.js` | `SS.phoneFinishUi` | téléphone, « Finir le son », l'écran : bouton du Mixeur, feuille Avant / Après, ligne Finition d'Exporter |
+| `js/phoneoffline.js` | `SS.phoneOffline` | téléphone, ouvrir sans réseau, sans l'écran : met `sw.js` en place, dit si le réseau répond, quels sons sont gardés, les télécharge, libère la place |
+| `js/phoneofflineui.js` | `SS.phoneOfflineUi` | téléphone, ouvrir sans réseau, l'écran : « Prêt sans réseau », feuille, pastille, ce qui attend le réseau |
 | `js/phonetrans.js` | `SS.phoneTrans` | téléphone, transitions entre les scènes sans l'écran (`recipe.trans`) : choix par niveau ou un par un, copies de scènes qui portent une transition, pistes Effets et Impact, passage à écouter |
 | `js/phonetransui.js` | `SS.phoneTransUi` | téléphone, transitions, l'écran : niveaux et pastilles de l'onglet Song, feuille d'un passage |
 | `js/phoneexport.js` | `SS.phoneExport` | téléphone : exporter une chanson (Léger .mp3, Studio .wav, MIDI, fichier StepSeq ; téléphone ou Drive), « Audio prêt » (écouter, envoyer, garder) |

@@ -638,6 +638,34 @@ function ssAudioEngine(direct = false) {
     }
   }
 
+  /*
+   * Les fichiers que ces pistes demandent, sans les charger (js/phoneoffline.js : ce que le téléphone doit garder pour
+   * jouer sans réseau) : adresses complètes, banques (.json) comprises. Suit prepareTrack.
+   */
+  async function trackFiles(track, midis) {
+    if (track.type === 'drum') {
+      const lib = track.source || 'tdm';
+      if (lib === 'user') return [];
+      const list = layered(track) ? await trackDrumVariants(track) : [await drumUrl(track)];
+      return [lib === 'gm' ? null : lib === 'tdm' ? SS.SOURCES.tdm : LIB_SOURCE[lib](), ...list];
+    }
+    const inst = instOf(track);
+    if (inst.kind === 'sampler') return [SS.sampler.fileOf(track)];
+    if (inst.kind === 'sf') return [SS.SOURCES.soundfont + SS.sfFile(inst, track) + '.js'];
+    if (inst.kind === 'dirt') return [SS.SOURCES.dirt, await dirtUrl(SS.sfFile(inst, track))];
+    if (inst.kind !== 'multi') return []; // synthé, Juno, Ambient : calculés
+    const list = await multiMap(inst);
+    return [SS.SOURCES[inst.bank], ...(list.length ? [...(midis.size ? midis : [60])].map((n) => nearest(list, n).url) : [])];
+  }
+  async function projectFiles(project) {
+    const jobs = project.tracks.map((t) => {
+      const midis = new Set();
+      [t, ...(project.scenes || []).map((sc) => sc.data && sc.data[t.id])].forEach((d) => ((d && d.events) || []).forEach((e) => (e.notes || []).forEach((n) => midis.add(n))));
+      return trackFiles(t, midis);
+    });
+    return [...new Set((await Promise.all(jobs)).flat().filter(Boolean).map((u) => new URL(u, location.href).href))];
+  }
+
   /* ---------------- Bus par piste ---------------- */
 
   /*
@@ -2811,7 +2839,12 @@ function ssAudioEngine(direct = false) {
     } else if (inst.kind === 'multi') {
       const list = await multiMap(inst);
       if (!list.length) return;
-      const e = nearest(list, midi);
+      let e = nearest(list, midi);
+      if (loadBuffer(e.url).failed) {
+        // sans réseau, cette hauteur n'a jamais été entendue : la plus proche de celles qu'on a
+        const have = list.filter((x) => bufferCache.has(x.url) && bufferCache.get(x.url).buffer);
+        if (have.length) e = nearest(have, midi);
+      }
       const entry = loadBuffer(e.url);
       if (!entry.buffer) return;
       src = { buffer: entry.buffer, rate: Math.pow(2, (midi - e.midi - (e.tune || 0)) / 12), loop: null };
@@ -4269,6 +4302,7 @@ function ssAudioEngine(direct = false) {
     drumBanks,
     bankVariants,
     prepareTrack,
+    projectFiles,
     preparePreview,
     preview,
     playPhrase,

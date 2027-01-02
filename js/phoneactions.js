@@ -15,7 +15,7 @@ SS.phoneActions = (ctx) => {
   const {
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans, off,
     histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
@@ -128,6 +128,10 @@ SS.phoneActions = (ctx) => {
     fmt: (b) => share.format(b.dataset.f),
     dest: (b) => share.dest(b.dataset.d),
     dropen: () => driveSheet(),
+    offopen: () => off.open(), // « Prêt sans réseau » (js/phoneofflineui.js)
+    offget: (b) => off.get(b.dataset.k),
+    offfree: () => off.free(),
+    offon: () => off.on(),
     drget: (b) => driveGet(b.dataset.id),
     expok: (b) => share.run(b.dataset.id),
     expno: () => closeSheet(),

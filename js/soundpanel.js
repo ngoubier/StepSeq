@@ -7,7 +7,8 @@
  * Node) et create(élément, options) → { render, reset }.
  *   Un son : { tok, label, detail, tag ('rec' | 'syn' | 'gm' | ''), style? (son conseillé pour le style) }
  *   options : kind ('bass', 'drums'…) ou kind(), items(), current(), onPick(tok), onPlay?(tok, bouton) (▶ pour
- *             écouter), playing?(tok), cats?() → [{ id, label, toks }] (familles imposées)
+ *             écouter), playing?(tok), cats?() → [{ id, label, toks }] (familles imposées), away?(tok) (son grisé :
+ *             il attend le réseau ; le toucher appelle quand même onPick ou onPlay)
  * Utilisé par js/looperpanel.js (Looper) et js/phone.js (chansons du téléphone).
  */
 window.SS = window.SS || {};
@@ -136,7 +137,8 @@ SS.soundPanel = (() => {
                 .map((o) => {
                   const on = o.tok === cur;
                   const pl = opt.playing && opt.playing(o.tok);
-                  return `<div class="sp-row${on ? ' on' : ''}">${opt.onPlay ? `<button type="button" class="sp-pl${pl ? ' go' : ''}" data-play="${esc(o.tok)}" aria-label="Écouter ${esc(o.label)}">${pl ? '■' : '▶'}</button>` : ''}<button type="button" class="sp-pk" data-tok="${esc(o.tok)}" aria-pressed="${on}"><span>${esc(o.label)}</span>${o.detail ? `<small>${esc(o.detail)}</small>` : ''}</button>${TAGS[o.tag] ? `<em class="sp-tag">${TAGS[o.tag]}</em>` : ''}<button type="button" class="sp-fav${fav.has(o.tok) ? ' on' : ''}" data-fav="${esc(o.tok)}" aria-label="Favori : ${esc(o.label)}" aria-pressed="${fav.has(o.tok)}">${fav.has(o.tok) ? '★' : '☆'}</button></div>`;
+                  const away = !!opt.away && opt.away(o.tok);
+                  return `<div class="sp-row${on ? ' on' : ''}${away ? ' away' : ''}">${opt.onPlay ? `<button type="button" class="sp-pl${pl ? ' go' : ''}" data-play="${esc(o.tok)}" aria-label="Écouter ${esc(o.label)}">${pl ? '■' : '▶'}</button>` : ''}<button type="button" class="sp-pk" data-tok="${esc(o.tok)}" aria-pressed="${on}"><span>${esc(o.label)}</span>${o.detail ? `<small>${esc(o.detail)}</small>` : ''}</button>${away ? '<em class="sp-tag">avec réseau</em>' : TAGS[o.tag] ? `<em class="sp-tag">${TAGS[o.tag]}</em>` : ''}<button type="button" class="sp-fav${fav.has(o.tok) ? ' on' : ''}" data-fav="${esc(o.tok)}" aria-label="Favori : ${esc(o.label)}" aria-pressed="${fav.has(o.tok)}">${fav.has(o.tok) ? '★' : '☆'}</button></div>`;
                 })
                 .join(''),
           )

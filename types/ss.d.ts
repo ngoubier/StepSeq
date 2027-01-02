@@ -39,6 +39,7 @@ interface StepSeqAudio {
   drumBanks(lib?: any): Promise<any>;
   bankVariants(lib?: any, bank?: any): Promise<any>;
   prepareTrack(track?: StepSeqTrack): Promise<void>;
+  projectFiles(project?: StepSeqProject): Promise<any>;
   preparePreview(track?: StepSeqTrack, midi?: any): Promise<any>;
   preview(track?: StepSeqTrack, midi?: any, dur?: number, options?: any): Promise<void>;
   playPhrase(track?: StepSeqTrack, notes?: any): Promise<void>;
@@ -231,6 +232,7 @@ interface StepSeqSampler {
   settingsFor(src?: any, options1?: any): any;
   loopSteps(project?: StepSeqProject, bars?: any): number;
   slicePlan(pos?: any, srcStep?: any, sd?: any, rate?: number): any[];
+  fileOf(track?: StepSeqTrack): string;
   prepare(ctx?: any, track?: StepSeqTrack): Promise<void>;
   loadRaw(ctx?: any, src?: any): any;
   bufferFor(ctx?: any, S?: any): any;
