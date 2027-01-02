@@ -257,16 +257,17 @@ SS.phoneSong = (() => {
    * Motifs : ceux du Guitariste de l'assistant (js/guitarist.js) jouables en 4/4 ; solos : mélodie du moteur (js/melody.js,
    * toujours originale), sur une seconde piste « lead » du même musicien. Pistes : musicien x6 (x7 pour le second).
    */
-  // [son, nom, électrique, saturée, arpèges seulement] ; les six premières dans leur ordre d'origine (chansons enregistrées)
+  // [son, nom, électrique, saturée, arpèges seulement] ; les six premières dans leur ordre d'origine (chansons enregistrées).
+  // Folk, classique, claire et jazz : des guitares enregistrées (js/libre.js). Un « :nom » après le son le distingue dans la
+  // liste sans changer l'instrument (la claire et la Strat funk sont la même guitare, traitée ou non).
   const GUITARS = [
-    ['gm_acoustic_guitar_steel', 'Guitare folk', false],
-    ['gm_acoustic_guitar_nylon', 'Guitare classique', false],
-    ['gm_electric_guitar_clean', 'Électrique claire', true],
-    ['gm_electric_guitar_jazz', 'Électrique jazz', true],
+    ['libre_guitar_folk', 'Guitare folk', false],
+    ['libre_guitar_nylon', 'Guitare classique', false],
+    ['libre_guitar_clean:claire', 'Électrique claire', true],
+    ['libre_guitar_jazz', 'Électrique jazz', true],
     ['gm_overdriven_guitar', 'Électrique saturée', true, true],
     ['gm_distortion_guitar', 'Électrique distorsion', true, true],
     // cordes pincées : jouent comme une acoustique (la harpe, la cithare, le psaltérion, le sitar et le koto en arpèges seulement)
-    ['libre_guitar_jazz', 'Électrique jazz', true],
     ['gm_electric_guitar_muted', 'Électrique étouffée', true],
     ['vsco_harp', 'Harpe de concert', false, false, true],
     ['vcsl_strumstick', 'Strumstick', false],
@@ -294,9 +295,19 @@ SS.phoneSong = (() => {
     comp: { on: true, th: -28, ratio: 4, att: 0.006, rel: 0.09, knee: 6, makeup: 0 },
     trim: 0.25, // l'échantillon est fort : ramené au niveau des autres guitares
   };
-  function stratTone(proj) {
+  /* Les guitares enregistrées sortent plus fort que les General MIDI qu'elles remplacent : volume de la piste ramené. */
+  const GTR_TRIM = { libre_guitar_folk: 0.7, libre_guitar_nylon: 0.7, libre_guitar_clean: 0.63 };
+  /** Son des guitares d'un Guitariste : traitement « Strat funk » si c'est elle, sinon le volume de la guitare. */
+  function guitarTone(proj, r) {
     proj.tracks.forEach((t) => {
-      if (t.instrument !== 'libre_guitar_clean' || kindOf(playerOfTrack(t) || '') !== 'guitar') return;
+      const id = playerOfTrack(t) || '';
+      if (kindOf(id) !== 'guitar' || !r.mus[id]) return;
+      const g = guitarOf(id, r);
+      if (t.instrument !== g.tok) return; // son de l'ordinateur : laissé tel quel
+      if (!g.strat) {
+        if (GTR_TRIM[g.tok]) t.volume = Math.round(t.volume * GTR_TRIM[g.tok] * 1000) / 1000;
+        return;
+      }
       const { eq, comp, trim } = JSON.parse(JSON.stringify(STRAT_MIX));
       t.mix = { ...t.mix, eq, comp };
       t.volume = Math.round(t.volume * trim * 1000) / 1000;
@@ -322,7 +333,7 @@ SS.phoneSong = (() => {
   function bendsOn(r, id) {
     if (!canBend(r, id)) return false;
     const v = r.mus[id].bends;
-    return typeof v === 'boolean' ? v : !!(GUITARS.find((g) => g[0] === guitarOf(id, r).tok) || [])[3];
+    return typeof v === 'boolean' ? v : guitarOf(id, r).saturated;
   }
   function setBends(r, id, on) {
     if (canBend(r, id)) r.mus[id].bends = !!on;
@@ -482,6 +493,17 @@ SS.phoneSong = (() => {
     electric: { intro: ['plaque', 'quintes'], verse: ['etouffe', 'lignes', 'gratte'], chorus: ['quintes', 'gratte', 'etouffe'], bridge: ['m:solo', 'lignes', 'etouffe'], outro: ['m:hook', 'plaque', 'quintes'] },
   };
   const GTR_JEU = { arp: 'Arpèges', acc: 'Accords', riff: 'Riffs', solo: 'Solos' };
+  /** L'instrument d'un son de la liste (sans son « :nom »). */
+  const instOfSound = (tok) => String(tok).replace(/:claire$/, '');
+  /* Les General MIDI des chansons d'avant les guitares enregistrées : le son de la liste qui les remplace. */
+  const GTR_OLD = {
+    gm_acoustic_guitar_steel: 'libre_guitar_folk',
+    gm_acoustic_guitar_nylon: 'libre_guitar_nylon',
+    gm_electric_guitar_clean: 'libre_guitar_clean:claire',
+    gm_electric_guitar_jazz: 'libre_guitar_jazz',
+  };
+  /** Son du Guitariste qui remplace un ancien jeton (les autres jetons sont rendus tels quels). */
+  const gtrNow = (tok) => GTR_OLD[tok] || tok;
   function guitarSounds(x) {
     const first = styleOf(x).guitar;
     const list = GUITARS.map(([tok, label]) => ({ tok, label }));
@@ -489,13 +511,13 @@ SS.phoneSong = (() => {
     if (!old.some((o) => o.tok === first)) return [...list.filter((o) => o.tok === first), ...list.filter((o) => o.tok !== first)]; // ex. guitare étouffée du Funk
     return [...old.filter((o) => o.tok === first), ...old.filter((o) => o.tok !== first), ...list.slice(6)];
   }
-  /** Guitare d'un Guitariste de la recette : { tok, electric, arpOnly }. */
+  /** Guitare d'un Guitariste de la recette : { tok (l'instrument), electric, saturated, arpOnly, strat }. */
   function guitarOf(id0, x) {
     const list = guitarSounds(x);
     const st = x && typeof x === 'object' && x.mus && x.mus[id0];
     const tok = (list[(st && st.pick) || 0] || list[0]).tok;
     const g = GUITARS.find((y) => y[0] === tok);
-    return { tok, electric: g[2], arpOnly: !!g[4] };
+    return { tok: instOfSound(tok), electric: g[2], saturated: !!g[3], arpOnly: !!g[4], strat: tok === 'libre_guitar_clean' };
   }
   const G = () => SS.guitarist;
   const gtr44 = (mode) => {
@@ -582,12 +604,12 @@ SS.phoneSong = (() => {
    */
   const STYLES = [
     {
-      id: 'pop', label: 'Pop rock', icon: '🎸', color: 'var(--c-orange)', band: 'zero', preset: 'zero', drums: 'pop', horns: 'rock', guitar: 'gm_acoustic_guitar_steel', solo: 'vcsl_harmonica', gtrStyle: ['folk', 'rock'], tempo: 100, tonic: 0, mode: 'major', info: 'batterie, basse, piano',
+      id: 'pop', label: 'Pop rock', icon: '🎸', color: 'var(--c-orange)', band: 'zero', preset: 'zero', drums: 'pop', horns: 'rock', guitar: 'libre_guitar_folk', solo: 'vcsl_harmonica', gtrStyle: ['folk', 'rock'], tempo: 100, tonic: 0, mode: 'major', info: 'batterie, basse, piano',
       sec: { intro: { pad: 'swell' }, verse: { pad: 'sustain' }, chorus: { pad: 'add9' }, bridge: { pad: 'float' }, outro: { pad: 'sustain' } },
       chords: { minor: { intro: 'i | VI | III | VII', verse: 'i | VI | III | VII', chorus: 'VI | III | VII | i', bridge: 'iv | VI | III | VII', outro: 'i | VI | VII | i' } },
     },
     {
-      id: 'dance', label: 'Dance', icon: '🪩', color: 'var(--c-violet)', band: 'edm', preset: 'levels', drums: 'edm', horns: 'disco', guitar: 'gm_electric_guitar_clean', solo: 'syn_swlead', gtrStyle: ['pop', 'funk'], tempo: 126, tonic: 9, mode: 'minor', padOn: true, padFirst: 'syn_superpad', info: 'kick à chaque temps, basse synthé, nappe',
+      id: 'dance', label: 'Dance', icon: '🪩', color: 'var(--c-violet)', band: 'edm', preset: 'levels', drums: 'edm', horns: 'disco', guitar: 'libre_guitar_clean:claire', solo: 'syn_swlead', gtrStyle: ['pop', 'funk'], tempo: 126, tonic: 9, mode: 'minor', padOn: true, padFirst: 'syn_superpad', info: 'kick à chaque temps, basse synthé, nappe',
       sec: {
         intro: { drums: 'light', bass: null, keys: 'house', pad: 'swell' },
         verse: { drums: 'main', bass: 'offbeat', keys: 'house', pad: 'sustain' },
@@ -601,7 +623,7 @@ SS.phoneSong = (() => {
       },
     },
     {
-      id: 'latin', label: 'Latino', icon: '🌴', color: 'var(--c-pink)', band: 'latin', preset: 'calle', drums: 'latin', horns: 'salsa', guitar: 'gm_acoustic_guitar_nylon', solo: 'vsco_flute', gtrStyle: ['bossa', 'funk'], tempo: 95, tonic: 9, mode: 'minor', info: 'salsa : clave, tumbao, montuno au piano',
+      id: 'latin', label: 'Latino', icon: '🌴', color: 'var(--c-pink)', band: 'latin', preset: 'calle', drums: 'latin', horns: 'salsa', guitar: 'libre_guitar_nylon', solo: 'vsco_flute', gtrStyle: ['bossa', 'funk'], tempo: 95, tonic: 9, mode: 'minor', info: 'salsa : clave, tumbao, montuno au piano',
       sec: {
         intro: { drums: 'main', bass: 'tumbao23', keys: 'montuno23', pad: null },
         verse: { drums: 'main', bass: 'tumbao23', keys: 'montuno23', pad: 'sustain' },
@@ -616,7 +638,7 @@ SS.phoneSong = (() => {
     },
     {
       // nappes lentes, piano épars, cloches ; Calme de la Session jam sans batterie (intro)
-      id: 'ambient', label: 'Ambient', icon: '🌌', color: 'var(--c-teal)', band: 'ambient', preset: 'airports', drums: 'ambient', horns: 'rock', guitar: 'gm_acoustic_guitar_nylon', solo: 'vsco_flute', gtrStyle: ['folk'], tempo: 64, tonic: 2, mode: 'minor', padOn: true, padFirst: 'syn_softpad', info: 'nappes lentes, piano épars, cloches',
+      id: 'ambient', label: 'Ambient', icon: '🌌', color: 'var(--c-teal)', band: 'ambient', preset: 'airports', drums: 'ambient', horns: 'rock', guitar: 'libre_guitar_nylon', solo: 'vsco_flute', gtrStyle: ['folk'], tempo: 64, tonic: 2, mode: 'minor', padOn: true, padFirst: 'syn_softpad', info: 'nappes lentes, piano épars, cloches',
       sec: {
         intro: { drums: null, bass: 'whole', keys: 'sustain', pad: 'swell' },
         verse: { drums: 'light', bass: 'whole', keys: 'k:neuv', pad: 'sustain' },
@@ -650,7 +672,7 @@ SS.phoneSong = (() => {
       },
     },
     {
-      id: 'ballade', label: 'Ballade piano', icon: '🎹', color: 'var(--c-blue)', band: 'pop', preset: 'lettre', drums: 'pop', horns: 'rock', guitar: 'gm_acoustic_guitar_steel', solo: 'vsco_flute', gtrStyle: ['ballade', 'pop'], tempo: 70, tonic: 9, mode: 'major', padOn: true, info: 'piano à queue, cordes, balais',
+      id: 'ballade', label: 'Ballade piano', icon: '🎹', color: 'var(--c-blue)', band: 'pop', preset: 'lettre', drums: 'pop', horns: 'rock', guitar: 'libre_guitar_folk', solo: 'vsco_flute', gtrStyle: ['ballade', 'pop'], tempo: 70, tonic: 9, mode: 'major', padOn: true, info: 'piano à queue, cordes, balais',
       first: { pad: 'vsco_violins' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['Pop lumineuse', 'cinématique'],
       sec: {
         intro: { drums: null, bass: 'ballade', keys: 'ballad', pad: 'swell' },
@@ -665,7 +687,7 @@ SS.phoneSong = (() => {
       },
     },
     {
-      id: 'soul', label: 'Soul & Jazz', icon: '🎷', color: 'var(--c-amber)', band: 'soul', preset: 'lovely', drums: 'soul', horns: 'soul', guitar: 'gm_electric_guitar_jazz', solo: 'libre_sax_tenor', gtrStyle: ['folk', 'blues'], tempo: 90, tonic: 3, mode: 'major', padOn: true, info: 'Rhodes, contrebasse, balais',
+      id: 'soul', label: 'Soul & Jazz', icon: '🎷', color: 'var(--c-amber)', band: 'soul', preset: 'lovely', drums: 'soul', horns: 'soul', guitar: 'libre_guitar_jazz', solo: 'libre_sax_tenor', gtrStyle: ['folk', 'blues'], tempo: 90, tonic: 3, mode: 'major', padOn: true, info: 'Rhodes, contrebasse, balais',
       first: { drums: 'liveRods', bass: 'gm_acoustic_bass', pad: 'gm_drawbar_organ', keys: 'gm_epiano1' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['soul', 'jazz'],
       sec: {
         intro: { drums: 'light', bass: 'ballade', keys: 'rhodes', pad: 'sustain', guitar: 'sustain' },
@@ -695,7 +717,7 @@ SS.phoneSong = (() => {
       },
     },
     {
-      id: 'reggae', label: 'Reggae', icon: '🇯🇲', color: 'var(--c-green)', band: 'latin', preset: 'kingston', drums: 'latin', horns: 'rock', guitar: 'gm_electric_guitar_clean', solo: 'vcsl_harmonica', gtrStyle: ['folk', 'reggae'], tempo: 76, tonic: 7, mode: 'minor', padOn: true, info: 'one drop, skank, orgue',
+      id: 'reggae', label: 'Reggae', icon: '🇯🇲', color: 'var(--c-green)', band: 'latin', preset: 'kingston', drums: 'latin', horns: 'rock', guitar: 'libre_guitar_clean:claire', solo: 'vcsl_harmonica', gtrStyle: ['folk', 'reggae'], tempo: 76, tonic: 7, mode: 'minor', padOn: true, info: 'one drop, skank, orgue',
       first: { pad: 'vcsl_steinway', keys: 'vcsl_organ_full' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['Reggae'],
       sec: {
         intro: { drums: null, bass: 'roots', keys: 'bubble', pad: 'skank', guitar: 'g:skank2' },
@@ -710,7 +732,7 @@ SS.phoneSong = (() => {
       },
     },
     {
-      id: 'synthwave', label: 'Synthwave', icon: '🌆', color: 'var(--c-pink-soft)', band: 'synthwave', preset: 'smalltown', drums: 'synthwave', horns: 'rock', guitar: 'gm_electric_guitar_clean', solo: 'syn_monolead', gtrStyle: ['pop', 'synth'], tempo: 108, tonic: 9, mode: 'minor', padOn: true, info: 'LinnDrum, basse Moog, arpège 80',
+      id: 'synthwave', label: 'Synthwave', icon: '🌆', color: 'var(--c-pink-soft)', band: 'synthwave', preset: 'smalltown', drums: 'synthwave', horns: 'rock', guitar: 'libre_guitar_clean:claire', solo: 'syn_monolead', gtrStyle: ['pop', 'synth'], tempo: 108, tonic: 9, mode: 'minor', padOn: true, info: 'LinnDrum, basse Moog, arpège 80',
       first: { drums: 'LinnDrum', bass: 'syn_moogbass', pad: 'syn_superpad', keys: 'gm_epiano2' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2'], grids: ['synthwave'],
       sec: {
         intro: { drums: 'light', bass: 'whole', keys: 'sustain', pad: 'swell', guitar: 'sustain' },
@@ -725,7 +747,7 @@ SS.phoneSong = (() => {
       },
     },
     {
-      id: 'reggaeton', label: 'Reggaeton', icon: '💃', color: 'var(--c-pink-deep)', band: 'latin', preset: 'despacito', drums: 'latin', horns: 'rock', guitar: 'gm_acoustic_guitar_nylon', solo: 'gm_lead_6_voice', gtrStyle: ['bossa', 'pop'], tempo: 92, tonic: 11, mode: 'minor', padOn: true, info: 'dembow 808, guitare nylon',
+      id: 'reggaeton', label: 'Reggaeton', icon: '💃', color: 'var(--c-pink-deep)', band: 'latin', preset: 'despacito', drums: 'latin', horns: 'rock', guitar: 'libre_guitar_nylon', solo: 'gm_lead_6_voice', gtrStyle: ['bossa', 'pop'], tempo: 92, tonic: 11, mode: 'minor', padOn: true, info: 'dembow 808, guitare nylon',
       first: { pad: 'syn_softpad' }, jamOn: ['drums', 'bass', 'pad', 'guitar', 'keys2'], grids: ['Mineur'],
       sec: {
         intro: { drums: null, bass: 'bossa', keys: 'sustain', pad: 'swell', guitar: 'g:pince' },
@@ -740,7 +762,7 @@ SS.phoneSong = (() => {
       },
     },
     {
-      id: 'techno', label: 'Techno mélodique', icon: '🌑', color: 'var(--c-blue-soft)', band: 'techno', preset: 'monolithe', drums: 'techno', horns: 'rock', guitar: 'gm_electric_guitar_clean', solo: 'syn_sine', gtrStyle: ['folk', 'synth'], tempo: 122, tonic: 9, mode: 'minor', padOn: true, info: '909, basse ronde, arpège',
+      id: 'techno', label: 'Techno mélodique', icon: '🌑', color: 'var(--c-blue-soft)', band: 'techno', preset: 'monolithe', drums: 'techno', horns: 'rock', guitar: 'libre_guitar_clean:claire', solo: 'syn_sine', gtrStyle: ['folk', 'synth'], tempo: 122, tonic: 9, mode: 'minor', padOn: true, info: '909, basse ronde, arpège',
       first: { drums: 'RolandTR909', pad: 'syn_superpad', keys: 'piano' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'keys2'], grids: ['Mineur'],
       sec: {
         intro: { drums: 'light', bass: 'dc_respire', keys: 'sustain', pad: 'float' },
@@ -755,7 +777,7 @@ SS.phoneSong = (() => {
       },
     },
     {
-      id: 'dnb', label: 'Drum & bass', icon: '⚡', color: 'var(--c-cyan)', band: 'dnb', preset: 'lk', drums: 'dnb', horns: 'rock', guitar: 'gm_electric_guitar_clean', solo: 'syn_sqlead', gtrStyle: ['folk', 'synth'], tempo: 172, tonic: 5, mode: 'minor', padOn: true, info: 'breakbeat, basse Reese',
+      id: 'dnb', label: 'Drum & bass', icon: '⚡', color: 'var(--c-cyan)', band: 'dnb', preset: 'lk', drums: 'dnb', horns: 'rock', guitar: 'libre_guitar_clean:claire', solo: 'syn_sqlead', gtrStyle: ['folk', 'synth'], tempo: 172, tonic: 5, mode: 'minor', padOn: true, info: 'breakbeat, basse Reese',
       first: { bass: 'syn_reese', pad: 'gm_pad_warm', keys: 'gm_epiano1' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'keys2'], grids: ['Drum & bass'],
       sec: {
         intro: { drums: 'light', bass: 'reese', keys: 'ballad', pad: 'float' },
@@ -770,7 +792,7 @@ SS.phoneSong = (() => {
       },
     },
     {
-      id: 'hiphop', label: 'Hip-hop lo-fi', icon: '🎧', color: 'var(--c-green-soft)', band: 'hiphop', preset: 'feather', drums: 'hiphop', horns: 'soul', guitar: 'gm_electric_guitar_jazz', solo: 'vsco_flute', gtrStyle: ['folk', 'blues'], tempo: 84, tonic: 5, mode: 'major', padOn: true, info: 'boom bap, Rhodes, contrebasse',
+      id: 'hiphop', label: 'Hip-hop lo-fi', icon: '🎧', color: 'var(--c-green-soft)', band: 'hiphop', preset: 'feather', drums: 'hiphop', horns: 'soul', guitar: 'libre_guitar_jazz', solo: 'vsco_flute', gtrStyle: ['folk', 'blues'], tempo: 84, tonic: 5, mode: 'major', padOn: true, info: 'boom bap, Rhodes, contrebasse',
       first: { drums: 'AkaiMPC60', bass: 'gm_acoustic_bass', pad: 'gm_pad_warm', keys: 'gm_epiano1' }, jamOn: ['drums', 'bass', 'pad', 'keys', 'guitar'], grids: ['lo-fi', 'soul'],
       sec: {
         intro: { drums: 'light', bass: 'boombap', keys: 'ballad', pad: 'swell', guitar: 'pluck' },
@@ -862,7 +884,7 @@ SS.phoneSong = (() => {
   /** Détail (bibliothèque, ★ morceau) et pastille (rec | syn | gm) d'un son. */
   function soundMeta(tok, id) {
     if (id === 'guitar' && !SS.phoneSounds) return {};
-    const i = SS.phoneSounds ? SS.phoneSounds.info(tok, id) : null;
+    const i = SS.phoneSounds ? SS.phoneSounds.info(id === 'guitar' ? instOfSound(tok) : tok, id) : null;
     return i ? { detail: i.detail, tag: i.tag } : {};
   }
   /**
@@ -884,7 +906,8 @@ SS.phoneSong = (() => {
     const out = [];
     if (id !== 'guitar' && id !== 'solo' && id !== 'arp') out.push({ id: 'style', label: '★ Style', idx: styleSounds(id, x).map((o) => at(o.tok)).filter((i) => i >= 0) });
     ((SS.phoneSounds && SS.phoneSounds.FAMS[id]) || []).forEach(([fid, label, toks]) => {
-      const idx = toks.map(at).filter((i) => i >= 0);
+      // Guitariste : la famille nomme des instruments, la liste peut en avoir deux réglages (claire et Strat funk)
+      const idx = id === 'guitar' ? toks.flatMap((t) => list.map((o, i) => (instOfSound(o.tok) === t ? i : -1)).filter((i) => i >= 0)) : toks.map(at).filter((i) => i >= 0);
       if (idx.length) out.push({ id: fid, label, idx });
     });
     // un son du style rangé dans aucune famille : dans la famille la plus proche, sinon une famille « Autres »
@@ -1101,9 +1124,10 @@ SS.phoneSong = (() => {
         if (nm && nm !== playerLabel(id)) mus[id].name = nm;
         return;
       }
-      const byTok = typeof x.tok === 'string' ? pickOfTok(id, { style }, x.tok) : -1; // le son par son nom d'abord
+      const tok = kindOf(id) === 'guitar' ? gtrNow(x.tok) : x.tok; // ancienne guitare : celle qui la remplace
+      const byTok = typeof tok === 'string' ? pickOfTok(id, { style }, tok) : -1; // le son par son nom d'abord
       mus[id] = { on: offAtStart ? x.on === true : x.on !== false, pick: byTok >= 0 ? byTok : int(x.pick, 0, Math.max(0, sounds(id, style).length - 1), 0) };
-      if (byTok >= 0) mus[id].tok = x.tok;
+      if (byTok >= 0) mus[id].tok = tok;
       if (typeof x.snd === 'string' && kindOf(id) !== 'drums' && known(x.snd)) mus[id].snd = x.snd; // son imposé hors de la liste
       const name = cleanName(x.name);
       if (name && name !== playerLabel(id)) mus[id].name = name;
@@ -1669,7 +1693,7 @@ SS.phoneSong = (() => {
     SS.bandMix.mixTracks(proj.tracks, levelKeys, sty.band);
     SS.bandMix.mixMaster(proj, sty.band, SS.bandMix.driveFor(sty.preset, sty.band));
     funkBass(proj, sty);
-    stratTone(proj);
+    guitarTone(proj, r);
     shiftSolo(proj, r);
     applyBends(proj, r);
     applyAbs(proj, r);
@@ -2749,5 +2773,5 @@ SS.phoneSong = (() => {
     return Math.round((bars * 4 * 60) / r.tempo);
   }
 
-  return { COPY_COLORS, smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, setOrder, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, arpOf, setArp, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, isOrd, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, empty, clean, keyLabel, tonicLabel, chordLine, spec, barsOf, chordsOf, trackOpts, build, pack, sceneIn, typeIn, originOf, tonicPc, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, ENERGIES, levelOf, setEnergy, calmParts, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids, setWheel, wheelOf };
+  return { COPY_COLORS, smpSounds, smpSrc, smpTok, smpKey, smpSettings, smpMode, setSmpMode, smpRoot, setSmpRoot, smpJeu, setSmpJeu, setSmpOrig, setSmpCut, cleanCut, smpSlices, METERS, meterOf, spbOf, pageOf, stepMark, useMeter, setMeter, editCount, get STEPS() { return STEPS; }, LOOP_MAX, loopChoices, fitLoop, loopOf, setLoop, topOf, BARS, setBars, chordGrid, gridBars, LENS, isAbs, cleanAbs, applyAbs, startAbs, scalePcs, ABS_MAX, DB_MIN, DB_MAX, mixerOf, setMixer, dbGain, applyMixer, REPS_MAX, repOf, setRep, setOrder, addScene, removeScene, moveScene, duplicateScene, copyPart, undoCopy, renameScene, nameTaken, cleanName, renamePlayer, playerNameTaken, playerLabel, NAME_MAX, baseOf, STYLES, styleOf, MUSICIANS, PLAYERS, MAX_PLAYERS, setPick, soundFamilies, soundTrackOpts, soloShift, leadShift, hornOf, guitarOf, gtrNow, motifSub, TENUES, tenueOf, setTenue, tenueRelease, applyTenue, tenueTrack, TILTS, tiltOf, setTilt, FLANGER_LEVELS, flangerOf, setFlanger, arpOf, setArp, BREAKS, breakOf, breakChoices, canCrash, setBreak, breakDrums, kitSounds, varyPick, partState, restorePart, BEND_AMTS, BEND_KINDS, cleanBend, canBend, bendsOn, setBends, autoBends, kindOf, isSecond, playerInfo, players, canAdd, addPlayer, removePlayer, isOrd, hasEdits, playerOfTrack, SCENES, TEMPO_MIN, TEMPO_MAX, sceneType, sounds, fresh, empty, clean, keyLabel, tonicLabel, chordLine, spec, barsOf, chordsOf, trackOpts, build, pack, sceneIn, typeIn, originOf, tonicPc, seconds, motifs, stars, motifName, planPart, partLabel, setPart, sceneTypes, buildParts, energyOf, ENERGIES, levelOf, setEnergy, calmParts, DRUM_LANES, FIRST_LANES, PAD_GRID, PAD_REPS, PAD_FORCES, padVel, padLevel, laneOfSnd, sndOfLane, addPiece, padKitOf, padKits, setPadKit, drumLanes, BASS_ROWS, rowName, isLH, editOf, setEdit, startEdit, chordAt, rowSemis, toggleBass, toggleKeys, keysPat, bassId, fromProject, listenMix, CHORDS_MAX, romanOf, validRoman, chordName, chordList, chordsEdited, setChords, palette, readyGrids, setWheel, wheelOf };
 })();

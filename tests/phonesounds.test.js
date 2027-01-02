@@ -21,8 +21,8 @@ test('chaque son des familles existe (kit de batterie ou instrument du catalogue
 
 test('beaucoup plus de sons, ceux du style d’abord et à leur place d’avant', () => {
   const old = {
-    pop: { drums: ['RolandR8', 'livePop', 'liveRock'], bass: ['gm_electric_bass_finger', 'gm_acoustic_bass'], keys: ['piano', 'gm_epiano1'], pad: ['gm_string_ensemble_1', 'gm_synth_strings_1', 'syn_softpad', 'gm_pad_warm', 'syn_superpad'], guitar: ['gm_acoustic_guitar_steel', 'gm_acoustic_guitar_nylon', 'gm_electric_guitar_clean'] },
-    dance: { pad: ['syn_superpad', 'gm_string_ensemble_1'], guitar: ['gm_electric_guitar_clean', 'gm_acoustic_guitar_steel'] },
+    pop: { drums: ['RolandR8', 'livePop', 'liveRock'], bass: ['gm_electric_bass_finger', 'gm_acoustic_bass'], keys: ['piano', 'gm_epiano1'], pad: ['gm_string_ensemble_1', 'gm_synth_strings_1', 'syn_softpad', 'gm_pad_warm', 'syn_superpad'], guitar: ['libre_guitar_folk', 'libre_guitar_nylon', 'libre_guitar_clean:claire'] },
+    dance: { pad: ['syn_superpad', 'gm_string_ensemble_1'], guitar: ['libre_guitar_clean:claire', 'libre_guitar_folk'] },
   };
   Object.entries(old).forEach(([style, byKind]) => Object.entries(byKind).forEach(([kind, toks]) => {
     assert.deepEqual(P.sounds(kind, P.fresh(style)).slice(0, toks.length).map((s) => s.tok), toks, `${style} ${kind}`);

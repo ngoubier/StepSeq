@@ -560,7 +560,7 @@ test('Guitariste : acoustique (arpèges, grattages) ou électrique (accords, rif
   assert.equal(P.addPlayer(r, 'guitar'), 'guitar');
   assert.equal(P.addPlayer(r, 'guitar'), 'guitar2');
   assert.equal(P.sounds('guitar', r)[0].label, 'Guitare folk', 'Pop rock : la folk d’abord');
-  assert.equal(P.sounds('guitar', 'latin')[0].tok, 'gm_acoustic_guitar_nylon');
+  assert.equal(P.sounds('guitar', 'latin')[0].tok, 'libre_guitar_nylon');
   P.setPick(r, 'guitar2', P.sounds('guitar2', r).findIndex((s) => s.tok === 'gm_overdriven_guitar'));
   assert.equal(P.guitarOf('guitar', r).electric, false);
   assert.equal(P.guitarOf('guitar2', r).electric, true);
@@ -586,11 +586,11 @@ test('Guitariste : acoustique (arpèges, grattages) ou électrique (accords, rif
   assert.ok(ev('bridge', rhy).length === 0 && ev('bridge', lead).length > 4, 'au pont, le solo remplace les accords');
   // une guitare classique ne garde pas le solo ; la recette se relit
   P.setPart(r, 'guitar2', 'verse', 'r:penta');
-  P.setPick(r, 'guitar2', P.sounds('guitar2', r).findIndex((s) => s.tok === 'gm_acoustic_guitar_nylon'));
+  P.setPick(r, 'guitar2', P.sounds('guitar2', r).findIndex((s) => s.tok === 'libre_guitar_nylon'));
   assert.equal(P.partLabel(r, 'guitar2', 'verse').id, null);
   const back = P.clean(JSON.parse(JSON.stringify(r)));
   assert.equal(back.mus.guitar2.on, true);
-  assert.equal(P.guitarOf('guitar2', back).tok, 'gm_acoustic_guitar_nylon');
+  assert.equal(P.guitarOf('guitar2', back).tok, 'libre_guitar_nylon');
 });
 
 test('Guitariste : notes écrites au pas (une ligne ou des accords), même à la place du solo', () => {

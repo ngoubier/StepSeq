@@ -157,6 +157,7 @@ SS.phonePc = (() => {
   /** Son de la liste du musicien que jouent ces pistes (indice), -1 s'il n'y est pas. */
   function indexOf(mu, tracks, r) {
     const list = P().sounds(mu, r);
+    if (P().kindOf(mu) === 'guitar') return list.findIndex((s) => s.tok === P().gtrNow(tracks[0].instrument));
     if (P().kindOf(mu) !== 'drums') return list.findIndex((s) => s.tok === tracks[0].instrument);
     const t = tracks.find((x) => x.sound === 'bd') || tracks[0];
     return list.findIndex((s) => {
