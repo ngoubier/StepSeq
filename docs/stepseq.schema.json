@@ -1004,6 +1004,39 @@
      "type": "object",
      "description": "Paroles : { [scène]: { lines: [vers], sung, by: piste qui chante, every: pas par vers de la mélodie créée, seed } } (js/phonelyrics.js)."
     },
+    "trans": {
+     "type": "object",
+     "description": "Transitions entre les scènes (js/phonetrans.js) : lv, le niveau pour toute la chanson (0 aucune à 3 spectaculaires) ; own, les choix faits à la main, rangés par scène d'arrivée.",
+     "required": [
+      "lv"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "lv": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 3
+      },
+      "own": {
+       "type": "array",
+       "items": {
+        "enum": [
+         null,
+         "none",
+         "soft",
+         "rise",
+         "risecut",
+         "cut",
+         "boom"
+        ]
+       }
+      }
+     }
+    },
+    "finish": {
+     "type": "object",
+     "description": "Finir le son (js/phonefinish.js) : { k, drive, key }, la finition, le gain d'entrée du mastering en dB et l'empreinte de la chanson mesurée."
+    },
     "breaks": {
      "type": "object"
     },

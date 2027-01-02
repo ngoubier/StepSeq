@@ -368,6 +368,8 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 | `js/phonelist.js` | `SS.phoneList` | téléphone : « Mes chansons » (date, durée, groupes par date, Récentes ou A – Z, Chercher par titre ou tonalité) |
 | `js/phonefinish.js` | `SS.phoneFinish` | téléphone, « Finir le son » sans l'écran : trois finitions du Master (`recipe.finish`), extrait calculé une fois avant le Master, gain cherché jusqu'au volume du style, recalé à l'export |
 | `js/phonefinishui.js` | `SS.phoneFinishUi` | téléphone, « Finir le son », l'écran : bouton du Mixeur, feuille Avant / Après, ligne Finition d'Exporter |
+| `js/phonetrans.js` | `SS.phoneTrans` | téléphone, transitions entre les scènes sans l'écran (`recipe.trans`) : choix par niveau ou un par un, copies de scènes qui portent une transition, pistes Effets et Impact, passage à écouter |
+| `js/phonetransui.js` | `SS.phoneTransUi` | téléphone, transitions, l'écran : niveaux et pastilles de l'onglet Song, feuille d'un passage |
 | `js/phoneexport.js` | `SS.phoneExport` | téléphone : exporter une chanson (Léger .mp3, Studio .wav, MIDI, fichier StepSeq ; téléphone ou Drive), « Audio prêt » (écouter, envoyer, garder) |
 | `js/mp3.js` | `SS.mp3` | un .wav 16 bits devient un .mp3 (LAME, `vendor/lamejs/`), dans un Worker : ce même fichier chargé une seconde fois |
 | `js/phonetabs.js` | `SS.phoneTabs` | téléphone : les cinq onglets du bas (Tempo, Pistes, Song, Scènes, Mixeur) et la ligne ▶ avec la chanson en blocs |

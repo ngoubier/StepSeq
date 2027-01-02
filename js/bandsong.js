@@ -1913,6 +1913,8 @@ SS.bandSong = (() => {
   const HP_BASS = 0.75;
   const hpHz = (v) => Math.round(20 * Math.pow(2, 9.6 * v));
   const hpAmt = (hz) => (hz === hpHz(HP_MEL) ? HP_MEL : Math.max(0.1, Math.min(0.95, Math.log2(Math.max(20, hz) / 20) / 9.6)));
+  /** Courbe du passe-haut d'une montée, sur la 2e moitié de la scène (la basse monte plus haut que les accords). */
+  const hpLane = (bars, bass, freq = hpHz(HP_MEL)) => ramp(bars * SPB, 0, bass ? Math.min(0.95, hpAmt(freq) + (HP_BASS - HP_MEL)) : hpAmt(freq), 0.5);
   /** Réglages par défaut d'une jonction : ce que le plan fait déjà (from ou to peut manquer : première ou dernière scène). */
   function junctionDefaults(spec, from, to) {
     const a = from && spec.sections[from];
@@ -2834,13 +2836,12 @@ SS.bandSong = (() => {
       if (fx) {
         // passe-haut global (jonction sortante réglée) : toutes les pistes mélodiques et la basse, sur la 2e moitié de la scène
         if (oj && oj.key && fxJ[oj.key].hp) {
-          const n = bars * SPB;
           tracks.forEach((t) => {
             const kd = kindOfT.get(t);
             const d = data[t.id];
             if (t.type === 'drum' || !kd || kd === 'drums' || roleOfTrack(t) === 'fx' || !d || !d.events || !d.events.length) return;
             const lane = { ...(d.auto || {}) };
-            if (outE.hp.on) lane.filter = ramp(n, 0, kd === 'bass' ? Math.min(0.95, hpAmt(outE.hp.freq) + (HP_BASS - HP_MEL)) : hpAmt(outE.hp.freq), 0.5);
+            if (outE.hp.on) lane.filter = hpLane(bars, kd === 'bass', outE.hp.freq);
             else if (sec.drums === 'build' && !sec.float) delete lane.filter; // le plan l'y mettait : coupé
             if (Object.keys(lane).length) d.auto = lane;
             else delete d.auto;
@@ -3263,5 +3264,5 @@ SS.bandSong = (() => {
     ['marche128', 'Marche lente', 'Une noire pointée par temps : fondamentale, quinte, octave, quinte (12/8)', rhythmDraw('marche128')],
   ];
 
-  return { build, TGS, MODES, ambientCurves, ambientApply, ambientOf, AMB_LEVELS, AMB_MOVES, setMeter, meter, METERS, meterOK, fitMode, backbeats, halfBar, splitBar, levelStep, levelPer, fitLanes, beatOf: (ts) => (ts && ts[1] === 8 && ts[0] % 3 === 0 && ts[0] > 3 ? 6 : Math.max(1, Math.round(16 / ((ts && ts[1]) || 4)))), voiceChord, bassEvents, chordEvents, PAD_NEW, padFxLanes, tomOfStep, junctionDefaults, junctionEff, withSceneFx, PERC_LOOPS, PERC_STYLES, hpHz, hpAmt, HP_MEL, isExtra, KINDS, DEFAULT_KIND, DEFAULT_MODE, kindOfRole, instIds, checkKind, parseChord, spansOf, spansFromGrid, sceneGrid, SINGERS, NAMES, CHARACTERS, FORMS, LETTERS, RHYTHMS, defaultPlan, fitPlan, BASS_NEW, motifBars, motifBar, METER, addMyBass, removeMyBass, myBass, myBassIds, previewBass, ACC_PRESETS, ACC_DEFAULT, ACC_VEL, accentPreset, accentPeriod, normalizeAccents, AUTO_SHAPES, SCENE_AUTO, AUTO_DEF, normalizeAuto, normalizeAutoSpec, newAutoSpec, autoPoints, autoCurve, autoLane, autoAt, autoNorm, autoReal, velMul, planCurves, BUILD_LEVELS, BUILD_PRESETS, buildLevels, progLevels, rollBar, rollerOf, hasGridLane, laneKey, _rng: rng };
+  return { build, TGS, MODES, ambientCurves, ambientApply, ambientOf, AMB_LEVELS, AMB_MOVES, setMeter, meter, METERS, meterOK, fitMode, backbeats, halfBar, splitBar, levelStep, levelPer, fitLanes, beatOf: (ts) => (ts && ts[1] === 8 && ts[0] % 3 === 0 && ts[0] > 3 ? 6 : Math.max(1, Math.round(16 / ((ts && ts[1]) || 4)))), voiceChord, bassEvents, chordEvents, PAD_NEW, padFxLanes, tomOfStep, junctionDefaults, junctionEff, fxSceneTrack, gapEnd, hpLane, withSceneFx, PERC_LOOPS, PERC_STYLES, hpHz, hpAmt, HP_MEL, isExtra, KINDS, DEFAULT_KIND, DEFAULT_MODE, kindOfRole, instIds, checkKind, parseChord, spansOf, spansFromGrid, sceneGrid, SINGERS, NAMES, CHARACTERS, FORMS, LETTERS, RHYTHMS, defaultPlan, fitPlan, BASS_NEW, motifBars, motifBar, METER, addMyBass, removeMyBass, myBass, myBassIds, previewBass, ACC_PRESETS, ACC_DEFAULT, ACC_VEL, accentPreset, accentPeriod, normalizeAccents, AUTO_SHAPES, SCENE_AUTO, AUTO_DEF, normalizeAuto, normalizeAutoSpec, newAutoSpec, autoPoints, autoCurve, autoLane, autoAt, autoNorm, autoReal, velMul, planCurves, BUILD_LEVELS, BUILD_PRESETS, buildLevels, progLevels, rollBar, rollerOf, hasGridLane, laneKey, _rng: rng };
 })();

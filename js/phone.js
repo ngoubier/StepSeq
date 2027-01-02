@@ -108,6 +108,11 @@
     saveSong: (s, r) => sndSave({ id: s.id, title: s.title, r, saved: s.saved || s.updated }),
     after: (s) => (s ? share.sheet(S.songs.find((x) => x.id === s.id) || s) : view() === 'mix' && renderMixer()),
   });
+  // Transitions entre les scènes : niveaux et pastilles de l'onglet Song, feuille d'un passage (js/phonetransui.js)
+  const trans = SS.phoneTransUi({
+    S, $, DRAFT: '__draft', closeSheet: () => closeSheet(), startPlay: (...a) => startPlay(...a), stopPlay: () => stopPlay(),
+    render: () => view() === 'scenes' && sceneChanged(), player: () => player(), get play() { return play; },
+  });
   // « Plus » : envoyer la chanson dans le Looper ou la Session jam (js/phonesend.js)
   const sender = SS.phoneSend({ S, closeSheet, openLooper: (...a) => openLooper(...a), stopPlay: () => stopPlay(), toast: (msg) => toast(msg), loadSongs: () => loadSongs() });
 
@@ -791,12 +796,13 @@
       const t = P.sceneType(id, r);
       const n = P.repOf(r, i);
       const sel = S.scSel === i;
-      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesure${P.barsOf(id, r) > 1 ? 's' : ''} · <span class="ch">${chordsHtml(r, id)}${P.chordsEdited(r, id) && !(r.cover && (!r.cover.src || r.cover.spans[id])) ? ' ✎' : ''}</span></div>${r.lyrics && r.lyrics[id] ? `<div class="ly">« ${esc(r.lyrics[id].lines.find((l) => l.trim()))} »</div>` : ''}</div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>`;
+      return `<div class="ph-sc${sel ? ' sel' : ''}" style="--sc:${t.color}" data-act="scsel" data-i="${i}" role="button" aria-pressed="${sel}"><div><div class="t">${esc(t.label)}</div><div class="m">${P.barsOf(id, r)} mesure${P.barsOf(id, r) > 1 ? 's' : ''} · <span class="ch">${chordsHtml(r, id)}${P.chordsEdited(r, id) && !(r.cover && (!r.cover.src || r.cover.spans[id])) ? ' ✎' : ''}</span></div>${r.lyrics && r.lyrics[id] ? `<div class="ly">« ${esc(r.lyrics[id].lines.find((l) => l.trim()))} »</div>` : ''}</div>${n > 1 ? `<span class="ph-scx">×${n}</span>` : ''}<span class="ph-grip" data-grip="${i}" aria-label="Glisser pour déplacer">⋮⋮</span></div>${trans.pill(i)}`;
     }).join('');
     const sec = P.seconds(r);
-    $('#phBody').innerHTML = `<div class="ph-sclist">${rows || '<div class="ph-empty">Aucune scène</div>'}</div>
+    $('#phBody').innerHTML = `${trans.head()}<div class="ph-sclist">${rows || '<div class="ph-empty">Aucune scène</div>'}</div>
       <div class="ph-adds">${[...P.SCENES.map((s) => s.id), ...P.sceneTypes(r).filter((id) => id !== P.baseOf(id))].map((id) => `<button data-act="add" data-id="${id}">＋ ${esc(P.sceneType(id, r).label)}</button>`).join('')}</div>
       ${r.scenes.length ? `<div class="ph-sum">${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, '0')}</div>` : ''}`;
+    trans.help();
   }
   /** La longueur de scène d'avant (d = -1) ou d'après ; une scène de l'ordinateur peut en avoir une hors de la liste. */
   const nearBars = (n, d) => (d < 0 ? [...P.BARS].reverse().find((x) => x < n) : P.BARS.find((x) => x > n)) || null;
@@ -828,6 +834,8 @@
     const d = drag;
     d.on = true;
     d.grab = y - d.row.getBoundingClientRect().top;
+    d.row.parentNode.classList.add('moving'); // les pastilles des transitions s'effacent : l'ordre change
+    d.row.parentNode.querySelectorAll('.ph-trj').forEach((x) => x.remove());
     d.row.classList.add('drag');
     if (navigator.vibrate) navigator.vibrate(15);
   }
@@ -3676,6 +3684,7 @@
     if (act === 'crash') return { label: 'Crash' };
     if (act === 'copyok') return { label: 'Copie vers une autre scène', kind: 'copy', cell: S.copyFrom };
     if (act === 'tempo' || act === 'tap' || act === 'slider') return { merge: 'tempo' };
+    if (act === 'trlv' || act === 'trset') return { merge: act, label: 'Transitions' };
     if (act === 'rep') return { merge: 'rep', label: 'Répétitions' };
     if (act === 'scbars') return { merge: 'bars', label: 'Mesures de la scène' };
     if (act === 'dkeep') return { label: 'Ordre joué en Direct' };
@@ -3716,7 +3725,7 @@
   /** Tempo, Pistes, Scènes : un changement pendant l'écoute ; elle reprend avec lui là où elle en est. */
   let edTimer = null;
   function editHeard(act) {
-    if (!play || play.id !== DRAFT || !['tempo', 'musiciens', 'scenes'].includes(view()) || /^snd/.test(act)) return; // un son : sndApply s'en charge
+    if (!play || play.id !== DRAFT || !['tempo', 'musiciens', 'scenes'].includes(view()) || /^snd/.test(act) || play.trans != null) return; // un son : sndApply s'en charge ; un passage : js/phonetransui.js
     clearTimeout(edTimer);
     edTimer = setTimeout(() => tabs.is(view()) && replay(), 500);
   }
@@ -3849,6 +3858,7 @@
   function closeSheet() {
     share.closed(); // un calcul d'audio s'arrête, l'écoute de l'audio prêt aussi
     finish.closed();
+    trans.closed();
     document.querySelectorAll('.ph-veil').forEach((x) => x.remove());
     if (play && play.id === saver.VER) stopPlay(); // écoute d'une version
     if (S.snd && S.snd.home) {
@@ -4277,14 +4287,16 @@
     const proj = P.listenMix(P.build(r, { id: 'telephone', title: 'Écoute' }), mix);
     if (!proj) return;
     const sc = sceneType ? P.sceneIn(proj, sceneType) : null;
-    startPlay(DRAFT, proj, sc ? sc.id : null, { ...(opts || {}), noSmp: cut });
+    const o = { ...(opts || {}), noSmp: cut };
+    if (o.from) o.from = SS.phoneTrans.blockOf(proj, o.from); // la scène n° from de la liste
+    startPlay(DRAFT, proj, sc ? sc.id : null, o);
   }
   /** L'écoute en cours reprend avec la chanson telle qu'elle est : la même scène en boucle, ou le même bloc. */
   function replay() {
     if (!play || play.id !== DRAFT) return;
     if (!S.recipe.scenes.length || !P.players(S.recipe).length) return stopPlay();
     const sc = play.scene && S.recipe.scenes.includes(play.sec) ? play.sec : null;
-    playDraft(sc, { from: play.scene ? 0 : play.block });
+    playDraft(sc, { from: play.scene ? 0 : SS.phoneTrans.rowOf(play.proj, play.block) });
   }
 
   /* ---------- Reprendre un MP3 (tuile de l'écran Style, js/phonereprise.js) ----------
@@ -4536,7 +4548,7 @@
   const runAct = SS.phoneActions({
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans,
     histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
