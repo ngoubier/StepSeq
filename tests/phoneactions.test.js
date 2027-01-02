@@ -9,7 +9,7 @@ require('../js/phoneactions.js');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const names = SS.phoneActions({}).names();
-const sources = read('js/phone.js') + read('js/phonesave.js') + read('js/phonesend.js') + read('js/phonetabs.js') + read('js/phoneset.js') + read('js/phoneexport.js') + read('js/phonelist.js') + read('js/phonetable.js') + read('telephone.html');
+const sources = read('js/phone.js') + read('js/phonesave.js') + read('js/phonesend.js') + read('js/phonetabs.js') + read('js/phoneset.js') + read('js/phoneexport.js') + read('js/phonefinishui.js') + read('js/phonelist.js') + read('js/phonetable.js') + read('telephone.html');
 
 test('chaque data-act écrit dans la page téléphone a une action', () => {
   const acts = new Set([...sources.matchAll(/data-act="([a-z]+)"/g)].map((m) => m[1]));

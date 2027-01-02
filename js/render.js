@@ -13,7 +13,7 @@
  *            jouent mais à volume nul (le sidechain du kick agit toujours). Le master est recalé sur les stems (le
  *            limiteur à anticipation du mastering le retarde de quelques millisecondes).
  *
- * Fonctions pures (testées par tests/render.test.js) : songPlan, stemGroups, prepare, measure, encodeWav, zip, crc32.
+ * Fonctions pures (testées par tests/render.test.js) : songPlan, stemGroups, prepare, measure, loudness, encodeWav, zip, crc32.
  */
 window.SS = window.SS || {};
 SS.render = (() => {
@@ -219,6 +219,24 @@ SS.render = (() => {
    * Bilan d'un rendu stéréo : { integrated, shortMax, momentaryMax, lra (LUFS / LU), truePeak, samplePeak (dBTP / dBFS),
    * plr (dB), corr (−1..1), seconds }.
    */
+  /** Volume intégré seul (LUFS), sans les crêtes : plus rapide quand on cherche un gain (js/phonefinish.js). */
+  function loudness(left, right, sr, from = 0, to = left.length) {
+    const eL = blockEnergy(left, sr, from, to);
+    const eR = blockEnergy(right, sr, from, to);
+    const e = eL.map((v, i) => v + eR[i]);
+    const mom = [];
+    for (let i = 0; i + 4 <= e.length; i++) mom.push((e[i] + e[i + 1] + e[i + 2] + e[i + 3]) / 4);
+    return gated(mom);
+  }
+  /** Intégré EBU R128 de fenêtres de 400 ms : porte absolue à −70 LUFS, puis relative à −10 LU. */
+  function gated(mom) {
+    const mean = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
+    const g1 = mom.filter((v) => lufs(v) > -70);
+    if (!g1.length) return -Infinity;
+    const rel = lufs(mean(g1)) - 10;
+    const g2 = g1.filter((v) => lufs(v) > rel);
+    return g2.length ? lufs(mean(g2)) : -Infinity;
+  }
   function measure(left, right, sr, from = 0, to = left.length) {
     const eL = blockEnergy(left, sr, from, to);
     const eR = blockEnergy(right, sr, from, to);
@@ -236,13 +254,7 @@ SS.render = (() => {
     const st = win(30); // 3 s
     const absGate = (arr) => arr.filter((v) => lufs(v) > -70);
     const mean = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
-    const g1 = absGate(mom);
-    let integrated = -Infinity;
-    if (g1.length) {
-      const rel = lufs(mean(g1)) - 10;
-      const g2 = g1.filter((v) => lufs(v) > rel);
-      if (g2.length) integrated = lufs(mean(g2));
-    }
+    const integrated = gated(mom);
     let lra = null;
     const s1 = absGate(st);
     if (s1.length >= 10) {
@@ -592,5 +604,5 @@ SS.render = (() => {
     return { files, report };
   }
 
-  return { exportAudio, renderOnce, supported, UNSUPPORTED, songPlan, stemGroups, prepare, leadIn, measure, truePeak, bounds, masterDelay, encodeWav, zip, crc32, kWeighting, lastAudible, PREROLL, TAIL };
+  return { exportAudio, renderOnce, supported, UNSUPPORTED, songPlan, stemGroups, prepare, leadIn, measure, loudness, truePeak, bounds, masterDelay, encodeWav, zip, crc32, kWeighting, lastAudible, PREROLL, TAIL };
 })();

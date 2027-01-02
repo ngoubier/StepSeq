@@ -100,7 +100,13 @@
   // Exporter : où, quoi, le calcul, « Audio prêt » (js/phoneexport.js)
   const share = SS.phoneExport({
     S, $, closeSheet, toast: (msg) => toast(msg), hasDrive: () => hasDrive(), driveSignIn: () => driveSignIn(),
-    stopPlay: () => play && stopPlay(), loadSongs: () => loadSongs(),
+    stopPlay: () => play && stopPlay(), loadSongs: () => loadSongs(), finition: (s) => finish.label(s.phone),
+  });
+  // Finir le son : trois finitions à comparer, dans le Mixeur et dans Exporter (js/phonefinishui.js)
+  const finish = SS.phoneFinishUi({
+    S, $, closeSheet: () => closeSheet(), stopPlay: () => play && stopPlay(), audio: () => player().ctx,
+    saveSong: (s, r) => sndSave({ id: s.id, title: s.title, r, saved: s.saved || s.updated }),
+    after: (s) => (s ? share.sheet(S.songs.find((x) => x.id === s.id) || s) : view() === 'mix' && renderMixer()),
   });
   // « Plus » : envoyer la chanson dans le Looper ou la Session jam (js/phonesend.js)
   const sender = SS.phoneSend({ S, closeSheet, openLooper: (...a) => openLooper(...a), stopPlay: () => stopPlay(), toast: (msg) => toast(msg), loadSongs: () => loadSongs() });
@@ -3209,7 +3215,7 @@
         <b class="db" data-db="${m.id}">${dbLabel(x.db)}</b>
         <span class="ph-msrow">${ms('mute', 'M', 'Couper')}${ms('solo', 'S', 'N’entendre que')}</span></div>`;
     }).join('');
-    $('#phBody').innerHTML = `<div class="ph-mixer">${strips}</div>`;
+    $('#phBody').innerHTML = `<div class="ph-mixer">${strips}</div>${finish.button()}`;
     $('#phTop .ph-title').appendChild(SS.helpTip('Chaque tranche règle une piste par-dessus le mix automatique : le fader le monte (jusqu’à +6 dB) ou le baisse (tout en bas : coupé), le bouton rond le place à gauche ou à droite. Double toucher : retour au départ. M et S servent à l’écoute seulement.', 'Mixeur'));
   }
   /** Ce musicien est-il muet à l'écoute (M, ou S d'un autre) ? */
@@ -3842,6 +3848,7 @@
   window.addEventListener('pagehide', () => S.snd && S.snd.home && closeSheet());
   function closeSheet() {
     share.closed(); // un calcul d'audio s'arrête, l'écoute de l'audio prêt aussi
+    finish.closed();
     document.querySelectorAll('.ph-veil').forEach((x) => x.remove());
     if (play && play.id === saver.VER) stopPlay(); // écoute d'une version
     if (S.snd && S.snd.home) {
@@ -4529,7 +4536,7 @@
   const runAct = SS.phoneActions({
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, go, hideToast,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast,
     histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,

@@ -1206,7 +1206,8 @@ SS.phoneSong = (() => {
     });
     const words = SS.phoneLyrics ? SS.phoneLyrics.clean(r.lyrics, (sc) => !!sceneType(sc), (id) => PLAYERS.includes(id) || (!!pc && isOrd(id))) : null; // paroles (js/phonelyrics.js)
     const cover = SS.phoneReprise ? SS.phoneReprise.cleanCover(r.cover, scenes) : null; // reprise d'un MP3 (js/phonereprise.js)
-    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode, ...(up ? { up } : {}), mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(words ? { lyrics: words } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(Object.keys(chordMode).length ? { chordMode } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(arp).length ? { arp } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}) };
+    const finish = SS.phoneFinish ? SS.phoneFinish.clean(r.finish) : null; // « Finir le son » (js/phonefinish.js)
+    return { v: VERSION, style, ...(meter !== '4/4' ? { meter } : {}), tempo: int(r.tempo, TEMPO_MIN, TEMPO_MAX, f.tempo), tonic: int(r.tonic, 0, 11, 0), mode, ...(up ? { up } : {}), mus, scenes, parts, edits, ...(pc ? { pc } : {}), ...(cover ? { cover } : {}), ...(words ? { lyrics: words } : {}), ...(Object.keys(bars).length ? { bars } : {}), ...(Object.keys(chords).length ? { chords } : {}), ...(Object.keys(chordLen).length ? { chordLen } : {}), ...(Object.keys(chordMode).length ? { chordMode } : {}), ...(reps.some((n) => n > 1) ? { reps } : {}), ...(Object.keys(types).length ? { types } : {}), ...(Object.keys(flanger).length ? { flanger } : {}), ...(Object.keys(arp).length ? { arp } : {}), ...(Object.keys(breaks).length ? { breaks } : {}), ...(Object.keys(energy).length ? { energy } : {}), ...(Object.keys(mixer).length ? { mixer } : {}), ...(Object.keys(wheels).length ? { wheels } : {}), ...(finish ? { finish } : {}) };
   }
 
   /** Nom de la tonalité à l'écran : « Do majeur », « Do♯ mineur » (la tonique écrite comme dans SS.TONIC_NAMES). */
@@ -1626,6 +1627,7 @@ SS.phoneSong = (() => {
       if (!made) return null;
       const song = PC().merge(made, r);
       song.phone = JSON.parse(JSON.stringify(r));
+      if (SS.phoneFinish) SS.phoneFinish.apply(song, r);
       if (SS.phoneLyrics) SS.phoneLyrics.attach(song, r);
       SS.loadScene(song, song.current, { commit: false });
       return song;
@@ -1671,6 +1673,7 @@ SS.phoneSong = (() => {
     if (SS.phoneSd) SS.phoneSd.apply(proj, r); // réglages du son, avant la tenue qui allonge son relâchement
     applyTenue(proj, r);
     applyFlanger(proj, r);
+    if (SS.phoneFinish) SS.phoneFinish.apply(proj, r);
     proj.groove = { ...(proj.groove || { res: 0, swing: 0.5 }), human: 0.15 };
     proj.phone = JSON.parse(JSON.stringify(r));
     if (SS.phoneLyrics) SS.phoneLyrics.attach(proj, r); // vers dans les scènes, syllabes sous les notes

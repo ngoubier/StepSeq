@@ -50,6 +50,7 @@ interface StepSeqAudio {
   applyAllFx(project?: StepSeqProject): void;
   resetLoudness(): void;
   applyMix(track?: StepSeqTrack): void;
+  masterChain(ac?: any, master?: any): Promise<any>;
   applyMaster(project?: StepSeqProject): void;
   levels(id?: any): any;
   taps(): any;

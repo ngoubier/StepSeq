@@ -1,7 +1,8 @@
 /*
  * Téléphone : exporter une chanson (audio, MIDI, fichier StepSeq), sur le téléphone ou sur Drive.
  *   SS.phoneExport(ctx) → { sheet, run, format, dest, send, keep, listen, closed, shareFile }
- *     ctx : l'état et les fonctions de js/phone.js (S, $, closeSheet, toast, hasDrive, driveSignIn, stopPlay, loadSongs)
+ *     ctx : l'état et les fonctions de js/phone.js (S, $, closeSheet, toast, hasDrive, driveSignIn, stopPlay, loadSongs,
+ *     finition : le nom de la finition d'une chanson)
  *   sheet(s)     la feuille Exporter : où, quoi (le dernier choix est retenu), taille de l'audio
  *   run(id)      exporte ; l'audio se calcule d'abord (barre, Annuler), puis s'ouvre dans « Audio prêt »
  *   send, keep, listen   les boutons de « Audio prêt » : Envoyer…, Garder sur le téléphone, ▶
@@ -15,7 +16,7 @@ window.SS = window.SS || {};
 
 SS.phoneExport = (ctx) => {
   const esc = SS.esc;
-  const { S, $, closeSheet, toast, hasDrive, driveSignIn, stopPlay, loadSongs } = ctx;
+  const { S, $, closeSheet, toast, hasDrive, driveSignIn, stopPlay, loadSongs, finition } = ctx;
   const sizeOf = SS.phoneExport.sizeOf;
   /** Les deux audios : extension, type, octets par seconde. */
   const AUDIO = {
@@ -99,7 +100,7 @@ SS.phoneExport = (ctx) => {
   function paint() {
     const card = AUDIO[S.fmt] ? 'audio' : S.fmt;
     document.querySelectorAll('.ph-fmt').forEach((/** @type {HTMLElement} */ row) => row.classList.toggle('on', row.dataset.f === card));
-    document.querySelectorAll('.ph-fmt button[data-act]').forEach((/** @type {HTMLElement} */ b) => {
+    document.querySelectorAll('.ph-fmt button[data-act="fmt"]').forEach((/** @type {HTMLElement} */ b) => {
       const on = b.dataset.f === (b.parentElement.classList.contains('ph-aud') ? S.fmt : card);
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
@@ -114,7 +115,7 @@ SS.phoneExport = (ctx) => {
     if (S.dest === 'drive') SS.gdrive.preload();
     const where = [['phone', 'Téléphone'], ['drive', '☁ Drive']].map(([d, l]) => `<button data-act="dest" data-d="${d}" class="${d === S.dest ? 'on' : ''}" aria-pressed="${d === S.dest}">${l}</button>`).join('');
     const audio = `<div class="ph-fmt ph-fmtaud" data-f="audio"><div class="hd"><button data-act="fmt" data-f="audio"><span class="ic">🎧</span><b>Audio</b></button></div>
-      <div class="ph-aud">${Object.entries(AUDIO).map(([k, a]) => `<button data-act="fmt" data-f="${k}"><b>${a.label}</b><i data-size="${k}">${a.ext}</i></button>`).join('')}</div></div>`;
+      <div class="ph-aud">${Object.entries(AUDIO).map(([k, a]) => `<button data-act="fmt" data-f="${k}"><b>${a.label}</b><i data-size="${k}">${a.ext}</i></button>`).join('')}</div>${s.phone ? `<button class="ph-finrow" data-act="fin" data-id="${esc(s.id)}">Finition<b>${finition(s)} ›</b></button>` : ''}</div>`;
     const el = document.createElement('div');
     el.className = 'ph-veil';
     el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Exporter"><h3>Exporter « ${esc(s.title)} »</h3>
@@ -221,6 +222,13 @@ SS.phoneExport = (ctx) => {
     const part = fmt === 'mp3' ? 0.85 : 1; // le calcul du son, puis sa mise en .mp3
     let res;
     try {
+      // la chanson a changé depuis « Finir le son » : son volume est remesuré sur un extrait
+      const raw = JSON.parse(text);
+      if (raw.phoneHere && raw.phone && raw.phone.finish) {
+        const r = SS.phoneSong.clean(raw.phone);
+        await SS.phoneFinish.retune(proj, r, { signal: ctrl.signal, onProgress: (p) => msg && (msg.textContent = `Finition du son… ${Math.round(p * 100)} %`) });
+        show(0);
+      }
       res = await SS.render.exportAudio(proj, { range: 'song', bits: 16, sampleRate: 44100 }, { onProgress: (p) => show(p * part), signal: ctrl.signal });
     } catch (e) {
       if (e.name !== 'AbortError') console.warn('export audio', e);

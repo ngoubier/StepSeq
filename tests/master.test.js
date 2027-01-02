@@ -36,6 +36,25 @@ const sine = (f, db, secs, phase = 0) => Float32Array.from({ length: Math.round(
 const rms = (a, from = 0) => Math.sqrt(a.subarray(from).reduce((s, x) => s + x * x, 0) / (a.length - from));
 const peak = (a) => a.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
 
+test('limiteur : le minimum suivi est toujours celui de la fenêtre', () => {
+  let Proc;
+  class AWP {
+    constructor() {
+      this.port = { postMessage() {} };
+    }
+  }
+  SS.mastering._module({ sampleRate: SR, AudioWorkletProcessor: AWP, registerProcessor: (n, c) => (Proc = c) });
+  const proc = new Proc();
+  const params = Object.fromEntries(Proc.parameterDescriptors.map((d) => [d.name, [d.defaultValue]]));
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  for (let i = 0; i < 9000; i++) {
+    const a = 3 * Math.exp(-(i % 3000) / 400); // coups qui retombent sous le plafond
+    proc.process([[Float32Array.of(rnd() * a), Float32Array.of(rnd() * a)]], [[new Float32Array(1), new Float32Array(1)]], params);
+    assert.equal(proc.min, Math.min(...proc.req), `échantillon ${i}`);
+  }
+});
+
 test('mesure : une sinusoïde 1 kHz à −23 dBFS sur les deux canaux lit −23 LUFS (EBU Tech 3341)', () => {
   const s = sine(1000, -23, 6);
   const { msgs } = run(s, s, { active: 0 });
