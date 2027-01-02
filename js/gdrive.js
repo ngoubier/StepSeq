@@ -4,7 +4,7 @@
  * Connexion : Google Identity Services (un jeton OAuth obtenu dans le navigateur, sans serveur), droit « drive.file » :
  * StepSeq ne voit et ne modifie que les fichiers qu'il a créés lui-même, rien d'autre du Drive.
  * Fichiers : l'API Drive v3 appelée en fetch. Chaque chanson = un fichier StepSeq (.stepseq.json) et, si on le
- * demande, son audio (.wav) ou son MIDI (.mid, téléphone), reconnus par leurs propriétés stepseqId (project.id) et kind
+ * demande, son audio (.wav, ou .mp3 depuis le téléphone) ou son MIDI (.mid, téléphone), reconnus par leurs propriétés stepseqId (project.id) et kind
  * (song | audio | midi).
  *
  * Les fonctions pures (requêtes, liste du dossier, nuage de « Mes chansons ») sont en tête et testées sous Node ;
@@ -78,7 +78,7 @@ SS.gdrive = (() => {
 
   /** Métadonnées d'un fichier : à la création (dossier, propriétés), ou à la mise à jour (le nom seulement). */
   function fileMeta({ name, folderId, songId, kind, mime, update }) {
-    if (update) return { name };
+    if (update) return kind === 'audio' ? { name, mimeType: mime } : { name }; // l'audio peut passer de .wav à .mp3
     return { name, mimeType: mime, parents: [folderId], appProperties: { stepseqId: songId, kind } };
   }
 
@@ -283,14 +283,16 @@ SS.gdrive = (() => {
   }
 
   /**
-   * Enregistre la chanson (et son audio, octets d'un .wav, ou son MIDI, octets d'un .mid) dans le dossier StepSeq.
+   * Enregistre la chanson (et son audio, octets d'un .wav ou d'un .mp3, ou son MIDI, octets d'un .mid) dans le dossier StepSeq.
    * Renvoie { file, audio, midi, folderLink }.
    */
-  async function saveSong(project, { json, wav, mid, sounds } = {}) {
+  async function saveSong(project, { json, wav, mp3, mid, sounds } = {}) {
     const file = await put(project.id, 'song', SS.fileName(project), json || SS.serialize(project), 'application/json');
     // sons joints : un zip à côté (« Titre - sons.zip »), relu à l'ouverture (loadSounds)
     if (sounds) await put(project.id, 'sounds', audioName(project.title).replace(/\.wav$/, ' - sons.zip'), sounds, 'application/zip');
-    const audio = wav ? await put(project.id, 'audio', audioName(project.title), wav, 'audio/wav') : null;
+    const audio = mp3
+      ? await put(project.id, 'audio', audioName(project.title).replace(/\.wav$/, '.mp3'), mp3, 'audio/mpeg')
+      : wav ? await put(project.id, 'audio', audioName(project.title), wav, 'audio/wav') : null;
     const midi = mid ? await put(project.id, 'midi', audioName(project.title).replace(/\.wav$/, '.mid'), mid, 'audio/midi') : null;
     markSent(project.id, file.id);
     return { file, audio, midi, folderLink: folderLink() };

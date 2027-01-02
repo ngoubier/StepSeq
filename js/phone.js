@@ -91,6 +91,11 @@
     get play() { return play; },
   });
   let lyTimer = null;
+  // Exporter : où, quoi, le calcul, « Audio prêt » (js/phoneexport.js)
+  const share = SS.phoneExport({
+    S, $, closeSheet, toast: (msg) => toast(msg), hasDrive: () => hasDrive(), driveSignIn: () => driveSignIn(),
+    stopPlay: () => play && stopPlay(), loadSongs: () => loadSongs(),
+  });
   // « Plus » : envoyer la chanson dans le Looper ou la Session jam (js/phonesend.js)
   const sender = SS.phoneSend({ S, closeSheet, openLooper: (...a) => openLooper(...a), stopPlay: () => stopPlay(), toast: (msg) => toast(msg), loadSongs: () => loadSongs() });
 
@@ -3829,8 +3834,7 @@
   });
   window.addEventListener('pagehide', () => S.snd && S.snd.home && closeSheet());
   function closeSheet() {
-    if (S.exp) S.exp.abort(); // un calcul d'audio en cours s'arrête avec sa feuille
-    S.exp = null;
+    share.closed(); // un calcul d'audio s'arrête, l'écoute de l'audio prêt aussi
     document.querySelectorAll('.ph-veil').forEach((x) => x.remove());
     if (play && play.id === saver.VER) stopPlay(); // écoute d'une version
     if (S.snd && S.snd.home) {
@@ -3900,194 +3904,6 @@
     S.dropped = U.drop(id);
     renderHome();
     if (S.dropped) toast(`« ${S.dropped.title} » abandonnée`, 'undropundo');
-  }
-
-  /**
-   * Partage un fichier par les moyens habituels du téléphone (mail, Drive, Bluetooth…) ; sans partage de fichier, il est
-   * téléchargé (comme « Enregistrer » sur l'ordinateur, js/project.js).
-   */
-  async function shareFile(blob, name, title) {
-    const file = new File([blob], name, { type: blob.type });
-    try {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title });
-    } catch (e) {
-      if (e.name === 'AbortError') return; // partage annulé
-      console.warn('partage indisponible, téléchargement', e);
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-
-  /** Formats d'export d'une chanson : audio (WAV), MIDI, ou le fichier du projet que l'ordinateur ouvre. */
-  const FORMATS = [
-    { id: 'wav', ic: '🎧', label: 'Audio', ext: '.wav', tip: 'Toute la chanson mixée, en WAV 16 bits 44,1 kHz : à écouter partout, ou à envoyer. Calculée sur le téléphone, quelques secondes à une minute.' },
-    { id: 'mid', ic: '🎹', label: 'MIDI', ext: '.mid', tip: 'Les notes de chaque musicien, une piste par musicien, pour un autre logiciel de musique.' },
-    { id: 'ss', ic: '💻', label: 'Fichier StepSeq', ext: SS.FILE_EXT, tip: 'La chanson complète, à ouvrir sur l’ordinateur par « Ouvrir un fichier… ».' },
-  ];
-  const FMT_KEY = 'stepseq.phone.exportFormat';
-  const DEST_KEY = 'stepseq.phone.exportDest'; // Où : phone | drive
-  function lastDest() {
-    try {
-      return hasDrive() && localStorage.getItem(DEST_KEY) === 'drive' ? 'drive' : 'phone';
-    } catch (e) {
-      return 'phone';
-    }
-  }
-  function pickDest(d) {
-    S.dest = d;
-    try {
-      localStorage.setItem(DEST_KEY, d);
-    } catch (e) {}
-    document.querySelectorAll('.ph-dest button').forEach((x) => {
-      x.classList.toggle('on', x.dataset.d === d);
-      x.setAttribute('aria-pressed', x.dataset.d === d);
-    });
-    const go = $('[data-act="expok"]');
-    if (go) go.textContent = d === 'drive' ? 'Envoyer sur Drive' : 'Exporter';
-    if (d === 'drive') SS.gdrive.preload(); // la fenêtre Google s'ouvrira tout de suite au toucher
-  }
-  function lastFormat() {
-    try {
-      const f = localStorage.getItem(FMT_KEY);
-      return FORMATS.some((x) => x.id === f) ? f : 'wav';
-    } catch (e) {
-      return 'wav';
-    }
-  }
-  /** Feuille Exporter : le format (le dernier choisi est retenu), puis Exporter. */
-  function exportSheet(s) {
-    closeSheet();
-    S.fmt = lastFormat();
-    S.dest = lastDest();
-    if (S.dest === 'drive') SS.gdrive.preload();
-    const el = document.createElement('div');
-    el.className = 'ph-veil';
-    el.innerHTML = `<div class="ph-sheet" role="dialog" aria-label="Exporter"><h3>Exporter « ${esc(s.title)} »</h3>
-      ${hasDrive() ? `<div class="ph-destbox"><div class="ph-lbl">Où</div><div class="ph-seg ph-dest">${[['phone', 'Téléphone'], ['drive', '☁ Drive']].map(([d, l]) => `<button data-act="dest" data-d="${d}" class="${d === S.dest ? 'on' : ''}" aria-pressed="${d === S.dest}">${l}</button>`).join('')}</div><div class="ph-lbl">Quoi</div></div>` : ''}
-      <div class="ph-fmts">${FORMATS.map((f) => `<div class="ph-fmt${f.id === S.fmt ? ' on' : ''}" data-f="${f.id}"><button data-act="fmt" data-f="${f.id}" aria-pressed="${f.id === S.fmt}"><span class="ic">${f.ic}</span><span><b>${f.label}</b><i>${esc(f.ext)}</i></span></button></div>`).join('')}</div>
-      <label class="ph-sndjoin" hidden><input type="checkbox" id="phSndJoin"><span><b>Joindre mes sons</b><small id="phSndJoinInfo"></small></span></label>
-      <div class="ph-expwait" hidden><div class="ph-meta" id="phExpMsg"></div><div class="ph-prog"><i id="phExpBar"></i></div></div>
-      <button class="ph-next" data-act="expok" data-id="${esc(s.id)}">${S.dest === 'drive' ? 'Envoyer sur Drive' : 'Exporter'}</button><button class="ph-more" data-act="expno">Annuler</button></div>`;
-    el.querySelectorAll('.ph-fmt').forEach((row) => row.appendChild(SS.helpTip(FORMATS.find((f) => f.id === row.dataset.f).tip, row.dataset.f)));
-    el.addEventListener('click', (e) => e.target === el && !S.exp && closeSheet());
-    document.body.appendChild(el);
-    el.querySelector('.ph-sndjoin span').appendChild(SS.helpTip('Les sons de « Mes sons » que la chanson utilise (micro, kits, sons importés) vont avec le fichier StepSeq (.stepseq.zip), ou à côté sur Drive : la chanson les retrouve sur l’ordinateur ou un autre téléphone. Ne joins que des sons que tu as le droit de partager.', 'Joindre mes sons'));
-    sndJoinCheck(s.id);
-  }
-  /** La case « Joindre mes sons » : seulement pour le fichier StepSeq d'une chanson qui utilise des sons de Mes sons. */
-  async function sndJoinCheck(id) {
-    S.sndJoin = null;
-    try {
-      const proj = SS.normalizeProject(JSON.parse(await SS.store.get(id)));
-      const sum = SS.songSounds.soundsOf(proj).length ? await SS.songSounds.summary(proj) : null;
-      S.sndJoin = sum && sum.count ? sum : null;
-    } catch (e) {
-      S.sndJoin = null;
-    }
-    const row = $('.ph-sndjoin');
-    if (!row) return;
-    if (S.sndJoin) $('#phSndJoinInfo').textContent = `${S.sndJoin.count} son${S.sndJoin.count > 1 ? 's' : ''} · ${SS.songSounds.mb(S.sndJoin.bytes)}`;
-    row.hidden = !(S.sndJoin && S.fmt === 'ss');
-  }
-  function pickFormat(f) {
-    S.fmt = f;
-    try {
-      localStorage.setItem(FMT_KEY, f);
-    } catch (e) {}
-    document.querySelectorAll('.ph-fmt').forEach((row) => {
-      row.classList.toggle('on', row.dataset.f === f);
-      row.querySelector('button').setAttribute('aria-pressed', row.dataset.f === f);
-    });
-    const join = $('.ph-sndjoin');
-    if (join) join.hidden = !(S.sndJoin && f === 'ss');
-  }
-  /** Exporte la chanson au format choisi, puis la partage. L'audio se calcule d'abord (barre, Annuler). */
-  async function exportSong(id) {
-    const s = S.songs.find((x) => x.id === id);
-    const drive = S.dest === 'drive' && hasDrive();
-    const wait = $('.ph-expwait');
-    const msg = $('#phExpMsg');
-    const bar = $('#phExpBar');
-    const busy = (m) => {
-      if (wait) wait.hidden = false;
-      document.querySelectorAll('.ph-fmts, .ph-destbox, .ph-sndjoin, [data-act="expok"]').forEach((x) => (x.hidden = true));
-      if (msg) msg.textContent = m;
-    };
-    if (drive) {
-      // d'abord la connexion, tant que le toucher est tout frais (la fenêtre Google n'est pas bloquée)
-      busy('Connexion à Google Drive…');
-      try {
-        await driveSignIn();
-      } catch (e) {
-        if (msg) msg.textContent = e.name === 'AbortError' ? 'Connexion à Google annulée.' : e.message;
-        return;
-      }
-    }
-    /** Envoie sur Drive : le fichier StepSeq, plus l'audio ou le MIDI. */
-    const toDrive = async (proj, text, extra) => {
-      busy('Envoi sur Drive…');
-      if (bar) bar.style.width = '100%';
-      try {
-        await SS.gdrive.saveSong(proj, { json: text, ...extra });
-      } catch (e) {
-        if (msg) msg.textContent = `Envoi impossible : ${e.message}`;
-        return;
-      }
-      if (msg) msg.textContent = `✓ Enregistré sur Drive · StepSeq / ${s.title}`;
-      setTimeout(() => $('#phExpMsg') && closeSheet(), 1500);
-      loadSongs();
-    };
-    let text = null;
-    try {
-      text = await SS.store.get(id);
-    } catch (e) {
-      console.warn('export', e);
-    }
-    if (!s || !text) return closeSheet();
-    const fmt = S.fmt || 'wav';
-    const proj = SS.normalizeProject(JSON.parse(text));
-    if (fmt === 'ss') {
-      const join = !!S.sndJoin && !!($('#phSndJoin') && $('#phSndJoin').checked); // avec les sons de Mes sons
-      if (drive) return toDrive(proj, text, join ? { sounds: await SS.songSounds.packSounds(proj) } : {});
-      closeSheet();
-      if (join) return shareFile(await SS.songSounds.pack(proj), SS.songSounds.fileName({ title: s.title }), s.title);
-      return shareFile(new Blob([text], { type: 'application/json' }), SS.fileName({ title: s.title }), s.title);
-    }
-    if (fmt === 'mid') {
-      const res = SS.midi.exportProject(proj, { range: 'song' });
-      if (drive) return toDrive(proj, text, { mid: res.bytes });
-      closeSheet();
-      return shareFile(new Blob([res.bytes], { type: 'audio/midi' }), SS.midiFileName(proj), s.title);
-    }
-    // audio : la lecture s'arrête (un seul calcul à la fois), barre de progression, Annuler arrête le calcul
-    if (play) stopPlay();
-    const show = (p) => {
-      if (msg) msg.textContent = `Calcul de l’audio… ${Math.round(p * 100)} %`;
-      if (bar) bar.style.width = `${Math.round(p * 100)}%`;
-    };
-    busy('');
-    show(0);
-    const ctrl = (S.exp = new AbortController());
-    let res;
-    try {
-      res = await SS.render.exportAudio(proj, { range: 'song', bits: 16, sampleRate: 44100 }, { onProgress: show, signal: ctrl.signal });
-    } catch (e) {
-      if (e.name !== 'AbortError') console.warn('export audio', e);
-      if (S.exp === ctrl) S.exp = null;
-      if (e.name !== 'AbortError' && msg) msg.textContent = e.unsupported ? `Pas d’audio : ${e.message}` : 'L’audio n’a pas pu être calculé.';
-      return;
-    }
-    if (S.exp !== ctrl) return;
-    S.exp = null;
-    const f = res.files[0];
-    if (drive) return toDrive(proj, text, { wav: f.data });
-    closeSheet();
-    return shareFile(new Blob([f.data], { type: 'audio/wav' }), `${f.name.replace(/ - master\.wav$/, '')}.wav`, s.title);
   }
 
   /** Feuille Renommer pour une chanson : seul le titre change, la chanson garde sa place dans la liste. */
@@ -4706,13 +4522,13 @@
   const runAct = SS.phoneActions({
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, exportSheet, exportSong, go, hideToast,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, go, hideToast,
     histApply, histReset, saver, kbOf, lensWith, live, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
-    padTracks, pickDest, pickFormat, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
+    padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
     removeMus, renameMusSheet, renameSheet, renameSong, renameSongSheet, render, renderChords, renderFoot,
     renderHome, renderMixer, renderMus, renderPart, renderPlayer, renderScenes, renderTempo, resumeUnsaved, setKey,
-    rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, shareFile, smpHit, smpImport, smpTapPas,
+    rpAltSheet, saveAbs, saveChords, saveEdit, setLen, setMeter, setTempo, share, smpHit, smpImport, smpTapPas,
     sdToggle, sender, songSnd, sndBack, sndPreview, sndSheet, sndStep, soloTrack, startPlay, stepsBack, stopPlay, store, tap, tapPas, tiltReset, tiltToggle,
     trim, trimClose, trimKeep, trimListen, trimSet, trimSheet, trimShow, vary, velIdx, view, words,
     get play() { return play; },
