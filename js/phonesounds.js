@@ -48,8 +48,8 @@ window.SS = window.SS || {};
       ['gm', 'General MIDI', w('gm_pad_new_age gm_pad_warm gm_pad_poly gm_pad_bowed gm_pad_metallic gm_pad_halo gm_pad_sweep')],
     ],
     guitar: [
-      ['acou', 'Acoustiques', w('gm_acoustic_guitar_steel gm_acoustic_guitar_nylon')],
-      ['elec', 'Électriques', w('libre_guitar_clean libre_guitar_jazz gm_electric_guitar_clean gm_electric_guitar_jazz gm_electric_guitar_muted gm_overdriven_guitar gm_distortion_guitar')],
+      ['acou', 'Acoustiques', w('libre_guitar_folk libre_guitar_nylon')],
+      ['elec', 'Électriques', w('libre_guitar_clean libre_guitar_jazz gm_electric_guitar_muted gm_overdriven_guitar gm_distortion_guitar')],
       ['pince', 'Cordes pincées', w('vsco_harp vcsl_strumstick vcsl_dantranh vcsl_psaltery_pluck gm_banjo gm_sitar gm_koto')],
     ],
     // Soliste : la mélodie du moteur (js/melody.js), une note à la fois

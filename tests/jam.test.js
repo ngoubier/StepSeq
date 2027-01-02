@@ -267,7 +267,7 @@ test('Calme : chaque musicien prend sa partie la plus clairsemée du style, et j
 
 test('nouveaux styles (Rock, Ballade, Soul, Funk, Reggae, Synthwave, Reggaeton, Techno, Drum & bass, Hip-hop, Orchestre) : leurs musiciens, leurs sons, et chacun joue en Calme, Normal, Énergique', () => {
   const MUS = ['drums', 'bass', 'pad', 'keys', 'guitar', 'keys2'];
-  const want = { rock: ['gm_rock_organ', 'gm_overdriven_guitar'], ballade: ['vcsl_steinway', 'gm_acoustic_guitar_steel'], soul: ['gm_epiano1', 'gm_electric_guitar_jazz'], funk: ['gm_clavinet', 'gm_electric_guitar_muted'], reggae: ['vcsl_organ_full', 'gm_electric_guitar_clean'], synthwave: ['gm_epiano2', 'gm_electric_guitar_clean'], reggaeton: ['piano', 'gm_acoustic_guitar_nylon'], techno: ['piano', 'gm_electric_guitar_clean'], dnb: ['gm_epiano1', 'gm_electric_guitar_clean'], hiphop: ['gm_epiano1', 'gm_electric_guitar_jazz'], orchestre: ['vsco_horn', 'vsco_harp'] };
+  const want = { rock: ['gm_rock_organ', 'gm_overdriven_guitar'], ballade: ['vcsl_steinway', 'libre_guitar_folk'], soul: ['gm_epiano1', 'libre_guitar_jazz'], funk: ['gm_clavinet', 'gm_electric_guitar_muted'], reggae: ['vcsl_organ_full', 'libre_guitar_clean:claire'], synthwave: ['gm_epiano2', 'libre_guitar_clean:claire'], reggaeton: ['piano', 'libre_guitar_nylon'], techno: ['piano', 'libre_guitar_clean:claire'], dnb: ['gm_epiano1', 'libre_guitar_clean:claire'], hiphop: ['gm_epiano1', 'libre_guitar_jazz'], orchestre: ['vsco_horn', 'vsco_harp'] };
   Object.entries(want).forEach(([id, [keys, guitar]]) => {
     const sty = P.STYLES.find((s) => s.id === id);
     assert.ok(sty && sty.jamOn && sty.jamOn.every((mu) => MUS.includes(mu)), id);

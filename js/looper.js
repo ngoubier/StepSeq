@@ -23,7 +23,7 @@ SS.looper = (() => {
     { id: 'bass', label: 'Basse', color: 'violet', sound: 'syn_moogbass' },
     { id: 'keys', label: 'Clavier', color: 'amber', sound: 'vcsl_steinway' },
     { id: 'pad', label: 'Nappe', color: 'cyan', sound: 'syn_softpad', chords: true }, // accords tenus (nappe légère : 2 voix, filtre simple)
-    { id: 'guitar', label: 'Guitare', color: 'green', sound: 'gm_acoustic_guitar_steel', chords: true }, // accords grattés
+    { id: 'guitar', label: 'Guitare', color: 'green', sound: 'libre_guitar_folk', chords: true }, // accords grattés
     { id: 'mic', label: 'Micro', color: 'pink', sound: null }, // une prise d'une boucle entière : piste Échantillonneur
   ];
   const srcOf = (id) => SRCS.find((s) => s.id === id) || null;

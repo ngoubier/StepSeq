@@ -189,6 +189,7 @@ SS.BAND_LEVELS = {
     "guitar|libre_guitar_folk|chord": [-23.6, -5.4],
     "guitar|libre_guitar_folk|mono": [-20.2, -7.2],
     "guitar|libre_guitar_jazz|chord": [-17.5, -4.9],
+    "guitar|libre_guitar_jazz|mono": [-12.8, -5.2],
     "guitar|libre_guitar_nylon|chord": [-22.1, -6.8],
     "guitar|libre_guitar_nylon|mono": [-17.2, -7.4],
     "guitar|vcsl_dantranh|chord": [-36.9, -20.4],
