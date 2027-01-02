@@ -921,7 +921,7 @@ SS.looperPanel = (() => {
   async function meterOn() {
     if (meter.stream || !navigator.mediaDevices) return;
     try {
-      meter.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      meter.stream = await SS.audioSession.mic({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (e) {
       toast('Micro indisponible : autorise le micro pour ce site dans le navigateur.', 4000);
       return;
@@ -1405,7 +1405,7 @@ SS.looperPanel = (() => {
         <button type="button" class="btn lp-tempo" id="lpTempo" aria-haspopup="true" aria-label="Tempo"><span class="lp-long">Tempo </span><b id="lpTempoV"></b></button>
         <label class="lp-field"><span class="lp-long">Longueur</span> <select id="lpLen" aria-label="Longueur">${lens}</select></label>
         <button type="button" class="btn lp-tog" id="lpClick" aria-label="Clic">♩<span class="lp-long"> Clic</span></button>
-        <button type="button" class="btn lp-tog" id="lpCount" aria-label="Décompte">1-2-3-4</button>
+        <button type="button" class="btn lp-tog" id="lpCount" aria-label="Décompte"><span class="lp-nm">Décompte</span>1-2-3-4</button>
         <button type="button" class="btn lp-tog" id="lpQuant" aria-label="Calé">⌗<span class="lp-long"> Calé</span></button>
         <span id="lpHelpTop"></span>
         <button type="button" class="btn btn-icon" id="lpClose" aria-label="Fermer le Looper">✕</button>
@@ -1658,6 +1658,7 @@ SS.looperPanel = (() => {
     $('#lpFx').addEventListener('click', () => setFx(!st.fx));
     dlg.classList.toggle('lp-modes', !!app.modes);
     $('#lpViews').hidden = !app.modes;
+    if (app.modes) $('#lpViews').append($('#lpHelpTop')); // téléphone : le « ? » au bout des onglets, la place va aux noms du haut
     $('#lpPopRow').hidden = !app.modes;
     $('#lpViews').addEventListener('click', (e) => {
       const b = e.target instanceof Element ? e.target.closest('button[data-view]') : null;

@@ -22,7 +22,7 @@ SS.micIn = (() => {
 
   async function open() {
     if (an) return;
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    stream = await SS.audioSession.mic({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
     src = ctx.createMediaStreamSource(stream);

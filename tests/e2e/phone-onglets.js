@@ -97,6 +97,7 @@ const SHOTS = process.argv[2];
   await wait(1200);
   ok((await head()) > h0, 'le trait avance');
   await tab('parties');
+  await page.waitForFunction(() => document.querySelector('.ph-blocks button:nth-child(3).on'), null, { timeout: 2000 }).catch(() => {}); // le bloc se rallume à l'image suivante
   ok((await state()).block === 2 && (await text('#phFoot')).includes('Sons'), 'Scènes : l’écoute continue, ♪ Sons');
   await shot('3-scenes');
   await tab('tempo');

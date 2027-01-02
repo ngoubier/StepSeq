@@ -1336,7 +1336,7 @@ SS.sampler = (() => {
    * morceau qui commence à l'heure from de cette horloge (téléphone : les mesures au tempo).
    */
   async function micStart({ clock = null } = {}) {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const stream = await SS.audioSession.mic({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
     const rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
     const parts = [];

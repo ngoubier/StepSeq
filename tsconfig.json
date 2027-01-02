@@ -85,6 +85,7 @@
     "js/phoneexport.js",
     "js/phonelist.js",
     "js/mp3.js",
+    "js/audiosession.js",
     "js/phonetabs.js",
     "js/phonetable.js",
     "js/phonearpui.js",
