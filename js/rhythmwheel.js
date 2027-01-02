@@ -344,5 +344,5 @@ SS.wheel = (() => {
     return state;
   }
 
-  return { INS, FAMILIES, insOf, MODELS, MODEL_FAMILIES, SOURCES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf, turnOf, bars, unroll, build, sceneOf, matches, readMix };
+  return { INS, FAMILIES, insOf, soundOf, MODELS, MODEL_FAMILIES, SOURCES, COLORS, MIN_N, MAX_N, MAX_WHEELS, MAX_HANDS, model, spread, normalize, part, colorOf, turnOf, bars, unroll, build, sceneOf, matches, readMix };
 })();

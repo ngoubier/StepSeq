@@ -21,3 +21,4 @@ ligne ci-dessous (`tests/architecture.test.js` le vérifie).
 | [0010](0010-cordes-dans-l-orchestre.md) | Pas de musicien Cordes : des jeux de cordes dans l'étape Orchestre | Adoptée |
 | [0011](0011-tests-au-minimum-utile.md) | Tests au minimum utile, tests unitaires sur chaque PR | Adoptée |
 | [0012](0012-piste-audio-mise-de-cote.md) | Enregistrer une voix ou une guitare : mis de côté | Mise de côté |
+| [0013](0013-sans-reseau.md) | Le téléphone s’ouvre sans réseau, sans jamais préférer sa copie | Adoptée |

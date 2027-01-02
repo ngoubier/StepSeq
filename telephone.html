@@ -13,8 +13,8 @@
   -->
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <!-- Appli installable : ajoutée à l'écran d'accueil, elle s'ouvre en plein écran (sans service worker, donc sans
-       risque de garder une vieille version en cache) -->
+  <!-- Appli installable : ajoutée à l'écran d'accueil, elle s'ouvre en plein écran, même sans réseau (sw.js,
+       js/phoneoffline.js) ; avec du réseau, c'est toujours la version en ligne qui s'ouvre -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,8 +24,8 @@
   <link rel="x-rimes" id="phRimes" href="js/rimes.js?v=21ea281c" /><!-- dictionnaire de rimes : chargé à l'écran Paroles seulement -->
   <link rel="stylesheet" href="css/help.css?v=9d9c8650">
   <link rel="stylesheet" href="css/looper.css?v=17182ac9">
-  <link rel="stylesheet" href="css/soundpanel.css?v=c8b4ed12">
-  <link rel="stylesheet" href="css/phone.css?v=8ac127d9">
+  <link rel="stylesheet" href="css/soundpanel.css?v=e996c383">
+  <link rel="stylesheet" href="css/phone.css?v=dcd0340c">
   <link rel="stylesheet" href="css/phonesd.css?v=23fcac4d">
   <link rel="stylesheet" href="css/wheel.css?v=e83dac16">
 </head>
@@ -74,9 +74,9 @@
   <script src="js/melody-profiles.js?v=00876534"></script>
   <script src="js/humanize.js?v=bcea29d0"></script>
   <script src="js/audiosession.js?v=cde831ca"></script>
-  <script src="js/audio.js?v=318118d5"></script>
+  <script src="js/audio.js?v=d1a5ad00"></script>
   <script src="js/depart.js?v=f6762154"></script>
-  <script src="js/sampler.js?v=31015e91"></script>
+  <script src="js/sampler.js?v=30923f1f"></script>
   <script src="js/samplerband.js?v=202ba87b"></script>
   <script src="js/score-read.js?v=936df056"></script>
   <script src="js/samplerkit.js?v=d418b583"></script>
@@ -105,7 +105,7 @@
   <script src="js/phonesd.js?v=9f426ffd"></script>
   <script src="js/phonesdui.js?v=b1847cdf"></script>
   <script src="js/phonesounds.js?v=32451975"></script>
-  <script src="js/soundpanel.js?v=c037569c"></script>
+  <script src="js/soundpanel.js?v=6027f367"></script>
   <script src="js/motifs.js?v=815a3758"></script>
   <script src="js/phonekey.js?v=f3bf467d"></script>
   <script src="js/phonearp.js?v=55275098"></script>
@@ -130,7 +130,7 @@
   <script src="js/phonewake.js?v=be518d13"></script>
   <script src="js/live.js?v=fdc333a8"></script>
   <script src="js/looper.js?v=48acfe81"></script>
-  <script src="js/rhythmwheel.js?v=10f12fe0"></script>
+  <script src="js/rhythmwheel.js?v=a479db9e"></script>
   <script src="js/looperedit.js?v=35638bf0"></script>
   <script src="js/perffx.js?v=b0f6260d"></script>
   <script src="js/looperpanel.js?v=ca91a86b"></script>
@@ -145,13 +145,15 @@
   <script src="js/phoneset.js?v=b0fc8a9a"></script>
   <script src="js/phonelist.js?v=272c2628"></script>
   <script src="js/phonefinishui.js?v=6d5db52d"></script>
+  <script src="js/phoneoffline.js?v=b9db69e0"></script>
+  <script src="js/phoneofflineui.js?v=c4e7f9f4"></script>
   <script src="js/phonetransui.js?v=03fc2e2e"></script>
   <script src="js/phoneexport.js?v=5948ec72"></script>
   <script src="js/phonetable.js?v=f9d6f6dd"></script>
   <script src="js/phonearpui.js?v=fb85491b"></script>
   <script src="js/phonelyricsui.js?v=e17a0e9f"></script>
   <script src="js/phonesave.js?v=ebaf89e7"></script>
-  <script src="js/phoneactions.js?v=31ad13c3"></script>
-  <script src="js/phone.js?v=45ab97c3"></script>
+  <script src="js/phoneactions.js?v=9560f371"></script>
+  <script src="js/phone.js?v=e91cb27a"></script>
 </body>
 </html>

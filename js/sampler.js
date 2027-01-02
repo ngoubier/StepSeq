@@ -656,6 +656,12 @@ SS.sampler = (() => {
     b.made.set(mk, out);
     return out;
   }
+  /** Le fichier du son d'une piste, ou null (son importé : il est dans le navigateur). */
+  function fileOf(track) {
+    const { src } = settings(track);
+    const x = src && src.lib === 'depart' && departList().find((s) => s.id === src.id);
+    return x ? BASE + x.fichier : null;
+  }
   /** Préchargement (js/audio.js prepareTrack). */
   async function prepare(ctx, track) {
     const S = settings(track);
@@ -1406,5 +1412,5 @@ SS.sampler = (() => {
     return b ? b.duration : null;
   };
 
-  return { fetchBytes, wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, TAP_MAX, TAP_SNAPS, snapTap, tapSlice, moveSlice, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, silenceBounds, trimFit, trimBeats, trimSound, TRIM_MIN, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, remember, loaded, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, listenAt, stopListen, isAudioFile, isVideoFile, VIDEO_MAX, importFile, peaks, duration };
+  return { fetchBytes, wsola, wsolaGen, PITCH_MAX, hit, slicesOf, BASE, WARPS, MAX_BARS, MAX_PADS, PAD_NOTE, CHOPS, TAP_MAX, TAP_SNAPS, snapTap, tapSlice, moveSlice, cleanPad, detectOnsets, chopTimes, sliceSpan, originalPattern, padOfNote, resample, slicesToSounds, micStart, importClip, silenceBounds, trimFit, trimBeats, trimSound, TRIM_MIN, modeOf, play, release, rootGuess, FX, FX_NOTES, fxAt, isFxEvent, writeFx, fxHold, fxHeld, setRecorder: (fn) => (onRecord = fn),  levelPad, levelsBank, applyLevels, padOn, repeatEvery, LEVELS, REPEATS, ROOT_MIN, ROOT_MAX, beatsOfMeter, userList, remember, loaded, forget, library, findSound, clean, cleanSrc, guessBars, srcBpm, settings, settingsFor, loopSteps, slicePlan, fileOf, prepare, loadRaw, bufferFor, step, stopAll, remove, note, listen, listenAt, stopListen, isAudioFile, isVideoFile, VIDEO_MAX, importFile, peaks, duration };
 })();

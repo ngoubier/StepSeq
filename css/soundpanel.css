@@ -23,4 +23,7 @@
 .sp .sp-fav { flex: none; width: 40px; height: 40px; background: none; border: 0; font-size: var(--fs-xl); color: var(--c-muted); }
 .sp .sp-fav.on { color: var(--c-amber); }
 .sp-tag { flex: none; font-style: normal; font-size: var(--fs-xs); color: var(--c-muted); border: 1px solid var(--c-line); border-radius: 4px; padding: 0 4px; }
+/* Sans réseau : un son jamais entendu (js/phoneofflineui.js) */
+.sp-row.away > :not(.sp-tag) { opacity: .42; }
+.sp-row.away .sp-tag { border: 0; }
 .sp-empty { color: var(--c-muted); text-align: center; padding: 24px; }

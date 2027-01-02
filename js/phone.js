@@ -113,6 +113,8 @@
     S, $, DRAFT: '__draft', closeSheet: () => closeSheet(), startPlay: (...a) => startPlay(...a), stopPlay: () => stopPlay(),
     render: () => view() === 'scenes' && sceneChanged(), player: () => player(), get play() { return play; },
   });
+  // Ouvrir sans réseau : la copie gardée sur le téléphone, ce qui attend le réseau (js/phoneofflineui.js)
+  const off = SS.phoneOfflineUi({ S, $, view: () => view(), render: () => render(), closeSheet: () => closeSheet(), toast: (msg) => toast(msg), projectOf: (id) => projectOf(id) });
   // « Plus » : envoyer la chanson dans le Looper ou la Session jam (js/phonesend.js)
   const sender = SS.phoneSend({ S, closeSheet, openLooper: (...a) => openLooper(...a), stopPlay: () => stopPlay(), toast: (msg) => toast(msg), loadSongs: () => loadSongs() });
 
@@ -198,6 +200,7 @@
     if (S.find != null) return mySongs.find();
     const drive = hasDrive() ? `<button class="ph-drive" data-act="dropen">${DRIVE_ICON}<span>Ouvrir depuis Drive</span></button>` : '';
     $('#phBody').innerHTML = `<button class="ph-new" data-act="new"><span>＋</span>Nouvelle chanson</button><div class="ph-three"><button class="ph-loop" data-act="looper"><span>⟲</span>Looper</button><button class="ph-loop ph-jam" data-act="jam"><span>♫</span>Session jam</button><button class="ph-loop ph-wheel" data-act="wheel"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="11.5"/><path d="M15 15V7M15 15l6 4"/></svg>Rhythm Wheel</button></div>${drive}${mySongs.html()}${unsavedHtml()}<div class="ph-version selectable">${esc(SS.appVersion ? SS.appVersion.label() : '')}</div>`;
+    off.home();
   }
 
   /* ---------- Google Drive (js/gdrive.js) ---------- */
@@ -268,6 +271,7 @@
     const styles = P.STYLES.map((st) => tile('style', st.icon, st.label, `${st.tempo} BPM`, st.color, { id: st.id, cls: st.id === cur ? 'on' : '', info: st.info })).join('');
     const files = (SS.phoneReprise ? tile('reprise', '♪', 'Reprendre un MP3', '', 'var(--c-amber)', { cls: 'ph-mp3', info: 'ou une vidéo' }) : '') + (SS.phoneMidi ? tile('mdopen', '♫', 'Importer un MIDI', '', 'var(--c-cyan)', { cls: 'ph-mp3 ph-mid' }) : '');
     $('#phBody').innerHTML = `<div class="ph-styles">${styles}${tile('empty', '▢', 'Chanson vide', 'à toi de remplir', 'var(--c-muted)', { cls: 'ph-blank' })}</div>${files ? `<div class="ph-lbl">Ou partir d’un fichier</div><div class="ph-styles">${files}</div>` : ''}`;
+    off.styles();
   }
 
   /* ---------- Tempo et tonalité ---------- */
@@ -490,8 +494,9 @@
         items: () => sndItems(S.snd.id, sndR()).items,
         cats: () => sndItems(S.snd.id, sndR()).cats,
         current: () => sndTok(S.snd.id, sndR()),
-        onPick: (tok) => sndChoose(S.snd.id, tok),
-        onPlay: S.snd.live ? null : (tok) => sndPreview(sndList(S.snd.id, sndR()).findIndex((o) => o.tok === tok)),
+        away: (tok) => off.away(S.snd.id, tok), // sans réseau : un son jamais entendu
+        onPick: (tok) => off.blocked(S.snd.id, tok) || sndChoose(S.snd.id, tok),
+        onPlay: S.snd.live ? null : (tok) => off.blocked(S.snd.id, tok) || sndPreview(sndList(S.snd.id, sndR()).findIndex((o) => o.tok === tok)),
         playing: (tok) => !!sndPrev && (sndList(S.snd.id, sndR())[sndPrev.i] || {}).tok === tok,
       });
     }
@@ -502,6 +507,7 @@
     el.querySelector('.ph-sndmus').innerHTML = S.snd.live ? sndMus().map((m) => `<button class="ph-sndmu${m.id === id ? ' on' : ''}" style="--mc:${m.vivid}" data-act="sndmu" data-id="${m.id}" aria-pressed="${m.id === id}">${esc(m.label)}</button>`).join('') : '';
     stopSndPreview();
     S.snd.panel.reset();
+    off.panel(id, r, sndList(id, r), () => S.snd && S.snd.id === id && S.snd.panel && S.snd.panel.render());
     liveSync();
     sndStatus();
   }
@@ -3859,6 +3865,7 @@
     share.closed(); // un calcul d'audio s'arrête, l'écoute de l'audio prêt aussi
     finish.closed();
     trans.closed();
+    off.closed();
     document.querySelectorAll('.ph-veil').forEach((x) => x.remove());
     if (play && play.id === saver.VER) stopPlay(); // écoute d'une version
     if (S.snd && S.snd.home) {
@@ -4548,7 +4555,7 @@
   const runAct = SS.phoneActions({
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast, trans, off,
     histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,

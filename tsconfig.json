@@ -85,6 +85,8 @@
     "js/phoneexport.js",
     "js/phonefinish.js",
     "js/phonefinishui.js",
+    "js/phoneoffline.js",
+    "js/phoneofflineui.js",
     "js/phonetrans.js",
     "js/phonetransui.js",
     "js/phonelist.js",
