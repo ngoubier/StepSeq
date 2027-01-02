@@ -185,16 +185,19 @@
 @media (max-width: 760px) {
   /* téléphone : barre du haut sur une ligne (libellés courts), 16 pads en 4×4 */
   .lp-top { flex-wrap: nowrap; gap: 3px; padding: 6px; }
-  .lp-top .lp-long, .lp-scene { display: none; }
-  .lp-top .help-tip { margin-left: 2px; }
+  .lp-scene, .lp-dialog .lp-top h2, .lp-top .spacer { display: none; }
   .lp-top > * { flex: none; white-space: nowrap; }
-  .lp-top .spacer { flex: 1 1 0; min-width: 0; }
-  .lp-dialog .lp-top .btn, .lp-dialog .lp-top input, .lp-dialog .lp-top select { font-size: var(--fs-sm); padding-left: 6px; padding-right: 6px; min-width: 34px; justify-content: center; }
-  .lp-dialog .lp-top h2 { font-size: var(--fs-lg); }
+  /* chaque réglage : son nom en petit, sa valeur dessous */
+  .lp-dialog .lp-top .btn, .lp-dialog .lp-top .lp-field { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; flex: 1 1 auto; min-width: 0; height: 48px; padding: 0 3px; border: 1px solid var(--c-line); border-radius: 10px; background: var(--c-panel-2); font-size: var(--fs-md); font-weight: 600; line-height: 1.25; }
+  .lp-dialog .lp-top .lp-tog.on { background: var(--c-blue-bg); border-color: var(--c-blue); }
+  .lp-dialog .lp-top .lp-long, .lp-top .lp-nm { display: block; order: -1; font-size: var(--fs-xs); font-weight: 400; color: var(--c-muted); }
+  .lp-dialog .lp-top .lp-field { justify-content: flex-start; padding-top: 8px; min-width: 60px; }
+  .lp-dialog .lp-top select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 15px 0 0; border: 0; background: none; appearance: none; text-align: center; text-align-last: center; font-size: var(--fs-md); font-weight: 600; line-height: 1.25; }
+  .lp-dialog .lp-top select option { background: var(--c-panel); }
+  .lp-dialog .lp-top #lpClose { flex: 0 0 40px; border: 0; background: none; font-size: var(--fs-lg); }
   .lp-dialog .lp-field input { width: 42px; }
   .lp-field select { width: auto; }
-  .lp-dialog .lp-top .lp-key { padding-left: 4px; padding-right: 4px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; display: block; }
-  .lp-keypop { left: 6px; right: 6px; top: 46px; }
+  .lp-keypop { left: 6px; right: 6px; top: 62px; }
   .lp-tempop { left: 50%; right: auto; transform: translateX(-50%); width: 240px; }
   .lp-row { flex-wrap: nowrap; gap: 4px; }
   .lp-dialog .lp-row .btn { padding-left: 8px; padding-right: 8px; font-size: var(--fs-sm); white-space: nowrap; }
@@ -234,10 +237,6 @@
   .lp-loops { gap: 4px; margin-bottom: 4px; }
   .lp-loop { height: 40px; }
   .lp-looppop { left: 0; right: 0; top: auto; bottom: 0; width: auto; border-radius: 14px 14px 0 0; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
-}
-/* très petit téléphone : le titre ⟲ laisse sa place au bouton Tonalité */
-@media (max-width: 380px) {
-  .lp-dialog .lp-top h2 { display: none; }
 }
 
 /* Éditeur d'une couche (js/looperedit.js) : par-dessus la fenêtre du Looper */
@@ -312,7 +311,9 @@
 .lp-xyf.ghost { border-style: dashed; background: none; }
 /* ---------- Téléphone : trois écrans sous les boucles, Pads | Mixeur | Effets (.lp-modes) ---------- */
 .lp-views { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; margin-bottom: 8px; border-radius: 10px; background: var(--c-bg-deep); flex: none; }
-.lp-views[hidden] { display: none; }
+.lp-views[hidden], .lp-nm { display: none; }
+.lp-views:has(.help-tip) { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: center; }
+.lp-views .help-tip { margin: 0 6px; }
 .lp-dialog .lp-views .btn { justify-content: center; height: 36px; background: none; border: 1px solid transparent; color: var(--c-muted); font-weight: 700; }
 .lp-dialog .lp-views .btn.on { background: var(--c-blue-bg); border-color: var(--c-blue); color: var(--c-blue-soft); }
 .lp-poprow { display: flex; gap: 8px; }
@@ -400,6 +401,7 @@
 /* téléphone : le nom du son a sa ligne entière (sinon il était coupé à côté de Gamme et de l'octave) */
 @media (max-width: 700px) {
   .lp-dialog .lp-srcs:not(.fxmode) { flex-wrap: wrap; }
-  .lp-dialog #lpSound.lp-sndpick { order: 5; flex: 1 1 100%; max-width: none; }
+  .lp-dialog #lpSound.lp-sndpick { order: 5; flex: 1 1 calc(100% - 40px); max-width: none; }
+  .lp-dialog #lpHelpSrc { order: 6; }
   .lp-dialog .lp-sndpick .btn { min-width: 44px; height: 34px; }
 }

@@ -162,6 +162,7 @@ leurs lignes. « pur » = sans DOM ni Web Audio, testé sous Node. « généré 
 
 | Fichier | Objet | Rôle |
 |---------|-------|------|
+| `js/audiosession.js` | `SS.audioSession` | iPhone : la page sonne même en mode silencieux (Audio Session), et « joue et enregistre » le temps d'une prise au micro : toute prise passe par `SS.audioSession.mic()` |
 | `js/audio.js` | `SS.audio` | moteur : chargement des sons, voix (échantillons, soundfonts, synthé intégré), tranches, bus, séquenceur ; `SS.newAudioEngine(true)` : second moteur à sortie rapide pour une piste jouée au doigt (Soliste de la Session jam) |
 | `js/modulation.js` | `SS.LFO_*` | pur : LFO du synthé intégré et Pulse (PWM) |
 | `js/expression.js` | `SS.ARTS`… | articulations des cordes, cuivres, bois, voix (`track.sd`) |

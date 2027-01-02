@@ -35,7 +35,7 @@ const ABSENTS = {
   'jam.html': [...ORDINATEUR.filter((x) => x !== 'song'), ...ASSISTANT, 'songSounds', 'render', 'scoreRead', 'phoneSd', 'midi', 'midiFile'],
   // le rendu joue une chanson déjà composée : ni composition, ni enregistrement
   'render.html': [
-    'freeze', 'liveConsole', 'phoneTilt', 'render', 'samplerKit', 'songSounds', 'wizDraft', 'looper', 'findEmotion', ...ASSISTANT.filter((x) => x !== 'transitions'),
+    'audioSession', 'freeze', 'liveConsole', 'phoneTilt', 'render', 'samplerKit', 'songSounds', 'wizDraft', 'looper', 'findEmotion', ...ASSISTANT.filter((x) => x !== 'transitions'),
     'Band', 'BandSongs', 'padMotifs', 'sceneStars', 'guitarist', 'DRUM_FILLS', 'DRUM_FILLS_METER', 'drumPattern', 'resolveMelodyProfile',
     'MELODY_CONTOURS', 'MELODY_TARGETS', 'MELODY_ENDINGS', 'MELODY_REPEATS', 'MELODY_ORNAMENTS', 'MELODY_PROFILES',
   ],

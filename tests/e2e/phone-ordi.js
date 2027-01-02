@@ -242,7 +242,7 @@ const SHOTS = process.argv[2];
     await shot('8-modele-qui-joue-quoi');
     const name = await page.$eval('.ph-mxh:last-child, .ph-mxh:nth-of-type(7)', (x) => x.textContent.trim());
     await page.click(`.ph-mxc.pc[aria-label^="${name}"]`);
-    ok(await page.evaluate(() => document.querySelector('.ph-pcmo.on') && document.querySelector('.ph-trio').textContent === 'Ne joue pas' && document.querySelectorAll('.ph-tabs button:disabled').length === 2 && !document.querySelector('.ph-sndbar')), `${name}, inconnu du téléphone : De l’ordinateur, ou Ne joue pas`);
+    ok(await page.evaluate(() => document.querySelector('.ph-pcmo.on') && document.querySelector('.ph-trio').textContent === 'Ne joue pas' && !document.querySelector('.ph-tabs') && !document.querySelector('.ph-sndbar')), `${name}, inconnu du téléphone : De l’ordinateur, ou Ne joue pas`);
     await shot('9-modele-inconnu');
     await page.goBack();
     await goTo('mix');
