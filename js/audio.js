@@ -1301,6 +1301,25 @@ function ssAudioEngine(direct = false) {
     P('clip').setValueAtTime(m.clip, now);
   }
 
+  /**
+   * La chaîne du Master (tranche, volume, mastering) dans un autre contexte, sans effets : un son déjà calculé passe
+   * dedans sans refaire la chanson (js/phonefinish.js). Rend { input, output }.
+   */
+  async function masterChain(ac, master) {
+    const mp = SS.masterParams({ master });
+    await SS.mastering.load(ac);
+    const st = makeStrip(ac);
+    applyStrip(st, mp.mix, ac);
+    const vol = ac.createGain();
+    vol.gain.value = mp.volume;
+    st.stages.nodes.reduce((a, n) => a.connect(n), st.entry).connect(vol);
+    if (!mp.mastering.on) return { input: st.entry, output: vol };
+    const proc = SS.mastering.create(ac);
+    ['drive', 'ceiling', 'width', 'mono', 'release', 'clip'].forEach((n) => (proc.parameters.get(n).value = mp.mastering[n]));
+    vol.connect(proc);
+    return { input: st.entry, output: proc };
+  }
+
   /** Effets créatifs avant l'EQ, la compression et les limiteurs du Master. */
   function applyMasterEffects(value) {
     const e = SS.cleanMasterEffects(value);
@@ -4261,6 +4280,7 @@ function ssAudioEngine(direct = false) {
     applyAllFx,
     resetLoudness,
     applyMix,
+    masterChain,
     applyMaster,
     levels,
     taps,

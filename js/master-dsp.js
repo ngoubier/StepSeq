@@ -91,6 +91,7 @@ function ssMasterModule(scope) {
       this.boxSum = this.L;
       this.box.fill(1);
       this.req.fill(1);
+      this.min = 1; // le gain le plus faible de la fenêtre
       this.pos = 0;
       this.g = 1;
       this.hist = [new Float32Array(4), new Float32Array(4)]; // 4 derniers échantillons (crêtes inter-échantillons)
@@ -200,9 +201,16 @@ function ssMasterModule(scope) {
           // gain requis le plus faible de la fenêtre à venir, lissé sur la même durée : le gain atteint sa valeur
           // pile quand la crête sort de la ligne à retard
           const p = this.pos;
+          const old = this.req[p];
           this.req[p] = need;
-          let mn = 1;
-          for (let k = 0; k < L; k++) if (this.req[k] < mn) mn = this.req[k];
+          // la fenêtre n'est relue que si la valeur qui en sort était la plus faible (sinon 220 lectures par échantillon)
+          let mn = this.min;
+          if (this.req[p] <= mn) mn = this.req[p]; // la valeur rangée (arrondie en simple précision), pas need
+          else if (old <= mn) {
+            mn = 1;
+            for (let k = 0; k < L; k++) if (this.req[k] < mn) mn = this.req[k];
+          }
+          this.min = mn;
           this.boxSum += mn - this.box[p];
           this.box[p] = mn;
           const target = this.boxSum / L;

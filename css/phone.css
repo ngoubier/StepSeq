@@ -451,6 +451,39 @@ button { cursor: pointer; }
 .ph-msrow { display: flex; flex-direction: column; gap: 5px; align-self: stretch; padding: 0 4px; } /* M au-dessus de S : 44 px de haut, toute la largeur de la tranche */
 .ph-msrow .ph-ms { width: 100%; font-size: var(--fs-md); padding: 0; }
 
+/* Finir le son : le bouton sous les tranches, la feuille, la ligne d'Exporter */
+.ph-mixer:has(+ .ph-fin) { height: auto; min-height: 350px; }
+.ph-fin { flex: none; width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--c-amber); border-radius: 12px; background: color-mix(in srgb, var(--c-amber) 14%, var(--c-panel)); color: var(--c-text); font-size: var(--fs-lg); font-weight: 700; }
+.ph-fin i { font-style: normal; color: var(--c-amber); }
+.ph-fin.ok { justify-content: flex-start; padding: 0 14px; border-color: var(--c-line-strong); background: var(--c-panel-2); font-weight: 600; }
+.ph-fin.ok i { color: var(--c-green); }
+.ph-fin.ok span { margin-left: auto; color: var(--c-muted); font-size: var(--fs-md); font-weight: 400; }
+.ph-fin:disabled { opacity: 0.35; }
+/* petit écran : le bouton et les tranches se resserrent, les faders gardent leur course */
+@media (max-height: 690px) {
+  .ph-fin { min-height: 44px; }
+  .ph-mixer .ph-strip { gap: 3px; padding-top: 5px; padding-bottom: 5px; }
+}
+.ph-finsheet h3 { display: flex; align-items: center; gap: 8px; }
+.ph-finpl { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--c-panel-2); }
+.ph-finpl > button { flex: none; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--c-amber); display: grid; place-items: center; }
+.ph-finpl svg { width: 28px; height: 28px; fill: var(--c-bg-deep); }
+.ph-finpl > div { flex: 1; min-width: 0; }
+.ph-finpl .w { display: flex; align-items: center; gap: 2px; height: 64px; }
+.ph-finpl .w i { flex: 1; min-width: 0; border-radius: 2px; background: var(--c-line-strong); }
+.ph-finpl .w i.p { background: var(--c-amber); }
+.ph-finpl .n { display: flex; color: var(--c-muted); font-size: var(--fs-sm); }
+.ph-finpl .n span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-finab button { min-height: 48px; font-size: var(--fs-lg); }
+.ph-finca { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ph-finca button { min-height: 60px; padding: 4px; border: 2px solid transparent; border-radius: 12px; background: var(--c-panel-2); color: var(--c-text); }
+.ph-finca b { display: block; font-size: var(--fs-md); }
+.ph-finca small { color: var(--c-muted); font-size: var(--fs-sm); }
+.ph-finca button.on { border-color: var(--c-amber); background: color-mix(in srgb, var(--c-amber) 14%, var(--c-panel-2)); }
+.ph-finca.dim { opacity: 0.45; }
+.ph-fmt .ph-finrow[data-act] { display: flex; flex: none; align-items: center; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--c-panel-3); color: var(--c-text); font-size: var(--fs-md); }
+.ph-finrow b { margin-left: auto; color: var(--c-amber); }
+
 /* Basse et Clavier : pas + clavier de pads (façon Novation Circuit Tracks) */
 .ph-achs { display: grid; grid-template-columns: repeat(var(--pg, 8), minmax(0, 1fr)); gap: 4px; }
 .ph-achs b { text-align: center; font-size: var(--fs-xs); color: var(--c-text-2); background: var(--c-panel); border-radius: 5px; padding: 2px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

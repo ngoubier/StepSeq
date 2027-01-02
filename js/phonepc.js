@@ -646,5 +646,5 @@ SS.phonePc = (() => {
     return m;
   }
 
-  return { importer, forEngine, merge, sig, same, load, get, keyOf, isPc, isOrd, cellOf, points, soundOf, pieces, tracksOf, mutedAt, clean, cleanMus };
+  return { hash: (x) => hash(text(x)), importer, forEngine, merge, sig, same, load, get, keyOf, isPc, isOrd, cellOf, points, soundOf, pieces, tracksOf, mutedAt, clean, cleanMus };
 })();

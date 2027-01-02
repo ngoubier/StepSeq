@@ -15,7 +15,7 @@ SS.phoneActions = (ctx) => {
   const {
     $, DRAFT, LS, PAD_KEY, REP_KEY, S, STEPS, VELS, absNow, addMusSheet, breakSheet, catchDo, cellEdit, closeSheet,
     closeSnd, copyDo, copySheet, copyToggle, copyUndo, cut, cutClose, cutDraw, cutKeep, cutSheet, delLater,
-    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, go, hideToast,
+    delUndo, doRedo, doUndo, driveGet, driveSheet, dropUnsaved, editSong, finish, go, hideToast,
     histApply, histReset, saver, kbOf, lensWith, live, mySongs, loopN, loopSc, mic, micClose, micGo, micKeep, micListen,
     micListenStop, micRender, micSheet, midiSwitch, midiTap, mixerChanged, nearBars, openDirect, openLooper, openWheel, padSheet,
     padTracks, pickSnd, playDraft, playPassage, previewBend, previewNote, quietLater,
@@ -134,6 +134,13 @@ SS.phoneActions = (ctx) => {
     explisten: () => share.listen(),
     expsend: () => share.send(),
     expkeep: () => share.keep(),
+    // Finir le son (js/phonefinishui.js) : depuis le Mixeur, ou depuis Exporter avec une chanson de la liste
+    fin: (b) => finish.open(b.dataset.id ? S.songs.find((x) => x.id === b.dataset.id) : null),
+    finplay: () => finish.play(),
+    finab: (b) => finish.side(b.dataset.k),
+    finca: (b) => finish.choose(b.dataset.k),
+    finok: () => void finish.keep(),
+    finno: () => finish.cancel(),
   };
 
   /* ---------- Tous les écrans : retour, onglets, ligne ▶, fermer, Annuler ---------- */
